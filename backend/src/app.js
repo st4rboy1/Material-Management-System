@@ -1,0 +1,78 @@
+const express = require('express');
+const cors = require('cors');
+const helmet = require('helmet');
+const morgan = require('morgan');
+const rateLimit = require('express-rate-limit');
+const swaggerUi = require('swagger-ui-express');
+const swaggerSpec = require('./config/swagger');
+
+// Route imports
+const authRoutes = require('./routes/auth.routes');
+const userRoutes = require('./routes/user.routes');
+const materialRoutes = require('./routes/material.routes');
+const categoryRoutes = require('./routes/category.routes');
+const supplierRoutes = require('./routes/supplier.routes');
+const transactionRoutes = require('./routes/transaction.routes');
+const purchaseOrderRoutes = require('./routes/purchaseOrder.routes');
+const warehouseRoutes = require('./routes/warehouse.routes');
+const dashboardRoutes = require('./routes/dashboard.routes');
+const auditRoutes = require('./routes/audit.routes');
+const exportRoutes = require('./routes/export.routes');
+
+const { errorHandler, notFound } = require('./middleware/errorHandler');
+
+const app = express();
+
+// Security middleware
+app.use(helmet());
+app.use(cors({
+  origin: process.env.FRONTEND_URL || 'http://localhost:3000',
+  credentials: true
+}));
+
+// Rate limiting
+const limiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 100,
+  message: { error: 'Too many requests, please try again later.' }
+});
+app.use('/api/', limiter);
+
+// Logging
+if (process.env.NODE_ENV === 'development') {
+  app.use(morgan('dev'));
+}
+
+// Body parsing
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: true }));
+
+// API Documentation
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, {
+  customCss: '.swagger-ui .topbar { display: none }',
+  customSiteTitle: 'MMS API Documentation'
+}));
+
+// Routes
+app.use('/api/auth', authRoutes);
+app.use('/api/users', userRoutes);
+app.use('/api/materials', materialRoutes);
+app.use('/api/categories', categoryRoutes);
+app.use('/api/suppliers', supplierRoutes);
+app.use('/api/transactions', transactionRoutes);
+app.use('/api/purchase-orders', purchaseOrderRoutes);
+app.use('/api/warehouses', warehouseRoutes);
+app.use('/api/dashboard', dashboardRoutes);
+app.use('/api/audit', auditRoutes);
+app.use('/api/export', exportRoutes);
+
+// Health check
+app.get('/api/health', (req, res) => {
+  res.json({ status: 'ok', timestamp: new Date().toISOString() });
+});
+
+// Error handling
+app.use(notFound);
+app.use(errorHandler);
+
+module.exports = app;

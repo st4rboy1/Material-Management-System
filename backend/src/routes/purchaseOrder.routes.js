@@ -1,0 +1,61 @@
+const express = require('express');
+const router = express.Router();
+const poController = require('../controllers/purchaseOrder.controller');
+const auth = require('../middleware/auth');
+const roleCheck = require('../middleware/roleCheck');
+const validators = require('../middleware/validators');
+const validate = require('../middleware/validate');
+
+/**
+ * @swagger
+ * /api/purchase-orders:
+ *   get:
+ *     tags: [Purchase Orders]
+ *     summary: Get all purchase orders (paginated)
+ *     parameters:
+ *       - in: query
+ *         name: status
+ *         schema: { type: string, enum: [pending, approved, rejected, received, cancelled] }
+ *       - in: query
+ *         name: supplier_id
+ *         schema: { type: integer }
+ */
+router.get('/', auth, poController.getAll);
+
+/**
+ * @swagger
+ * /api/purchase-orders/{id}:
+ *   get:
+ *     tags: [Purchase Orders]
+ *     summary: Get purchase order by ID with items
+ */
+router.get('/:id', auth, poController.getById);
+
+/**
+ * @swagger
+ * /api/purchase-orders:
+ *   post:
+ *     tags: [Purchase Orders]
+ *     summary: Create purchase order (Admin/Manager)
+ */
+router.post('/', auth, roleCheck('admin', 'manager'), validators.createPurchaseOrder, validate, poController.create);
+
+/**
+ * @swagger
+ * /api/purchase-orders/{id}/approve:
+ *   put:
+ *     tags: [Purchase Orders]
+ *     summary: Approve purchase order and update stock (Admin/Manager)
+ */
+router.put('/:id/approve', auth, roleCheck('admin', 'manager'), poController.approve);
+
+/**
+ * @swagger
+ * /api/purchase-orders/{id}/reject:
+ *   put:
+ *     tags: [Purchase Orders]
+ *     summary: Reject purchase order (Admin/Manager)
+ */
+router.put('/:id/reject', auth, roleCheck('admin', 'manager'), poController.reject);
+
+module.exports = router;

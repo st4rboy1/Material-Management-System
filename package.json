@@ -1,0 +1,19 @@
+{
+  "name": "material-management-system",
+  "version": "1.0.0",
+  "description": "Full-stack Material Management System with React, Node.js, and PostgreSQL",
+  "private": true,
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "install": "npm install --workspaces",
+    "dev": "npm run dev --workspaces",
+    "start": "npm start --workspaces",
+    "backend": "npm --prefix backend run dev",
+    "frontend": "npm --prefix frontend start",
+    "migrate": "npm --prefix backend run migrate",
+    "seed": "npm --prefix backend run seed"
+  }
+}

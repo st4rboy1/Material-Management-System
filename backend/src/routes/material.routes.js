@@ -1,0 +1,145 @@
+const express = require('express');
+const router = express.Router();
+const materialController = require('../controllers/material.controller');
+const auth = require('../middleware/auth');
+const roleCheck = require('../middleware/roleCheck');
+const validators = require('../middleware/validators');
+const validate = require('../middleware/validate');
+
+/**
+ * @swagger
+ * /api/materials:
+ *   get:
+ *     tags: [Materials]
+ *     summary: Get all materials (paginated, searchable)
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         schema: { type: integer, default: 1 }
+ *       - in: query
+ *         name: limit
+ *         schema: { type: integer, default: 20 }
+ *       - in: query
+ *         name: search
+ *         schema: { type: string }
+ *       - in: query
+ *         name: category_id
+ *         schema: { type: integer }
+ *       - in: query
+ *         name: supplier_id
+ *         schema: { type: integer }
+ *       - in: query
+ *         name: warehouse_id
+ *         schema: { type: integer }
+ *       - in: query
+ *         name: low_stock
+ *         schema: { type: boolean }
+ *       - in: query
+ *         name: sort_by
+ *         schema: { type: string, enum: [name, sku, quantity, unit_price, created_at] }
+ *       - in: query
+ *         name: sort_order
+ *         schema: { type: string, enum: [asc, desc] }
+ *     responses:
+ *       200: { description: Paginated material list }
+ */
+router.get('/', auth, materialController.getAll);
+
+/**
+ * @swagger
+ * /api/materials/low-stock:
+ *   get:
+ *     tags: [Materials]
+ *     summary: Get low stock materials
+ *     responses:
+ *       200: { description: Low stock materials }
+ */
+router.get('/low-stock', auth, materialController.getLowStock);
+
+/**
+ * @swagger
+ * /api/materials/barcode/{barcode}:
+ *   get:
+ *     tags: [Materials]
+ *     summary: Get material by barcode
+ *     parameters:
+ *       - in: path
+ *         name: barcode
+ *         required: true
+ *     responses:
+ *       200: { description: Material details }
+ */
+router.get('/barcode/:barcode', auth, materialController.getByBarcode);
+
+/**
+ * @swagger
+ * /api/materials/{id}:
+ *   get:
+ *     tags: [Materials]
+ *     summary: Get material by ID
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *     responses:
+ *       200: { description: Material details }
+ */
+router.get('/:id', auth, materialController.getById);
+
+/**
+ * @swagger
+ * /api/materials:
+ *   post:
+ *     tags: [Materials]
+ *     summary: Create material (Admin/Manager)
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [name, sku, unit]
+ *             properties:
+ *               name: { type: string }
+ *               sku: { type: string }
+ *               unit: { type: string }
+ *               quantity: { type: number }
+ *               unit_price: { type: number }
+ *               category_id: { type: integer }
+ *               supplier_id: { type: integer }
+ *     responses:
+ *       201: { description: Material created }
+ */
+router.post('/', auth, roleCheck('admin', 'manager'), validators.createMaterial, validate, materialController.create);
+
+/**
+ * @swagger
+ * /api/materials/{id}:
+ *   put:
+ *     tags: [Materials]
+ *     summary: Update material (Admin/Manager)
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *     responses:
+ *       200: { description: Material updated }
+ */
+router.put('/:id', auth, roleCheck('admin', 'manager'), validators.updateMaterial, validate, materialController.update);
+
+/**
+ * @swagger
+ * /api/materials/{id}:
+ *   delete:
+ *     tags: [Materials]
+ *     summary: Delete material (Admin only)
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *     responses:
+ *       200: { description: Material deleted }
+ */
+router.delete('/:id', auth, roleCheck('admin'), materialController.delete);
+
+module.exports = router;

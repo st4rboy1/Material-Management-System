@@ -1,0 +1,56 @@
+const express = require('express');
+const router = express.Router();
+const categoryController = require('../controllers/category.controller');
+const auth = require('../middleware/auth');
+const roleCheck = require('../middleware/roleCheck');
+const validators = require('../middleware/validators');
+const validate = require('../middleware/validate');
+
+/**
+ * @swagger
+ * /api/categories:
+ *   get:
+ *     tags: [Categories]
+ *     summary: Get all categories
+ *     responses:
+ *       200: { description: Category list }
+ */
+router.get('/', auth, categoryController.getAll);
+
+/**
+ * @swagger
+ * /api/categories/{id}:
+ *   get:
+ *     tags: [Categories]
+ *     summary: Get category by ID
+ */
+router.get('/:id', auth, categoryController.getById);
+
+/**
+ * @swagger
+ * /api/categories:
+ *   post:
+ *     tags: [Categories]
+ *     summary: Create category (Admin/Manager)
+ */
+router.post('/', auth, roleCheck('admin', 'manager'), validators.createCategory, validate, categoryController.create);
+
+/**
+ * @swagger
+ * /api/categories/{id}:
+ *   put:
+ *     tags: [Categories]
+ *     summary: Update category (Admin/Manager)
+ */
+router.put('/:id', auth, roleCheck('admin', 'manager'), categoryController.update);
+
+/**
+ * @swagger
+ * /api/categories/{id}:
+ *   delete:
+ *     tags: [Categories]
+ *     summary: Delete category (Admin only)
+ */
+router.delete('/:id', auth, roleCheck('admin'), categoryController.delete);
+
+module.exports = router;
