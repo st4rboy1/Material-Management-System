@@ -4,6 +4,7 @@ import { useSnackbar } from 'notistack';
 import { HiOutlinePlus, HiOutlineDownload } from 'react-icons/hi';
 import api from '../../services/api';
 import PageHeader from '../../components/common/PageHeader';
+import TableSkeleton from '../../components/common/TableSkeleton';
 import clsx from 'clsx';
 
 const typeColors: Record<string, string> = {
@@ -87,7 +88,8 @@ export default function TransactionList() {
               <th className="text-left px-4 py-3 font-semibold">Date</th>
             </tr></thead>
             <tbody>
-              {transactions.map(txn => (
+              {loading && <TableSkeleton columns={9} />}
+              {!loading && transactions.map(txn => (
                 <tr key={txn.id} className="border-b border-border/50 hover:bg-surface-alt/50">
                   <td className="px-4 py-3"><span className="px-2 py-0.5 rounded border border-border text-xs">{txn.reference_number || '\u2014'}</span></td>
                   <td className="px-4 py-3">

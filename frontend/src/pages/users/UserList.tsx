@@ -3,6 +3,7 @@ import { useSnackbar } from 'notistack';
 import { HiOutlineUserAdd, HiOutlinePencil, HiOutlineBan, HiOutlineCheckCircle } from 'react-icons/hi';
 import api from '../../services/api';
 import PageHeader from '../../components/common/PageHeader';
+import TableSkeleton from '../../components/common/TableSkeleton';
 import clsx from 'clsx';
 
 const roleColors: Record<string, string> = {
@@ -78,6 +79,7 @@ export default function UserList() {
             <th className="text-right px-4 py-3 font-semibold">Actions</th>
           </tr></thead>
           <tbody>
+            {loading && <TableSkeleton columns={6} />}
             {!loading && users.map(user => (
               <tr key={user.id} className="border-b border-border/50 hover:bg-surface-alt/50">
                 <td className="px-4 py-3">

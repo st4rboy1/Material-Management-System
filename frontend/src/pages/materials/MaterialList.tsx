@@ -5,6 +5,7 @@ import { HiOutlinePlus, HiOutlinePencil, HiOutlineTrash, HiOutlineExclamation, H
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import PageHeader from '../../components/common/PageHeader';
+import TableSkeleton from '../../components/common/TableSkeleton';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import clsx from 'clsx';
 
@@ -111,7 +112,8 @@ export default function MaterialList() {
               </tr>
             </thead>
             <tbody>
-              {materials.map(m => (
+              {loading && <TableSkeleton columns={7} />}
+              {!loading && materials.map(m => (
                 <tr key={m.id} className="border-b border-border/50 hover:bg-surface-alt/50">
                   <td className="px-4 py-3">
                     <span className="font-medium">{m.name}</span>

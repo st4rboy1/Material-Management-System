@@ -22,7 +22,7 @@ router.get('/', auth, supplierController.getAll);
  *     tags: [Suppliers]
  *     summary: Get supplier by ID
  */
-router.get('/:id', auth, supplierController.getById);
+router.get('/:id', auth, validators.idParam, validate, supplierController.getById);
 
 /**
  * @swagger
@@ -40,7 +40,7 @@ router.post('/', auth, roleCheck('admin', 'manager'), validators.createSupplier,
  *     tags: [Suppliers]
  *     summary: Update supplier (Admin/Manager)
  */
-router.put('/:id', auth, roleCheck('admin', 'manager'), supplierController.update);
+router.put('/:id', auth, roleCheck('admin', 'manager'), validators.updateSupplier, validate, supplierController.update);
 
 /**
  * @swagger
@@ -49,6 +49,6 @@ router.put('/:id', auth, roleCheck('admin', 'manager'), supplierController.updat
  *     tags: [Suppliers]
  *     summary: Delete supplier (Admin only)
  */
-router.delete('/:id', auth, roleCheck('admin'), supplierController.delete);
+router.delete('/:id', auth, roleCheck('admin'), validators.idParam, validate, supplierController.delete);
 
 module.exports = router;

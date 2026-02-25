@@ -3,6 +3,7 @@ import { useSnackbar } from 'notistack';
 import { HiOutlineSearch } from 'react-icons/hi';
 import api from '../services/api';
 import PageHeader from '../components/common/PageHeader';
+import TableSkeleton from '../components/common/TableSkeleton';
 import clsx from 'clsx';
 
 const actionColors: Record<string, string> = {
@@ -93,6 +94,7 @@ export default function AuditLog() {
               <th className="text-left px-4 py-3 font-semibold">IP Address</th>
             </tr></thead>
             <tbody>
+              {loading && <TableSkeleton columns={6} />}
               {!loading && logs.map(log => (
                 <tr key={log.id} className="border-b border-border/50 hover:bg-surface-alt/50">
                   <td className="px-4 py-3 text-xs whitespace-nowrap">{new Date(log.created_at).toLocaleString()}</td>

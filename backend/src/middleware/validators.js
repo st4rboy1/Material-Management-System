@@ -51,6 +51,14 @@ const validators = {
     body('parent_id').optional().isInt(),
   ],
 
+  updateCategory: [
+    param('id').isInt().withMessage('Valid category ID required'),
+    body('name').optional().trim().isLength({ min: 1, max: 100 }),
+    body('description').optional().trim(),
+    body('parent_id').optional().isInt(),
+    body('is_active').optional().isBoolean(),
+  ],
+
   // Supplier validators
   createSupplier: [
     body('name').trim().isLength({ min: 1, max: 200 }).withMessage('Supplier name required'),
@@ -58,6 +66,16 @@ const validators = {
     body('email').optional().isEmail().normalizeEmail(),
     body('phone').optional().trim(),
     body('rating').optional().isFloat({ min: 0, max: 5 }),
+  ],
+
+  updateSupplier: [
+    param('id').isInt().withMessage('Valid supplier ID required'),
+    body('name').optional().trim().isLength({ min: 1, max: 200 }),
+    body('code').optional().trim().isLength({ min: 1, max: 50 }),
+    body('email').optional().isEmail().normalizeEmail(),
+    body('phone').optional().trim(),
+    body('rating').optional().isFloat({ min: 0, max: 5 }),
+    body('is_active').optional().isBoolean(),
   ],
 
   // Transaction validators
@@ -79,11 +97,54 @@ const validators = {
     body('expected_delivery').optional().isISO8601(),
   ],
 
+  updatePurchaseOrder: [
+    param('id').notEmpty().withMessage('ID required'),
+    body('supplier_id').optional().isInt().withMessage('Valid supplier ID required'),
+    body('warehouse_id').optional().isInt().withMessage('Valid warehouse ID required'),
+    body('items').optional().isArray({ min: 1 }).withMessage('At least one item required'),
+    body('items.*.material_id').optional().isInt(),
+    body('items.*.quantity').optional().isFloat({ gt: 0 }),
+    body('items.*.unit_price').optional().isFloat({ min: 0 }),
+    body('expected_delivery').optional().isISO8601(),
+    body('notes').optional().trim(),
+  ],
+
   // Warehouse validators
   createWarehouse: [
     body('name').trim().isLength({ min: 1, max: 200 }).withMessage('Warehouse name required'),
     body('code').trim().isLength({ min: 1, max: 50 }).withMessage('Warehouse code required'),
     body('capacity').optional().isInt({ min: 0 }),
+    body('manager_id').optional().isInt().withMessage('Valid manager ID required'),
+  ],
+
+  updateWarehouse: [
+    param('id').isInt().withMessage('Valid warehouse ID required'),
+    body('name').optional().trim().isLength({ min: 1, max: 200 }),
+    body('code').optional().trim().isLength({ min: 1, max: 50 }),
+    body('capacity').optional().isInt({ min: 0 }),
+    body('manager_id').optional().isInt(),
+    body('is_active').optional().isBoolean(),
+  ],
+
+  // User validators
+  createUser: [
+    body('username').trim().isLength({ min: 3, max: 100 }).withMessage('Username must be 3-100 characters'),
+    body('email').isEmail().normalizeEmail().withMessage('Valid email required'),
+    body('password').isStrongPassword({ minLength: 8, minLowercase: 1, minUppercase: 1, minNumbers: 1, minSymbols: 1 })
+      .withMessage('Password must be 8+ chars with upper, lower, number, and symbol'),
+    body('first_name').trim().notEmpty().withMessage('First name required'),
+    body('last_name').trim().notEmpty().withMessage('Last name required'),
+    body('role_id').optional().isInt().withMessage('Valid role ID required'),
+  ],
+
+  updateUser: [
+    param('id').notEmpty().withMessage('ID required'),
+    body('username').optional().trim().isLength({ min: 3, max: 100 }),
+    body('email').optional().isEmail().normalizeEmail(),
+    body('first_name').optional().trim().notEmpty(),
+    body('last_name').optional().trim().notEmpty(),
+    body('role_id').optional().isInt(),
+    body('is_active').optional().isBoolean(),
   ],
 
   // Pagination

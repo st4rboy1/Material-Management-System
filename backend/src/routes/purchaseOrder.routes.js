@@ -29,7 +29,7 @@ router.get('/', auth, poController.getAll);
  *     tags: [Purchase Orders]
  *     summary: Get purchase order by ID with items
  */
-router.get('/:id', auth, poController.getById);
+router.get('/:id', auth, validators.idParam, validate, poController.getById);
 
 /**
  * @swagger
@@ -47,7 +47,7 @@ router.post('/', auth, roleCheck('admin', 'manager'), validators.createPurchaseO
  *     tags: [Purchase Orders]
  *     summary: Update pending purchase order (Admin/Manager)
  */
-router.put('/:id', auth, roleCheck('admin', 'manager'), validators.createPurchaseOrder, validate, poController.update);
+router.put('/:id', auth, roleCheck('admin', 'manager'), validators.updatePurchaseOrder, validate, poController.update);
 
 /**
  * @swagger
@@ -56,7 +56,7 @@ router.put('/:id', auth, roleCheck('admin', 'manager'), validators.createPurchas
  *     tags: [Purchase Orders]
  *     summary: Approve purchase order and update stock (Admin/Manager)
  */
-router.put('/:id/approve', auth, roleCheck('admin', 'manager'), poController.approve);
+router.put('/:id/approve', auth, roleCheck('admin', 'manager'), validators.idParam, validate, poController.approve);
 
 /**
  * @swagger
@@ -65,7 +65,7 @@ router.put('/:id/approve', auth, roleCheck('admin', 'manager'), poController.app
  *     tags: [Purchase Orders]
  *     summary: Reject purchase order (Admin/Manager)
  */
-router.put('/:id/reject', auth, roleCheck('admin', 'manager'), poController.reject);
+router.put('/:id/reject', auth, roleCheck('admin', 'manager'), validators.idParam, validate, poController.reject);
 
 /**
  * @swagger
@@ -74,7 +74,7 @@ router.put('/:id/reject', auth, roleCheck('admin', 'manager'), poController.reje
  *     tags: [Purchase Orders]
  *     summary: Mark approved purchase order as received (Admin/Manager)
  */
-router.put('/:id/receive', auth, roleCheck('admin', 'manager'), poController.receive);
+router.put('/:id/receive', auth, roleCheck('admin', 'manager'), validators.idParam, validate, poController.receive);
 
 /**
  * @swagger
@@ -83,6 +83,6 @@ router.put('/:id/receive', auth, roleCheck('admin', 'manager'), poController.rec
  *     tags: [Purchase Orders]
  *     summary: Cancel pending purchase order (Admin/Manager)
  */
-router.put('/:id/cancel', auth, roleCheck('admin', 'manager'), poController.cancel);
+router.put('/:id/cancel', auth, roleCheck('admin', 'manager'), validators.idParam, validate, poController.cancel);
 
 module.exports = router;

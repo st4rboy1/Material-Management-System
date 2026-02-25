@@ -5,6 +5,7 @@ import { HiOutlinePlus, HiOutlineEye } from 'react-icons/hi';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import PageHeader from '../../components/common/PageHeader';
+import TableSkeleton from '../../components/common/TableSkeleton';
 import clsx from 'clsx';
 
 const statusColors: Record<string, string> = {
@@ -80,7 +81,8 @@ export default function PurchaseOrderList() {
               <th className="text-right px-4 py-3 font-semibold">Actions</th>
             </tr></thead>
             <tbody>
-              {orders.map(po => (
+              {loading && <TableSkeleton columns={9} />}
+              {!loading && orders.map(po => (
                 <tr key={po.id} className="border-b border-border/50 hover:bg-surface-alt/50">
                   <td className="px-4 py-3 font-semibold">{po.order_number}</td>
                   <td className="px-4 py-3">{po.supplier_name || '\u2014'}</td>
