@@ -108,6 +108,7 @@ npm run seed                   # Seed sample data
 - **CI checks:** install dependencies → Prisma schema validation → frontend type-check + build
 - Ensure the PR passes all CI checks before merging
 - Keep commits focused: one logical change per PR when possible
+- **README.md must be updated with every PR** — reflect any new features, changed commands, new environment variables, new pages/routes, or architectural changes introduced by the PR before committing
 
 ## Adding a New Entity (Checklist)
 
