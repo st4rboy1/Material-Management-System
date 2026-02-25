@@ -109,6 +109,34 @@ npm run seed                   # Seed sample data
 - Ensure the PR passes all CI checks before merging
 - Keep commits focused: one logical change per PR when possible
 
+### Commit Message Format
+
+Every commit **must** include a subject line and a description body:
+
+```
+<type>: <short summary>
+
+- <what changed and why, one bullet per logical change>
+- <file or module affected>: <description>
+- ...
+```
+
+**Types:** `feat`, `fix`, `refactor`, `chore`, `docs`, `test`
+
+**Example:**
+```
+feat: add warehouse transfer fields to TransactionForm
+
+- TransactionForm: add from_warehouse_id / to_warehouse_id selects shown conditionally for transfer type
+- TransactionForm: add optional reference_number and unit_price inputs
+- transaction.controller.js: already accepts these fields; no backend change needed
+```
+
+**Rules:**
+- Subject line: imperative mood, max 72 chars, no trailing period
+- Body: bullet list summarising every file/area changed and why
+- Never commit with only a subject line — the description is required so the PR history is self-documenting
+
 ## Adding a New Entity (Checklist)
 
 1. Add model in `backend/prisma/schema.prisma` with `@@map()` → run `npx prisma migrate dev`
