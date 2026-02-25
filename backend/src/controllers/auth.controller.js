@@ -13,7 +13,7 @@ const generateToken = (userId) => {
 // POST /api/auth/register
 exports.register = async (req, res, next) => {
   try {
-    const { username, email, password, first_name, last_name, role_id } = req.body;
+    const { username, email, password, first_name, last_name } = req.body;
 
     const existing = await prisma.user.findFirst({
       where: { OR: [{ email }, { username }] },
@@ -22,7 +22,8 @@ exports.register = async (req, res, next) => {
       return res.status(409).json({ error: 'User with this email or username already exists.' });
     }
 
-    const finalRoleId = role_id || 3;
+    // Always assign default staff role (role_id=3) on public registration
+    const finalRoleId = 3;
     const passwordHash = await bcrypt.hash(password, 12);
 
     const user = await prisma.user.create({

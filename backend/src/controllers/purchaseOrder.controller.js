@@ -184,7 +184,7 @@ exports.approve = async (req, res, next) => {
             newQuantity: newQty,
             unitPrice: parseFloat(item.unitPrice),
             totalPrice: parseFloat(item.totalPrice),
-            referenceNumber: 'PO-' + po.order_number,
+            referenceNumber: po.order_number,
             notes: 'Stock added from PO ' + po.order_number,
             performedBy: req.user.id,
           },

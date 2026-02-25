@@ -110,7 +110,9 @@ exports.create = async (req, res, next) => {
           newQuantity = parseFloat(quantity);
           break;
         case 'transfer':
-          newQuantity = previousQuantity;
+          if (previousQuantity < parseFloat(quantity))
+            throw { status: 400, message: 'Insufficient stock for transfer. Available: ' + previousQuantity };
+          newQuantity = previousQuantity - parseFloat(quantity);
           break;
         default:
           throw { status: 400, message: 'Invalid transaction type.' };
@@ -133,7 +135,10 @@ exports.create = async (req, res, next) => {
 
       await tx.material.update({
         where: { id: parseInt(material_id) },
-        data: { quantity: newQuantity },
+        data: {
+          quantity: newQuantity,
+          ...(type === 'transfer' && to_warehouse_id ? { warehouseId: parseInt(to_warehouse_id) } : {}),
+        },
       });
 
       return { txn, material, newQuantity, previousQuantity };

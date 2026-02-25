@@ -17,7 +17,7 @@ const sendLowStockAlert = async (materials) => {
   }
 
   const materialList = materials.map(m =>
-    `• ${m.name} (SKU: ${m.sku}) — Current: ${m.quantity} ${m.unit}, Minimum: ${m.minimum_stock}`
+    `• ${m.name} (SKU: ${m.sku}) — Current: ${m.quantity} ${m.unit}, Minimum: ${m.minimum_stock || m.minimumStock}`
   ).join('\n');
 
   try {
@@ -38,7 +38,7 @@ const sendLowStockAlert = async (materials) => {
             <td>${m.name}</td>
             <td>${m.sku}</td>
             <td>${m.quantity} ${m.unit}</td>
-            <td>${m.minimum_stock}</td>
+            <td>${m.minimum_stock || m.minimumStock}</td>
           </tr>`).join('')}
         </table>
         <p style="margin-top:16px;">Please take action to reorder these materials.</p>

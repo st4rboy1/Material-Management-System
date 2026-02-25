@@ -41,6 +41,31 @@ router.get('/', auth, roleCheck('admin', 'manager'), userController.getAll);
 
 /**
  * @swagger
+ * /api/users:
+ *   post:
+ *     tags: [Users]
+ *     summary: Create a new user (Admin only)
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [username, email, password, first_name, last_name]
+ *             properties:
+ *               username: { type: string }
+ *               email: { type: string }
+ *               password: { type: string }
+ *               first_name: { type: string }
+ *               last_name: { type: string }
+ *               role_id: { type: integer }
+ *     responses:
+ *       201: { description: User created }
+ */
+router.post('/', auth, roleCheck('admin'), userController.create);
+
+/**
+ * @swagger
  * /api/users/{id}:
  *   get:
  *     tags: [Users]
