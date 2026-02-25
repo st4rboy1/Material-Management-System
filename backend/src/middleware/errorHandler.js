@@ -1,3 +1,5 @@
+const { Prisma } = require('@prisma/client');
+
 const notFound = (req, res, next) => {
   res.status(404).json({
     error: 'Not Found',
@@ -20,19 +22,27 @@ const errorHandler = (err, req, res, next) => {
     });
   }
 
-  // PostgreSQL unique violation
-  if (err.code === '23505') {
+  // Prisma unique constraint violation (replaces PG code 23505)
+  if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
     return res.status(409).json({
       error: 'Duplicate Entry',
       message: 'A record with this value already exists.'
     });
   }
 
-  // PostgreSQL foreign key violation
-  if (err.code === '23503') {
+  // Prisma foreign key constraint violation (replaces PG code 23503)
+  if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2003') {
     return res.status(400).json({
       error: 'Reference Error',
       message: 'Referenced record does not exist.'
+    });
+  }
+
+  // Prisma record not found
+  if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2025') {
+    return res.status(404).json({
+      error: 'Not Found',
+      message: 'Record not found.'
     });
   }
 

@@ -1,46 +1,21 @@
 import { useState, useEffect, useCallback } from 'react';
-import {
-  Box, Card, CardContent, Table, TableBody, TableCell, TableContainer,
-  TableHead, TableRow, IconButton, Tooltip, Button, Dialog, DialogTitle,
-  DialogContent, DialogActions, TextField, Grid, Typography, Chip
-} from '@mui/material';
-import { Add, Edit, Delete } from '@mui/icons-material';
 import { useSnackbar } from 'notistack';
+import { HiOutlinePlus, HiOutlinePencil, HiOutlineTrash } from 'react-icons/hi';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import PageHeader from '../../components/common/PageHeader';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
+import clsx from 'clsx';
 
 interface Warehouse {
-  id: number;
-  name: string;
-  code: string;
-  address?: string;
-  city?: string;
-  state?: string;
-  country?: string;
-  manager_name?: string;
-  manager_email?: string;
-  manager_phone?: string;
-  is_active: boolean;
+  id:number; name:string; code:string; address?:string; city?:string; state?:string; country?:string;
+  manager_name?:string; manager_email?:string; manager_phone?:string; is_active:boolean;
 }
-
 interface WarehouseForm {
-  name: string;
-  code: string;
-  address: string;
-  city: string;
-  state: string;
-  country: string;
-  manager_name: string;
-  manager_email: string;
-  manager_phone: string;
+  name:string; code:string; address:string; city:string; state:string; country:string;
+  manager_name:string; manager_email:string; manager_phone:string;
 }
-
-const emptyForm: WarehouseForm = {
-  name: '', code: '', address: '', city: '', state: '', country: '',
-  manager_name: '', manager_email: '', manager_phone: ''
-};
+const emptyForm: WarehouseForm = { name:'', code:'', address:'', city:'', state:'', country:'', manager_name:'', manager_email:'', manager_phone:'' };
 
 export default function WarehouseList() {
   const { hasRole } = useAuth();
@@ -48,146 +23,108 @@ export default function WarehouseList() {
   const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [editing, setEditing] = useState<Warehouse | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<Warehouse | null>(null);
+  const [editing, setEditing] = useState<Warehouse|null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Warehouse|null>(null);
   const [form, setForm] = useState<WarehouseForm>(emptyForm);
 
   const loadWarehouses = useCallback(async () => {
-    try {
-      const res = await api.get('/warehouses');
-      setWarehouses(res.data.data || res.data);
-    } catch {
-      enqueueSnackbar('Failed to load warehouses', { variant: 'error' });
-    } finally {
-      setLoading(false);
-    }
+    try { const res = await api.get('/warehouses'); setWarehouses(res.data.data || res.data); }
+    catch { enqueueSnackbar('Failed to load warehouses', { variant:'error' }); }
+    finally { setLoading(false); }
   }, [enqueueSnackbar]);
 
   useEffect(() => { loadWarehouses(); }, [loadWarehouses]);
 
-  const handleOpen = (wh: Warehouse | null = null) => {
-    if (wh) {
-      setEditing(wh);
-      setForm({
-        name: wh.name, code: wh.code || '', address: wh.address || '',
-        city: wh.city || '', state: wh.state || '', country: wh.country || '',
-        manager_name: wh.manager_name || '', manager_email: wh.manager_email || '',
-        manager_phone: wh.manager_phone || ''
-      });
-    } else {
-      setEditing(null);
-      setForm(emptyForm);
-    }
+  const handleOpen = (wh: Warehouse|null = null) => {
+    if (wh) { setEditing(wh); setForm({ name:wh.name, code:wh.code||'', address:wh.address||'', city:wh.city||'', state:wh.state||'', country:wh.country||'', manager_name:wh.manager_name||'', manager_email:wh.manager_email||'', manager_phone:wh.manager_phone||'' }); }
+    else { setEditing(null); setForm(emptyForm); }
     setDialogOpen(true);
   };
 
   const handleSave = async () => {
     try {
-      if (editing) {
-        await api.put(`/warehouses/${editing.id}`, form);
-        enqueueSnackbar('Warehouse updated', { variant: 'success' });
-      } else {
-        await api.post('/warehouses', form);
-        enqueueSnackbar('Warehouse created', { variant: 'success' });
-      }
-      setDialogOpen(false);
-      loadWarehouses();
-    } catch (err: unknown) {
-      const axiosErr = err as { response?: { data?: { error?: string } } };
-      enqueueSnackbar(axiosErr.response?.data?.error || 'Operation failed', { variant: 'error' });
-    }
+      if (editing) { await api.put(`/warehouses/${editing.id}`, form); enqueueSnackbar('Warehouse updated', { variant:'success' }); }
+      else { await api.post('/warehouses', form); enqueueSnackbar('Warehouse created', { variant:'success' }); }
+      setDialogOpen(false); loadWarehouses();
+    } catch (err: unknown) { const e = err as any; enqueueSnackbar(e.response?.data?.error || 'Operation failed', { variant:'error' }); }
   };
 
   const handleDelete = async () => {
-    try {
-      await api.delete(`/warehouses/${deleteTarget!.id}`);
-      enqueueSnackbar('Warehouse deleted', { variant: 'success' });
-      setDeleteTarget(null);
-      loadWarehouses();
-    } catch (err: unknown) {
-      const axiosErr = err as { response?: { data?: { error?: string } } };
-      enqueueSnackbar(axiosErr.response?.data?.error || 'Delete failed', { variant: 'error' });
-    }
+    try { await api.delete(`/warehouses/${deleteTarget!.id}`); enqueueSnackbar('Warehouse deleted', { variant:'success' }); setDeleteTarget(null); loadWarehouses(); }
+    catch (err: unknown) { const e = err as any; enqueueSnackbar(e.response?.data?.error || 'Delete failed', { variant:'error' }); }
   };
 
-  const canEdit = hasRole('admin', 'manager');
+  const canEdit = hasRole('admin','manager');
+  const inputClass = "w-full px-3 py-2 rounded-lg border border-border bg-surface focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm";
+  const labelClass = "block text-xs font-medium text-text-secondary mb-1";
 
   return (
-    <Box>
-      <PageHeader
-        title="Warehouses"
-        subtitle="Manage storage locations"
-        action={canEdit ? <Button variant="contained" startIcon={<Add />} onClick={() => handleOpen()}>Add Warehouse</Button> : undefined}
-      />
+    <div>
+      <PageHeader title="Warehouses" subtitle="Manage storage locations"
+        action={canEdit ? <button onClick={() => handleOpen()} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-500 text-white font-medium hover:bg-primary-600 text-sm"><HiOutlinePlus size={18} /> Add Warehouse</button> : undefined} />
 
-      <Card>
-        <CardContent>
-          <TableContainer>
-            <Table>
-              <TableHead>
-                <TableRow>
-                  <TableCell>Name</TableCell>
-                  <TableCell>Code</TableCell>
-                  <TableCell>Location</TableCell>
-                  <TableCell>Manager</TableCell>
-                  <TableCell>Status</TableCell>
-                  {canEdit && <TableCell align="right">Actions</TableCell>}
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {!loading && warehouses.map(wh => (
-                  <TableRow key={wh.id} hover>
-                    <TableCell sx={{ fontWeight: 500 }}>{wh.name}</TableCell>
-                    <TableCell><Chip label={wh.code} size="small" variant="outlined" /></TableCell>
-                    <TableCell>{[wh.city, wh.state, wh.country].filter(Boolean).join(', ') || '—'}</TableCell>
-                    <TableCell>{wh.manager_name || '—'}</TableCell>
-                    <TableCell><Chip label={wh.is_active ? 'Active' : 'Inactive'} size="small" color={wh.is_active ? 'success' : 'default'} /></TableCell>
-                    {canEdit && (
-                      <TableCell align="right">
-                        <Tooltip title="Edit"><IconButton size="small" onClick={() => handleOpen(wh)}><Edit fontSize="small" /></IconButton></Tooltip>
-                        <Tooltip title="Delete"><IconButton size="small" color="error" onClick={() => setDeleteTarget(wh)}><Delete fontSize="small" /></IconButton></Tooltip>
-                      </TableCell>
-                    )}
-                  </TableRow>
-                ))}
-                {!loading && warehouses.length === 0 && (
-                  <TableRow><TableCell colSpan={6} align="center"><Typography color="text.secondary" py={3}>No warehouses found</Typography></TableCell></TableRow>
+      <div className="bg-surface rounded-xl border border-border overflow-hidden">
+        <table className="w-full text-sm">
+          <thead className="bg-surface-alt"><tr className="border-b border-border">
+            <th className="text-left px-4 py-3 font-semibold">Name</th>
+            <th className="text-left px-4 py-3 font-semibold">Code</th>
+            <th className="text-left px-4 py-3 font-semibold">Location</th>
+            <th className="text-left px-4 py-3 font-semibold">Manager</th>
+            <th className="text-left px-4 py-3 font-semibold">Status</th>
+            {canEdit && <th className="text-right px-4 py-3 font-semibold">Actions</th>}
+          </tr></thead>
+          <tbody>
+            {!loading && warehouses.map(wh => (
+              <tr key={wh.id} className="border-b border-border/50 hover:bg-surface-alt/50">
+                <td className="px-4 py-3 font-medium">{wh.name}</td>
+                <td className="px-4 py-3"><span className="px-2 py-0.5 rounded border border-border text-xs">{wh.code}</span></td>
+                <td className="px-4 py-3">{[wh.city, wh.state, wh.country].filter(Boolean).join(', ') || '\u2014'}</td>
+                <td className="px-4 py-3">{wh.manager_name || '\u2014'}</td>
+                <td className="px-4 py-3">
+                  <span className={clsx('px-2 py-0.5 rounded-full text-xs font-medium', wh.is_active ? 'bg-success-100 text-success-700 dark:bg-success-500/20 dark:text-success-400' : 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400')}>{wh.is_active ? 'Active' : 'Inactive'}</span>
+                </td>
+                {canEdit && (
+                  <td className="px-4 py-3 text-right">
+                    <button onClick={() => handleOpen(wh)} className="p-1.5 rounded hover:bg-surface-alt" title="Edit"><HiOutlinePencil size={16} /></button>
+                    <button onClick={() => setDeleteTarget(wh)} className="p-1.5 rounded hover:bg-surface-alt text-error-500" title="Delete"><HiOutlineTrash size={16} /></button>
+                  </td>
                 )}
-              </TableBody>
-            </Table>
-          </TableContainer>
-        </CardContent>
-      </Card>
+              </tr>
+            ))}
+            {!loading && warehouses.length === 0 && <tr><td colSpan={6} className="px-4 py-8 text-center text-text-secondary">No warehouses found</td></tr>}
+          </tbody>
+        </table>
+      </div>
 
-      <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)} maxWidth="sm" fullWidth>
-        <DialogTitle>{editing ? 'Edit Warehouse' : 'Add Warehouse'}</DialogTitle>
-        <DialogContent>
-          <Grid container spacing={2} mt={0.5}>
-            <Grid item xs={8}><TextField fullWidth label="Name" required value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} /></Grid>
-            <Grid item xs={4}><TextField fullWidth label="Code" required value={form.code} onChange={e => setForm({ ...form, code: e.target.value })} /></Grid>
-            <Grid item xs={12}><TextField fullWidth label="Address" value={form.address} onChange={e => setForm({ ...form, address: e.target.value })} /></Grid>
-            <Grid item xs={4}><TextField fullWidth label="City" value={form.city} onChange={e => setForm({ ...form, city: e.target.value })} /></Grid>
-            <Grid item xs={4}><TextField fullWidth label="State" value={form.state} onChange={e => setForm({ ...form, state: e.target.value })} /></Grid>
-            <Grid item xs={4}><TextField fullWidth label="Country" value={form.country} onChange={e => setForm({ ...form, country: e.target.value })} /></Grid>
-            <Grid item xs={12}><Typography variant="subtitle2" color="text.secondary" mt={1}>Manager Info</Typography></Grid>
-            <Grid item xs={4}><TextField fullWidth label="Manager Name" value={form.manager_name} onChange={e => setForm({ ...form, manager_name: e.target.value })} /></Grid>
-            <Grid item xs={4}><TextField fullWidth label="Email" value={form.manager_email} onChange={e => setForm({ ...form, manager_email: e.target.value })} /></Grid>
-            <Grid item xs={4}><TextField fullWidth label="Phone" value={form.manager_phone} onChange={e => setForm({ ...form, manager_phone: e.target.value })} /></Grid>
-          </Grid>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setDialogOpen(false)}>Cancel</Button>
-          <Button variant="contained" onClick={handleSave}>{editing ? 'Update' : 'Create'}</Button>
-        </DialogActions>
-      </Dialog>
+      {/* Dialog */}
+      {dialogOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center">
+          <div className="absolute inset-0 bg-black/50" onClick={() => setDialogOpen(false)} />
+          <div className="relative bg-surface rounded-xl border border-border shadow-xl w-full max-w-lg mx-4 p-6 max-h-[90vh] overflow-y-auto">
+            <h2 className="text-lg font-semibold mb-4">{editing ? 'Edit Warehouse' : 'Add Warehouse'}</h2>
+            <div className="grid grid-cols-12 gap-3">
+              <div className="col-span-8"><label className={labelClass}>Name *</label><input value={form.name} onChange={e => setForm({...form, name:e.target.value})} className={inputClass} /></div>
+              <div className="col-span-4"><label className={labelClass}>Code *</label><input value={form.code} onChange={e => setForm({...form, code:e.target.value})} className={inputClass} /></div>
+              <div className="col-span-12"><label className={labelClass}>Address</label><input value={form.address} onChange={e => setForm({...form, address:e.target.value})} className={inputClass} /></div>
+              <div className="col-span-4"><label className={labelClass}>City</label><input value={form.city} onChange={e => setForm({...form, city:e.target.value})} className={inputClass} /></div>
+              <div className="col-span-4"><label className={labelClass}>State</label><input value={form.state} onChange={e => setForm({...form, state:e.target.value})} className={inputClass} /></div>
+              <div className="col-span-4"><label className={labelClass}>Country</label><input value={form.country} onChange={e => setForm({...form, country:e.target.value})} className={inputClass} /></div>
+              <div className="col-span-12"><p className="text-xs font-medium text-text-secondary mt-2">Manager Info</p></div>
+              <div className="col-span-4"><label className={labelClass}>Name</label><input value={form.manager_name} onChange={e => setForm({...form, manager_name:e.target.value})} className={inputClass} /></div>
+              <div className="col-span-4"><label className={labelClass}>Email</label><input value={form.manager_email} onChange={e => setForm({...form, manager_email:e.target.value})} className={inputClass} /></div>
+              <div className="col-span-4"><label className={labelClass}>Phone</label><input value={form.manager_phone} onChange={e => setForm({...form, manager_phone:e.target.value})} className={inputClass} /></div>
+            </div>
+            <div className="flex justify-end gap-3 mt-6">
+              <button onClick={() => setDialogOpen(false)} className="px-4 py-2 rounded-lg border border-border hover:bg-surface-alt text-sm">Cancel</button>
+              <button onClick={handleSave} className="px-4 py-2 rounded-lg bg-primary-500 text-white font-medium hover:bg-primary-600 text-sm">{editing ? 'Update' : 'Create'}</button>
+            </div>
+          </div>
+        </div>
+      )}
 
-      <ConfirmDialog
-        open={!!deleteTarget}
-        title="Delete Warehouse"
+      <ConfirmDialog open={!!deleteTarget} title="Delete Warehouse"
         message={`Delete "${deleteTarget?.name}"? Materials in this warehouse will be affected.`}
-        onConfirm={handleDelete}
-        onCancel={() => setDeleteTarget(null)}
-      />
-    </Box>
+        onConfirm={handleDelete} onCancel={() => setDeleteTarget(null)} />
+    </div>
   );
 }

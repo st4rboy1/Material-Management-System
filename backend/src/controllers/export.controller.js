@@ -1,4 +1,4 @@
-const pool = require('../config/database');
+const prisma = require('../config/prisma');
 const XLSX = require('xlsx');
 const { createObjectCsvStringifier } = require('csv-writer');
 const QRCode = require('qrcode');
@@ -6,157 +6,139 @@ const QRCode = require('qrcode');
 // GET /api/export/materials/csv
 exports.materialsCSV = async (req, res, next) => {
   try {
-    const result = await pool.query(
-      `SELECT m.name, m.sku, m.barcode, c.name as category, s.name as supplier,
-              w.name as warehouse, m.quantity, m.unit, m.unit_price, m.minimum_stock,
-              m.warehouse_location, m.created_at
-       FROM materials m
-       LEFT JOIN categories c ON m.category_id = c.id
-       LEFT JOIN suppliers s ON m.supplier_id = s.id
-       LEFT JOIN warehouses w ON m.warehouse_id = w.id
-       WHERE m.is_active = true
-       ORDER BY m.name`
-    );
+    const materials = await prisma.material.findMany({
+      where: { isActive: true },
+      include: {
+        category: { select: { name: true } },
+        supplier: { select: { name: true } },
+        warehouse: { select: { name: true } },
+      },
+      orderBy: { name: 'asc' },
+    });
+
+    const rows = materials.map(m => ({
+      name: m.name, sku: m.sku, barcode: m.barcode,
+      category: m.category ? m.category.name : '',
+      supplier: m.supplier ? m.supplier.name : '',
+      warehouse: m.warehouse ? m.warehouse.name : '',
+      quantity: m.quantity, unit: m.unit, unit_price: m.unitPrice,
+      minimum_stock: m.minimumStock, warehouse_location: m.warehouseLocation,
+      created_at: m.createdAt,
+    }));
 
     const csvStringifier = createObjectCsvStringifier({
       header: [
-        { id: 'name', title: 'Name' },
-        { id: 'sku', title: 'SKU' },
-        { id: 'barcode', title: 'Barcode' },
-        { id: 'category', title: 'Category' },
-        { id: 'supplier', title: 'Supplier' },
-        { id: 'warehouse', title: 'Warehouse' },
-        { id: 'quantity', title: 'Quantity' },
-        { id: 'unit', title: 'Unit' },
-        { id: 'unit_price', title: 'Unit Price' },
-        { id: 'minimum_stock', title: 'Min Stock' },
-        { id: 'warehouse_location', title: 'Location' },
-        { id: 'created_at', title: 'Created At' }
-      ]
+        { id: 'name', title: 'Name' }, { id: 'sku', title: 'SKU' },
+        { id: 'barcode', title: 'Barcode' }, { id: 'category', title: 'Category' },
+        { id: 'supplier', title: 'Supplier' }, { id: 'warehouse', title: 'Warehouse' },
+        { id: 'quantity', title: 'Quantity' }, { id: 'unit', title: 'Unit' },
+        { id: 'unit_price', title: 'Unit Price' }, { id: 'minimum_stock', title: 'Min Stock' },
+        { id: 'warehouse_location', title: 'Location' }, { id: 'created_at', title: 'Created At' },
+      ],
     });
 
-    const csv = csvStringifier.getHeaderString() + csvStringifier.stringifyRecords(result.rows);
-
+    const csv = csvStringifier.getHeaderString() + csvStringifier.stringifyRecords(rows);
     res.setHeader('Content-Type', 'text/csv');
     res.setHeader('Content-Disposition', 'attachment; filename=materials.csv');
     res.send(csv);
-  } catch (err) {
-    next(err);
-  }
+  } catch (err) { next(err); }
 };
 
 // GET /api/export/materials/excel
 exports.materialsExcel = async (req, res, next) => {
   try {
-    const result = await pool.query(
-      `SELECT m.name as "Name", m.sku as "SKU", m.barcode as "Barcode",
-              c.name as "Category", s.name as "Supplier", w.name as "Warehouse",
-              m.quantity as "Quantity", m.unit as "Unit", m.unit_price as "Unit Price",
-              m.minimum_stock as "Min Stock", m.warehouse_location as "Location"
-       FROM materials m
-       LEFT JOIN categories c ON m.category_id = c.id
-       LEFT JOIN suppliers s ON m.supplier_id = s.id
-       LEFT JOIN warehouses w ON m.warehouse_id = w.id
-       WHERE m.is_active = true
-       ORDER BY m.name`
-    );
+    const materials = await prisma.material.findMany({
+      where: { isActive: true },
+      include: {
+        category: { select: { name: true } },
+        supplier: { select: { name: true } },
+        warehouse: { select: { name: true } },
+      },
+      orderBy: { name: 'asc' },
+    });
+
+    const rows = materials.map(m => ({
+      Name: m.name, SKU: m.sku, Barcode: m.barcode,
+      Category: m.category ? m.category.name : '',
+      Supplier: m.supplier ? m.supplier.name : '',
+      Warehouse: m.warehouse ? m.warehouse.name : '',
+      Quantity: Number(m.quantity), Unit: m.unit,
+      'Unit Price': Number(m.unitPrice), 'Min Stock': Number(m.minimumStock),
+      Location: m.warehouseLocation || '',
+    }));
 
     const workbook = XLSX.utils.book_new();
-    const worksheet = XLSX.utils.json_to_sheet(result.rows);
+    const worksheet = XLSX.utils.json_to_sheet(rows);
     XLSX.utils.book_append_sheet(workbook, worksheet, 'Materials');
 
     const buffer = XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' });
     res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     res.setHeader('Content-Disposition', 'attachment; filename=materials.xlsx');
     res.send(buffer);
-  } catch (err) {
-    next(err);
-  }
+  } catch (err) { next(err); }
 };
 
 // GET /api/export/transactions/csv
 exports.transactionsCSV = async (req, res, next) => {
   try {
     const { date_from, date_to, type } = req.query;
-    const params = [];
-    const conditions = [];
-    let paramIndex = 1;
-
-    if (type) {
-      conditions.push(`t.type = $${paramIndex}`);
-      params.push(type);
-      paramIndex++;
-    }
-    if (date_from) {
-      conditions.push(`t.created_at >= $${paramIndex}`);
-      params.push(date_from);
-      paramIndex++;
-    }
-    if (date_to) {
-      conditions.push(`t.created_at <= $${paramIndex}`);
-      params.push(date_to);
-      paramIndex++;
+    const where = {};
+    if (type) where.type = type;
+    if (date_from || date_to) {
+      where.createdAt = {};
+      if (date_from) where.createdAt.gte = new Date(date_from);
+      if (date_to)   where.createdAt.lte = new Date(date_to);
     }
 
-    const where = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+    const transactions = await prisma.transaction.findMany({
+      where,
+      include: {
+        material: { select: { name: true, sku: true } },
+        performer: { select: { username: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
 
-    const result = await pool.query(
-      `SELECT t.reference_number, t.type, m.name as material, m.sku,
-              t.quantity, t.previous_quantity, t.new_quantity, t.unit_price,
-              t.total_price, t.notes, u.username as performed_by, t.created_at
-       FROM transactions t
-       LEFT JOIN materials m ON t.material_id = m.id
-       LEFT JOIN users u ON t.performed_by = u.id
-       ${where}
-       ORDER BY t.created_at DESC`,
-      params
-    );
+    const rows = transactions.map(t => ({
+      reference_number: t.referenceNumber, type: t.type,
+      material: t.material ? t.material.name : '',
+      sku: t.material ? t.material.sku : '',
+      quantity: t.quantity, previous_quantity: t.previousQuantity,
+      new_quantity: t.newQuantity, unit_price: t.unitPrice,
+      total_price: t.totalPrice, notes: t.notes,
+      performed_by: t.performer ? t.performer.username : '',
+      created_at: t.createdAt,
+    }));
 
     const csvStringifier = createObjectCsvStringifier({
       header: [
-        { id: 'reference_number', title: 'Reference' },
-        { id: 'type', title: 'Type' },
-        { id: 'material', title: 'Material' },
-        { id: 'sku', title: 'SKU' },
-        { id: 'quantity', title: 'Quantity' },
-        { id: 'previous_quantity', title: 'Previous Qty' },
-        { id: 'new_quantity', title: 'New Qty' },
-        { id: 'unit_price', title: 'Unit Price' },
-        { id: 'total_price', title: 'Total Price' },
-        { id: 'notes', title: 'Notes' },
-        { id: 'performed_by', title: 'Performed By' },
-        { id: 'created_at', title: 'Date' }
-      ]
+        { id: 'reference_number', title: 'Reference' }, { id: 'type', title: 'Type' },
+        { id: 'material', title: 'Material' }, { id: 'sku', title: 'SKU' },
+        { id: 'quantity', title: 'Quantity' }, { id: 'previous_quantity', title: 'Previous Qty' },
+        { id: 'new_quantity', title: 'New Qty' }, { id: 'unit_price', title: 'Unit Price' },
+        { id: 'total_price', title: 'Total Price' }, { id: 'notes', title: 'Notes' },
+        { id: 'performed_by', title: 'Performed By' }, { id: 'created_at', title: 'Date' },
+      ],
     });
 
-    const csv = csvStringifier.getHeaderString() + csvStringifier.stringifyRecords(result.rows);
+    const csv = csvStringifier.getHeaderString() + csvStringifier.stringifyRecords(rows);
     res.setHeader('Content-Type', 'text/csv');
     res.setHeader('Content-Disposition', 'attachment; filename=transactions.csv');
     res.send(csv);
-  } catch (err) {
-    next(err);
-  }
+  } catch (err) { next(err); }
 };
 
 // GET /api/export/qrcode/:materialId
 exports.generateQRCode = async (req, res, next) => {
   try {
-    const result = await pool.query('SELECT id, name, sku, barcode FROM materials WHERE id = $1', [req.params.materialId]);
-    if (result.rows.length === 0) {
-      return res.status(404).json({ error: 'Material not found.' });
-    }
-
-    const material = result.rows[0];
-    const qrData = JSON.stringify({
-      id: material.id,
-      name: material.name,
-      sku: material.sku,
-      barcode: material.barcode
+    const material = await prisma.material.findUnique({
+      where: { id: parseInt(req.params.materialId) },
+      select: { id: true, name: true, sku: true, barcode: true },
     });
+    if (!material) return res.status(404).json({ error: 'Material not found.' });
 
+    const qrData = JSON.stringify(material);
     const qrImage = await QRCode.toDataURL(qrData, { width: 300, margin: 2 });
     res.json({ qr_code: qrImage, material });
-  } catch (err) {
-    next(err);
-  }
+  } catch (err) { next(err); }
 };

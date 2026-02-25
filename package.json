@@ -8,11 +8,11 @@
     "frontend"
   ],
   "scripts": {
-    "install": "npm install --workspaces",
     "dev": "npm run dev --workspaces",
     "start": "npm start --workspaces",
     "backend": "npm --prefix backend run dev",
-    "frontend": "npm --prefix frontend start",
+    "frontend": "npm --prefix frontend run dev",
+    "build": "npm --prefix frontend run build",
     "migrate": "npm --prefix backend run migrate",
     "seed": "npm --prefix backend run seed"
   }

@@ -1,58 +1,41 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import {
-  Box, Card, CardContent, Typography, Chip, Grid, Table, TableBody,
-  TableCell, TableContainer, TableHead, TableRow, Button, Divider
-} from '@mui/material';
-import { ArrowBack, CheckCircle, Cancel } from '@mui/icons-material';
 import { useSnackbar } from 'notistack';
+import { HiOutlineArrowLeft, HiOutlineCheck, HiOutlineX } from 'react-icons/hi';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import PageHeader from '../../components/common/PageHeader';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
+import clsx from 'clsx';
 
-const statusColors: Record<string, 'warning' | 'success' | 'error' | 'info' | 'default'> = {
-  pending: 'warning', approved: 'success', rejected: 'error', received: 'info', cancelled: 'default'
+const statusColors: Record<string, string> = {
+  pending: 'bg-warning-100 text-warning-700 dark:bg-warning-500/20 dark:text-warning-400',
+  approved: 'bg-success-100 text-success-700 dark:bg-success-500/20 dark:text-success-400',
+  rejected: 'bg-error-100 text-error-700 dark:bg-error-500/20 dark:text-error-400',
+  received: 'bg-info-100 text-info-700 dark:bg-info-500/20 dark:text-info-400',
+  cancelled: 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400',
 };
 
-interface OrderItem {
-  id: number;
-  material_name: string;
-  material_sku: string;
-  quantity: number;
-  unit_price: string;
-  total_price: string;
-  received_quantity?: number;
-}
-
+interface OrderItem { id: number; material_name: string; material_sku: string; quantity: number; unit_price: string; total_price: string; received_quantity?: number }
 interface PurchaseOrder {
-  id: number;
-  order_number: string;
-  status: string;
-  supplier_name: string;
-  warehouse_name: string;
-  expected_delivery?: string;
-  created_by_name: string;
-  notes?: string;
-  total_amount: string;
-  items?: OrderItem[];
-  approved_by_name?: string;
-  approved_at?: string;
+  id: number; order_number: string; status: string; supplier_name: string; warehouse_name: string;
+  expected_delivery?: string; created_by_name: string; notes?: string; total_amount: string;
+  items?: OrderItem[]; approved_by_name?: string; approved_at?: string;
 }
 
 export default function PurchaseOrderDetail() {
-  const { id } = useParams<{ id: string }>();
+  const { id } = useParams<{id:string}>();
   const navigate = useNavigate();
   const { hasRole } = useAuth();
   const { enqueueSnackbar } = useSnackbar();
-  const [order, setOrder] = useState<PurchaseOrder | null>(null);
+  const [order, setOrder] = useState<PurchaseOrder|null>(null);
   const [loading, setLoading] = useState(true);
-  const [actionDialog, setActionDialog] = useState<'approve' | 'reject' | null>(null);
+  const [actionDialog, setActionDialog] = useState<'approve'|'reject'|null>(null);
 
   useEffect(() => {
     api.get(`/purchase-orders/${id}`)
       .then(res => setOrder(res.data))
-      .catch(() => enqueueSnackbar('Failed to load order', { variant: 'error' }))
+      .catch(() => enqueueSnackbar('Failed to load order', { variant:'error' }))
       .finally(() => setLoading(false));
   }, [id, enqueueSnackbar]);
 
@@ -60,144 +43,94 @@ export default function PurchaseOrderDetail() {
     try {
       if (actionDialog === 'approve') {
         await api.put(`/purchase-orders/${id}/approve`);
-        enqueueSnackbar('Order approved & stock updated!', { variant: 'success' });
+        enqueueSnackbar('Order approved & stock updated!', { variant:'success' });
       } else {
         await api.put(`/purchase-orders/${id}/reject`, { reason: 'Rejected by manager' });
-        enqueueSnackbar('Order rejected', { variant: 'info' });
+        enqueueSnackbar('Order rejected', { variant:'info' });
       }
       setActionDialog(null);
       const res = await api.get(`/purchase-orders/${id}`);
       setOrder(res.data);
-    } catch (err: unknown) {
-      const axiosErr = err as { response?: { data?: { error?: string } } };
-      enqueueSnackbar(axiosErr.response?.data?.error || 'Action failed', { variant: 'error' });
-    }
+    } catch (err: unknown) { const e = err as any; enqueueSnackbar(e.response?.data?.error || 'Action failed', { variant:'error' }); }
   };
 
   if (loading || !order) return null;
 
   return (
-    <Box>
-      <PageHeader
-        title={`Purchase Order ${order.order_number}`}
-        action={<Button startIcon={<ArrowBack />} onClick={() => navigate('/purchase-orders')}>Back</Button>}
-      />
+    <div>
+      <PageHeader title={`Purchase Order ${order.order_number}`}
+        action={<button onClick={() => navigate('/purchase-orders')} className="inline-flex items-center gap-1.5 px-3 py-2 text-sm rounded-lg border border-border hover:bg-surface-alt"><HiOutlineArrowLeft size={16} /> Back</button>} />
 
-      <Grid container spacing={3} mb={3}>
-        <Grid item xs={12} md={8}>
-          <Card>
-            <CardContent>
-              <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
-                <Typography variant="h6">Order Details</Typography>
-                <Chip label={order.status.toUpperCase()} color={statusColors[order.status]} />
-              </Box>
-              <Grid container spacing={2}>
-                <Grid item xs={6} md={3}>
-                  <Typography variant="caption" color="text.secondary">Supplier</Typography>
-                  <Typography fontWeight={500}>{order.supplier_name}</Typography>
-                </Grid>
-                <Grid item xs={6} md={3}>
-                  <Typography variant="caption" color="text.secondary">Warehouse</Typography>
-                  <Typography fontWeight={500}>{order.warehouse_name}</Typography>
-                </Grid>
-                <Grid item xs={6} md={3}>
-                  <Typography variant="caption" color="text.secondary">Expected Delivery</Typography>
-                  <Typography>{order.expected_delivery ? new Date(order.expected_delivery).toLocaleDateString() : '—'}</Typography>
-                </Grid>
-                <Grid item xs={6} md={3}>
-                  <Typography variant="caption" color="text.secondary">Created By</Typography>
-                  <Typography>{order.created_by_name}</Typography>
-                </Grid>
-              </Grid>
-              {order.notes && (
-                <Box mt={2}>
-                  <Typography variant="caption" color="text.secondary">Notes</Typography>
-                  <Typography>{order.notes}</Typography>
-                </Box>
-              )}
-            </CardContent>
-          </Card>
-        </Grid>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-4">
+        {/* Order Details */}
+        <div className="lg:col-span-2 bg-surface rounded-xl border border-border p-6">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-base font-semibold">Order Details</h3>
+            <span className={clsx('px-3 py-1 rounded-full text-xs font-semibold uppercase', statusColors[order.status])}>{order.status}</span>
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div><p className="text-xs text-text-secondary">Supplier</p><p className="font-medium">{order.supplier_name}</p></div>
+            <div><p className="text-xs text-text-secondary">Warehouse</p><p className="font-medium">{order.warehouse_name}</p></div>
+            <div><p className="text-xs text-text-secondary">Expected Delivery</p><p>{order.expected_delivery ? new Date(order.expected_delivery).toLocaleDateString() : '\u2014'}</p></div>
+            <div><p className="text-xs text-text-secondary">Created By</p><p>{order.created_by_name}</p></div>
+          </div>
+          {order.notes && <div className="mt-4"><p className="text-xs text-text-secondary">Notes</p><p>{order.notes}</p></div>}
+        </div>
 
-        <Grid item xs={12} md={4}>
-          <Card>
-            <CardContent>
-              <Typography variant="h6" mb={2}>Summary</Typography>
-              <Typography variant="h4" fontWeight={700} color="primary.main">
-                ${parseFloat(order.total_amount).toFixed(2)}
-              </Typography>
-              <Typography variant="body2" color="text.secondary" mb={2}>
-                {order.items?.length || 0} item(s)
-              </Typography>
-              <Divider sx={{ my: 2 }} />
-              {order.status === 'pending' && hasRole('admin', 'manager') && (
-                <Box display="flex" gap={1}>
-                  <Button fullWidth variant="contained" color="success"
-                    startIcon={<CheckCircle />} onClick={() => setActionDialog('approve')}>
-                    Approve
-                  </Button>
-                  <Button fullWidth variant="outlined" color="error"
-                    startIcon={<Cancel />} onClick={() => setActionDialog('reject')}>
-                    Reject
-                  </Button>
-                </Box>
-              )}
-              {order.approved_by_name && (
-                <Typography variant="caption" display="block" mt={1} color="text.secondary">
-                  {order.status === 'approved' ? 'Approved' : 'Reviewed'} by {order.approved_by_name}
-                  {order.approved_at && ` on ${new Date(order.approved_at).toLocaleDateString()}`}
-                </Typography>
-              )}
-            </CardContent>
-          </Card>
-        </Grid>
-      </Grid>
+        {/* Summary */}
+        <div className="bg-surface rounded-xl border border-border p-6">
+          <h3 className="text-base font-semibold mb-3">Summary</h3>
+          <p className="text-3xl font-bold text-primary-500">${parseFloat(order.total_amount).toFixed(2)}</p>
+          <p className="text-sm text-text-secondary mb-4">{order.items?.length || 0} item(s)</p>
+          <hr className="border-border my-4" />
+          {order.status === 'pending' && hasRole('admin','manager') && (
+            <div className="flex gap-2">
+              <button onClick={() => setActionDialog('approve')} className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-success-500 text-white font-medium hover:bg-success-600 text-sm"><HiOutlineCheck size={18} /> Approve</button>
+              <button onClick={() => setActionDialog('reject')} className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg border border-error-500 text-error-500 font-medium hover:bg-error-50 dark:hover:bg-error-500/10 text-sm"><HiOutlineX size={18} /> Reject</button>
+            </div>
+          )}
+          {order.approved_by_name && (
+            <p className="text-xs text-text-secondary mt-3">
+              {order.status === 'approved' ? 'Approved' : 'Reviewed'} by {order.approved_by_name}
+              {order.approved_at && ` on ${new Date(order.approved_at).toLocaleDateString()}`}
+            </p>
+          )}
+        </div>
+      </div>
 
       {/* Items Table */}
-      <Card>
-        <CardContent>
-          <Typography variant="h6" mb={2}>Order Items</Typography>
-          <TableContainer>
-            <Table>
-              <TableHead>
-                <TableRow>
-                  <TableCell>Material</TableCell>
-                  <TableCell>SKU</TableCell>
-                  <TableCell align="right">Quantity</TableCell>
-                  <TableCell align="right">Unit Price</TableCell>
-                  <TableCell align="right">Total</TableCell>
-                  <TableCell align="right">Received</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {order.items?.map((item) => (
-                  <TableRow key={item.id}>
-                    <TableCell sx={{ fontWeight: 500 }}>{item.material_name}</TableCell>
-                    <TableCell>{item.material_sku}</TableCell>
-                    <TableCell align="right">{item.quantity}</TableCell>
-                    <TableCell align="right">${parseFloat(item.unit_price).toFixed(2)}</TableCell>
-                    <TableCell align="right">${parseFloat(item.total_price).toFixed(2)}</TableCell>
-                    <TableCell align="right">{item.received_quantity || 0}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </TableContainer>
-        </CardContent>
-      </Card>
+      <div className="bg-surface rounded-xl border border-border overflow-hidden">
+        <div className="p-4 border-b border-border"><h3 className="text-base font-semibold">Order Items</h3></div>
+        <table className="w-full text-sm">
+          <thead className="bg-surface-alt"><tr className="border-b border-border">
+            <th className="text-left px-4 py-3 font-semibold">Material</th>
+            <th className="text-left px-4 py-3 font-semibold">SKU</th>
+            <th className="text-right px-4 py-3 font-semibold">Qty</th>
+            <th className="text-right px-4 py-3 font-semibold">Unit Price</th>
+            <th className="text-right px-4 py-3 font-semibold">Total</th>
+            <th className="text-right px-4 py-3 font-semibold">Received</th>
+          </tr></thead>
+          <tbody>
+            {order.items?.map(item => (
+              <tr key={item.id} className="border-b border-border/50">
+                <td className="px-4 py-3 font-medium">{item.material_name}</td>
+                <td className="px-4 py-3 text-text-secondary">{item.material_sku}</td>
+                <td className="px-4 py-3 text-right">{item.quantity}</td>
+                <td className="px-4 py-3 text-right">${parseFloat(item.unit_price).toFixed(2)}</td>
+                <td className="px-4 py-3 text-right font-medium">${parseFloat(item.total_price).toFixed(2)}</td>
+                <td className="px-4 py-3 text-right">{item.received_quantity || 0}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
 
-      <ConfirmDialog
-        open={!!actionDialog}
+      <ConfirmDialog open={!!actionDialog}
         title={actionDialog === 'approve' ? 'Approve Order' : 'Reject Order'}
-        message={actionDialog === 'approve'
-          ? 'Approving will add all items to inventory. Continue?'
-          : 'Are you sure you want to reject this order?'
-        }
+        message={actionDialog === 'approve' ? 'Approving will add all items to inventory. Continue?' : 'Are you sure you want to reject this order?'}
         confirmText={actionDialog === 'approve' ? 'Approve' : 'Reject'}
         confirmColor={actionDialog === 'approve' ? 'success' : 'error'}
-        onConfirm={handleAction}
-        onCancel={() => setActionDialog(null)}
-      />
-    </Box>
+        onConfirm={handleAction} onCancel={() => setActionDialog(null)} />
+    </div>
   );
 }

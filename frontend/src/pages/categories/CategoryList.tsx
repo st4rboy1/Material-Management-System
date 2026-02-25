@@ -1,54 +1,34 @@
 import { useState, useEffect } from 'react';
-import {
-  Box, Button, TextField, Table, TableBody, TableCell, TableContainer,
-  TableHead, TableRow, Paper, IconButton, Dialog, DialogTitle,
-  DialogContent, DialogActions, Chip
-} from '@mui/material';
-import { Add, Edit, Delete } from '@mui/icons-material';
 import { useSnackbar } from 'notistack';
+import { HiOutlinePlus, HiOutlinePencil, HiOutlineTrash } from 'react-icons/hi';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import PageHeader from '../../components/common/PageHeader';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
+import clsx from 'clsx';
 
-interface Category {
-  id: number;
-  name: string;
-  description?: string;
-  material_count?: number;
-  is_active: boolean;
-}
-
-interface CategoryForm {
-  name: string;
-  description: string;
-}
+interface Category { id: number; name: string; description?: string; material_count?: number; is_active: boolean }
+interface CategoryForm { name: string; description: string }
 
 export default function CategoryList() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [editItem, setEditItem] = useState<Category | null>(null);
+  const [editItem, setEditItem] = useState<Category|null>(null);
   const [form, setForm] = useState<CategoryForm>({ name: '', description: '' });
-  const [deleteId, setDeleteId] = useState<number | null>(null);
+  const [deleteId, setDeleteId] = useState<number|null>(null);
   const { hasRole } = useAuth();
   const { enqueueSnackbar } = useSnackbar();
 
   const fetchCategories = async () => {
     setLoading(true);
-    try {
-      const res = await api.get('/categories');
-      setCategories(res.data);
-    } catch {
-      enqueueSnackbar('Failed to load categories', { variant: 'error' });
-    } finally {
-      setLoading(false);
-    }
+    try { const res = await api.get('/categories'); setCategories(res.data); }
+    catch { enqueueSnackbar('Failed to load categories', { variant: 'error' }); }
+    finally { setLoading(false); }
   };
-
   useEffect(() => { fetchCategories(); }, []);
 
-  const openDialog = (item: Category | null = null) => {
+  const openDialog = (item: Category|null = null) => {
     setEditItem(item);
     setForm(item ? { name: item.name, description: item.description || '' } : { name: '', description: '' });
     setDialogOpen(true);
@@ -56,15 +36,9 @@ export default function CategoryList() {
 
   const handleSave = async () => {
     try {
-      if (editItem) {
-        await api.put(`/categories/${editItem.id}`, form);
-        enqueueSnackbar('Category updated', { variant: 'success' });
-      } else {
-        await api.post('/categories', form);
-        enqueueSnackbar('Category created', { variant: 'success' });
-      }
-      setDialogOpen(false);
-      fetchCategories();
+      if (editItem) { await api.put(`/categories/${editItem.id}`, form); enqueueSnackbar('Category updated', { variant: 'success' }); }
+      else { await api.post('/categories', form); enqueueSnackbar('Category created', { variant: 'success' }); }
+      setDialogOpen(false); fetchCategories();
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { error?: string } } };
       enqueueSnackbar(axiosErr.response?.data?.error || 'Operation failed', { variant: 'error' });
@@ -72,89 +46,81 @@ export default function CategoryList() {
   };
 
   const handleDelete = async () => {
-    try {
-      await api.delete(`/categories/${deleteId}`);
-      enqueueSnackbar('Category deleted', { variant: 'success' });
-      setDeleteId(null);
-      fetchCategories();
-    } catch (err: unknown) {
+    try { await api.delete(`/categories/${deleteId}`); enqueueSnackbar('Category deleted', { variant: 'success' }); setDeleteId(null); fetchCategories(); }
+    catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { error?: string } } };
       enqueueSnackbar(axiosErr.response?.data?.error || 'Delete failed', { variant: 'error' });
     }
   };
 
   return (
-    <Box>
-      <PageHeader
-        title="Categories"
-        subtitle={`${categories.length} categories`}
-        loading={loading}
-        action={
-          hasRole('admin', 'manager') ? (
-            <Button startIcon={<Add />} variant="contained" onClick={() => openDialog()}>
-              Add Category
-            </Button>
-          ) : undefined
-        }
-      />
+    <div>
+      <PageHeader title="Categories" subtitle={`${categories.length} categories`}
+        action={hasRole('admin','manager') ? (
+          <button onClick={() => openDialog()} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-500 text-white font-medium hover:bg-primary-600">
+            <HiOutlinePlus size={18} /> Add Category
+          </button>
+        ) : undefined} />
 
-      <TableContainer component={Paper}>
-        <Table>
-          <TableHead>
-            <TableRow>
-              <TableCell>Name</TableCell>
-              <TableCell>Description</TableCell>
-              <TableCell align="center">Materials</TableCell>
-              <TableCell>Status</TableCell>
-              {hasRole('admin', 'manager') && <TableCell align="right">Actions</TableCell>}
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {categories.map((cat) => (
-              <TableRow key={cat.id} hover>
-                <TableCell sx={{ fontWeight: 500 }}>{cat.name}</TableCell>
-                <TableCell>{cat.description || '—'}</TableCell>
-                <TableCell align="center">
-                  <Chip label={cat.material_count || 0} size="small" />
-                </TableCell>
-                <TableCell>
-                  <Chip label={cat.is_active ? 'Active' : 'Inactive'}
-                    color={cat.is_active ? 'success' : 'default'} size="small" />
-                </TableCell>
-                {hasRole('admin', 'manager') && (
-                  <TableCell align="right">
-                    <IconButton size="small" onClick={() => openDialog(cat)}><Edit fontSize="small" /></IconButton>
-                    {hasRole('admin') && (
-                      <IconButton size="small" color="error" onClick={() => setDeleteId(cat.id)}>
-                        <Delete fontSize="small" />
-                      </IconButton>
-                    )}
-                  </TableCell>
+      <div className="bg-surface rounded-xl border border-border overflow-hidden">
+        <table className="w-full text-sm">
+          <thead className="bg-surface-alt">
+            <tr className="border-b border-border">
+              <th className="text-left px-4 py-3 font-semibold">Name</th>
+              <th className="text-left px-4 py-3 font-semibold">Description</th>
+              <th className="text-center px-4 py-3 font-semibold">Materials</th>
+              <th className="text-left px-4 py-3 font-semibold">Status</th>
+              {hasRole('admin','manager') && <th className="text-right px-4 py-3 font-semibold">Actions</th>}
+            </tr>
+          </thead>
+          <tbody>
+            {categories.map(cat => (
+              <tr key={cat.id} className="border-b border-border/50 hover:bg-surface-alt/50">
+                <td className="px-4 py-3 font-medium">{cat.name}</td>
+                <td className="px-4 py-3 text-text-secondary">{cat.description || '\u2014'}</td>
+                <td className="px-4 py-3 text-center"><span className="inline-block px-2 py-0.5 rounded-full bg-surface-alt text-xs font-medium">{cat.material_count || 0}</span></td>
+                <td className="px-4 py-3">
+                  <span className={clsx('inline-block px-2 py-0.5 rounded-full text-xs font-medium', cat.is_active ? 'bg-success-100 text-success-700 dark:bg-success-500/20 dark:text-success-400' : 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400')}>
+                    {cat.is_active ? 'Active' : 'Inactive'}
+                  </span>
+                </td>
+                {hasRole('admin','manager') && (
+                  <td className="px-4 py-3 text-right">
+                    <button onClick={() => openDialog(cat)} className="p-1.5 rounded hover:bg-surface-alt" title="Edit"><HiOutlinePencil size={16} /></button>
+                    {hasRole('admin') && <button onClick={() => setDeleteId(cat.id)} className="p-1.5 rounded hover:bg-surface-alt text-error-500" title="Delete"><HiOutlineTrash size={16} /></button>}
+                  </td>
                 )}
-              </TableRow>
+              </tr>
             ))}
-          </TableBody>
-        </Table>
-      </TableContainer>
+            {!loading && categories.length === 0 && <tr><td colSpan={5} className="px-4 py-8 text-center text-text-secondary">No categories found</td></tr>}
+          </tbody>
+        </table>
+      </div>
 
       {/* Create/Edit Dialog */}
-      <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)} maxWidth="sm" fullWidth>
-        <DialogTitle>{editItem ? 'Edit Category' : 'New Category'}</DialogTitle>
-        <DialogContent>
-          <TextField fullWidth label="Name" margin="normal" required
-            value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-          <TextField fullWidth label="Description" margin="normal" multiline rows={3}
-            value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setDialogOpen(false)}>Cancel</Button>
-          <Button variant="contained" onClick={handleSave} disabled={!form.name}>Save</Button>
-        </DialogActions>
-      </Dialog>
+      {dialogOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center">
+          <div className="absolute inset-0 bg-black/50" onClick={() => setDialogOpen(false)} />
+          <div className="relative bg-surface rounded-xl border border-border shadow-xl w-full max-w-md mx-4 p-6">
+            <h2 className="text-lg font-semibold mb-4">{editItem ? 'Edit Category' : 'New Category'}</h2>
+            <div className="space-y-4">
+              <div><label className="block text-xs font-medium text-text-secondary mb-1">Name *</label>
+                <input value={form.name} onChange={e => setForm({...form, name: e.target.value})}
+                  className="w-full px-3 py-2 rounded-lg border border-border bg-surface focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm" /></div>
+              <div><label className="block text-xs font-medium text-text-secondary mb-1">Description</label>
+                <textarea rows={3} value={form.description} onChange={e => setForm({...form, description: e.target.value})}
+                  className="w-full px-3 py-2 rounded-lg border border-border bg-surface focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm resize-none" /></div>
+            </div>
+            <div className="flex justify-end gap-3 mt-6">
+              <button onClick={() => setDialogOpen(false)} className="px-4 py-2 rounded-lg border border-border hover:bg-surface-alt text-sm">Cancel</button>
+              <button onClick={handleSave} disabled={!form.name} className="px-4 py-2 rounded-lg bg-primary-500 text-white font-medium hover:bg-primary-600 disabled:opacity-50 text-sm">Save</button>
+            </div>
+          </div>
+        </div>
+      )}
 
-      <ConfirmDialog open={!!deleteId} title="Delete Category"
-        message="Are you sure? Categories with active materials cannot be deleted."
+      <ConfirmDialog open={!!deleteId} title="Delete Category" message="Are you sure? Categories with active materials cannot be deleted."
         onConfirm={handleDelete} onCancel={() => setDeleteId(null)} />
-    </Box>
+    </div>
   );
 }

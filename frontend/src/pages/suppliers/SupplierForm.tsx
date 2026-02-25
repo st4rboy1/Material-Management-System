@@ -1,40 +1,38 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import {
-  Box, Card, CardContent, TextField, Button, Grid, Typography, Rating, Divider
-} from '@mui/material';
-import { Save, ArrowBack } from '@mui/icons-material';
 import { useSnackbar } from 'notistack';
+import { HiOutlineSave, HiOutlineArrowLeft, HiStar } from 'react-icons/hi';
 import api from '../../services/api';
 import PageHeader from '../../components/common/PageHeader';
 
 interface SupplierFormState {
-  name: string;
-  code: string;
-  contact_person: string;
-  email: string;
-  phone: string;
-  address: string;
-  city: string;
-  state: string;
-  country: string;
-  website: string;
-  tax_id: string;
-  payment_terms: string;
-  rating: number;
-  notes: string;
+  name:string; code:string; contact_person:string; email:string; phone:string;
+  address:string; city:string; state:string; country:string;
+  website:string; tax_id:string; payment_terms:string; rating:number; notes:string;
+}
+
+function StarInput({ value, onChange }: { value: number; onChange: (v:number) => void }) {
+  return (
+    <div className="flex gap-1">
+      {[1,2,3,4,5].map(i => (
+        <button key={i} type="button" onClick={() => onChange(i)} className="focus:outline-none">
+          <HiStar size={24} className={i <= value ? 'text-yellow-400' : 'text-gray-300 dark:text-gray-600'} />
+        </button>
+      ))}
+    </div>
+  );
 }
 
 export default function SupplierForm() {
-  const { id } = useParams<{ id: string }>();
+  const { id } = useParams<{id:string}>();
   const isEdit = Boolean(id);
   const navigate = useNavigate();
   const { enqueueSnackbar } = useSnackbar();
   const [loading, setLoading] = useState(false);
   const [form, setForm] = useState<SupplierFormState>({
-    name: '', code: '', contact_person: '', email: '', phone: '',
-    address: '', city: '', state: '', country: 'USA',
-    website: '', tax_id: '', payment_terms: 'NET30', rating: 0, notes: ''
+    name:'', code:'', contact_person:'', email:'', phone:'',
+    address:'', city:'', state:'', country:'USA',
+    website:'', tax_id:'', payment_terms:'NET30', rating:0, notes:''
   });
 
   useEffect(() => {
@@ -42,96 +40,82 @@ export default function SupplierForm() {
       api.get(`/suppliers/${id}`).then(res => {
         const s = res.data;
         setForm({
-          name: s.name || '', code: s.code || '', contact_person: s.contact_person || '',
-          email: s.email || '', phone: s.phone || '', address: s.address || '',
-          city: s.city || '', state: s.state || '', country: s.country || 'USA',
-          website: s.website || '', tax_id: s.tax_id || '', payment_terms: s.payment_terms || '',
-          rating: parseFloat(s.rating) || 0, notes: s.notes || ''
+          name:s.name||'', code:s.code||'', contact_person:s.contact_person||'',
+          email:s.email||'', phone:s.phone||'', address:s.address||'',
+          city:s.city||'', state:s.state||'', country:s.country||'USA',
+          website:s.website||'', tax_id:s.tax_id||'', payment_terms:s.payment_terms||'',
+          rating:parseFloat(s.rating)||0, notes:s.notes||''
         });
       });
     }
   }, [id, isEdit]);
 
-  const handleChange = (field: keyof SupplierFormState) => (e: React.ChangeEvent<HTMLInputElement>) =>
+  const handleChange = (field: keyof SupplierFormState) => (e: React.ChangeEvent<HTMLInputElement|HTMLTextAreaElement>) =>
     setForm({ ...form, [field]: e.target.value });
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setLoading(true);
+    e.preventDefault(); setLoading(true);
     try {
-      if (isEdit) {
-        await api.put(`/suppliers/${id}`, form);
-        enqueueSnackbar('Supplier updated', { variant: 'success' });
-      } else {
-        await api.post('/suppliers', form);
-        enqueueSnackbar('Supplier created', { variant: 'success' });
-      }
+      if (isEdit) { await api.put(`/suppliers/${id}`, form); enqueueSnackbar('Supplier updated', { variant:'success' }); }
+      else { await api.post('/suppliers', form); enqueueSnackbar('Supplier created', { variant:'success' }); }
       navigate('/suppliers');
-    } catch (err: unknown) {
-      const axiosErr = err as { response?: { data?: { error?: string } } };
-      enqueueSnackbar(axiosErr.response?.data?.error || 'Operation failed', { variant: 'error' });
-    } finally {
-      setLoading(false);
-    }
+    } catch (err: unknown) { const e = err as any; enqueueSnackbar(e.response?.data?.error || 'Operation failed', { variant:'error' }); }
+    finally { setLoading(false); }
   };
 
+  const inputClass = "w-full px-3 py-2 rounded-lg border border-border bg-surface focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm";
+  const labelClass = "block text-xs font-medium text-text-secondary mb-1";
+
   return (
-    <Box>
+    <div>
       <PageHeader title={isEdit ? 'Edit Supplier' : 'New Supplier'}
-        action={<Button startIcon={<ArrowBack />} onClick={() => navigate('/suppliers')}>Back</Button>} />
+        action={<button onClick={() => navigate('/suppliers')} className="inline-flex items-center gap-1.5 px-3 py-2 text-sm rounded-lg border border-border hover:bg-surface-alt"><HiOutlineArrowLeft size={16} /> Back</button>} />
 
-      <Card>
-        <CardContent>
-          <Box component="form" onSubmit={handleSubmit}>
-            <Typography variant="h6" gutterBottom>Basic Information</Typography>
-            <Grid container spacing={2} mb={3}>
-              <Grid item xs={12} md={6}><TextField fullWidth label="Name" required value={form.name} onChange={handleChange('name')} /></Grid>
-              <Grid item xs={12} md={3}><TextField fullWidth label="Code" required value={form.code} onChange={handleChange('code')} disabled={isEdit} /></Grid>
-              <Grid item xs={12} md={3}>
-                <TextField fullWidth label="Payment Terms" value={form.payment_terms} onChange={handleChange('payment_terms')} />
-              </Grid>
-            </Grid>
+      <div className="bg-surface rounded-xl border border-border p-6">
+        <form onSubmit={handleSubmit} className="space-y-6">
+          <div>
+            <h3 className="text-base font-semibold mb-3">Basic Information</h3>
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+              <div className="md:col-span-6"><label className={labelClass}>Name *</label><input required value={form.name} onChange={handleChange('name')} className={inputClass} /></div>
+              <div className="md:col-span-3"><label className={labelClass}>Code *</label><input required value={form.code} onChange={handleChange('code')} disabled={isEdit} className={inputClass + (isEdit?' opacity-60':'')} /></div>
+              <div className="md:col-span-3"><label className={labelClass}>Payment Terms</label><input value={form.payment_terms} onChange={handleChange('payment_terms')} className={inputClass} /></div>
+            </div>
+          </div>
+          <hr className="border-border" />
+          <div>
+            <h3 className="text-base font-semibold mb-3">Contact Information</h3>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div><label className={labelClass}>Contact Person</label><input value={form.contact_person} onChange={handleChange('contact_person')} className={inputClass} /></div>
+              <div><label className={labelClass}>Email</label><input type="email" value={form.email} onChange={handleChange('email')} className={inputClass} /></div>
+              <div><label className={labelClass}>Phone</label><input value={form.phone} onChange={handleChange('phone')} className={inputClass} /></div>
+              <div><label className={labelClass}>Website</label><input value={form.website} onChange={handleChange('website')} className={inputClass} /></div>
+              <div><label className={labelClass}>Tax ID</label><input value={form.tax_id} onChange={handleChange('tax_id')} className={inputClass} /></div>
+            </div>
+          </div>
+          <hr className="border-border" />
+          <div>
+            <h3 className="text-base font-semibold mb-3">Address</h3>
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+              <div className="md:col-span-12"><label className={labelClass}>Address</label><input value={form.address} onChange={handleChange('address')} className={inputClass} /></div>
+              <div className="md:col-span-4"><label className={labelClass}>City</label><input value={form.city} onChange={handleChange('city')} className={inputClass} /></div>
+              <div className="md:col-span-4"><label className={labelClass}>State</label><input value={form.state} onChange={handleChange('state')} className={inputClass} /></div>
+              <div className="md:col-span-4"><label className={labelClass}>Country</label><input value={form.country} onChange={handleChange('country')} className={inputClass} /></div>
+            </div>
+          </div>
+          <hr className="border-border" />
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+            <div className="md:col-span-4"><label className={labelClass}>Rating</label><StarInput value={form.rating} onChange={v => setForm({...form, rating:v})} /></div>
+            <div className="md:col-span-8"><label className={labelClass}>Notes</label><textarea rows={3} value={form.notes} onChange={handleChange('notes')} className={inputClass + ' resize-none'} /></div>
+          </div>
 
-            <Divider sx={{ mb: 3 }} />
-            <Typography variant="h6" gutterBottom>Contact Information</Typography>
-            <Grid container spacing={2} mb={3}>
-              <Grid item xs={12} md={4}><TextField fullWidth label="Contact Person" value={form.contact_person} onChange={handleChange('contact_person')} /></Grid>
-              <Grid item xs={12} md={4}><TextField fullWidth label="Email" type="email" value={form.email} onChange={handleChange('email')} /></Grid>
-              <Grid item xs={12} md={4}><TextField fullWidth label="Phone" value={form.phone} onChange={handleChange('phone')} /></Grid>
-              <Grid item xs={12} md={6}><TextField fullWidth label="Website" value={form.website} onChange={handleChange('website')} /></Grid>
-              <Grid item xs={12} md={6}><TextField fullWidth label="Tax ID" value={form.tax_id} onChange={handleChange('tax_id')} /></Grid>
-            </Grid>
-
-            <Divider sx={{ mb: 3 }} />
-            <Typography variant="h6" gutterBottom>Address</Typography>
-            <Grid container spacing={2} mb={3}>
-              <Grid item xs={12}><TextField fullWidth label="Address" value={form.address} onChange={handleChange('address')} /></Grid>
-              <Grid item xs={12} md={4}><TextField fullWidth label="City" value={form.city} onChange={handleChange('city')} /></Grid>
-              <Grid item xs={12} md={4}><TextField fullWidth label="State" value={form.state} onChange={handleChange('state')} /></Grid>
-              <Grid item xs={12} md={4}><TextField fullWidth label="Country" value={form.country} onChange={handleChange('country')} /></Grid>
-            </Grid>
-
-            <Divider sx={{ mb: 3 }} />
-            <Grid container spacing={2} mb={3}>
-              <Grid item xs={12} md={4}>
-                <Typography gutterBottom>Rating</Typography>
-                <Rating value={form.rating} precision={0.5}
-                  onChange={(_, value) => setForm({ ...form, rating: value ?? 0 })} />
-              </Grid>
-              <Grid item xs={12} md={8}>
-                <TextField fullWidth label="Notes" multiline rows={3} value={form.notes} onChange={handleChange('notes')} />
-              </Grid>
-            </Grid>
-
-            <Box display="flex" justifyContent="flex-end" gap={2}>
-              <Button onClick={() => navigate('/suppliers')}>Cancel</Button>
-              <Button type="submit" variant="contained" startIcon={<Save />} disabled={loading}>
-                {loading ? 'Saving...' : (isEdit ? 'Update' : 'Create')}
-              </Button>
-            </Box>
-          </Box>
-        </CardContent>
-      </Card>
-    </Box>
+          <div className="flex justify-end gap-3 pt-2">
+            <button type="button" onClick={() => navigate('/suppliers')} className="px-4 py-2 rounded-lg border border-border hover:bg-surface-alt text-sm">Cancel</button>
+            <button type="submit" disabled={loading} className="inline-flex items-center gap-2 px-5 py-2 rounded-lg bg-primary-500 text-white font-medium hover:bg-primary-600 disabled:opacity-50 text-sm">
+              <HiOutlineSave size={16} /> {loading ? 'Saving...' : (isEdit ? 'Update' : 'Create')}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
   );
 }

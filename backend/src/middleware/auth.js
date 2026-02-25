@@ -1,5 +1,5 @@
 const jwt = require('jsonwebtoken');
-const pool = require('../config/database');
+const prisma = require('../config/prisma');
 
 const auth = async (req, res, next) => {
   try {
@@ -11,19 +11,24 @@ const auth = async (req, res, next) => {
     const token = authHeader.split(' ')[1];
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
-    const result = await pool.query(
-      `SELECT u.id, u.username, u.email, u.first_name, u.last_name, u.is_active, r.name as role
-       FROM users u
-       JOIN roles r ON u.role_id = r.id
-       WHERE u.id = $1`,
-      [decoded.userId]
-    );
+    const user = await prisma.user.findUnique({
+      where: { id: decoded.userId },
+      include: { role: true },
+    });
 
-    if (result.rows.length === 0 || !result.rows[0].is_active) {
+    if (!user || !user.isActive) {
       return res.status(401).json({ error: 'Invalid token or inactive account.' });
     }
 
-    req.user = result.rows[0];
+    req.user = {
+      id: user.id,
+      username: user.username,
+      email: user.email,
+      first_name: user.firstName,
+      last_name: user.lastName,
+      is_active: user.isActive,
+      role: user.role?.name,
+    };
     next();
   } catch (err) {
     if (err.name === 'TokenExpiredError') {

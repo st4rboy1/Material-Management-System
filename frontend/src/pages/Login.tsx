@@ -1,103 +1,64 @@
-import React, { useState, FormEvent } from 'react';
-import { useNavigate, Link as RouterLink } from 'react-router-dom';
-import {
-  Box, Card, CardContent, TextField, Button, Typography, Link, Alert,
-  InputAdornment, IconButton, Container
-} from '@mui/material';
-import { Visibility, VisibilityOff, Inventory } from '@mui/icons-material';
+import React, { useState } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
+import { useSnackbar } from 'notistack';
+import { HiOutlineEye, HiOutlineEyeOff, HiOutlineCube } from 'react-icons/hi';
 import { useAuth } from '../context/AuthContext';
 
-interface LoginForm {
-  email: string;
-  password: string;
-}
-
-export default function Login(): React.ReactElement {
-  const [form, setForm] = useState<LoginForm>({ email: '', password: '' });
+export default function Login() {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const { login } = useAuth();
+  const { enqueueSnackbar } = useSnackbar();
   const navigate = useNavigate();
 
-  const handleSubmit = async (e: FormEvent<HTMLFormElement>): Promise<void> => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError('');
     setLoading(true);
     try {
-      await login(form.email, form.password);
+      await login(email, password);
+      enqueueSnackbar('Login successful!', { variant: 'success' });
       navigate('/');
     } catch (err: unknown) {
-      const error = err as any;
-      setError(error?.response?.data?.error || 'Login failed');
-    } finally {
-      setLoading(false);
-    }
+      const axiosErr = err as { response?: { data?: { error?: string } } };
+      enqueueSnackbar(axiosErr.response?.data?.error || 'Login failed', { variant: 'error' });
+    } finally { setLoading(false); }
   };
 
   return (
-    <Container maxWidth="sm">
-      <Box display="flex" flexDirection="column" justifyContent="center" minHeight="100vh">
-        <Card elevation={4}>
-          <CardContent sx={{ p: 4 }}>
-            <Box display="flex" flexDirection="column" alignItems="center" mb={3}>
-              <Box sx={{ p: 1.5, bgcolor: 'primary.main', borderRadius: 2, color: 'white', mb: 2 }}>
-                <Inventory fontSize="large" />
-              </Box>
-              <Typography variant="h5" fontWeight={700}>Material Management System</Typography>
-              <Typography variant="body2" color="text.secondary">Sign in to your account</Typography>
-            </Box>
-
-            {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
-
-            <Box component="form" onSubmit={handleSubmit}>
-              <TextField
-                fullWidth label="Email" type="email" margin="normal"
-                value={form.email}
-                onChange={(e) => setForm({ ...form, email: e.target.value })}
-                required autoFocus
-              />
-              <TextField
-                fullWidth label="Password" margin="normal" required
-                type={showPassword ? 'text' : 'password'}
-                value={form.password}
-                onChange={(e) => setForm({ ...form, password: e.target.value })}
-                InputProps={{
-                  endAdornment: (
-                    <InputAdornment position="end">
-                      <IconButton onClick={() => setShowPassword(!showPassword)} edge="end">
-                        {showPassword ? <VisibilityOff /> : <Visibility />}
-                      </IconButton>
-                    </InputAdornment>
-                  ),
-                }}
-              />
-              <Button type="submit" fullWidth variant="contained" size="large" sx={{ mt: 3, mb: 2 }} disabled={loading}>
-                {loading ? 'Signing in...' : 'Sign In'}
-              </Button>
-              <Typography textAlign="center" variant="body2">
-                Don't have an account?{' '}
-                <Link component={RouterLink} to="/register">Register</Link>
-              </Typography>
-
-              <Box mt={3} p={2} bgcolor="action.hover" borderRadius={1}>
-                <Typography variant="caption" color="text.secondary" display="block" gutterBottom>
-                  <strong>Test Accounts:</strong>
-                </Typography>
-                <Typography variant="caption" color="text.secondary" display="block">
-                  Admin: admin@mms.com / Password123!
-                </Typography>
-                <Typography variant="caption" color="text.secondary" display="block">
-                  Manager: manager@mms.com / Password123!
-                </Typography>
-                <Typography variant="caption" color="text.secondary" display="block">
-                  Staff: staff1@mms.com / Password123!
-                </Typography>
-              </Box>
-            </Box>
-          </CardContent>
-        </Card>
-      </Box>
-    </Container>
+    <div className="min-h-screen flex items-center justify-center bg-surface-alt p-4">
+      <div className="w-full max-w-sm">
+        <div className="text-center mb-8">
+          <div className="inline-flex items-center justify-center w-14 h-14 rounded-xl bg-primary-500 text-white mb-4"><HiOutlineCube size={28} /></div>
+          <h1 className="text-2xl font-bold">Material Management</h1>
+          <p className="text-text-secondary text-sm mt-1">Sign in to your account</p>
+        </div>
+        <form onSubmit={handleSubmit} className="bg-surface rounded-xl border border-border p-6 space-y-4">
+          <div>
+            <label className="block text-xs font-medium text-text-secondary mb-1">Email</label>
+            <input type="email" required value={email} onChange={e => setEmail(e.target.value)}
+              className="w-full px-3 py-2 rounded-lg border border-border bg-surface focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm" placeholder="you@example.com" />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-text-secondary mb-1">Password</label>
+            <div className="relative">
+              <input type={showPassword ? 'text' : 'password'} required value={password} onChange={e => setPassword(e.target.value)}
+                className="w-full px-3 py-2 pr-10 rounded-lg border border-border bg-surface focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm" />
+              <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-text-secondary">
+                {showPassword ? <HiOutlineEyeOff size={18} /> : <HiOutlineEye size={18} />}
+              </button>
+            </div>
+          </div>
+          <button type="submit" disabled={loading}
+            className="w-full py-2.5 rounded-lg bg-primary-500 text-white font-medium hover:bg-primary-600 disabled:opacity-50 text-sm">
+            {loading ? 'Signing in...' : 'Sign In'}
+          </button>
+          <p className="text-center text-sm text-text-secondary">
+            Don't have an account? <Link to="/register" className="text-primary-500 hover:underline font-medium">Register</Link>
+          </p>
+        </form>
+      </div>
+    </div>
   );
 }

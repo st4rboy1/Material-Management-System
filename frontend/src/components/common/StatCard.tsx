@@ -1,46 +1,25 @@
 import { ReactNode } from 'react';
-import { Card, CardContent, Typography, Box } from '@mui/material';
 
 interface StatCardProps {
   title: string;
   value: string | number;
-  icon?: ReactNode;
-  color?: string;
+  icon: ReactNode;
+  color: string;
+  iconColor?: string;
   subtitle?: string;
 }
 
-export default function StatCard({ title, value, icon, color = 'primary.main', subtitle }: StatCardProps) {
+export default function StatCard({ title, value, icon, color, subtitle }: StatCardProps) {
   return (
-    <Card sx={{ height: '100%' }}>
-      <CardContent>
-        <Box display="flex" justifyContent="space-between" alignItems="flex-start">
-          <Box>
-            <Typography variant="body2" color="text.secondary" gutterBottom>
-              {title}
-            </Typography>
-            <Typography variant="h4" fontWeight={700}>
-              {value}
-            </Typography>
-            {subtitle && (
-              <Typography variant="caption" color="text.secondary">
-                {subtitle}
-              </Typography>
-            )}
-          </Box>
-          {icon && (
-            <Box
-              sx={{
-                p: 1.5, borderRadius: 2,
-                bgcolor: `${color}15`,
-                color: color,
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-              }}
-            >
-              {icon}
-            </Box>
-          )}
-        </Box>
-      </CardContent>
-    </Card>
+    <div className="bg-surface rounded-xl border border-border p-4 flex items-start gap-3">
+      <div className="w-10 h-10 rounded-lg flex items-center justify-center text-white shrink-0" style={{ backgroundColor: color }}>
+        {icon}
+      </div>
+      <div className="min-w-0">
+        <p className="text-xs text-text-secondary truncate">{title}</p>
+        <p className="text-xl font-bold">{value}</p>
+        {subtitle && <p className="text-xs text-text-secondary">{subtitle}</p>}
+      </div>
+    </div>
   );
 }

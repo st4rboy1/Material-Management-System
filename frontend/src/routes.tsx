@@ -1,95 +1,71 @@
-import React, { ReactNode } from 'react';
+import React, { Suspense, lazy } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from './context/AuthContext';
-import { CircularProgress, Box } from '@mui/material';
-
-// Layouts
 import MainLayout from './components/layout/MainLayout';
 
-// Pages
-import Login from './pages/Login';
-import Register from './pages/Register';
-import Dashboard from './pages/Dashboard';
-import MaterialList from './pages/materials/MaterialList';
-import MaterialForm from './pages/materials/MaterialForm';
-import CategoryList from './pages/categories/CategoryList';
-import SupplierList from './pages/suppliers/SupplierList';
-import SupplierForm from './pages/suppliers/SupplierForm';
-import TransactionList from './pages/transactions/TransactionList';
-import TransactionForm from './pages/transactions/TransactionForm';
-import PurchaseOrderList from './pages/purchaseOrders/PurchaseOrderList';
-import PurchaseOrderForm from './pages/purchaseOrders/PurchaseOrderForm';
-import PurchaseOrderDetail from './pages/purchaseOrders/PurchaseOrderDetail';
-import WarehouseList from './pages/warehouses/WarehouseList';
-import UserList from './pages/users/UserList';
-import AuditLog from './pages/AuditLog';
-import NotFound from './pages/NotFound';
+const Login = lazy(() => import('./pages/Login'));
+const Register = lazy(() => import('./pages/Register'));
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const MaterialList = lazy(() => import('./pages/materials/MaterialList'));
+const MaterialForm = lazy(() => import('./pages/materials/MaterialForm'));
+const CategoryList = lazy(() => import('./pages/categories/CategoryList'));
+const SupplierList = lazy(() => import('./pages/suppliers/SupplierList'));
+const SupplierForm = lazy(() => import('./pages/suppliers/SupplierForm'));
+const TransactionList = lazy(() => import('./pages/transactions/TransactionList'));
+const TransactionForm = lazy(() => import('./pages/transactions/TransactionForm'));
+const PurchaseOrderList = lazy(() => import('./pages/purchaseOrders/PurchaseOrderList'));
+const PurchaseOrderForm = lazy(() => import('./pages/purchaseOrders/PurchaseOrderForm'));
+const PurchaseOrderDetail = lazy(() => import('./pages/purchaseOrders/PurchaseOrderDetail'));
+const WarehouseList = lazy(() => import('./pages/warehouses/WarehouseList'));
+const UserList = lazy(() => import('./pages/users/UserList'));
+const AuditLog = lazy(() => import('./pages/AuditLog'));
+const NotFound = lazy(() => import('./pages/NotFound'));
 
-// For TypeScript compilation: imports work with both .js and .tsx
-// When both exist, TypeScript will use .tsx files
-
-interface ProtectedRouteProps {
-  children: ReactNode;
-  roles?: string[];
+function Spinner() {
+  return (
+    <div className="flex items-center justify-center h-screen">
+      <div className="w-10 h-10 border-4 border-primary-200 border-t-primary-500 rounded-full animate-spin" />
+    </div>
+  );
 }
 
-const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, roles }) => {
+function PrivateRoute({ children, roles }: { children: React.ReactNode; roles?: string[] }) {
   const { user, loading } = useAuth();
-
-  if (loading) {
-    return (
-      <Box display="flex" justifyContent="center" alignItems="center" minHeight="100vh">
-        <CircularProgress />
-      </Box>
-    );
-  }
-
-  if (!user) return <Navigate to="/login" replace />;
-  if (roles && !roles.includes(user.role)) return <Navigate to="/" replace />;
-
+  if (loading) return <Spinner />;
+  if (!user) return <Navigate to="/login" />;
+  if (roles && !roles.includes(user.role)) return <Navigate to="/" />;
   return <>{children}</>;
-};
+}
 
-export default function AppRoutes(): React.ReactElement {
+export default function AppRoutes() {
   const { user, loading } = useAuth();
-
-  if (loading) {
-    return (
-      <Box display="flex" justifyContent="center" alignItems="center" minHeight="100vh">
-        <CircularProgress />
-      </Box>
-    );
-  }
+  if (loading) return <Spinner />;
 
   return (
-    <Routes>
-      <Route path="/login" element={user ? <Navigate to="/" replace /> : <Login />} />
-      <Route path="/register" element={user ? <Navigate to="/" replace /> : <Register />} />
-
-      <Route path="/" element={
-        <ProtectedRoute>
-          <MainLayout />
-        </ProtectedRoute>
-      }>
-        <Route index element={<Dashboard />} />
-        <Route path="materials" element={<MaterialList />} />
-        <Route path="materials/new" element={<ProtectedRoute roles={['admin','manager']}><MaterialForm /></ProtectedRoute>} />
-        <Route path="materials/:id/edit" element={<ProtectedRoute roles={['admin','manager']}><MaterialForm /></ProtectedRoute>} />
-        <Route path="categories" element={<CategoryList />} />
-        <Route path="suppliers" element={<SupplierList />} />
-        <Route path="suppliers/new" element={<ProtectedRoute roles={['admin','manager']}><SupplierForm /></ProtectedRoute>} />
-        <Route path="suppliers/:id/edit" element={<ProtectedRoute roles={['admin','manager']}><SupplierForm /></ProtectedRoute>} />
-        <Route path="transactions" element={<TransactionList />} />
-        <Route path="transactions/new" element={<TransactionForm />} />
-        <Route path="purchase-orders" element={<PurchaseOrderList />} />
-        <Route path="purchase-orders/new" element={<ProtectedRoute roles={['admin','manager']}><PurchaseOrderForm /></ProtectedRoute>} />
-        <Route path="purchase-orders/:id" element={<PurchaseOrderDetail />} />
-        <Route path="warehouses" element={<WarehouseList />} />
-        <Route path="users" element={<ProtectedRoute roles={['admin','manager']}><UserList /></ProtectedRoute>} />
-        <Route path="audit-log" element={<ProtectedRoute roles={['admin']}><AuditLog /></ProtectedRoute>} />
-      </Route>
-
-      <Route path="*" element={<NotFound />} />
-    </Routes>
+    <Suspense fallback={<Spinner />}>
+      <Routes>
+        <Route path="/login" element={user ? <Navigate to="/" /> : <Login />} />
+        <Route path="/register" element={user ? <Navigate to="/" /> : <Register />} />
+        <Route path="/" element={<PrivateRoute><MainLayout /></PrivateRoute>}>
+          <Route index element={<Dashboard />} />
+          <Route path="materials" element={<MaterialList />} />
+          <Route path="materials/new" element={<PrivateRoute roles={['admin','manager']}><MaterialForm /></PrivateRoute>} />
+          <Route path="materials/:id/edit" element={<PrivateRoute roles={['admin','manager']}><MaterialForm /></PrivateRoute>} />
+          <Route path="categories" element={<CategoryList />} />
+          <Route path="suppliers" element={<SupplierList />} />
+          <Route path="suppliers/new" element={<PrivateRoute roles={['admin','manager']}><SupplierForm /></PrivateRoute>} />
+          <Route path="suppliers/:id/edit" element={<PrivateRoute roles={['admin','manager']}><SupplierForm /></PrivateRoute>} />
+          <Route path="transactions" element={<TransactionList />} />
+          <Route path="transactions/new" element={<TransactionForm />} />
+          <Route path="purchase-orders" element={<PurchaseOrderList />} />
+          <Route path="purchase-orders/new" element={<PrivateRoute roles={['admin','manager']}><PurchaseOrderForm /></PrivateRoute>} />
+          <Route path="purchase-orders/:id" element={<PurchaseOrderDetail />} />
+          <Route path="warehouses" element={<PrivateRoute roles={['admin','manager']}><WarehouseList /></PrivateRoute>} />
+          <Route path="users" element={<PrivateRoute roles={['admin','manager']}><UserList /></PrivateRoute>} />
+          <Route path="audit" element={<PrivateRoute roles={['admin']}><AuditLog /></PrivateRoute>} />
+        </Route>
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+    </Suspense>
   );
 }
