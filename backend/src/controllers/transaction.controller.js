@@ -7,7 +7,7 @@ const { sendLowStockAlert } = require('../utils/email');
 exports.getAll = async (req, res, next) => {
   try {
     const { page = 1, limit = 20, type, material_id, performed_by, date_from, date_to,
-            sort_by = 'created_at', sort_order = 'desc' } = req.query;
+      sort_by = 'created_at', sort_order = 'desc' } = req.query;
     const pg = parseInt(page);
     const lim = parseInt(limit);
     const skip = (pg - 1) * lim;
@@ -19,7 +19,7 @@ exports.getAll = async (req, res, next) => {
     if (date_from || date_to) {
       where.createdAt = {};
       if (date_from) where.createdAt.gte = new Date(date_from);
-      if (date_to)   where.createdAt.lte = new Date(date_to);
+      if (date_to) where.createdAt.lte = new Date(date_to);
     }
 
     const [total, transactions] = await Promise.all([
@@ -44,7 +44,7 @@ exports.getAll = async (req, res, next) => {
       from_warehouse_id: t.fromWarehouseId, to_warehouse_id: t.toWarehouseId,
       notes: t.notes, performed_by: t.performedBy, created_at: t.createdAt,
       material_name: t.material ? t.material.name : null,
-      material_sku:  t.material ? t.material.sku  : null,
+      material_sku: t.material ? t.material.sku : null,
       performed_by_name: t.performer
         ? t.performer.firstName + ' ' + t.performer.lastName : null,
     }));
@@ -73,7 +73,7 @@ exports.getById = async (req, res, next) => {
       from_warehouse_id: t.fromWarehouseId, to_warehouse_id: t.toWarehouseId,
       notes: t.notes, performed_by: t.performedBy, created_at: t.createdAt,
       material_name: t.material ? t.material.name : null,
-      material_sku:  t.material ? t.material.sku  : null,
+      material_sku: t.material ? t.material.sku : null,
       performed_by_name: t.performer
         ? t.performer.firstName + ' ' + t.performer.lastName : null,
     });
@@ -84,7 +84,7 @@ exports.getById = async (req, res, next) => {
 exports.create = async (req, res, next) => {
   try {
     const { material_id, type, quantity, unit_price, reference_number, notes,
-            from_warehouse_id, to_warehouse_id } = req.body;
+      from_warehouse_id, to_warehouse_id } = req.body;
 
     const result = await prisma.$transaction(async (tx) => {
       // Lock material row via raw query
@@ -119,7 +119,7 @@ exports.create = async (req, res, next) => {
       const price = unit_price || parseFloat(material.unit_price);
       const totalPrice = parseFloat(quantity) * parseFloat(price);
       const refNum = reference_number ||
-        'TXN-' + new Date().toISOString().slice(0,10).replace(/-/g,'') + '-' + Date.now().toString(36).toUpperCase();
+        'TXN-' + new Date().toISOString().slice(0, 10).replace(/-/g, '') + '-' + Date.now().toString(36).toUpperCase();
 
       const txn = await tx.transaction.create({
         data: {
@@ -155,4 +155,45 @@ exports.create = async (req, res, next) => {
     if (err.status) return res.status(err.status).json({ error: err.message });
     next(err);
   }
+};
+
+// PUT /api/transactions/:id (Update notes/type only - audit-safe)
+exports.update = async (req, res, next) => {
+  try {
+    const { notes, type } = req.body;
+    const txn = await prisma.transaction.findUnique({ where: { id: req.params.id } });
+    if (!txn) return res.status(404).json({ error: 'Transaction not found.' });
+
+    const oldData = { notes: txn.notes, type: txn.type };
+    const updateData = {};
+    if (notes !== undefined) updateData.notes = notes;
+    if (type && ['purchase', 'issue', 'return', 'adjustment', 'transfer'].includes(type)) {
+      updateData.type = type;
+    }
+
+    const updated = await prisma.transaction.update({
+      where: { id: req.params.id },
+      data: updateData,
+    });
+
+    await auditLog(req.user.id, 'UPDATE', 'transaction', req.params.id, oldData, updateData, req);
+    res.json({ message: 'Transaction updated.', transaction: updated });
+  } catch (err) { next(err); }
+};
+
+// DELETE /api/transactions/:id (Soft delete - Admin only)
+exports.delete = async (req, res, next) => {
+  try {
+    const txn = await prisma.transaction.findUnique({ where: { id: req.params.id } });
+    if (!txn) return res.status(404).json({ error: 'Transaction not found.' });
+
+    // Soft delete
+    const deleted = await prisma.transaction.update({
+      where: { id: req.params.id },
+      data: { isActive: false },
+    });
+
+    await auditLog(req.user.id, 'DELETE', 'transaction', req.params.id, { isActive: txn.isActive }, { isActive: false }, req);
+    res.json({ message: 'Transaction deleted.' });
+  } catch (err) { next(err); }
 };

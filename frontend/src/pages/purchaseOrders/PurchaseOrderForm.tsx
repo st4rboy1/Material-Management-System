@@ -134,7 +134,7 @@ export default function PurchaseOrderForm() {
                       </td>
                       <td className="px-3 py-2"><input type="number" min={0} value={item.quantity} onChange={e => updateItem(idx,'quantity',e.target.value)} className={inputClass} /></td>
                       <td className="px-3 py-2"><input type="number" min={0} step="0.01" value={item.unit_price} onChange={e => updateItem(idx,'unit_price',e.target.value)} className={inputClass} /></td>
-                      <td className="px-3 py-2 text-right font-medium">${(parseFloat(item.quantity||'0') * parseFloat(item.unit_price||'0')).toFixed(2)}</td>
+                      <td className="px-3 py-2 text-right font-medium">₱{(parseFloat(item.quantity||'0') * parseFloat(item.unit_price||'0')).toFixed(2)}</td>
                       <td className="px-3 py-2">{items.length > 1 && <button type="button" onClick={() => removeItem(idx)} className="p-1 rounded hover:bg-surface-alt text-error-500"><HiOutlineTrash size={16} /></button>}</td>
                     </tr>
                   ))}
@@ -143,7 +143,7 @@ export default function PurchaseOrderForm() {
             </div>
             <div className="flex items-center justify-between">
               <button type="button" onClick={addItem} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm text-primary-500 hover:bg-primary-50 dark:hover:bg-primary-500/10 rounded-lg"><HiOutlinePlus size={16} /> Add Item</button>
-              <span className="text-lg font-semibold">Total: ${total.toFixed(2)}</span>
+              <span className="text-lg font-semibold">Total: ₱{total.toFixed(2)}</span>
             </div>
           </div>
 

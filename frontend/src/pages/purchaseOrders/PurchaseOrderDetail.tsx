@@ -91,7 +91,7 @@ export default function PurchaseOrderDetail() {
         {/* Summary */}
         <div className="bg-surface rounded-xl border border-border p-6">
           <h3 className="text-base font-semibold mb-3">Summary</h3>
-          <p className="text-3xl font-bold text-primary-500">${parseFloat(order.total_amount).toFixed(2)}</p>
+          <p className="text-3xl font-bold text-primary-500">₱{parseFloat(order.total_amount).toFixed(2)}</p>
           <p className="text-sm text-text-secondary mb-4">{order.items?.length || 0} item(s)</p>
           <hr className="border-border my-4" />
           {order.status === 'pending' && hasRole('admin','manager') && (
@@ -133,8 +133,8 @@ export default function PurchaseOrderDetail() {
                 <td className="px-4 py-3 font-medium">{item.material_name}</td>
                 <td className="px-4 py-3 text-text-secondary">{item.material_sku}</td>
                 <td className="px-4 py-3 text-right">{item.quantity}</td>
-                <td className="px-4 py-3 text-right">${parseFloat(item.unit_price).toFixed(2)}</td>
-                <td className="px-4 py-3 text-right font-medium">${parseFloat(item.total_price).toFixed(2)}</td>
+                <td className="px-4 py-3 text-right">₱{parseFloat(item.unit_price).toFixed(2)}</td>
+                <td className="px-4 py-3 text-right font-medium">₱{parseFloat(item.total_price).toFixed(2)}</td>
                 <td className="px-4 py-3 text-right">{item.received_quantity || 0}</td>
               </tr>
             ))}
