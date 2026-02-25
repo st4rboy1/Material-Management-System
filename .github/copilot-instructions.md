@@ -109,6 +109,18 @@ npm run seed                   # Seed sample data
 - Ensure the PR passes all CI checks before merging
 - Keep commits focused: one logical change per PR when possible
 
+### Opening a PR
+
+After pushing a new branch, **always** open the PR immediately using the GitHub CLI so the description is filled in — never leave it blank:
+
+```bash
+gh pr create --base main --head <branch> --title "<type>: <summary>" --body "<full markdown description>"
+```
+
+The `--body` must contain a markdown description with one `###` section per feature/fix, each with bullet points listing every file changed and why — matching the same detail as the commit body. This is what reviewers and the PR history rely on.
+
+**GitHub CLI (`gh`) is installed at `C:\Program Files\GitHub CLI\gh.exe`** and is on the user PATH.
+
 ### Commit Message Format
 
 Every commit **must** include a subject line and a description body:
