@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { useSnackbar } from 'notistack';
 import { HiOutlineSave, HiOutlineArrowLeft, HiOutlineInformationCircle } from 'react-icons/hi';
 import api from '../../services/api';
@@ -11,22 +11,47 @@ interface TransactionFormState { material_id: string; type: string; quantity: st
 
 export default function TransactionForm() {
   const navigate = useNavigate();
+  const { id } = useParams<{ id?: string }>();
   const { enqueueSnackbar } = useSnackbar();
   const [loading, setLoading] = useState(false);
   const [materials, setMaterials] = useState<Material[]>([]);
   const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
   const [selectedMaterial, setSelectedMaterial] = useState<Material|null>(null);
+  const isEdit = !!id;
   const [form, setForm] = useState<TransactionFormState>({ material_id: '', type: 'purchase', quantity: '', notes: '', from_warehouse_id: '', to_warehouse_id: '', reference_number: '', unit_price: '' });
 
   useEffect(() => {
-    Promise.all([
-      api.get('/materials', { params: { limit: 1000 } }),
-      api.get('/warehouses'),
-    ]).then(([matRes, whRes]) => {
-      setMaterials(matRes.data.data || []);
-      setWarehouses(whRes.data || []);
-    });
-  }, []);
+    const load = async () => {
+      try {
+        const [matRes, whRes] = await Promise.all([
+          api.get('/materials', { params: { limit: 1000 } }),
+          api.get('/warehouses'),
+        ]);
+        setMaterials(matRes.data.data || []);
+        setWarehouses(whRes.data || []);
+
+        if (isEdit && id) {
+          const txnRes = await api.get(`/transactions/${id}`);
+          const txn = txnRes.data;
+          const mat = matRes.data.data?.find((m: Material) => m.id === txn.material_id) || null;
+          setSelectedMaterial(mat);
+          setForm({
+            material_id: String(txn.material_id),
+            type: txn.type,
+            quantity: String(txn.quantity),
+            notes: txn.notes || '',
+            from_warehouse_id: txn.from_warehouse_id ? String(txn.from_warehouse_id) : '',
+            to_warehouse_id: txn.to_warehouse_id ? String(txn.to_warehouse_id) : '',
+            reference_number: txn.reference_number || '',
+            unit_price: txn.unit_price ? String(txn.unit_price) : '',
+          });
+        }
+      } catch (err) {
+        enqueueSnackbar('Failed to load data', { variant: 'error' });
+      }
+    };
+    load();
+  }, [isEdit, id, enqueueSnackbar]);
 
   const handleChange = (field: keyof TransactionFormState) => (e: React.ChangeEvent<HTMLInputElement|HTMLSelectElement|HTMLTextAreaElement>) => {
     const value = e.target.value;
@@ -42,18 +67,24 @@ export default function TransactionForm() {
     }
     setLoading(true);
     try {
-      const payload: Record<string, any> = {
-        material_id: parseInt(form.material_id),
-        type: form.type,
-        quantity: parseFloat(form.quantity),
-        notes: form.notes || undefined,
-      };
-      if (form.from_warehouse_id) payload.from_warehouse_id = parseInt(form.from_warehouse_id);
-      if (form.to_warehouse_id) payload.to_warehouse_id = parseInt(form.to_warehouse_id);
-      if (form.reference_number) payload.reference_number = form.reference_number;
-      if (form.unit_price) payload.unit_price = parseFloat(form.unit_price);
-      await api.post('/transactions', payload);
-      enqueueSnackbar('Transaction created successfully', { variant: 'success' });
+      if (isEdit && id) {
+        const payload = { notes: form.notes, type: form.type };
+        await api.put(`/transactions/${id}`, payload);
+        enqueueSnackbar('Transaction updated successfully', { variant: 'success' });
+      } else {
+        const payload: Record<string, any> = {
+          material_id: parseInt(form.material_id),
+          type: form.type,
+          quantity: parseFloat(form.quantity),
+          notes: form.notes || undefined,
+        };
+        if (form.from_warehouse_id) payload.from_warehouse_id = parseInt(form.from_warehouse_id);
+        if (form.to_warehouse_id) payload.to_warehouse_id = parseInt(form.to_warehouse_id);
+        if (form.reference_number) payload.reference_number = form.reference_number;
+        if (form.unit_price) payload.unit_price = parseFloat(form.unit_price);
+        await api.post('/transactions', payload);
+        enqueueSnackbar('Transaction created successfully', { variant: 'success' });
+      }
       navigate('/transactions');
     } catch (err: unknown) { const e = err as any; enqueueSnackbar(e.response?.data?.error || 'Transaction failed', { variant: 'error' }); }
     finally { setLoading(false); }
@@ -64,7 +95,7 @@ export default function TransactionForm() {
 
   return (
     <div>
-      <PageHeader title="New Transaction"
+      <PageHeader title={isEdit ? `Edit Transaction ${id}` : 'New Transaction'}
         action={<button onClick={() => navigate('/transactions')} className="inline-flex items-center gap-1.5 px-3 py-2 text-sm rounded-lg border border-border hover:bg-surface-alt"><HiOutlineArrowLeft size={16} /> Back</button>} />
 
       <div className="bg-surface rounded-xl border border-border p-6">
@@ -140,7 +171,7 @@ export default function TransactionForm() {
           <div className="flex justify-end gap-3 mt-6">
             <button type="button" onClick={() => navigate('/transactions')} className="px-4 py-2 rounded-lg border border-border hover:bg-surface-alt text-sm">Cancel</button>
             <button type="submit" disabled={loading} className="inline-flex items-center gap-2 px-5 py-2 rounded-lg bg-primary-500 text-white font-medium hover:bg-primary-600 disabled:opacity-50 text-sm">
-              <HiOutlineSave size={16} /> {loading ? 'Processing...' : 'Create Transaction'}
+              <HiOutlineSave size={16} /> {loading ? 'Processing...' : (isEdit ? 'Update Transaction' : 'Create Transaction')}
             </button>
           </div>
         </form>

@@ -19,11 +19,11 @@ exports.getAll = async (req, res, next) => {
       prisma.purchaseOrder.findMany({
         where,
         include: {
-          supplier:  { select: { name: true } },
+          supplier: { select: { name: true } },
           warehouse: { select: { name: true } },
-          creator:   { select: { firstName: true, lastName: true } },
-          approver:  { select: { firstName: true, lastName: true } },
-          _count:    { select: { items: true } },
+          creator: { select: { firstName: true, lastName: true } },
+          approver: { select: { firstName: true, lastName: true } },
+          _count: { select: { items: true } },
         },
         orderBy: { createdAt: sort_order === 'asc' ? 'asc' : 'desc' },
         skip,
@@ -55,10 +55,10 @@ exports.getById = async (req, res, next) => {
     const po = await prisma.purchaseOrder.findUnique({
       where: { id: req.params.id },
       include: {
-        supplier:  { select: { name: true } },
+        supplier: { select: { name: true } },
         warehouse: { select: { name: true } },
-        creator:   { select: { firstName: true, lastName: true } },
-        approver:  { select: { firstName: true, lastName: true } },
+        creator: { select: { firstName: true, lastName: true } },
+        approver: { select: { firstName: true, lastName: true } },
         items: {
           include: { material: { select: { name: true, sku: true } } },
         },
@@ -322,5 +322,26 @@ exports.cancel = async (req, res, next) => {
     await auditLog(req.user.id, 'CANCEL', 'purchase_order', id,
       { status: 'pending' }, { status: 'cancelled', reason }, req);
     res.json({ message: 'Purchase order cancelled.' });
+  } catch (err) { next(err); }
+};
+
+// DELETE /api/purchase-orders/:id (Soft delete pending orders only - Admin only)
+exports.delete = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+
+    const po = await prisma.purchaseOrder.findUnique({ where: { id } });
+    if (!po) return res.status(404).json({ error: 'Purchase order not found.' });
+    if (po.status !== 'pending')
+      return res.status(400).json({ error: 'Only pending orders can be deleted.' });
+
+    await prisma.purchaseOrder.update({
+      where: { id },
+      data: { isActive: false },
+    });
+
+    await auditLog(req.user.id, 'DELETE', 'purchase_order', id,
+      { isActive: true, status: 'pending' }, { isActive: false }, req);
+    res.json({ message: 'Purchase order deleted.' });
   } catch (err) { next(err); }
 };

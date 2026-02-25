@@ -1,8 +1,12 @@
 import { useState, useEffect } from 'react';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
-  PieChart, Pie, Cell, LineChart, Line, Legend } from 'recharts';
-import { HiOutlineCube, HiOutlineExclamation, HiOutlineTruck,
-  HiOutlineSwitchHorizontal, HiOutlineShoppingCart, HiOutlineOfficeBuilding } from 'react-icons/hi';
+import {
+  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
+  PieChart, Pie, Cell, LineChart, Line, Legend
+} from 'recharts';
+import {
+  HiOutlineCube, HiOutlineExclamation, HiOutlineTruck,
+  HiOutlineSwitchHorizontal, HiOutlineShoppingCart, HiOutlineOfficeBuilding
+} from 'react-icons/hi';
 import api from '../services/api';
 import StatCard from '../components/common/StatCard';
 import PageHeader from '../components/common/PageHeader';
@@ -24,7 +28,7 @@ interface DashboardStats {
   total_inventory_value: number;
 }
 interface MonthlyUsageItem { month: string; type: string; total_quantity: string }
-interface MonthlyUsageChart { month: string; [type: string]: string | number }
+interface MonthlyUsageChart { month: string;[type: string]: string | number }
 interface StockByCategory { category: string; total_value: string }
 interface Transaction { id: number; material_name: string; sku: string; type: string; quantity: number; performed_by_name: string }
 interface LowStockAlert { id: number; name: string; sku: string; quantity: string; unit: string; minimum_stock: number; stock_percentage?: number }
@@ -71,7 +75,7 @@ export default function Dashboard() {
       <div>
         <PageHeader title="Dashboard" />
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 mb-4">
-          {[1,2,3,4,5,6].map(i => <div key={i} className="h-[100px] rounded-xl bg-surface border border-border animate-pulse" />)}
+          {[1, 2, 3, 4, 5, 6].map(i => <div key={i} className="h-[100px] rounded-xl bg-surface border border-border animate-pulse" />)}
         </div>
         <div className="h-[350px] rounded-xl bg-surface border border-border animate-pulse" />
       </div>
@@ -95,7 +99,7 @@ export default function Dashboard() {
       {/* Inventory Value Banner */}
       <div className="rounded-xl bg-primary-500 text-white p-5 mb-4">
         <p className="text-sm opacity-80">Total Inventory Value</p>
-        <p className="text-3xl font-bold">${stats?.total_inventory_value?.toLocaleString('en-US', { minimumFractionDigits: 2 }) || '0.00'}</p>
+        <p className="text-3xl font-bold">₱{stats?.total_inventory_value?.toLocaleString('en-US', { minimumFractionDigits: 2 }) || '0.00'}</p>
       </div>
 
       {/* Charts Row */}
@@ -121,7 +125,7 @@ export default function Dashboard() {
                 label={({ category, percent }: { category: string; percent: number }) => `${category} ${(percent * 100).toFixed(0)}%`}>
                 {stockByCategory.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
               </Pie>
-              <Tooltip formatter={(v: number) => `$${parseFloat(String(v)).toLocaleString()}`} />
+              <Tooltip formatter={(v: number) => `₱${parseFloat(String(v)).toLocaleString()}`} />
             </PieChart>
           </ResponsiveContainer>
         </div>
@@ -146,7 +150,7 @@ export default function Dashboard() {
         {/* Low Stock Alerts */}
         <div className="bg-surface rounded-xl border border-border overflow-hidden">
           <div className="p-4 border-b border-border">
-            <h3 className="text-base font-semibold text-error-500">\u26A0\uFE0F Low Stock Alerts ({lowStockAlerts.length})</h3>
+            <h3 className="text-base font-semibold text-error-500">⚠️ Low Stock Alerts ({lowStockAlerts.length})</h3>
           </div>
           <table className="w-full text-sm">
             <thead className="bg-surface-alt"><tr className="border-b border-border">
@@ -172,7 +176,7 @@ export default function Dashboard() {
                 </tr>
               ))}
               {lowStockAlerts.length === 0 && (
-                <tr><td colSpan={4} className="px-4 py-6 text-center text-success-500">All materials are well stocked! \u2705</td></tr>
+                <tr><td colSpan={4} className="px-4 py-6 text-center text-success-500">All materials are well stocked! ✅</td></tr>
               )}
             </tbody>
           </table>

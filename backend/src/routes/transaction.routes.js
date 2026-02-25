@@ -57,4 +57,43 @@ router.get('/:id', auth, validators.idParam, validate, transactionController.get
  */
 router.post('/', auth, validators.createTransaction, validate, transactionController.create);
 
+/**
+ * @swagger
+ * /api/transactions/{id}:
+ *   put:
+ *     tags: [Transactions]
+ *     summary: Update transaction notes/type (audit-safe)
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               notes: { type: string }
+ *               type: { type: string, enum: [issue, return, purchase, adjustment, transfer] }
+ *     responses:
+ *       200: { description: Transaction updated }
+ */
+router.put('/:id', auth, validators.idParam, validate, transactionController.update);
+
+/**
+ * @swagger
+ * /api/transactions/{id}:
+ *   delete:
+ *     tags: [Transactions]
+ *     summary: Delete transaction (Admin only, soft delete)
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *     responses:
+ *       200: { description: Transaction deleted }
+ */
+router.delete('/:id', auth, validators.idParam, validate, transactionController.delete);
+
 module.exports = router;

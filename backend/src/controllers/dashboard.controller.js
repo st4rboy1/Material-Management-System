@@ -45,7 +45,13 @@ exports.getMonthlyUsage = async (req, res, next) => {
       FROM transactions WHERE created_at >= CURRENT_DATE - INTERVAL '12 months'
       GROUP BY TO_CHAR(created_at, 'YYYY-MM'), type ORDER BY month
     `;
-    res.json(result);
+    res.json(result.map(r => ({
+      month: r.month,
+      type: r.type,
+      count: r.count,
+      total_quantity: Number(r.total_quantity),
+      total_value: Number(r.total_value),
+    })));
   } catch (err) { next(err); }
 };
 
@@ -59,7 +65,12 @@ exports.getStockByCategory = async (req, res, next) => {
       FROM categories c LEFT JOIN materials m ON m.category_id = c.id AND m.is_active = true
       WHERE c.is_active = true GROUP BY c.id, c.name ORDER BY total_value DESC
     `;
-    res.json(result);
+    res.json(result.map(r => ({
+      category: r.category,
+      material_count: r.material_count,
+      total_quantity: Number(r.total_quantity),
+      total_value: Number(r.total_value),
+    })));
   } catch (err) { next(err); }
 };
 
@@ -104,7 +115,17 @@ exports.getLowStockAlerts = async (req, res, next) => {
       WHERE m.is_active = true AND m.quantity <= m.minimum_stock
       ORDER BY stock_percentage ASC LIMIT 20
     `;
-    res.json(result);
+    res.json(result.map(r => ({
+      id: r.id,
+      name: r.name,
+      sku: r.sku,
+      quantity: Number(r.quantity),
+      minimum_stock: Number(r.minimum_stock),
+      unit: r.unit,
+      category_name: r.category_name,
+      warehouse_name: r.warehouse_name,
+      stock_percentage: Number(r.stock_percentage),
+    })));
   } catch (err) { next(err); }
 };
 
@@ -118,6 +139,10 @@ exports.getStockTrends = async (req, res, next) => {
       FROM transactions t WHERE t.created_at >= CURRENT_DATE - INTERVAL '30 days'
       GROUP BY TO_CHAR(t.created_at, 'YYYY-MM-DD') ORDER BY date
     `;
-    res.json(result);
+    res.json(result.map(r => ({
+      date: r.date,
+      stock_in: Number(r.stock_in),
+      stock_out: Number(r.stock_out),
+    })));
   } catch (err) { next(err); }
 };

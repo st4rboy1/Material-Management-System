@@ -5,30 +5,12 @@ const auth = require('../middleware/auth');
 
 /**
  * @swagger
- * /api/export/materials/csv:
- *   get:
- *     tags: [Export]
- *     summary: Export materials as CSV
- */
-router.get('/materials/csv', auth, exportController.materialsCSV);
-
-/**
- * @swagger
  * /api/export/materials/excel:
  *   get:
  *     tags: [Export]
  *     summary: Export materials as Excel
  */
 router.get('/materials/excel', auth, exportController.materialsExcel);
-
-/**
- * @swagger
- * /api/export/transactions/csv:
- *   get:
- *     tags: [Export]
- *     summary: Export transactions as CSV
- */
-router.get('/transactions/csv', auth, exportController.transactionsCSV);
 
 /**
  * @swagger

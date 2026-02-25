@@ -1,10 +1,11 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSnackbar } from 'notistack';
-import { HiOutlinePlus, HiOutlineDownload } from 'react-icons/hi';
+import { HiOutlinePlus, HiOutlinePencil, HiOutlineTrash } from 'react-icons/hi';
 import api from '../../services/api';
 import PageHeader from '../../components/common/PageHeader';
 import TableSkeleton from '../../components/common/TableSkeleton';
+import ConfirmDialog from '../../components/common/ConfirmDialog';
 import clsx from 'clsx';
 
 const typeColors: Record<string, string> = {
@@ -27,6 +28,7 @@ export default function TransactionList() {
   const [loading, setLoading] = useState(true);
   const [pagination, setPagination] = useState<Pagination>({ total: 0, page: 1, limit: 20 });
   const [typeFilter, setTypeFilter] = useState('');
+  const [deleteId, setDeleteId] = useState<number | null>(null);
   const { enqueueSnackbar } = useSnackbar();
   const navigate = useNavigate();
 
@@ -43,22 +45,27 @@ export default function TransactionList() {
 
   useEffect(() => { fetchTransactions(); }, [fetchTransactions]);
 
+  const handleDelete = async (id: number) => {
+    try {
+      await api.delete(`/transactions/${id}`);
+      enqueueSnackbar('Transaction deleted', { variant: 'success' });
+      setDeleteId(null);
+      fetchTransactions();
+    } catch (err: any) {
+      enqueueSnackbar(err.response?.data?.error || 'Delete failed', { variant: 'error' });
+    }
+  };
+
   const totalPages = Math.ceil(pagination.total / pagination.limit);
 
   return (
     <div>
       <PageHeader title="Transactions" subtitle={`${pagination.total} transactions`}
         action={
-          <div className="flex gap-2">
-            <button onClick={() => window.open(`${api.defaults.baseURL}/export/transactions/csv`, '_blank')}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-border hover:bg-surface-alt text-sm">
-              <HiOutlineDownload size={16} /> Export CSV
-            </button>
-            <button onClick={() => navigate('/transactions/new')}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-500 text-white font-medium hover:bg-primary-600 text-sm">
-              <HiOutlinePlus size={18} /> New Transaction
-            </button>
-          </div>
+          <button onClick={() => navigate('/transactions/new')}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-500 text-white font-medium hover:bg-primary-600 text-sm">
+            <HiOutlinePlus size={18} /> New Transaction
+          </button>
         } />
 
       <div className="bg-surface rounded-xl border border-border p-4 mb-4">
@@ -86,6 +93,7 @@ export default function TransactionList() {
               <th className="text-right px-4 py-3 font-semibold">Total</th>
               <th className="text-left px-4 py-3 font-semibold">By</th>
               <th className="text-left px-4 py-3 font-semibold">Date</th>
+              <th className="text-right px-4 py-3 font-semibold">Actions</th>
             </tr></thead>
             <tbody>
               {loading && <TableSkeleton columns={9} />}
@@ -102,13 +110,17 @@ export default function TransactionList() {
                   <td className="px-4 py-3 text-right">{txn.quantity}</td>
                   <td className="px-4 py-3 text-right">{txn.previous_quantity}</td>
                   <td className="px-4 py-3 text-right">{txn.new_quantity}</td>
-                  <td className="px-4 py-3 text-right">${parseFloat(String(txn.total_price || 0)).toFixed(2)}</td>
+                  <td className="px-4 py-3 text-right">₱{parseFloat(String(txn.total_price || 0)).toFixed(2)}</td>
                   <td className="px-4 py-3">{txn.performed_by_name}</td>
                   <td className="px-4 py-3">{new Date(txn.created_at).toLocaleDateString()}</td>
+                  <td className="px-4 py-3 text-right flex gap-1 justify-end">
+                    <button onClick={() => navigate(`/transactions/${txn.id}/edit`)} className="p-1.5 rounded hover:bg-surface-alt" title="Edit"><HiOutlinePencil size={16} /></button>
+                    <button onClick={() => setDeleteId(txn.id)} className="p-1.5 rounded hover:bg-error-100 text-error-500" title="Delete"><HiOutlineTrash size={16} /></button>
+                  </td>
                 </tr>
               ))}
               {!loading && transactions.length === 0 && (
-                <tr><td colSpan={9} className="px-4 py-8 text-center text-text-secondary">No transactions found</td></tr>
+                <tr><td colSpan={10} className="px-4 py-8 text-center text-text-secondary">No transactions found</td></tr>
               )}
             </tbody>
           </table>
@@ -123,6 +135,11 @@ export default function TransactionList() {
           </div>
         )}
       </div>
+
+      <ConfirmDialog open={deleteId !== null}
+        title="Delete Transaction" message="Are you sure you want to delete this transaction?"
+        onConfirm={() => deleteId && handleDelete(deleteId)}
+        onCancel={() => setDeleteId(null)} />
     </div>
   );
 }

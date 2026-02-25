@@ -264,18 +264,21 @@ npm run seed            # Re-seed sample data
 | GET    | `/api/transactions` | List (filter by type, paginate) |
 | GET    | `/api/transactions/:id` | Get by ID |
 | POST   | `/api/transactions` | Create (auto-updates stock; supports transfer with from/to warehouse) |
+| PUT    | `/api/transactions/:id` | Update notes/type |
+| DELETE | `/api/transactions/:id` | Delete (soft delete) |
 
 ### Purchase Orders
 | Method | Endpoint | Description |
 |--------|----------|-------------|
 | GET    | `/api/purchase-orders` | List all |
 | GET    | `/api/purchase-orders/:id` | Get with items |
-| POST   | `/api/purchase-orders` | Create new order |
-| PUT    | `/api/purchase-orders/:id` | Update (pending only) |
-| PUT    | `/api/purchase-orders/:id/approve` | Approve & update stock |
-| PUT    | `/api/purchase-orders/:id/reject` | Reject order |
-| PUT    | `/api/purchase-orders/:id/receive` | Mark approved order as received |
-| PUT    | `/api/purchase-orders/:id/cancel` | Cancel pending order |
+| POST   | `/api/purchase-orders` | Create new order (Admin/Manager) |
+| PUT    | `/api/purchase-orders/:id` | Update pending order (Admin/Manager) |
+| PUT    | `/api/purchase-orders/:id/approve` | Approve & update stock (Admin/Manager) |
+| PUT    | `/api/purchase-orders/:id/reject` | Reject order (Admin/Manager) |
+| PUT    | `/api/purchase-orders/:id/receive` | Mark approved order as received (Admin/Manager) |
+| PUT    | `/api/purchase-orders/:id/cancel` | Cancel pending order (Admin/Manager) |
+| DELETE | `/api/purchase-orders/:id` | Delete pending order (Admin only, soft delete) |
 
 ### Warehouses
 | Method | Endpoint | Description |
@@ -308,10 +311,8 @@ npm run seed            # Re-seed sample data
 ### Export
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| GET    | `/api/export/materials/csv` | Export materials CSV |
-| GET    | `/api/export/materials/excel` | Export materials Excel |
-| GET    | `/api/export/transactions/csv` | Export transactions CSV |
-| GET    | `/api/export/transactions/excel` | Export transactions Excel |
+| GET    | `/api/export/materials/excel` | Export materials as Excel (only Excel format supported) |
+| GET    | `/api/export/qrcode/:materialId` | Generate QR code for material |
 
 ### Audit Log
 | Method | Endpoint | Description |

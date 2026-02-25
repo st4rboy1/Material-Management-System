@@ -85,4 +85,19 @@ router.put('/:id/receive', auth, roleCheck('admin', 'manager'), validators.idPar
  */
 router.put('/:id/cancel', auth, roleCheck('admin', 'manager'), validators.idParam, validate, poController.cancel);
 
+/**
+ * @swagger
+ * /api/purchase-orders/{id}:
+ *   delete:
+ *     tags: [Purchase Orders]
+ *     summary: Delete pending purchase order (Admin only, soft delete)
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *     responses:
+ *       200: { description: Purchase order deleted }
+ */
+router.delete('/:id', auth, roleCheck('admin'), validators.idParam, validate, poController.delete);
+
 module.exports = router;

@@ -1,11 +1,12 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSnackbar } from 'notistack';
-import { HiOutlinePlus, HiOutlineEye } from 'react-icons/hi';
+import { HiOutlinePlus, HiOutlineEye, HiOutlinePencil, HiOutlineTrash } from 'react-icons/hi';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import PageHeader from '../../components/common/PageHeader';
 import TableSkeleton from '../../components/common/TableSkeleton';
+import ConfirmDialog from '../../components/common/ConfirmDialog';
 import clsx from 'clsx';
 
 const statusColors: Record<string, string> = {
@@ -27,6 +28,7 @@ export default function PurchaseOrderList() {
   const [loading, setLoading] = useState(true);
   const [pagination, setPagination] = useState<Pagination>({ total: 0, page: 1, limit: 20 });
   const [statusFilter, setStatusFilter] = useState('');
+  const [deleteId, setDeleteId] = useState<number | null>(null);
   const { hasRole } = useAuth();
   const { enqueueSnackbar } = useSnackbar();
   const navigate = useNavigate();
@@ -42,6 +44,17 @@ export default function PurchaseOrderList() {
   }, [pagination.page, pagination.limit, statusFilter, enqueueSnackbar]);
 
   useEffect(() => { fetchOrders(); }, [fetchOrders]);
+
+  const handleDelete = async (id: number) => {
+    try {
+      await api.delete(`/purchase-orders/${id}`);
+      enqueueSnackbar('Purchase order deleted', { variant: 'success' });
+      setDeleteId(null);
+      fetchOrders();
+    } catch (err: any) {
+      enqueueSnackbar(err.response?.data?.error || 'Delete failed', { variant: 'error' });
+    }
+  };
 
   const totalPages = Math.ceil(pagination.total / pagination.limit);
 
@@ -88,7 +101,7 @@ export default function PurchaseOrderList() {
                   <td className="px-4 py-3">{po.supplier_name || '\u2014'}</td>
                   <td className="px-4 py-3">{po.warehouse_name || '\u2014'}</td>
                   <td className="px-4 py-3 text-center"><span className="px-2 py-0.5 rounded-full bg-surface-alt text-xs font-medium">{po.item_count}</span></td>
-                  <td className="px-4 py-3 text-right font-medium">${parseFloat(po.total_amount).toFixed(2)}</td>
+                  <td className="px-4 py-3 text-right font-medium">₱{parseFloat(po.total_amount).toFixed(2)}</td>
                   <td className="px-4 py-3">
                     <span className={clsx('px-2 py-0.5 rounded-full text-xs font-medium', statusColors[po.status] || 'bg-gray-100 text-gray-600')}>{po.status}</span>
                   </td>
@@ -96,6 +109,8 @@ export default function PurchaseOrderList() {
                   <td className="px-4 py-3">{new Date(po.created_at).toLocaleDateString()}</td>
                   <td className="px-4 py-3 text-right">
                     <button onClick={() => navigate(`/purchase-orders/${po.id}`)} className="p-1.5 rounded hover:bg-surface-alt" title="View"><HiOutlineEye size={16} /></button>
+                    {po.status === 'pending' && hasRole('admin','manager') && <button onClick={() => navigate(`/purchase-orders/${po.id}/edit`)} className="p-1.5 rounded hover:bg-surface-alt" title="Edit"><HiOutlinePencil size={16} /></button>}
+                    {po.status === 'pending' && hasRole('admin') && <button onClick={() => setDeleteId(po.id)} className="p-1.5 rounded hover:bg-error-100 text-error-500" title="Delete"><HiOutlineTrash size={16} /></button>}
                   </td>
                 </tr>
               ))}
@@ -113,6 +128,11 @@ export default function PurchaseOrderList() {
           </div>
         )}
       </div>
+
+      <ConfirmDialog open={deleteId !== null}
+        title="Delete Purchase Order" message="Are you sure you want to delete this pending purchase order?"
+        onConfirm={() => deleteId && handleDelete(deleteId)}
+        onCancel={() => setDeleteId(null)} />
     </div>
   );
 }

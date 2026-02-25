@@ -58,6 +58,7 @@ export default function AppRoutes() {
           <Route path="suppliers/:id/edit" element={<PrivateRoute roles={['admin','manager']}><SupplierForm /></PrivateRoute>} />
           <Route path="transactions" element={<TransactionList />} />
           <Route path="transactions/new" element={<TransactionForm />} />
+          <Route path="transactions/:id/edit" element={<TransactionForm />} />
           <Route path="purchase-orders" element={<PurchaseOrderList />} />
           <Route path="purchase-orders/new" element={<PrivateRoute roles={['admin','manager']}><PurchaseOrderForm /></PrivateRoute>} />
           <Route path="purchase-orders/:id/edit" element={<PrivateRoute roles={['admin','manager']}><PurchaseOrderForm /></PrivateRoute>} />
