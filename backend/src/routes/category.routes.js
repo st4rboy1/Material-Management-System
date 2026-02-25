@@ -24,7 +24,7 @@ router.get('/', auth, categoryController.getAll);
  *     tags: [Categories]
  *     summary: Get category by ID
  */
-router.get('/:id', auth, categoryController.getById);
+router.get('/:id', auth, validators.idParam, validate, categoryController.getById);
 
 /**
  * @swagger
@@ -42,7 +42,7 @@ router.post('/', auth, roleCheck('admin', 'manager'), validators.createCategory,
  *     tags: [Categories]
  *     summary: Update category (Admin/Manager)
  */
-router.put('/:id', auth, roleCheck('admin', 'manager'), categoryController.update);
+router.put('/:id', auth, roleCheck('admin', 'manager'), validators.updateCategory, validate, categoryController.update);
 
 /**
  * @swagger
@@ -51,6 +51,6 @@ router.put('/:id', auth, roleCheck('admin', 'manager'), categoryController.updat
  *     tags: [Categories]
  *     summary: Delete category (Admin only)
  */
-router.delete('/:id', auth, roleCheck('admin'), categoryController.delete);
+router.delete('/:id', auth, roleCheck('admin'), validators.idParam, validate, categoryController.delete);
 
 module.exports = router;

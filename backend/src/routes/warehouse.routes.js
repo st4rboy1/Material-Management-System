@@ -12,11 +12,97 @@ const validate = require('../middleware/validate');
  *   get:
  *     tags: [Warehouses]
  *     summary: Get all warehouses
+ *     parameters:
+ *       - in: query
+ *         name: search
+ *         schema: { type: string }
+ *         description: Filter by name or code (case-insensitive)
+ *       - in: query
+ *         name: is_active
+ *         schema: { type: string, enum: ['true','false'] }
+ *         description: Include inactive warehouses when set to false
  */
 router.get('/', auth, warehouseController.getAll);
-router.get('/:id', auth, warehouseController.getById);
+
+/**
+ * @swagger
+ * /api/warehouses/{id}:
+ *   get:
+ *     tags: [Warehouses]
+ *     summary: Get warehouse by ID
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: integer }
+ */
+router.get('/:id', auth, validators.idParam, validate, warehouseController.getById);
+
+/**
+ * @swagger
+ * /api/warehouses:
+ *   post:
+ *     tags: [Warehouses]
+ *     summary: Create a new warehouse (Admin/Manager)
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [name, code]
+ *             properties:
+ *               name: { type: string }
+ *               code: { type: string }
+ *               address: { type: string }
+ *               city: { type: string }
+ *               state: { type: string }
+ *               country: { type: string }
+ *               capacity: { type: integer }
+ *               manager_id: { type: integer }
+ */
 router.post('/', auth, roleCheck('admin', 'manager'), validators.createWarehouse, validate, warehouseController.create);
-router.put('/:id', auth, roleCheck('admin', 'manager'), warehouseController.update);
-router.delete('/:id', auth, roleCheck('admin'), warehouseController.delete);
+
+/**
+ * @swagger
+ * /api/warehouses/{id}:
+ *   put:
+ *     tags: [Warehouses]
+ *     summary: Update warehouse (Admin/Manager)
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: integer }
+ *     requestBody:
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               name: { type: string }
+ *               code: { type: string }
+ *               address: { type: string }
+ *               city: { type: string }
+ *               state: { type: string }
+ *               country: { type: string }
+ *               capacity: { type: integer }
+ *               manager_id: { type: integer }
+ */
+router.put('/:id', auth, roleCheck('admin', 'manager'), validators.updateWarehouse, validate, warehouseController.update);
+
+/**
+ * @swagger
+ * /api/warehouses/{id}:
+ *   delete:
+ *     tags: [Warehouses]
+ *     summary: Delete warehouse (Admin only)
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: integer }
+ */
+router.delete('/:id', auth, roleCheck('admin'), validators.idParam, validate, warehouseController.delete);
 
 module.exports = router;

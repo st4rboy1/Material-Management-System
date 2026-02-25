@@ -84,7 +84,7 @@ router.get('/barcode/:barcode', auth, materialController.getByBarcode);
  *     responses:
  *       200: { description: Material details }
  */
-router.get('/:id', auth, materialController.getById);
+router.get('/:id', auth, validators.idParam, validate, materialController.getById);
 
 /**
  * @swagger
@@ -140,6 +140,6 @@ router.put('/:id', auth, roleCheck('admin', 'manager'), validators.updateMateria
  *     responses:
  *       200: { description: Material deleted }
  */
-router.delete('/:id', auth, roleCheck('admin'), materialController.delete);
+router.delete('/:id', auth, roleCheck('admin'), validators.idParam, validate, materialController.delete);
 
 module.exports = router;

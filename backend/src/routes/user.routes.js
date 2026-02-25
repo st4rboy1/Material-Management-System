@@ -3,6 +3,8 @@ const router = express.Router();
 const userController = require('../controllers/user.controller');
 const auth = require('../middleware/auth');
 const roleCheck = require('../middleware/roleCheck');
+const validators = require('../middleware/validators');
+const validate = require('../middleware/validate');
 
 /**
  * @swagger
@@ -62,7 +64,7 @@ router.get('/', auth, roleCheck('admin', 'manager'), userController.getAll);
  *     responses:
  *       201: { description: User created }
  */
-router.post('/', auth, roleCheck('admin'), userController.create);
+router.post('/', auth, roleCheck('admin'), validators.createUser, validate, userController.create);
 
 /**
  * @swagger
@@ -78,7 +80,7 @@ router.post('/', auth, roleCheck('admin'), userController.create);
  *     responses:
  *       200: { description: User details }
  */
-router.get('/:id', auth, roleCheck('admin', 'manager'), userController.getById);
+router.get('/:id', auth, roleCheck('admin', 'manager'), validators.idParam, validate, userController.getById);
 
 /**
  * @swagger
@@ -93,7 +95,7 @@ router.get('/:id', auth, roleCheck('admin', 'manager'), userController.getById);
  *     responses:
  *       200: { description: User updated }
  */
-router.put('/:id', auth, roleCheck('admin'), userController.update);
+router.put('/:id', auth, roleCheck('admin'), validators.updateUser, validate, userController.update);
 
 /**
  * @swagger
@@ -108,6 +110,6 @@ router.put('/:id', auth, roleCheck('admin'), userController.update);
  *     responses:
  *       200: { description: User deactivated }
  */
-router.delete('/:id', auth, roleCheck('admin'), userController.delete);
+router.delete('/:id', auth, roleCheck('admin'), validators.idParam, validate, userController.delete);
 
 module.exports = router;

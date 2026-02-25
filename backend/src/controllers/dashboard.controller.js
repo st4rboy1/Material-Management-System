@@ -38,13 +38,13 @@ exports.getStats = async (req, res, next) => {
 // GET /api/dashboard/monthly-usage
 exports.getMonthlyUsage = async (req, res, next) => {
   try {
-    const result = await prisma.$queryRawUnsafe(
-      "SELECT TO_CHAR(created_at, 'YYYY-MM') as month, type, " +
-      "COUNT(*)::int as count, COALESCE(SUM(quantity), 0) as total_quantity, " +
-      "COALESCE(SUM(total_price), 0) as total_value " +
-      "FROM transactions WHERE created_at >= CURRENT_DATE - INTERVAL '12 months' " +
-      "GROUP BY TO_CHAR(created_at, 'YYYY-MM'), type ORDER BY month"
-    );
+    const result = await prisma.$queryRaw`
+      SELECT TO_CHAR(created_at, 'YYYY-MM') as month, type,
+      COUNT(*)::int as count, COALESCE(SUM(quantity), 0) as total_quantity,
+      COALESCE(SUM(total_price), 0) as total_value
+      FROM transactions WHERE created_at >= CURRENT_DATE - INTERVAL '12 months'
+      GROUP BY TO_CHAR(created_at, 'YYYY-MM'), type ORDER BY month
+    `;
     res.json(result);
   } catch (err) { next(err); }
 };
@@ -52,13 +52,13 @@ exports.getMonthlyUsage = async (req, res, next) => {
 // GET /api/dashboard/stock-by-category
 exports.getStockByCategory = async (req, res, next) => {
   try {
-    const result = await prisma.$queryRawUnsafe(
-      "SELECT c.name as category, COUNT(m.id)::int as material_count, " +
-      "COALESCE(SUM(m.quantity), 0) as total_quantity, " +
-      "COALESCE(SUM(m.quantity * m.unit_price), 0) as total_value " +
-      "FROM categories c LEFT JOIN materials m ON m.category_id = c.id AND m.is_active = true " +
-      "WHERE c.is_active = true GROUP BY c.id, c.name ORDER BY total_value DESC"
-    );
+    const result = await prisma.$queryRaw`
+      SELECT c.name as category, COUNT(m.id)::int as material_count,
+      COALESCE(SUM(m.quantity), 0) as total_quantity,
+      COALESCE(SUM(m.quantity * m.unit_price), 0) as total_value
+      FROM categories c LEFT JOIN materials m ON m.category_id = c.id AND m.is_active = true
+      WHERE c.is_active = true GROUP BY c.id, c.name ORDER BY total_value DESC
+    `;
     res.json(result);
   } catch (err) { next(err); }
 };
@@ -95,15 +95,15 @@ exports.getRecentTransactions = async (req, res, next) => {
 // GET /api/dashboard/low-stock-alerts
 exports.getLowStockAlerts = async (req, res, next) => {
   try {
-    const result = await prisma.$queryRawUnsafe(
-      "SELECT m.id, m.name, m.sku, m.quantity, m.minimum_stock, m.unit, " +
-      "c.name as category_name, w.name as warehouse_name, " +
-      "ROUND((m.quantity / NULLIF(m.minimum_stock, 0) * 100)::numeric, 1) as stock_percentage " +
-      "FROM materials m LEFT JOIN categories c ON m.category_id = c.id " +
-      "LEFT JOIN warehouses w ON m.warehouse_id = w.id " +
-      "WHERE m.is_active = true AND m.quantity <= m.minimum_stock " +
-      "ORDER BY stock_percentage ASC LIMIT 20"
-    );
+    const result = await prisma.$queryRaw`
+      SELECT m.id, m.name, m.sku, m.quantity, m.minimum_stock, m.unit,
+      c.name as category_name, w.name as warehouse_name,
+      ROUND((m.quantity / NULLIF(m.minimum_stock, 0) * 100)::numeric, 1) as stock_percentage
+      FROM materials m LEFT JOIN categories c ON m.category_id = c.id
+      LEFT JOIN warehouses w ON m.warehouse_id = w.id
+      WHERE m.is_active = true AND m.quantity <= m.minimum_stock
+      ORDER BY stock_percentage ASC LIMIT 20
+    `;
     res.json(result);
   } catch (err) { next(err); }
 };
@@ -111,13 +111,13 @@ exports.getLowStockAlerts = async (req, res, next) => {
 // GET /api/dashboard/stock-trends
 exports.getStockTrends = async (req, res, next) => {
   try {
-    const result = await prisma.$queryRawUnsafe(
-      "SELECT TO_CHAR(t.created_at, 'YYYY-MM-DD') as date, " +
-      "SUM(CASE WHEN t.type IN ('purchase','return') THEN t.quantity ELSE 0 END) as stock_in, " +
-      "SUM(CASE WHEN t.type = 'issue' THEN t.quantity ELSE 0 END) as stock_out " +
-      "FROM transactions t WHERE t.created_at >= CURRENT_DATE - INTERVAL '30 days' " +
-      "GROUP BY TO_CHAR(t.created_at, 'YYYY-MM-DD') ORDER BY date"
-    );
+    const result = await prisma.$queryRaw`
+      SELECT TO_CHAR(t.created_at, 'YYYY-MM-DD') as date,
+      SUM(CASE WHEN t.type IN ('purchase','return') THEN t.quantity ELSE 0 END) as stock_in,
+      SUM(CASE WHEN t.type = 'issue' THEN t.quantity ELSE 0 END) as stock_out
+      FROM transactions t WHERE t.created_at >= CURRENT_DATE - INTERVAL '30 days'
+      GROUP BY TO_CHAR(t.created_at, 'YYYY-MM-DD') ORDER BY date
+    `;
     res.json(result);
   } catch (err) { next(err); }
 };

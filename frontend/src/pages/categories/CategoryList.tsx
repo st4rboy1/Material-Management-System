@@ -1,10 +1,11 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useSnackbar } from 'notistack';
-import { HiOutlinePlus, HiOutlinePencil, HiOutlineTrash } from 'react-icons/hi';
+import { HiOutlinePlus, HiOutlinePencil, HiOutlineTrash, HiOutlineSearch } from 'react-icons/hi';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import PageHeader from '../../components/common/PageHeader';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
+import TableSkeleton from '../../components/common/TableSkeleton';
 import clsx from 'clsx';
 
 interface Category { id: number; name: string; description?: string; material_count?: number; is_active: boolean }
@@ -17,6 +18,7 @@ export default function CategoryList() {
   const [editItem, setEditItem] = useState<Category|null>(null);
   const [form, setForm] = useState<CategoryForm>({ name: '', description: '' });
   const [deleteId, setDeleteId] = useState<number|null>(null);
+  const [search, setSearch] = useState('');
   const { hasRole } = useAuth();
   const { enqueueSnackbar } = useSnackbar();
 
@@ -27,6 +29,12 @@ export default function CategoryList() {
     finally { setLoading(false); }
   };
   useEffect(() => { fetchCategories(); }, []);
+
+  const filtered = useMemo(() => {
+    if (!search) return categories;
+    const q = search.toLowerCase();
+    return categories.filter(c => c.name.toLowerCase().includes(q) || (c.description && c.description.toLowerCase().includes(q)));
+  }, [categories, search]);
 
   const openDialog = (item: Category|null = null) => {
     setEditItem(item);
@@ -62,6 +70,13 @@ export default function CategoryList() {
           </button>
         ) : undefined} />
 
+      <div className="mb-4">
+        <div className="relative max-w-xs">
+          <HiOutlineSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-text-secondary" size={16} />
+          <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search categories..." className="w-full pl-9 pr-3 py-2 rounded-lg border border-border bg-surface focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm" />
+        </div>
+      </div>
+
       <div className="bg-surface rounded-xl border border-border overflow-hidden">
         <table className="w-full text-sm">
           <thead className="bg-surface-alt">
@@ -74,7 +89,8 @@ export default function CategoryList() {
             </tr>
           </thead>
           <tbody>
-            {categories.map(cat => (
+            {loading && <TableSkeleton columns={5} />}
+            {!loading && filtered.map(cat => (
               <tr key={cat.id} className="border-b border-border/50 hover:bg-surface-alt/50">
                 <td className="px-4 py-3 font-medium">{cat.name}</td>
                 <td className="px-4 py-3 text-text-secondary">{cat.description || '\u2014'}</td>
@@ -92,7 +108,7 @@ export default function CategoryList() {
                 )}
               </tr>
             ))}
-            {!loading && categories.length === 0 && <tr><td colSpan={5} className="px-4 py-8 text-center text-text-secondary">No categories found</td></tr>}
+            {!loading && filtered.length === 0 && <tr><td colSpan={5} className="px-4 py-8 text-center text-text-secondary">No categories found</td></tr>}
           </tbody>
         </table>
       </div>

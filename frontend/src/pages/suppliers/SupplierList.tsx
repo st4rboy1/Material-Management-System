@@ -5,6 +5,7 @@ import { HiOutlinePlus, HiOutlinePencil, HiOutlineTrash, HiOutlineSearch, HiStar
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import PageHeader from '../../components/common/PageHeader';
+import TableSkeleton from '../../components/common/TableSkeleton';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 
 interface Supplier { id:number; name:string; code:string; contact_person?:string; email?:string; city?:string; state?:string; rating:string; material_count?:number }
@@ -79,7 +80,8 @@ export default function SupplierList() {
               <th className="text-right px-4 py-3 font-semibold">Actions</th>
             </tr></thead>
             <tbody>
-              {suppliers.map(s => (
+              {loading && <TableSkeleton columns={7} />}
+              {!loading && suppliers.map(s => (
                 <tr key={s.id} className="border-b border-border/50 hover:bg-surface-alt/50">
                   <td className="px-4 py-3 font-medium">{s.name}</td>
                   <td className="px-4 py-3"><span className="px-2 py-0.5 rounded border border-border text-xs">{s.code}</span></td>

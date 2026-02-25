@@ -34,7 +34,7 @@ router.get('/', auth, transactionController.getAll);
  *     tags: [Transactions]
  *     summary: Get transaction by ID
  */
-router.get('/:id', auth, transactionController.getById);
+router.get('/:id', auth, validators.idParam, validate, transactionController.getById);
 
 /**
  * @swagger

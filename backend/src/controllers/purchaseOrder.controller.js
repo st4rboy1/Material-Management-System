@@ -197,9 +197,7 @@ exports.approve = async (req, res, next) => {
 
     await prisma.$transaction(async (tx) => {
       // Lock PO row using raw query
-      const pos = await tx.$queryRawUnsafe(
-        'SELECT * FROM purchase_orders WHERE id = $1 FOR UPDATE', id
-      );
+      const pos = await tx.$queryRaw`SELECT * FROM purchase_orders WHERE id = ${id} FOR UPDATE`;
       if (pos.length === 0) throw { status: 404, message: 'Purchase order not found.' };
       const po = pos[0];
       if (po.status !== 'pending')
@@ -217,9 +215,7 @@ exports.approve = async (req, res, next) => {
       for (const item of items) {
         if (!item.materialId) continue;
         // Lock material row
-        const mats = await tx.$queryRawUnsafe(
-          'SELECT * FROM materials WHERE id = $1 FOR UPDATE', item.materialId
-        );
+        const mats = await tx.$queryRaw`SELECT * FROM materials WHERE id = ${item.materialId} FOR UPDATE`;
         if (mats.length === 0) continue;
         const mat = mats[0];
         const prevQty = parseFloat(mat.quantity);

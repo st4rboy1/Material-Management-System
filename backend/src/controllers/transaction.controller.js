@@ -88,9 +88,7 @@ exports.create = async (req, res, next) => {
 
     const result = await prisma.$transaction(async (tx) => {
       // Lock material row via raw query
-      const mats = await tx.$queryRawUnsafe(
-        'SELECT * FROM materials WHERE id = $1 FOR UPDATE', parseInt(material_id)
-      );
+      const mats = await tx.$queryRaw`SELECT * FROM materials WHERE id = ${parseInt(material_id)} FOR UPDATE`;
       if (mats.length === 0) throw { status: 404, message: 'Material not found.' };
 
       const material = mats[0];
