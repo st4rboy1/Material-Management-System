@@ -1,6 +1,6 @@
 # Material Management System (MMS)
 
-A comprehensive full-stack Material Management System built with **React**, **Node.js/Express**, and **PostgreSQL**. Features JWT authentication, role-based access control, real-time dashboard analytics, inventory tracking, purchase order management, and more.
+A comprehensive full-stack Material Management System built with **React 18 + TypeScript**, **Node.js/Express**, and **PostgreSQL via Prisma ORM**. Features JWT authentication, role-based access control, real-time dashboard analytics, inventory tracking, purchase order management, and more.
 
 ---
 
@@ -9,21 +9,22 @@ A comprehensive full-stack Material Management System built with **React**, **No
 ### Core
 - **Dashboard** — Real-time stats, stock trends (LineChart), category distribution (PieChart), monthly usage (BarChart), low-stock alerts, recent transactions
 - **Materials CRUD** — Full inventory management with SKU, barcode/QR code generation, category/warehouse assignment, low-stock thresholds
-- **Categories CRUD** — Hierarchical category management with parent-child support
+- **Categories CRUD** — Hierarchical category management with parent-child support; client-side search/filter
 - **Suppliers CRUD** — Supplier profiles with contact info, rating, and payment terms
 - **Inventory Transactions** — Stock-in, stock-out, transfer, adjustment, return tracking with automatic quantity updates
-- **Purchase Orders** — Create, approve/reject workflow with line items and automatic stock update on approval
-- **Warehouses** — Multi-warehouse support with manager assignment
+- **Purchase Orders** — Create, approve/reject/receive/cancel workflow with line items and automatic stock update on approval
+- **Warehouses** — Multi-warehouse support with user-linked manager assignment; client-side search/filter
 
 ### Advanced
-- **Authentication & Authorization** — JWT tokens, bcrypt password hashing, role-based access (Admin / Manager / Staff)
+- **Authentication & Authorization** — JWT tokens, bcrypt password hashing, role-based access (Admin / Manager / Staff); rate-limited login and register routes; change-password page for all users
 - **Dark/Light Mode** — Persistent theme toggle via `ThemeContext` + localStorage
-- **CSV & Excel Export** — Export materials, transactions, and purchase orders
+- **CSV & Excel Export** — Export materials (CSV + Excel), transactions, and purchase orders
 - **QR Code/Barcode** — Generate QR codes for materials
 - **Email Notifications** — Low-stock alert emails via Nodemailer
-- **Audit Log** — Track all user actions with filters (action, entity, date)
+- **Audit Log** — Track all user actions with filters (action, entity, date range)
 - **User Management** — Admin panel for managing users, roles, and account status
 - **API Documentation** — Auto-generated Swagger/OpenAPI docs at `/api-docs`
+- **Loading Skeletons** — Animated skeleton rows on all list pages while data loads
 
 ---
 
@@ -31,11 +32,11 @@ A comprehensive full-stack Material Management System built with **React**, **No
 
 | Layer      | Technology |
 |------------|-----------|
-| Frontend   | React 18, Material UI 6, React Router 6, Recharts, Axios, Notistack, **TypeScript** |
-| Backend    | Node.js, Express.js, PostgreSQL (pg), JWT, bcryptjs, express-validator |
-| Database   | PostgreSQL 14+ with UUID extension |
+| Frontend   | React 18, TypeScript, Vite, Tailwind CSS v4, React Router 6, Recharts, Axios, Notistack |
+| Backend    | Node.js, Express.js, Prisma ORM, PostgreSQL, JWT, bcryptjs, express-validator |
+| Database   | PostgreSQL 14+ (managed via Prisma migrations) |
 | Docs       | Swagger (swagger-jsdoc + swagger-ui-express) |
-| Security   | Helmet, CORS, express-rate-limit, input validation |
+| Security   | Helmet, CORS, express-rate-limit, xss-clean, hpp, input validation, env var startup check |
 | Export     | xlsx, csv-writer, qrcode |
 | Email      | Nodemailer |
 
@@ -44,95 +45,98 @@ A comprehensive full-stack Material Management System built with **React**, **No
 ## Project Structure
 
 ```
-Material Management System/
+Material-Management-System/
 ├── backend/
 │   ├── package.json
 │   ├── .env                        # Environment variables
-│   ├── src/
-│   │   ├── server.js               # Entry point
-│   │   ├── app.js                  # Express app setup
-│   │   ├── config/
-│   │   │   ├── database.js         # PostgreSQL pool
-│   │   │   └── swagger.js          # Swagger config
-│   │   ├── controllers/
-│   │   │   ├── auth.controller.js
-│   │   │   ├── user.controller.js
-│   │   │   ├── material.controller.js
-│   │   │   ├── category.controller.js
-│   │   │   ├── supplier.controller.js
-│   │   │   ├── transaction.controller.js
-│   │   │   ├── purchaseOrder.controller.js
-│   │   │   ├── warehouse.controller.js
-│   │   │   ├── dashboard.controller.js
-│   │   │   ├── audit.controller.js
-│   │   │   └── export.controller.js
-│   │   ├── routes/
-│   │   │   ├── auth.routes.js
-│   │   │   ├── user.routes.js
-│   │   │   ├── material.routes.js
-│   │   │   ├── category.routes.js
-│   │   │   ├── supplier.routes.js
-│   │   │   ├── transaction.routes.js
-│   │   │   ├── purchaseOrder.routes.js
-│   │   │   ├── warehouse.routes.js
-│   │   │   ├── dashboard.routes.js
-│   │   │   ├── audit.routes.js
-│   │   │   └── export.routes.js
-│   │   ├── middleware/
-│   │   │   ├── auth.js             # JWT verification
-│   │   │   ├── roleCheck.js        # Role-based guard
-│   │   │   ├── errorHandler.js     # Global error handler
-│   │   │   ├── validators.js       # express-validator rules
-│   │   │   └── validate.js         # Validation runner
-│   │   ├── utils/
-│   │   │   ├── auditLog.js         # Audit logger
-│   │   │   ├── pagination.js       # Pagination helpers
-│   │   │   └── email.js            # Email sender
-│   │   └── database/
-│   │       ├── migrate.js          # Schema migrations
-│   │       └── seed.js             # Sample data seeder
-│   └── .gitignore
+│   ├── prisma/
+│   │   └── schema.prisma           # Single source of truth for DB schema
+│   └── src/
+│       ├── server.js               # Entry point (env validation + DB connect)
+│       ├── app.js                  # Express app setup, middleware, routes
+│       ├── config/
+│       │   ├── prisma.js           # Prisma client singleton
+│       │   └── swagger.js          # Swagger config
+│       ├── controllers/
+│       │   ├── auth.controller.js
+│       │   ├── user.controller.js
+│       │   ├── material.controller.js
+│       │   ├── category.controller.js
+│       │   ├── supplier.controller.js
+│       │   ├── transaction.controller.js
+│       │   ├── purchaseOrder.controller.js
+│       │   ├── warehouse.controller.js
+│       │   ├── dashboard.controller.js
+│       │   ├── audit.controller.js
+│       │   └── export.controller.js
+│       ├── routes/
+│       │   ├── auth.routes.js
+│       │   ├── user.routes.js
+│       │   ├── material.routes.js
+│       │   ├── category.routes.js
+│       │   ├── supplier.routes.js
+│       │   ├── transaction.routes.js
+│       │   ├── purchaseOrder.routes.js
+│       │   ├── warehouse.routes.js
+│       │   ├── dashboard.routes.js
+│       │   ├── audit.routes.js
+│       │   └── export.routes.js
+│       ├── middleware/
+│       │   ├── auth.js             # JWT verification
+│       │   ├── roleCheck.js        # Role-based guard
+│       │   ├── errorHandler.js     # Global error handler
+│       │   ├── validators.js       # express-validator rules
+│       │   └── validate.js         # Validation runner
+│       ├── utils/
+│       │   ├── auditLog.js         # Audit logger
+│       │   ├── pagination.js       # Pagination helpers
+│       │   └── email.js            # Email sender
+│       └── database/
+│           └── seed.js             # Sample data seeder
 │
 └── frontend/
     ├── package.json
-    ├── public/index.html
+    ├── vite.config.ts
+    ├── tsconfig.json
     └── src/
-        ├── index.js
-        ├── App.js
-        ├── theme.js
-        ├── routes.js
-        ├── services/api.js          # Axios instance
+        ├── index.tsx
+        ├── App.tsx
+        ├── theme.tsx
+        ├── routes.tsx
+        ├── services/api.ts          # Axios instance with JWT interceptor
         ├── context/
-        │   ├── AuthContext.js        # Auth state & methods
-        │   └── ThemeContext.js        # Dark/light mode
+        │   ├── AuthContext.tsx       # Auth state & methods
+        │   └── ThemeContext.tsx      # Dark/light mode
         ├── components/
-        │   ├── layout/MainLayout.js  # Sidebar + AppBar
+        │   ├── layout/              # Sidebar + AppBar
         │   └── common/
-        │       ├── StatCard.js
-        │       ├── PageHeader.js
-        │       └── ConfirmDialog.js
+        │       ├── StatCard.tsx
+        │       ├── PageHeader.tsx
+        │       ├── ConfirmDialog.tsx
+        │       └── TableSkeleton.tsx # Reusable animated loading skeleton
         └── pages/
-            ├── Login.js
-            ├── Register.js
-            ├── Dashboard.js
-            ├── AuditLog.js
-            ├── NotFound.js
+            ├── Login.tsx
+            ├── Register.tsx
+            ├── ChangePassword.tsx
+            ├── Dashboard.tsx
+            ├── AuditLog.tsx
+            ├── NotFound.tsx
             ├── materials/
-            │   ├── MaterialList.js
-            │   └── MaterialForm.js
-            ├── categories/CategoryList.js
+            │   ├── MaterialList.tsx
+            │   └── MaterialForm.tsx
+            ├── categories/CategoryList.tsx
             ├── suppliers/
-            │   ├── SupplierList.js
-            │   └── SupplierForm.js
+            │   ├── SupplierList.tsx
+            │   └── SupplierForm.tsx
             ├── transactions/
-            │   ├── TransactionList.js
-            │   └── TransactionForm.js
+            │   ├── TransactionList.tsx
+            │   └── TransactionForm.tsx
             ├── purchaseOrders/
-            │   ├── PurchaseOrderList.js
-            │   ├── PurchaseOrderForm.js
-            │   └── PurchaseOrderDetail.js
-            ├── warehouses/WarehouseList.js
-            └── users/UserList.js
+            │   ├── PurchaseOrderList.tsx
+            │   ├── PurchaseOrderForm.tsx
+            │   └── PurchaseOrderDetail.tsx
+            ├── warehouses/WarehouseList.tsx
+            └── users/UserList.tsx
 ```
 
 ---
@@ -146,65 +150,61 @@ Material Management System/
 
 ## Setup Instructions
 
-### 1. Clone & Install
+### Quick Start
 
 ```bash
-# Backend
-cd backend
-npm install
+# Install all dependencies (root, backend, frontend)
+npm ci
 
-# Frontend
-cd ../frontend
-npm install
+# Apply database migrations
+cd backend && npx prisma migrate dev
+
+# Seed sample data
+cd .. && npm run seed
+
+# Start both backend (port 5000) and frontend (port 3000) concurrently
+npm run dev
 ```
 
-### 2. Configure Environment
+Open **http://localhost:3000** in your browser.
 
-Edit `backend/.env` with your settings:
+### Environment Variables
+
+Create `backend/.env` with the following:
 
 ```env
-PORT=5000
-DB_HOST=localhost
-DB_PORT=5432
-DB_NAME=material_management
-DB_USER=postgres
-DB_PASSWORD=your_password
+# Required
+DATABASE_URL=postgresql://postgres:your_password@localhost:5432/material_management
 JWT_SECRET=your-secret-key-change-in-production
+
+# Optional
+PORT=5000
 JWT_EXPIRES_IN=24h
+NODE_ENV=development
+FRONTEND_URL=http://localhost:3000
 SMTP_HOST=smtp.gmail.com
 SMTP_PORT=587
 SMTP_USER=your-email@gmail.com
 SMTP_PASS=your-app-password
-FRONTEND_URL=http://localhost:3000
+NOTIFICATION_EMAIL=alerts@yourcompany.com
 ```
 
-### 3. Create Database & Run Migrations
+> **Note:** The server will refuse to start if `DATABASE_URL` or `JWT_SECRET` are missing.
+
+### Individual Services
 
 ```bash
-# Create the PostgreSQL database
-createdb material_management
+npm run backend        # Backend only (nodemon, port 5000)
+npm run frontend       # Frontend only (Vite, port 3000)
+npm run build          # Build frontend for production
 
-# Run migrations (creates all tables, indexes, triggers)
-cd backend
-npm run migrate
-
-# Seed sample data (roles, users, categories, warehouses, suppliers, materials, etc.)
-npm run seed
+# From backend/ directory:
+npx prisma migrate dev  # Create + apply a new migration
+npx prisma db push      # Push schema changes without migration file
+npx prisma generate     # Regenerate Prisma client after schema changes
+npx prisma studio       # Visual DB browser at http://localhost:5555
+npm run seed            # Re-seed sample data
 ```
-
-### 4. Start the Application
-
-```bash
-# Terminal 1 — Backend (port 5000)
-cd backend
-npm run dev
-
-# Terminal 2 — Frontend (port 3000)
-cd frontend
-npm start
-```
-
-Open **http://localhost:3000** in your browser.
 
 ---
 
@@ -261,9 +261,9 @@ Open **http://localhost:3000** in your browser.
 ### Transactions
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| GET    | `/api/transactions` | List (filter by type) |
+| GET    | `/api/transactions` | List (filter by type, paginate) |
 | GET    | `/api/transactions/:id` | Get by ID |
-| POST   | `/api/transactions` | Create (auto-updates stock) |
+| POST   | `/api/transactions` | Create (auto-updates stock; supports transfer with from/to warehouse) |
 
 ### Purchase Orders
 | Method | Endpoint | Description |
@@ -272,15 +272,18 @@ Open **http://localhost:3000** in your browser.
 | GET    | `/api/purchase-orders/:id` | Get with items |
 | POST   | `/api/purchase-orders` | Create new order |
 | PUT    | `/api/purchase-orders/:id` | Update (pending only) |
-| PUT    | `/api/purchase-orders/:id/approve` | Approve & receive stock |
+| PUT    | `/api/purchase-orders/:id/approve` | Approve & update stock |
 | PUT    | `/api/purchase-orders/:id/reject` | Reject order |
+| PUT    | `/api/purchase-orders/:id/receive` | Mark approved order as received |
+| PUT    | `/api/purchase-orders/:id/cancel` | Cancel pending order |
 
 ### Warehouses
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| GET    | `/api/warehouses` | List all |
+| GET    | `/api/warehouses` | List all (filterable by search, is_active) |
+| GET    | `/api/warehouses/:id` | Get by ID |
 | POST   | `/api/warehouses` | Create (Admin/Manager) |
-| PUT    | `/api/warehouses/:id` | Update |
+| PUT    | `/api/warehouses/:id` | Update (Admin/Manager) |
 | DELETE | `/api/warehouses/:id` | Delete (Admin) |
 
 ### Dashboard
@@ -347,12 +350,8 @@ Interactive exploration of all endpoints with request/response schemas.
 
 ---
 
-## TypeScript Support
+## TypeScript
 
-The frontend is configured with full TypeScript support. See [TYPESCRIPT_MIGRATION.md](TYPESCRIPT_MIGRATION.md) for:
-- Status of ongoing TypeScript migration
-- Guide for converting remaining `.js` files to `.tsx`
-- Type definitions and best practices
-- VS Code setup recommendations
+The entire frontend is written in TypeScript (`.tsx`/`.ts`). The `@/` path alias maps to `frontend/src/` (configured in `vite.config.ts`).
 
 ---
