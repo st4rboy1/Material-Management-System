@@ -26,19 +26,34 @@ exports.getAll = async (req, res, next) => {
     const orderField = sortMap[sort_by] || 'createdAt';
     const orderDir = sort_order === 'asc' ? 'asc' : 'desc';
 
-    const [materials, total] = await Promise.all([
-      prisma.material.findMany({
+    let materials, total;
+
+    if (low_stock === 'true') {
+      // Prisma can't compare two columns (quantity <= minimumStock), so fetch all matching
+      // rows first, filter in JS, then paginate from the full filtered set
+      const allMaterials = await prisma.material.findMany({
         where,
         include: { category: true, supplier: true, warehouse: true },
         orderBy: { [orderField]: orderDir },
-        skip,
-        take: parseInt(limit),
-      }),
-      prisma.material.count({ where }),
-    ]);
+      });
 
-    // If low_stock filter, filter in app (Prisma can't compare two columns directly)
-    let rows = materials.map(m => ({
+      const filtered = allMaterials.filter(m => Number(m.quantity) <= Number(m.minimumStock));
+      total = filtered.length;
+      materials = filtered.slice(skip, skip + parseInt(limit));
+    } else {
+      [materials, total] = await Promise.all([
+        prisma.material.findMany({
+          where,
+          include: { category: true, supplier: true, warehouse: true },
+          orderBy: { [orderField]: orderDir },
+          skip,
+          take: parseInt(limit),
+        }),
+        prisma.material.count({ where }),
+      ]);
+    }
+
+    const rows = materials.map(m => ({
       id: m.id, name: m.name, description: m.description, sku: m.sku, barcode: m.barcode,
       category_id: m.categoryId, supplier_id: m.supplierId, warehouse_id: m.warehouseId,
       quantity: m.quantity, unit: m.unit, unit_price: m.unitPrice,
@@ -51,11 +66,7 @@ exports.getAll = async (req, res, next) => {
       is_low_stock: Number(m.quantity) <= Number(m.minimumStock),
     }));
 
-    if (low_stock === 'true') {
-      rows = rows.filter(r => r.is_low_stock);
-    }
-
-    res.json(formatPaginationResponse(rows, low_stock === 'true' ? rows.length : total, parseInt(page), parseInt(limit)));
+    res.json(formatPaginationResponse(rows, total, parseInt(page), parseInt(limit)));
   } catch (err) { next(err); }
 };
 

@@ -33,7 +33,7 @@ export default function UserList() {
     finally { setLoading(false); }
   }, [page, limit, enqueueSnackbar]);
 
-  useEffect(() => { api.get('/users/roles/list').then(r => setRoles(r.data)).catch(() => {}); }, []);
+  useEffect(() => { api.get('/users/roles').then(r => setRoles(r.data)).catch(() => {}); }, []);
   useEffect(() => { loadUsers(); }, [loadUsers]);
 
   const handleOpen = (user: User|null = null) => {

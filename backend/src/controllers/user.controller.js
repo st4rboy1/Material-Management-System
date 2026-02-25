@@ -115,6 +115,48 @@ exports.delete = async (req, res, next) => {
   } catch (err) { next(err); }
 };
 
+// POST /api/users (Admin only)
+exports.create = async (req, res, next) => {
+  try {
+    const { username, email, password, first_name, last_name, role_id } = req.body;
+
+    if (!username || !email || !password || !first_name || !last_name) {
+      return res.status(400).json({ error: 'All fields are required: username, email, password, first_name, last_name.' });
+    }
+
+    const existing = await prisma.user.findFirst({
+      where: { OR: [{ email }, { username }] },
+    });
+    if (existing) {
+      return res.status(409).json({ error: 'User with this email or username already exists.' });
+    }
+
+    const passwordHash = await bcrypt.hash(password, 12);
+    const user = await prisma.user.create({
+      data: {
+        username,
+        email,
+        passwordHash,
+        firstName: first_name,
+        lastName: last_name,
+        roleId: role_id ? parseInt(role_id) : 3,
+      },
+      include: { role: true },
+    });
+
+    await auditLog(req.user.id, 'CREATE', 'user', user.id, null, { username, email, role_id: user.roleId }, req);
+
+    res.status(201).json({
+      message: 'User created.',
+      user: {
+        id: user.id, username: user.username, email: user.email,
+        first_name: user.firstName, last_name: user.lastName,
+        is_active: user.isActive, role: user.role?.name, role_id: user.roleId,
+      }
+    });
+  } catch (err) { next(err); }
+};
+
 // GET /api/users/roles
 exports.getRoles = async (req, res, next) => {
   try {
