@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSnackbar } from 'notistack';
-import { HiOutlinePlus, HiOutlinePencil, HiOutlineTrash, HiOutlineExclamation, HiOutlineDownload, HiOutlineSearch } from 'react-icons/hi';
+import { HiOutlinePlus, HiOutlinePencil, HiOutlineTrash, HiOutlineExclamation, HiOutlineDownload, HiOutlineSearch, HiOutlineTable } from 'react-icons/hi';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import PageHeader from '../../components/common/PageHeader';
@@ -89,6 +89,9 @@ export default function MaterialList() {
         </button>
         <button onClick={() => handleExport('csv')} className="p-2 rounded-lg border border-border hover:bg-surface-alt" title="Export CSV">
           <HiOutlineDownload size={18} />
+        </button>
+        <button onClick={() => handleExport('excel')} className="p-2 rounded-lg border border-border hover:bg-surface-alt" title="Export Excel">
+          <HiOutlineTable size={18} />
         </button>
       </div>
 

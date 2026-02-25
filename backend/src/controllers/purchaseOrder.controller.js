@@ -137,6 +137,59 @@ exports.create = async (req, res, next) => {
   } catch (err) { next(err); }
 };
 
+// PUT /api/purchase-orders/:id
+exports.update = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const { supplier_id, warehouse_id, items, expected_delivery, notes } = req.body;
+
+    const existing = await prisma.purchaseOrder.findUnique({ where: { id } });
+    if (!existing) return res.status(404).json({ error: 'Purchase order not found.' });
+    if (existing.status !== 'pending')
+      return res.status(400).json({ error: 'Only pending orders can be edited. Current status: ' + existing.status });
+
+    const result = await prisma.$transaction(async (tx) => {
+      let totalAmount = 0;
+      if (items && items.length > 0) {
+        for (const item of items) {
+          totalAmount += parseFloat(item.quantity) * parseFloat(item.unit_price);
+        }
+        // Delete existing items and recreate
+        await tx.purchaseOrderItem.deleteMany({ where: { purchaseOrderId: id } });
+        for (const item of items) {
+          await tx.purchaseOrderItem.create({
+            data: {
+              purchaseOrderId: id,
+              materialId: parseInt(item.material_id),
+              quantity: parseFloat(item.quantity),
+              unitPrice: parseFloat(item.unit_price),
+              totalPrice: parseFloat(item.quantity) * parseFloat(item.unit_price),
+            },
+          });
+        }
+      } else {
+        totalAmount = parseFloat(existing.totalAmount);
+      }
+
+      const po = await tx.purchaseOrder.update({
+        where: { id },
+        data: {
+          supplierId: supplier_id ? parseInt(supplier_id) : undefined,
+          warehouseId: warehouse_id ? parseInt(warehouse_id) : undefined,
+          totalAmount,
+          expectedDelivery: expected_delivery ? new Date(expected_delivery) : undefined,
+          notes: notes !== undefined ? notes : undefined,
+        },
+      });
+
+      return po;
+    });
+
+    await auditLog(req.user.id, 'UPDATE', 'purchase_order', id, existing, result, req);
+    res.json({ message: 'Purchase order updated.', purchase_order: result });
+  } catch (err) { next(err); }
+};
+
 // PUT /api/purchase-orders/:id/approve
 exports.approve = async (req, res, next) => {
   try {
@@ -226,5 +279,52 @@ exports.reject = async (req, res, next) => {
     await auditLog(req.user.id, 'REJECT', 'purchase_order', id,
       { status: 'pending' }, { status: 'rejected', reason }, req);
     res.json({ message: 'Purchase order rejected.' });
+  } catch (err) { next(err); }
+};
+
+// PUT /api/purchase-orders/:id/receive
+exports.receive = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+
+    const po = await prisma.purchaseOrder.findUnique({ where: { id } });
+    if (!po) return res.status(404).json({ error: 'Purchase order not found.' });
+    if (po.status !== 'approved')
+      return res.status(400).json({ error: 'Only approved orders can be marked as received. Current status: ' + po.status });
+
+    await prisma.purchaseOrder.update({
+      where: { id },
+      data: { status: 'received', actualDelivery: new Date() },
+    });
+
+    await auditLog(req.user.id, 'RECEIVE', 'purchase_order', id,
+      { status: 'approved' }, { status: 'received' }, req);
+    res.json({ message: 'Purchase order marked as received.' });
+  } catch (err) { next(err); }
+};
+
+// PUT /api/purchase-orders/:id/cancel
+exports.cancel = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const { reason } = req.body;
+
+    const po = await prisma.purchaseOrder.findUnique({ where: { id } });
+    if (!po) return res.status(404).json({ error: 'Purchase order not found.' });
+    if (po.status !== 'pending')
+      return res.status(400).json({ error: 'Only pending orders can be cancelled. Current status: ' + po.status });
+
+    const existingNotes = po.notes ? po.notes + ' | ' : '';
+    await prisma.purchaseOrder.update({
+      where: { id },
+      data: {
+        status: 'cancelled',
+        notes: existingNotes + 'Cancelled: ' + (reason || 'No reason provided'),
+      },
+    });
+
+    await auditLog(req.user.id, 'CANCEL', 'purchase_order', id,
+      { status: 'pending' }, { status: 'cancelled', reason }, req);
+    res.json({ message: 'Purchase order cancelled.' });
   } catch (err) { next(err); }
 };

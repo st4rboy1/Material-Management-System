@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useSnackbar } from 'notistack';
-import { HiOutlineArrowLeft, HiOutlineCheck, HiOutlineX } from 'react-icons/hi';
+import { HiOutlineArrowLeft, HiOutlineCheck, HiOutlineX, HiOutlineTruck, HiOutlineBan, HiOutlinePencil } from 'react-icons/hi';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import PageHeader from '../../components/common/PageHeader';
@@ -30,7 +30,7 @@ export default function PurchaseOrderDetail() {
   const { enqueueSnackbar } = useSnackbar();
   const [order, setOrder] = useState<PurchaseOrder|null>(null);
   const [loading, setLoading] = useState(true);
-  const [actionDialog, setActionDialog] = useState<'approve'|'reject'|null>(null);
+  const [actionDialog, setActionDialog] = useState<'approve'|'reject'|'receive'|'cancel'|null>(null);
 
   useEffect(() => {
     api.get(`/purchase-orders/${id}`)
@@ -44,9 +44,15 @@ export default function PurchaseOrderDetail() {
       if (actionDialog === 'approve') {
         await api.put(`/purchase-orders/${id}/approve`);
         enqueueSnackbar('Order approved & stock updated!', { variant:'success' });
-      } else {
+      } else if (actionDialog === 'reject') {
         await api.put(`/purchase-orders/${id}/reject`, { reason: 'Rejected by manager' });
         enqueueSnackbar('Order rejected', { variant:'info' });
+      } else if (actionDialog === 'receive') {
+        await api.put(`/purchase-orders/${id}/receive`);
+        enqueueSnackbar('Order marked as received', { variant:'success' });
+      } else if (actionDialog === 'cancel') {
+        await api.put(`/purchase-orders/${id}/cancel`, { reason: 'Cancelled by manager' });
+        enqueueSnackbar('Order cancelled', { variant:'info' });
       }
       setActionDialog(null);
       const res = await api.get(`/purchase-orders/${id}`);
@@ -59,7 +65,12 @@ export default function PurchaseOrderDetail() {
   return (
     <div>
       <PageHeader title={`Purchase Order ${order.order_number}`}
-        action={<button onClick={() => navigate('/purchase-orders')} className="inline-flex items-center gap-1.5 px-3 py-2 text-sm rounded-lg border border-border hover:bg-surface-alt"><HiOutlineArrowLeft size={16} /> Back</button>} />
+        action={<div className="flex gap-2">
+          {order.status === 'pending' && hasRole('admin','manager') && (
+            <button onClick={() => navigate(`/purchase-orders/${id}/edit`)} className="inline-flex items-center gap-1.5 px-3 py-2 text-sm rounded-lg border border-border hover:bg-surface-alt"><HiOutlinePencil size={16} /> Edit</button>
+          )}
+          <button onClick={() => navigate('/purchase-orders')} className="inline-flex items-center gap-1.5 px-3 py-2 text-sm rounded-lg border border-border hover:bg-surface-alt"><HiOutlineArrowLeft size={16} /> Back</button>
+        </div>} />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-4">
         {/* Order Details */}
@@ -88,6 +99,12 @@ export default function PurchaseOrderDetail() {
               <button onClick={() => setActionDialog('approve')} className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-success-500 text-white font-medium hover:bg-success-600 text-sm"><HiOutlineCheck size={18} /> Approve</button>
               <button onClick={() => setActionDialog('reject')} className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg border border-error-500 text-error-500 font-medium hover:bg-error-50 dark:hover:bg-error-500/10 text-sm"><HiOutlineX size={18} /> Reject</button>
             </div>
+          )}
+          {order.status === 'pending' && hasRole('admin','manager') && (
+            <button onClick={() => setActionDialog('cancel')} className="w-full mt-2 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg border border-gray-400 text-gray-600 dark:text-gray-400 font-medium hover:bg-gray-50 dark:hover:bg-gray-700/30 text-sm"><HiOutlineBan size={18} /> Cancel Order</button>
+          )}
+          {order.status === 'approved' && hasRole('admin','manager') && (
+            <button onClick={() => setActionDialog('receive')} className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-info-500 text-white font-medium hover:bg-info-600 text-sm"><HiOutlineTruck size={18} /> Mark as Received</button>
           )}
           {order.approved_by_name && (
             <p className="text-xs text-text-secondary mt-3">
@@ -126,10 +143,10 @@ export default function PurchaseOrderDetail() {
       </div>
 
       <ConfirmDialog open={!!actionDialog}
-        title={actionDialog === 'approve' ? 'Approve Order' : 'Reject Order'}
-        message={actionDialog === 'approve' ? 'Approving will add all items to inventory. Continue?' : 'Are you sure you want to reject this order?'}
-        confirmText={actionDialog === 'approve' ? 'Approve' : 'Reject'}
-        confirmColor={actionDialog === 'approve' ? 'success' : 'error'}
+        title={actionDialog === 'approve' ? 'Approve Order' : actionDialog === 'reject' ? 'Reject Order' : actionDialog === 'receive' ? 'Mark as Received' : 'Cancel Order'}
+        message={actionDialog === 'approve' ? 'Approving will add all items to inventory. Continue?' : actionDialog === 'reject' ? 'Are you sure you want to reject this order?' : actionDialog === 'receive' ? 'Mark this order as received?' : 'Are you sure you want to cancel this order?'}
+        confirmText={actionDialog === 'approve' ? 'Approve' : actionDialog === 'reject' ? 'Reject' : actionDialog === 'receive' ? 'Confirm' : 'Cancel Order'}
+        confirmColor={actionDialog === 'approve' || actionDialog === 'receive' ? 'success' : 'error'}
         onConfirm={handleAction} onCancel={() => setActionDialog(null)} />
     </div>
   );

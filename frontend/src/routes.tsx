@@ -19,6 +19,7 @@ const PurchaseOrderDetail = lazy(() => import('./pages/purchaseOrders/PurchaseOr
 const WarehouseList = lazy(() => import('./pages/warehouses/WarehouseList'));
 const UserList = lazy(() => import('./pages/users/UserList'));
 const AuditLog = lazy(() => import('./pages/AuditLog'));
+const ChangePassword = lazy(() => import('./pages/ChangePassword'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 
 function Spinner() {
@@ -59,10 +60,12 @@ export default function AppRoutes() {
           <Route path="transactions/new" element={<TransactionForm />} />
           <Route path="purchase-orders" element={<PurchaseOrderList />} />
           <Route path="purchase-orders/new" element={<PrivateRoute roles={['admin','manager']}><PurchaseOrderForm /></PrivateRoute>} />
+          <Route path="purchase-orders/:id/edit" element={<PrivateRoute roles={['admin','manager']}><PurchaseOrderForm /></PrivateRoute>} />
           <Route path="purchase-orders/:id" element={<PurchaseOrderDetail />} />
           <Route path="warehouses" element={<PrivateRoute roles={['admin','manager']}><WarehouseList /></PrivateRoute>} />
           <Route path="users" element={<PrivateRoute roles={['admin','manager']}><UserList /></PrivateRoute>} />
           <Route path="audit" element={<PrivateRoute roles={['admin']}><AuditLog /></PrivateRoute>} />
+          <Route path="change-password" element={<ChangePassword />} />
         </Route>
         <Route path="*" element={<NotFound />} />
       </Routes>

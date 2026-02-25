@@ -16,6 +16,12 @@ const validators = {
     body('password').notEmpty().withMessage('Password required'),
   ],
 
+  changePassword: [
+    body('current_password').notEmpty().withMessage('Current password is required'),
+    body('new_password').isStrongPassword({ minLength: 8, minLowercase: 1, minUppercase: 1, minNumbers: 1, minSymbols: 1 })
+      .withMessage('New password must be 8+ chars with upper, lower, number, and symbol'),
+  ],
+
   // Material validators
   createMaterial: [
     body('name').trim().isLength({ min: 1, max: 200 }).withMessage('Material name required (max 200 chars)'),

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { useSnackbar } from 'notistack';
 import { HiOutlineSave, HiOutlineArrowLeft, HiOutlinePlus, HiOutlineTrash } from 'react-icons/hi';
 import api from '../../services/api';
@@ -12,8 +12,11 @@ interface OrderFormState { supplier_id: string; warehouse_id: string; expected_d
 
 export default function PurchaseOrderForm() {
   const navigate = useNavigate();
+  const { id } = useParams<{id:string}>();
+  const isEdit = !!id;
   const { enqueueSnackbar } = useSnackbar();
   const [loading, setLoading] = useState(false);
+  const [loadingData, setLoadingData] = useState(isEdit);
   const [suppliers, setSuppliers] = useState<LookupItem[]>([]);
   const [warehouses, setWarehouses] = useState<LookupItem[]>([]);
   const [materials, setMaterials] = useState<Material[]>([]);
@@ -28,6 +31,34 @@ export default function PurchaseOrderForm() {
         setMaterials(matRes.data.data || []);
       });
   }, []);
+
+  useEffect(() => {
+    if (!isEdit) return;
+    api.get(`/purchase-orders/${id}`)
+      .then(res => {
+        const po = res.data;
+        if (po.status !== 'pending') {
+          enqueueSnackbar('Only pending orders can be edited', { variant: 'warning' });
+          navigate(`/purchase-orders/${id}`);
+          return;
+        }
+        setForm({
+          supplier_id: String(po.supplier_id || ''),
+          warehouse_id: String(po.warehouse_id || ''),
+          expected_delivery: po.expected_delivery ? po.expected_delivery.slice(0, 10) : '',
+          notes: po.notes || '',
+        });
+        if (po.items && po.items.length > 0) {
+          setItems(po.items.map((i: any) => ({
+            material_id: String(i.material_id),
+            quantity: String(i.quantity),
+            unit_price: String(i.unit_price),
+          })));
+        }
+      })
+      .catch(() => enqueueSnackbar('Failed to load order', { variant: 'error' }))
+      .finally(() => setLoadingData(false));
+  }, [id, isEdit, enqueueSnackbar, navigate]);
 
   const addItem = () => setItems([...items, { material_id: '', quantity: '', unit_price: '' }]);
   const removeItem = (idx: number) => setItems(items.filter((_, i) => i !== idx));
@@ -44,12 +75,19 @@ export default function PurchaseOrderForm() {
     if (items.some(i => !i.material_id || !i.quantity || !i.unit_price)) { enqueueSnackbar('All item fields are required', { variant:'warning' }); return; }
     setLoading(true);
     try {
-      await api.post('/purchase-orders', {
+      const payload = {
         ...form, supplier_id: parseInt(form.supplier_id), warehouse_id: parseInt(form.warehouse_id),
         items: items.map(i => ({ material_id: parseInt(i.material_id), quantity: parseFloat(i.quantity), unit_price: parseFloat(i.unit_price) })),
-      });
-      enqueueSnackbar('Purchase order created', { variant:'success' }); navigate('/purchase-orders');
-    } catch (err: unknown) { const e = err as any; enqueueSnackbar(e.response?.data?.error || 'Failed to create order', { variant:'error' }); }
+      };
+      if (isEdit) {
+        await api.put(`/purchase-orders/${id}`, payload);
+        enqueueSnackbar('Purchase order updated', { variant:'success' });
+      } else {
+        await api.post('/purchase-orders', payload);
+        enqueueSnackbar('Purchase order created', { variant:'success' });
+      }
+      navigate('/purchase-orders');
+    } catch (err: unknown) { const e = err as any; enqueueSnackbar(e.response?.data?.error || 'Failed to save order', { variant:'error' }); }
     finally { setLoading(false); }
   };
 
@@ -58,7 +96,9 @@ export default function PurchaseOrderForm() {
 
   return (
     <div>
-      <PageHeader title="New Purchase Order"
+      {loadingData ? null : (
+      <>
+      <PageHeader title={isEdit ? 'Edit Purchase Order' : 'New Purchase Order'}
         action={<button onClick={() => navigate('/purchase-orders')} className="inline-flex items-center gap-1.5 px-3 py-2 text-sm rounded-lg border border-border hover:bg-surface-alt"><HiOutlineArrowLeft size={16} /> Back</button>} />
 
       <div className="bg-surface rounded-xl border border-border p-6">
@@ -112,11 +152,13 @@ export default function PurchaseOrderForm() {
           <div className="flex justify-end gap-3">
             <button type="button" onClick={() => navigate('/purchase-orders')} className="px-4 py-2 rounded-lg border border-border hover:bg-surface-alt text-sm">Cancel</button>
             <button type="submit" disabled={loading} className="inline-flex items-center gap-2 px-5 py-2 rounded-lg bg-primary-500 text-white font-medium hover:bg-primary-600 disabled:opacity-50 text-sm">
-              <HiOutlineSave size={16} /> {loading ? 'Creating...' : 'Create Order'}
+              <HiOutlineSave size={16} /> {loading ? 'Saving...' : isEdit ? 'Update Order' : 'Create Order'}
             </button>
           </div>
         </form>
       </div>
+      </>
+      )}
     </div>
   );
 }
