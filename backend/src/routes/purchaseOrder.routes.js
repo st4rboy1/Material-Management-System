@@ -42,6 +42,15 @@ router.post('/', auth, roleCheck('admin', 'manager'), validators.createPurchaseO
 
 /**
  * @swagger
+ * /api/purchase-orders/{id}:
+ *   put:
+ *     tags: [Purchase Orders]
+ *     summary: Update pending purchase order (Admin/Manager)
+ */
+router.put('/:id', auth, roleCheck('admin', 'manager'), validators.createPurchaseOrder, validate, poController.update);
+
+/**
+ * @swagger
  * /api/purchase-orders/{id}/approve:
  *   put:
  *     tags: [Purchase Orders]
@@ -57,5 +66,23 @@ router.put('/:id/approve', auth, roleCheck('admin', 'manager'), poController.app
  *     summary: Reject purchase order (Admin/Manager)
  */
 router.put('/:id/reject', auth, roleCheck('admin', 'manager'), poController.reject);
+
+/**
+ * @swagger
+ * /api/purchase-orders/{id}/receive:
+ *   put:
+ *     tags: [Purchase Orders]
+ *     summary: Mark approved purchase order as received (Admin/Manager)
+ */
+router.put('/:id/receive', auth, roleCheck('admin', 'manager'), poController.receive);
+
+/**
+ * @swagger
+ * /api/purchase-orders/{id}/cancel:
+ *   put:
+ *     tags: [Purchase Orders]
+ *     summary: Cancel pending purchase order (Admin/Manager)
+ */
+router.put('/:id/cancel', auth, roleCheck('admin', 'manager'), poController.cancel);
 
 module.exports = router;

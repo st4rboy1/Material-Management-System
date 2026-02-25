@@ -109,6 +109,46 @@ npm run seed                   # Seed sample data
 - Ensure the PR passes all CI checks before merging
 - Keep commits focused: one logical change per PR when possible
 
+### Opening a PR
+
+After pushing a new branch, **always** open the PR immediately using the GitHub CLI so the description is filled in — never leave it blank:
+
+```bash
+gh pr create --base main --head <branch> --title "<type>: <summary>" --body "<full markdown description>"
+```
+
+The `--body` must contain a markdown description with one `###` section per feature/fix, each with bullet points listing every file changed and why — matching the same detail as the commit body. This is what reviewers and the PR history rely on.
+
+**GitHub CLI (`gh`) is installed at `C:\Program Files\GitHub CLI\gh.exe`** and is on the user PATH.
+
+### Commit Message Format
+
+Every commit **must** include a subject line and a description body:
+
+```
+<type>: <short summary>
+
+- <what changed and why, one bullet per logical change>
+- <file or module affected>: <description>
+- ...
+```
+
+**Types:** `feat`, `fix`, `refactor`, `chore`, `docs`, `test`
+
+**Example:**
+```
+feat: add warehouse transfer fields to TransactionForm
+
+- TransactionForm: add from_warehouse_id / to_warehouse_id selects shown conditionally for transfer type
+- TransactionForm: add optional reference_number and unit_price inputs
+- transaction.controller.js: already accepts these fields; no backend change needed
+```
+
+**Rules:**
+- Subject line: imperative mood, max 72 chars, no trailing period
+- Body: bullet list summarising every file/area changed and why
+- Never commit with only a subject line — the description is required so the PR history is self-documenting
+
 ## Adding a New Entity (Checklist)
 
 1. Add model in `backend/prisma/schema.prisma` with `@@map()` → run `npx prisma migrate dev`

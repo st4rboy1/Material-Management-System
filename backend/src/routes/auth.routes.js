@@ -84,6 +84,6 @@ router.get('/me', auth, authController.getMe);
  *     responses:
  *       200: { description: Password changed }
  */
-router.put('/change-password', auth, authController.changePassword);
+router.put('/change-password', auth, validators.changePassword, validate, authController.changePassword);
 
 module.exports = router;

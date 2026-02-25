@@ -6,17 +6,27 @@ import api from '../../services/api';
 import PageHeader from '../../components/common/PageHeader';
 
 interface Material { id: number; name: string; sku: string; quantity: number; unit: string; is_low_stock: boolean }
-interface TransactionFormState { material_id: string; type: string; quantity: string; notes: string }
+interface Warehouse { id: number; name: string; code: string }
+interface TransactionFormState { material_id: string; type: string; quantity: string; notes: string; from_warehouse_id: string; to_warehouse_id: string; reference_number: string; unit_price: string }
 
 export default function TransactionForm() {
   const navigate = useNavigate();
   const { enqueueSnackbar } = useSnackbar();
   const [loading, setLoading] = useState(false);
   const [materials, setMaterials] = useState<Material[]>([]);
+  const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
   const [selectedMaterial, setSelectedMaterial] = useState<Material|null>(null);
-  const [form, setForm] = useState<TransactionFormState>({ material_id: '', type: 'purchase', quantity: '', notes: '' });
+  const [form, setForm] = useState<TransactionFormState>({ material_id: '', type: 'purchase', quantity: '', notes: '', from_warehouse_id: '', to_warehouse_id: '', reference_number: '', unit_price: '' });
 
-  useEffect(() => { api.get('/materials', { params: { limit: 1000 } }).then(res => setMaterials(res.data.data || [])); }, []);
+  useEffect(() => {
+    Promise.all([
+      api.get('/materials', { params: { limit: 1000 } }),
+      api.get('/warehouses'),
+    ]).then(([matRes, whRes]) => {
+      setMaterials(matRes.data.data || []);
+      setWarehouses(whRes.data || []);
+    });
+  }, []);
 
   const handleChange = (field: keyof TransactionFormState) => (e: React.ChangeEvent<HTMLInputElement|HTMLSelectElement|HTMLTextAreaElement>) => {
     const value = e.target.value;
@@ -25,9 +35,24 @@ export default function TransactionForm() {
   };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault(); setLoading(true);
+    e.preventDefault();
+    if (form.type === 'transfer' && (!form.from_warehouse_id || !form.to_warehouse_id)) {
+      enqueueSnackbar('Both warehouses are required for transfers', { variant: 'warning' });
+      return;
+    }
+    setLoading(true);
     try {
-      await api.post('/transactions', { ...form, material_id: parseInt(form.material_id), quantity: parseFloat(form.quantity) });
+      const payload: Record<string, any> = {
+        material_id: parseInt(form.material_id),
+        type: form.type,
+        quantity: parseFloat(form.quantity),
+        notes: form.notes || undefined,
+      };
+      if (form.from_warehouse_id) payload.from_warehouse_id = parseInt(form.from_warehouse_id);
+      if (form.to_warehouse_id) payload.to_warehouse_id = parseInt(form.to_warehouse_id);
+      if (form.reference_number) payload.reference_number = form.reference_number;
+      if (form.unit_price) payload.unit_price = parseFloat(form.unit_price);
+      await api.post('/transactions', payload);
       enqueueSnackbar('Transaction created successfully', { variant: 'success' });
       navigate('/transactions');
     } catch (err: unknown) { const e = err as any; enqueueSnackbar(e.response?.data?.error || 'Transaction failed', { variant: 'error' }); }
@@ -77,6 +102,35 @@ export default function TransactionForm() {
               <input type="number" required min={0.001} step="0.001" value={form.quantity} onChange={handleChange('quantity')} className={inputClass} />
               <p className="text-xs text-text-secondary mt-1">{form.type === 'adjustment' ? 'Sets absolute quantity' : 'Amount to add/remove'}</p>
             </div>
+
+            {form.type === 'transfer' && (
+              <>
+                <div className="md:col-span-6">
+                  <label className={labelClass}>From Warehouse *</label>
+                  <select required value={form.from_warehouse_id} onChange={handleChange('from_warehouse_id')} className={inputClass}>
+                    <option value="">Select source warehouse...</option>
+                    {warehouses.map(w => <option key={w.id} value={w.id}>{w.name} ({w.code})</option>)}
+                  </select>
+                </div>
+                <div className="md:col-span-6">
+                  <label className={labelClass}>To Warehouse *</label>
+                  <select required value={form.to_warehouse_id} onChange={handleChange('to_warehouse_id')} className={inputClass}>
+                    <option value="">Select destination warehouse...</option>
+                    {warehouses.filter(w => String(w.id) !== form.from_warehouse_id).map(w => <option key={w.id} value={w.id}>{w.name} ({w.code})</option>)}
+                  </select>
+                </div>
+              </>
+            )}
+
+            <div className="md:col-span-6">
+              <label className={labelClass}>Reference Number</label>
+              <input type="text" value={form.reference_number} onChange={handleChange('reference_number')} placeholder="Auto-generated if empty" className={inputClass} />
+            </div>
+            <div className="md:col-span-6">
+              <label className={labelClass}>Unit Price</label>
+              <input type="number" min={0} step="0.01" value={form.unit_price} onChange={handleChange('unit_price')} placeholder="Uses material price if empty" className={inputClass} />
+            </div>
+
             <div className="md:col-span-12">
               <label className={labelClass}>Notes</label>
               <textarea rows={3} value={form.notes} onChange={handleChange('notes')} className={inputClass + ' resize-none'} />
