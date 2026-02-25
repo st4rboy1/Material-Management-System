@@ -1,67 +1,63 @@
-const pool = require('../config/database');
+﻿const prisma = require('../config/prisma');
 const auditLog = require('../utils/auditLog');
 
 // GET /api/categories
 exports.getAll = async (req, res, next) => {
   try {
     const { search, include_inactive } = req.query;
-    let query = `SELECT c.*, p.name as parent_name,
-                  (SELECT COUNT(*) FROM materials WHERE category_id = c.id AND is_active = true) as material_count
-                 FROM categories c
-                 LEFT JOIN categories p ON c.parent_id = p.id`;
-    const params = [];
-    const conditions = [];
+    const where = {};
+    if (include_inactive !== 'true') where.isActive = true;
+    if (search) where.name = { contains: search, mode: 'insensitive' };
 
-    if (include_inactive !== 'true') {
-      conditions.push('c.is_active = true');
-    }
-    if (search) {
-      conditions.push('c.name ILIKE $1');
-      params.push(`%${search}%`);
-    }
+    const categories = await prisma.category.findMany({
+      where,
+      include: {
+        parent: { select: { name: true } },
+        _count: { select: { materials: { where: { isActive: true } } } },
+      },
+      orderBy: { name: 'asc' },
+    });
 
-    if (conditions.length > 0) {
-      query += ` WHERE ${conditions.join(' AND ')}`;
-    }
-    query += ' ORDER BY c.name';
+    const rows = categories.map(c => ({
+      id: c.id, name: c.name, description: c.description,
+      parent_id: c.parentId, is_active: c.isActive,
+      created_at: c.createdAt, updated_at: c.updatedAt,
+      parent_name: c.parent?.name || null,
+      material_count: c._count.materials,
+    }));
 
-    const result = await pool.query(query, params);
-    res.json(result.rows);
-  } catch (err) {
-    next(err);
-  }
+    res.json(rows);
+  } catch (err) { next(err); }
 };
 
 // GET /api/categories/:id
 exports.getById = async (req, res, next) => {
   try {
-    const result = await pool.query(
-      `SELECT c.*, p.name as parent_name FROM categories c
-       LEFT JOIN categories p ON c.parent_id = p.id
-       WHERE c.id = $1`, [req.params.id]
-    );
-    if (result.rows.length === 0) {
-      return res.status(404).json({ error: 'Category not found.' });
-    }
-    res.json(result.rows[0]);
-  } catch (err) {
-    next(err);
-  }
+    const c = await prisma.category.findUnique({
+      where: { id: parseInt(req.params.id) },
+      include: { parent: { select: { name: true } } },
+    });
+    if (!c) return res.status(404).json({ error: 'Category not found.' });
+
+    res.json({
+      id: c.id, name: c.name, description: c.description,
+      parent_id: c.parentId, is_active: c.isActive,
+      created_at: c.createdAt, updated_at: c.updatedAt,
+      parent_name: c.parent?.name || null,
+    });
+  } catch (err) { next(err); }
 };
 
 // POST /api/categories
 exports.create = async (req, res, next) => {
   try {
     const { name, description, parent_id } = req.body;
-    const result = await pool.query(
-      'INSERT INTO categories (name, description, parent_id) VALUES ($1, $2, $3) RETURNING *',
-      [name, description, parent_id]
-    );
-    await auditLog(req.user.id, 'CREATE', 'category', result.rows[0].id, null, result.rows[0], req);
-    res.status(201).json({ message: 'Category created.', category: result.rows[0] });
-  } catch (err) {
-    next(err);
-  }
+    const category = await prisma.category.create({
+      data: { name, description, parentId: parent_id || undefined },
+    });
+    await auditLog(req.user.id, 'CREATE', 'category', category.id, null, category, req);
+    res.status(201).json({ message: 'Category created.', category });
+  } catch (err) { next(err); }
 };
 
 // PUT /api/categories/:id
@@ -70,51 +66,39 @@ exports.update = async (req, res, next) => {
     const { id } = req.params;
     const { name, description, parent_id, is_active } = req.body;
 
-    const existing = await pool.query('SELECT * FROM categories WHERE id = $1', [id]);
-    if (existing.rows.length === 0) {
-      return res.status(404).json({ error: 'Category not found.' });
-    }
+    const existing = await prisma.category.findUnique({ where: { id: parseInt(id) } });
+    if (!existing) return res.status(404).json({ error: 'Category not found.' });
 
-    const result = await pool.query(
-      `UPDATE categories SET
-        name = COALESCE($1, name),
-        description = COALESCE($2, description),
-        parent_id = $3,
-        is_active = COALESCE($4, is_active)
-       WHERE id = $5 RETURNING *`,
-      [name, description, parent_id, is_active, id]
-    );
+    const data = {};
+    if (name !== undefined) data.name = name;
+    if (description !== undefined) data.description = description;
+    if (parent_id !== undefined) data.parentId = parent_id;
+    if (is_active !== undefined) data.isActive = is_active;
 
-    await auditLog(req.user.id, 'UPDATE', 'category', id, existing.rows[0], result.rows[0], req);
-    res.json({ message: 'Category updated.', category: result.rows[0] });
-  } catch (err) {
-    next(err);
-  }
+    const updated = await prisma.category.update({ where: { id: parseInt(id) }, data });
+    await auditLog(req.user.id, 'UPDATE', 'category', id, existing, updated, req);
+    res.json({ message: 'Category updated.', category: updated });
+  } catch (err) { next(err); }
 };
 
 // DELETE /api/categories/:id
 exports.delete = async (req, res, next) => {
   try {
     const { id } = req.params;
-
-    // Check if category has materials
-    const matCount = await pool.query(
-      'SELECT COUNT(*) FROM materials WHERE category_id = $1 AND is_active = true', [id]
-    );
-    if (parseInt(matCount.rows[0].count) > 0) {
+    const matCount = await prisma.material.count({
+      where: { categoryId: parseInt(id), isActive: true },
+    });
+    if (matCount > 0) {
       return res.status(400).json({ error: 'Cannot delete category with active materials.' });
     }
 
-    const result = await pool.query(
-      'UPDATE categories SET is_active = false WHERE id = $1 RETURNING id', [id]
-    );
-    if (result.rows.length === 0) {
-      return res.status(404).json({ error: 'Category not found.' });
-    }
+    const result = await prisma.category.updateMany({
+      where: { id: parseInt(id) },
+      data: { isActive: false },
+    });
+    if (result.count === 0) return res.status(404).json({ error: 'Category not found.' });
 
     await auditLog(req.user.id, 'DELETE', 'category', id, null, null, req);
     res.json({ message: 'Category deleted.' });
-  } catch (err) {
-    next(err);
-  }
+  } catch (err) { next(err); }
 };

@@ -1,34 +1,20 @@
-import React, { useMemo } from 'react';
+import React from 'react';
 import { BrowserRouter } from 'react-router-dom';
-import { ThemeProvider, CssBaseline } from '@mui/material';
 import { SnackbarProvider } from 'notistack';
 import { AuthProvider } from './context/AuthContext';
-import { ThemeContextProvider, useThemeContext } from './context/ThemeContext';
+import { ThemeContextProvider } from './context/ThemeContext';
 import AppRoutes from './routes';
-import { getTheme } from './theme';
 
-function ThemedApp(): React.ReactElement {
-  const { mode } = useThemeContext();
-  const theme = useMemo(() => getTheme(mode), [mode]);
-
+export default function App(): React.ReactElement {
   return (
-    <ThemeProvider theme={theme}>
-      <CssBaseline />
-      <SnackbarProvider maxSnack={3} anchorOrigin={{ vertical: 'top', horizontal: 'right' }}>
+    <ThemeContextProvider>
+      <SnackbarProvider maxSnack={3} anchorOrigin={{ vertical: 'top', horizontal: 'right' }} autoHideDuration={4000}>
         <AuthProvider>
           <BrowserRouter>
             <AppRoutes />
           </BrowserRouter>
         </AuthProvider>
       </SnackbarProvider>
-    </ThemeProvider>
-  );
-}
-
-export default function App(): React.ReactElement {
-  return (
-    <ThemeContextProvider>
-      <ThemedApp />
     </ThemeContextProvider>
   );
 }

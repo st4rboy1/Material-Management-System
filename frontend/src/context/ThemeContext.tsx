@@ -1,42 +1,29 @@
-import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { PaletteMode } from '@mui/material';
+import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import type { ThemeMode } from '../theme';
 
 interface ThemeContextType {
-  mode: PaletteMode;
+  mode: ThemeMode;
   toggleTheme: () => void;
 }
 
-const ThemeContext = createContext<ThemeContextType | null>(null);
+const ThemeContext = createContext<ThemeContextType>({ mode: 'light', toggleTheme: () => {} });
 
-export const useThemeContext = (): ThemeContextType => {
-  const context = useContext(ThemeContext);
-  if (!context) throw new Error('useThemeContext must be used within ThemeContextProvider');
-  return context;
-};
+export const useThemeContext = () => useContext(ThemeContext);
 
-interface ThemeContextProviderProps {
-  children: ReactNode;
-}
+interface Props { children: ReactNode }
 
-export const ThemeContextProvider: React.FC<ThemeContextProviderProps> = ({ children }) => {
-  const [mode, setMode] = useState<PaletteMode>(() => {
-    const stored = localStorage.getItem('mms_theme');
-    return (stored as PaletteMode) || 'light';
+export const ThemeContextProvider: React.FC<Props> = ({ children }) => {
+  const [mode, setMode] = useState<ThemeMode>(() => {
+    const saved = localStorage.getItem('mms_theme');
+    return (saved === 'dark' || saved === 'light') ? saved : 'light';
   });
 
   useEffect(() => {
+    document.documentElement.classList.toggle('dark', mode === 'dark');
     localStorage.setItem('mms_theme', mode);
   }, [mode]);
 
-  const toggleTheme = (): void => {
-    setMode((prev) => (prev === 'light' ? 'dark' : 'light'));
-  };
+  const toggleTheme = () => setMode(prev => prev === 'light' ? 'dark' : 'light');
 
-  const value: ThemeContextType = { mode, toggleTheme };
-
-  return (
-    <ThemeContext.Provider value={value}>
-      {children}
-    </ThemeContext.Provider>
-  );
+  return <ThemeContext.Provider value={{ mode, toggleTheme }}>{children}</ThemeContext.Provider>;
 };

@@ -1,4 +1,4 @@
-const pool = require('../config/database');
+const prisma = require('../config/prisma');
 const auditLog = require('../utils/auditLog');
 const { formatPaginationResponse } = require('../utils/pagination');
 
@@ -6,194 +6,198 @@ const { formatPaginationResponse } = require('../utils/pagination');
 exports.getAll = async (req, res, next) => {
   try {
     const { page = 1, limit = 20, status, supplier_id, sort_order = 'desc' } = req.query;
-    const offset = (page - 1) * limit;
-    const params = [];
-    const conditions = [];
-    let paramIndex = 1;
+    const pg = parseInt(page);
+    const lim = parseInt(limit);
+    const skip = (pg - 1) * lim;
 
-    if (status) {
-      conditions.push(`po.status = $${paramIndex}`);
-      params.push(status);
-      paramIndex++;
-    }
-    if (supplier_id) {
-      conditions.push(`po.supplier_id = $${paramIndex}`);
-      params.push(parseInt(supplier_id));
-      paramIndex++;
-    }
+    const where = {};
+    if (status) where.status = status;
+    if (supplier_id) where.supplierId = parseInt(supplier_id);
 
-    const where = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+    const [total, orders] = await Promise.all([
+      prisma.purchaseOrder.count({ where }),
+      prisma.purchaseOrder.findMany({
+        where,
+        include: {
+          supplier:  { select: { name: true } },
+          warehouse: { select: { name: true } },
+          creator:   { select: { firstName: true, lastName: true } },
+          approver:  { select: { firstName: true, lastName: true } },
+          _count:    { select: { items: true } },
+        },
+        orderBy: { createdAt: sort_order === 'asc' ? 'asc' : 'desc' },
+        skip,
+        take: lim,
+      }),
+    ]);
 
-    const countRes = await pool.query(`SELECT COUNT(*) FROM purchase_orders po ${where}`, params);
-    const total = parseInt(countRes.rows[0].count);
+    const rows = orders.map(po => ({
+      id: po.id, order_number: po.orderNumber, supplier_id: po.supplierId,
+      warehouse_id: po.warehouseId, status: po.status,
+      total_amount: po.totalAmount, expected_delivery: po.expectedDelivery,
+      actual_delivery: po.actualDelivery, notes: po.notes,
+      created_by: po.createdBy, approved_by: po.approvedBy,
+      approved_at: po.approvedAt, created_at: po.createdAt, updated_at: po.updatedAt,
+      supplier_name: po.supplier ? po.supplier.name : null,
+      warehouse_name: po.warehouse ? po.warehouse.name : null,
+      created_by_name: po.creator ? po.creator.firstName + ' ' + po.creator.lastName : null,
+      approved_by_name: po.approver ? po.approver.firstName + ' ' + po.approver.lastName : null,
+      item_count: po._count.items,
+    }));
 
-    const result = await pool.query(
-      `SELECT po.*, s.name as supplier_name, w.name as warehouse_name,
-              cb.first_name || ' ' || cb.last_name as created_by_name,
-              ab.first_name || ' ' || ab.last_name as approved_by_name,
-              (SELECT COUNT(*) FROM purchase_order_items WHERE purchase_order_id = po.id) as item_count
-       FROM purchase_orders po
-       LEFT JOIN suppliers s ON po.supplier_id = s.id
-       LEFT JOIN warehouses w ON po.warehouse_id = w.id
-       LEFT JOIN users cb ON po.created_by = cb.id
-       LEFT JOIN users ab ON po.approved_by = ab.id
-       ${where}
-       ORDER BY po.created_at ${sort_order === 'asc' ? 'ASC' : 'DESC'}
-       LIMIT $${paramIndex} OFFSET $${paramIndex + 1}`,
-      [...params, parseInt(limit), offset]
-    );
-
-    res.json(formatPaginationResponse(result.rows, total, parseInt(page), parseInt(limit)));
-  } catch (err) {
-    next(err);
-  }
+    res.json(formatPaginationResponse(rows, total, pg, lim));
+  } catch (err) { next(err); }
 };
 
 // GET /api/purchase-orders/:id
 exports.getById = async (req, res, next) => {
   try {
-    const poResult = await pool.query(
-      `SELECT po.*, s.name as supplier_name, w.name as warehouse_name,
-              cb.first_name || ' ' || cb.last_name as created_by_name,
-              ab.first_name || ' ' || ab.last_name as approved_by_name
-       FROM purchase_orders po
-       LEFT JOIN suppliers s ON po.supplier_id = s.id
-       LEFT JOIN warehouses w ON po.warehouse_id = w.id
-       LEFT JOIN users cb ON po.created_by = cb.id
-       LEFT JOIN users ab ON po.approved_by = ab.id
-       WHERE po.id = $1`,
-      [req.params.id]
-    );
+    const po = await prisma.purchaseOrder.findUnique({
+      where: { id: req.params.id },
+      include: {
+        supplier:  { select: { name: true } },
+        warehouse: { select: { name: true } },
+        creator:   { select: { firstName: true, lastName: true } },
+        approver:  { select: { firstName: true, lastName: true } },
+        items: {
+          include: { material: { select: { name: true, sku: true } } },
+        },
+      },
+    });
+    if (!po) return res.status(404).json({ error: 'Purchase order not found.' });
 
-    if (poResult.rows.length === 0) {
-      return res.status(404).json({ error: 'Purchase order not found.' });
-    }
+    const items = po.items.map(i => ({
+      id: i.id, purchase_order_id: i.purchaseOrderId, material_id: i.materialId,
+      quantity: i.quantity, unit_price: i.unitPrice, total_price: i.totalPrice,
+      received_quantity: i.receivedQuantity, created_at: i.createdAt,
+      material_name: i.material ? i.material.name : null,
+      material_sku: i.material ? i.material.sku : null,
+    }));
 
-    const itemsResult = await pool.query(
-      `SELECT poi.*, m.name as material_name, m.sku as material_sku
-       FROM purchase_order_items poi
-       LEFT JOIN materials m ON poi.material_id = m.id
-       WHERE poi.purchase_order_id = $1`,
-      [req.params.id]
-    );
-
-    res.json({ ...poResult.rows[0], items: itemsResult.rows });
-  } catch (err) {
-    next(err);
-  }
+    res.json({
+      id: po.id, order_number: po.orderNumber, supplier_id: po.supplierId,
+      warehouse_id: po.warehouseId, status: po.status,
+      total_amount: po.totalAmount, expected_delivery: po.expectedDelivery,
+      actual_delivery: po.actualDelivery, notes: po.notes,
+      created_by: po.createdBy, approved_by: po.approvedBy,
+      approved_at: po.approvedAt, created_at: po.createdAt, updated_at: po.updatedAt,
+      supplier_name: po.supplier ? po.supplier.name : null,
+      warehouse_name: po.warehouse ? po.warehouse.name : null,
+      created_by_name: po.creator ? po.creator.firstName + ' ' + po.creator.lastName : null,
+      approved_by_name: po.approver ? po.approver.firstName + ' ' + po.approver.lastName : null,
+      items,
+    });
+  } catch (err) { next(err); }
 };
 
 // POST /api/purchase-orders
 exports.create = async (req, res, next) => {
-  const client = await pool.connect();
   try {
-    await client.query('BEGIN');
-
     const { supplier_id, warehouse_id, items, expected_delivery, notes } = req.body;
 
-    // Generate order number
-    const countRes = await client.query(`SELECT COUNT(*) FROM purchase_orders WHERE EXTRACT(YEAR FROM created_at) = EXTRACT(YEAR FROM CURRENT_DATE)`);
-    const orderNum = `PO-${new Date().getFullYear()}-${String(parseInt(countRes.rows[0].count) + 1).padStart(4, '0')}`;
+    const result = await prisma.$transaction(async (tx) => {
+      const year = new Date().getFullYear();
+      const startOfYear = new Date(year + '-01-01');
+      const endOfYear = new Date((year + 1) + '-01-01');
+      const count = await tx.purchaseOrder.count({
+        where: { createdAt: { gte: startOfYear, lt: endOfYear } },
+      });
+      const orderNum = 'PO-' + year + '-' + String(count + 1).padStart(4, '0');
 
-    // Calculate total
-    let totalAmount = 0;
-    for (const item of items) {
-      totalAmount += parseFloat(item.quantity) * parseFloat(item.unit_price);
-    }
+      let totalAmount = 0;
+      for (const item of items) {
+        totalAmount += parseFloat(item.quantity) * parseFloat(item.unit_price);
+      }
 
-    const poResult = await client.query(
-      `INSERT INTO purchase_orders (order_number, supplier_id, warehouse_id, total_amount, expected_delivery, notes, created_by)
-       VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *`,
-      [orderNum, supplier_id, warehouse_id, totalAmount, expected_delivery, notes, req.user.id]
-    );
+      const po = await tx.purchaseOrder.create({
+        data: {
+          orderNumber: orderNum,
+          supplierId: parseInt(supplier_id),
+          warehouseId: warehouse_id ? parseInt(warehouse_id) : undefined,
+          totalAmount,
+          expectedDelivery: expected_delivery ? new Date(expected_delivery) : undefined,
+          notes,
+          createdBy: req.user.id,
+          items: {
+            create: items.map(i => ({
+              materialId: parseInt(i.material_id),
+              quantity: parseFloat(i.quantity),
+              unitPrice: parseFloat(i.unit_price),
+              totalPrice: parseFloat(i.quantity) * parseFloat(i.unit_price),
+            })),
+          },
+        },
+      });
 
-    const poId = poResult.rows[0].id;
+      return po;
+    });
 
-    // Insert items
-    for (const item of items) {
-      const totalPrice = parseFloat(item.quantity) * parseFloat(item.unit_price);
-      await client.query(
-        `INSERT INTO purchase_order_items (purchase_order_id, material_id, quantity, unit_price, total_price)
-         VALUES ($1,$2,$3,$4,$5)`,
-        [poId, item.material_id, item.quantity, item.unit_price, totalPrice]
-      );
-    }
-
-    await client.query('COMMIT');
-    await auditLog(req.user.id, 'CREATE', 'purchase_order', poId, null, poResult.rows[0], req);
-
-    res.status(201).json({ message: 'Purchase order created.', purchase_order: poResult.rows[0] });
-  } catch (err) {
-    await client.query('ROLLBACK');
-    next(err);
-  } finally {
-    client.release();
-  }
+    await auditLog(req.user.id, 'CREATE', 'purchase_order', result.id, null, result, req);
+    res.status(201).json({ message: 'Purchase order created.', purchase_order: result });
+  } catch (err) { next(err); }
 };
 
 // PUT /api/purchase-orders/:id/approve
 exports.approve = async (req, res, next) => {
-  const client = await pool.connect();
   try {
-    await client.query('BEGIN');
-
     const { id } = req.params;
-    const po = await client.query('SELECT * FROM purchase_orders WHERE id = $1 FOR UPDATE', [id]);
 
-    if (po.rows.length === 0) {
-      await client.query('ROLLBACK');
-      return res.status(404).json({ error: 'Purchase order not found.' });
-    }
+    await prisma.$transaction(async (tx) => {
+      // Lock PO row using raw query
+      const pos = await tx.$queryRawUnsafe(
+        'SELECT * FROM purchase_orders WHERE id = $1 FOR UPDATE', id
+      );
+      if (pos.length === 0) throw { status: 404, message: 'Purchase order not found.' };
+      const po = pos[0];
+      if (po.status !== 'pending')
+        throw { status: 400, message: 'Cannot approve order with status: ' + po.status };
 
-    if (po.rows[0].status !== 'pending') {
-      await client.query('ROLLBACK');
-      return res.status(400).json({ error: `Cannot approve order with status: ${po.rows[0].status}` });
-    }
+      // Update PO status
+      await tx.purchaseOrder.update({
+        where: { id },
+        data: { status: 'approved', approvedBy: req.user.id, approvedAt: new Date() },
+      });
 
-    // Update PO status
-    await client.query(
-      `UPDATE purchase_orders SET status = 'approved', approved_by = $1, approved_at = CURRENT_TIMESTAMP WHERE id = $2`,
-      [req.user.id, id]
-    );
+      // Get PO items
+      const items = await tx.purchaseOrderItem.findMany({ where: { purchaseOrderId: id } });
 
-    // Update material stock from PO items
-    const items = await client.query(
-      'SELECT * FROM purchase_order_items WHERE purchase_order_id = $1', [id]
-    );
-
-    for (const item of items.rows) {
-      const mat = await client.query('SELECT * FROM materials WHERE id = $1 FOR UPDATE', [item.material_id]);
-      if (mat.rows.length > 0) {
-        const prevQty = parseFloat(mat.rows[0].quantity);
+      for (const item of items) {
+        if (!item.materialId) continue;
+        // Lock material row
+        const mats = await tx.$queryRawUnsafe(
+          'SELECT * FROM materials WHERE id = $1 FOR UPDATE', item.materialId
+        );
+        if (mats.length === 0) continue;
+        const mat = mats[0];
+        const prevQty = parseFloat(mat.quantity);
         const newQty = prevQty + parseFloat(item.quantity);
 
-        await client.query('UPDATE materials SET quantity = $1 WHERE id = $2', [newQty, item.material_id]);
-        await client.query(
-          `UPDATE purchase_order_items SET received_quantity = $1 WHERE id = $2`,
-          [item.quantity, item.id]
-        );
+        await tx.material.update({ where: { id: item.materialId }, data: { quantity: newQty } });
+        await tx.purchaseOrderItem.update({ where: { id: item.id }, data: { receivedQuantity: item.quantity } });
 
-        // Create transaction record
-        await client.query(
-          `INSERT INTO transactions (material_id, type, quantity, previous_quantity, new_quantity,
-            unit_price, total_price, reference_number, notes, performed_by)
-           VALUES ($1, 'purchase', $2, $3, $4, $5, $6, $7, $8, $9)`,
-          [item.material_id, item.quantity, prevQty, newQty, item.unit_price,
-           item.total_price, `PO-${po.rows[0].order_number}`,
-           `Stock added from PO ${po.rows[0].order_number}`, req.user.id]
-        );
+        await tx.transaction.create({
+          data: {
+            materialId: item.materialId,
+            type: 'purchase',
+            quantity: parseFloat(item.quantity),
+            previousQuantity: prevQty,
+            newQuantity: newQty,
+            unitPrice: parseFloat(item.unitPrice),
+            totalPrice: parseFloat(item.totalPrice),
+            referenceNumber: 'PO-' + po.order_number,
+            notes: 'Stock added from PO ' + po.order_number,
+            performedBy: req.user.id,
+          },
+        });
       }
-    }
+    });
 
-    await client.query('COMMIT');
-    await auditLog(req.user.id, 'APPROVE', 'purchase_order', id, { status: 'pending' }, { status: 'approved' }, req);
-
+    await auditLog(req.user.id, 'APPROVE', 'purchase_order', id,
+      { status: 'pending' }, { status: 'approved' }, req);
     res.json({ message: 'Purchase order approved and stock updated.' });
   } catch (err) {
-    await client.query('ROLLBACK');
+    if (err.status) return res.status(err.status).json({ error: err.message });
     next(err);
-  } finally {
-    client.release();
   }
 };
 
@@ -203,24 +207,24 @@ exports.reject = async (req, res, next) => {
     const { id } = req.params;
     const { reason } = req.body;
 
-    const po = await pool.query('SELECT * FROM purchase_orders WHERE id = $1', [id]);
-    if (po.rows.length === 0) {
-      return res.status(404).json({ error: 'Purchase order not found.' });
-    }
-    if (po.rows[0].status !== 'pending') {
-      return res.status(400).json({ error: `Cannot reject order with status: ${po.rows[0].status}` });
-    }
+    const po = await prisma.purchaseOrder.findUnique({ where: { id } });
+    if (!po) return res.status(404).json({ error: 'Purchase order not found.' });
+    if (po.status !== 'pending')
+      return res.status(400).json({ error: 'Cannot reject order with status: ' + po.status });
 
-    await pool.query(
-      `UPDATE purchase_orders SET status = 'rejected', approved_by = $1, approved_at = CURRENT_TIMESTAMP,
-       notes = COALESCE(notes || ' | ', '') || 'Rejected: ' || $2 WHERE id = $3`,
-      [req.user.id, reason || 'No reason provided', id]
-    );
+    const existingNotes = po.notes ? po.notes + ' | ' : '';
+    await prisma.purchaseOrder.update({
+      where: { id },
+      data: {
+        status: 'rejected',
+        approvedBy: req.user.id,
+        approvedAt: new Date(),
+        notes: existingNotes + 'Rejected: ' + (reason || 'No reason provided'),
+      },
+    });
 
-    await auditLog(req.user.id, 'REJECT', 'purchase_order', id, { status: 'pending' }, { status: 'rejected', reason }, req);
-
+    await auditLog(req.user.id, 'REJECT', 'purchase_order', id,
+      { status: 'pending' }, { status: 'rejected', reason }, req);
     res.json({ message: 'Purchase order rejected.' });
-  } catch (err) {
-    next(err);
-  }
+  } catch (err) { next(err); }
 };

@@ -1,134 +1,148 @@
 const bcrypt = require('bcryptjs');
-const pool = require('../config/database');
+const prisma = require('../config/prisma');
 
 async function seed() {
-  const client = await pool.connect();
   try {
-    console.log('🌱 Seeding database...');
-    await client.query('BEGIN');
+    console.log('\u{1F331} Seeding database...');
 
     // ===== Roles =====
-    await client.query(`
-      INSERT INTO roles (name, description) VALUES
-        ('admin', 'Full system access'),
-        ('manager', 'Management access with approval capabilities'),
-        ('staff', 'Basic operational access')
-      ON CONFLICT (name) DO NOTHING;
-    `);
+    const roleData = [
+      { name: 'admin', description: 'Full system access' },
+      { name: 'manager', description: 'Management access with approval capabilities' },
+      { name: 'staff', description: 'Basic operational access' },
+    ];
+    for (const r of roleData) {
+      await prisma.role.upsert({ where: { name: r.name }, update: {}, create: r });
+    }
+    const adminRole = await prisma.role.findUnique({ where: { name: 'admin' } });
+    const managerRole = await prisma.role.findUnique({ where: { name: 'manager' } });
+    const staffRole = await prisma.role.findUnique({ where: { name: 'staff' } });
 
     // ===== Users (password: "Password123!") =====
     const hash = await bcrypt.hash('Password123!', 12);
-    await client.query(`
-      INSERT INTO users (username, email, password_hash, first_name, last_name, role_id)
-      VALUES
-        ('admin', 'admin@mms.com', $1, 'System', 'Admin', (SELECT id FROM roles WHERE name='admin')),
-        ('manager', 'manager@mms.com', $1, 'John', 'Manager', (SELECT id FROM roles WHERE name='manager')),
-        ('staff1', 'staff1@mms.com', $1, 'Jane', 'Staff', (SELECT id FROM roles WHERE name='staff')),
-        ('staff2', 'staff2@mms.com', $1, 'Bob', 'Worker', (SELECT id FROM roles WHERE name='staff'))
-      ON CONFLICT (username) DO NOTHING;
-    `, [hash]);
-
-    // ===== Categories =====
-    await client.query(`
-      INSERT INTO categories (name, description) VALUES
-        ('Raw Materials', 'Unprocessed materials used in production'),
-        ('Chemicals', 'Chemical substances and compounds'),
-        ('Electronics', 'Electronic components and parts'),
-        ('Packaging', 'Packaging materials and supplies'),
-        ('Tools', 'Hand tools and power tools'),
-        ('Safety Equipment', 'PPE and safety gear'),
-        ('Office Supplies', 'General office consumables'),
-        ('Maintenance', 'Maintenance and repair supplies')
-      ON CONFLICT (name) DO NOTHING;
-    `);
-
-    // ===== Warehouses =====
-    await client.query(`
-      INSERT INTO warehouses (name, code, address, city, state, country, capacity)
-      VALUES
-        ('Main Warehouse', 'WH-001', '100 Industrial Blvd', 'Houston', 'TX', 'USA', 10000),
-        ('Secondary Storage', 'WH-002', '200 Commerce St', 'Houston', 'TX', 'USA', 5000),
-        ('Cold Storage', 'WH-003', '300 Freezer Rd', 'Dallas', 'TX', 'USA', 2000),
-        ('Electronics Vault', 'WH-004', '400 Tech Lane', 'Austin', 'TX', 'USA', 3000)
-      ON CONFLICT (code) DO NOTHING;
-    `);
-
-    // ===== Suppliers =====
-    await client.query(`
-      INSERT INTO suppliers (name, code, contact_person, email, phone, address, city, state, country, payment_terms, rating)
-      VALUES
-        ('Global Materials Inc.', 'SUP-001', 'Alice Johnson', 'alice@globalmat.com', '+1-555-0101', '50 Supply Chain Dr', 'Chicago', 'IL', 'USA', 'NET30', 4.5),
-        ('ChemPro Solutions', 'SUP-002', 'Bob Chen', 'bob@chempro.com', '+1-555-0102', '75 Chemical Way', 'Newark', 'NJ', 'USA', 'NET45', 4.2),
-        ('TechParts Ltd.', 'SUP-003', 'Carol White', 'carol@techparts.com', '+1-555-0103', '120 Silicon Ct', 'San Jose', 'CA', 'USA', 'NET30', 4.8),
-        ('PackRight Co.', 'SUP-004', 'David Park', 'david@packright.com', '+1-555-0104', '88 Box St', 'Memphis', 'TN', 'USA', 'NET15', 3.9),
-        ('SafetyFirst Equipment', 'SUP-005', 'Eva Martinez', 'eva@safetyfirst.com', '+1-555-0105', '95 Guard Blvd', 'Atlanta', 'GA', 'USA', 'NET30', 4.6)
-      ON CONFLICT (code) DO NOTHING;
-    `);
-
-    // ===== Materials =====
-    await client.query(`
-      INSERT INTO materials (name, description, sku, barcode, category_id, supplier_id, warehouse_id, quantity, unit, unit_price, minimum_stock, maximum_stock, reorder_point, warehouse_location)
-      VALUES
-        ('Steel Sheet 4x8', 'Hot rolled steel sheet, 4ft x 8ft, 16 gauge', 'MAT-0001', '1000000001', 1, 1, 1, 250, 'pcs', 45.00, 50, 500, 100, 'A-01-01'),
-        ('Aluminum Rod 1"', 'Aluminum rod, 1 inch diameter, 6ft length', 'MAT-0002', '1000000002', 1, 1, 1, 180, 'pcs', 12.50, 30, 300, 60, 'A-01-02'),
-        ('Copper Wire 12AWG', 'Solid copper wire, 12AWG, 500ft spool', 'MAT-0003', '1000000003', 1, 3, 1, 45, 'rolls', 89.00, 20, 100, 30, 'A-02-01'),
-        ('Hydrochloric Acid 37%', 'Lab grade HCl, 2.5L bottle', 'MAT-0004', '1000000004', 2, 2, 3, 30, 'bottles', 28.00, 10, 50, 15, 'C-01-01'),
-        ('Isopropyl Alcohol 99%', 'High purity IPA, 1 gallon', 'MAT-0005', '1000000005', 2, 2, 3, 65, 'gallons', 15.00, 20, 100, 30, 'C-01-02'),
-        ('Arduino Uno R3', 'Microcontroller development board', 'MAT-0006', '1000000006', 3, 3, 4, 120, 'pcs', 23.00, 25, 200, 50, 'D-01-01'),
-        ('Resistor Kit 1/4W', 'Assorted resistor kit, 1000pcs', 'MAT-0007', '1000000007', 3, 3, 4, 85, 'kits', 8.50, 20, 150, 40, 'D-01-02'),
-        ('Cardboard Box 12x12x12', 'Corrugated shipping box', 'MAT-0008', '1000000008', 4, 4, 2, 500, 'pcs', 1.25, 100, 2000, 200, 'B-01-01'),
-        ('Bubble Wrap 12"x100ft', 'Protective bubble wrap roll', 'MAT-0009', '1000000009', 4, 4, 2, 75, 'rolls', 18.00, 15, 100, 25, 'B-01-02'),
-        ('Safety Goggles ANSI Z87+', 'Impact resistant safety goggles', 'MAT-0010', '1000000010', 6, 5, 1, 200, 'pcs', 7.50, 50, 500, 80, 'A-03-01'),
-        ('Nitrile Gloves Large', 'Disposable nitrile gloves, box of 100', 'MAT-0011', '1000000011', 6, 5, 1, 8, 'boxes', 12.00, 20, 200, 30, 'A-03-02'),
-        ('Hex Key Set Metric', 'Ball-end hex key set, 9pc metric', 'MAT-0012', '1000000012', 5, 1, 1, 35, 'sets', 14.00, 10, 50, 15, 'A-04-01'),
-        ('WD-40 11oz', 'Multi-use product spray', 'MAT-0013', '1000000013', 8, 1, 2, 48, 'cans', 5.50, 12, 100, 20, 'B-02-01'),
-        ('LED Strip 5m RGB', '5 meter RGB LED strip, 12V', 'MAT-0014', '1000000014', 3, 3, 4, 60, 'pcs', 16.00, 15, 100, 25, 'D-02-01'),
-        ('Thermal Paste 3g', 'High performance CPU thermal compound', 'MAT-0015', '1000000015', 3, 3, 4, 5, 'tubes', 9.00, 20, 150, 30, 'D-02-02')
-      ON CONFLICT (sku) DO NOTHING;
-    `);
-
-    // ===== Sample Transactions =====
-    const adminUser = await client.query(`SELECT id FROM users WHERE username='admin' LIMIT 1`);
-    const adminId = adminUser.rows[0]?.id;
-
-    if (adminId) {
-      await client.query(`
-        INSERT INTO transactions (material_id, type, quantity, previous_quantity, new_quantity, unit_price, total_price, reference_number, notes, performed_by)
-        VALUES
-          (1, 'purchase', 100, 150, 250, 45.00, 4500.00, 'TXN-20260101-001', 'Initial stock purchase', $1),
-          (2, 'purchase', 80, 100, 180, 12.50, 1000.00, 'TXN-20260105-001', 'Restocking', $1),
-          (8, 'purchase', 200, 300, 500, 1.25, 250.00, 'TXN-20260110-001', 'Bulk purchase', $1),
-          (1, 'issue', 25, 275, 250, 45.00, 1125.00, 'TXN-20260112-001', 'Issued to production floor A', $1),
-          (6, 'issue', 10, 130, 120, 23.00, 230.00, 'TXN-20260115-001', 'Issued for R&D project', $1),
-          (11, 'issue', 5, 13, 8, 12.00, 60.00, 'TXN-20260118-001', 'Issued to lab', $1),
-          (3, 'return', 5, 40, 45, 89.00, 445.00, 'TXN-20260120-001', 'Returned unused from project', $1),
-          (10, 'purchase', 50, 150, 200, 7.50, 375.00, 'TXN-20260122-001', 'Safety equipment restock', $1)
-      `, [adminId]);
-
-      // ===== Sample Purchase Orders =====
-      await client.query(`
-        INSERT INTO purchase_orders (order_number, supplier_id, warehouse_id, status, total_amount, expected_delivery, notes, created_by)
-        VALUES
-          ('PO-2026-0001', 1, 1, 'received', 6500.00, '2026-01-15', 'Monthly steel and aluminum order', $1),
-          ('PO-2026-0002', 3, 4, 'approved', 1450.00, '2026-02-28', 'Electronics components restock', $1),
-          ('PO-2026-0003', 2, 3, 'pending', 780.00, '2026-03-10', 'Chemical supplies order', $1),
-          ('PO-2026-0004', 5, 1, 'pending', 2100.00, '2026-03-15', 'Safety equipment bulk order', $1)
-      `, [adminId]);
+    const users = [
+      { username: 'admin', email: 'admin@mms.com', passwordHash: hash, firstName: 'System', lastName: 'Admin', roleId: adminRole.id },
+      { username: 'manager', email: 'manager@mms.com', passwordHash: hash, firstName: 'John', lastName: 'Manager', roleId: managerRole.id },
+      { username: 'staff1', email: 'staff1@mms.com', passwordHash: hash, firstName: 'Jane', lastName: 'Staff', roleId: staffRole.id },
+      { username: 'staff2', email: 'staff2@mms.com', passwordHash: hash, firstName: 'Bob', lastName: 'Worker', roleId: staffRole.id },
+    ];
+    for (const u of users) {
+      await prisma.user.upsert({ where: { username: u.username }, update: {}, create: u });
     }
 
-    await client.query('COMMIT');
-    console.log('✅ Database seeded successfully!');
-    console.log('\n📋 Sample Test Accounts:');
+    // ===== Categories =====
+    const categories = [
+      { name: 'Raw Materials', description: 'Unprocessed materials used in production' },
+      { name: 'Chemicals', description: 'Chemical substances and compounds' },
+      { name: 'Electronics', description: 'Electronic components and parts' },
+      { name: 'Packaging', description: 'Packaging materials and supplies' },
+      { name: 'Tools', description: 'Hand tools and power tools' },
+      { name: 'Safety Equipment', description: 'PPE and safety gear' },
+      { name: 'Office Supplies', description: 'General office consumables' },
+      { name: 'Maintenance', description: 'Maintenance and repair supplies' },
+    ];
+    for (const c of categories) {
+      await prisma.category.upsert({ where: { name: c.name }, update: {}, create: c });
+    }
+
+    // ===== Warehouses =====
+    const warehouses = [
+      { name: 'Main Warehouse', code: 'WH-001', address: '100 Industrial Blvd', city: 'Houston', state: 'TX', country: 'USA', capacity: 10000 },
+      { name: 'Secondary Storage', code: 'WH-002', address: '200 Commerce St', city: 'Houston', state: 'TX', country: 'USA', capacity: 5000 },
+      { name: 'Cold Storage', code: 'WH-003', address: '300 Freezer Rd', city: 'Dallas', state: 'TX', country: 'USA', capacity: 2000 },
+      { name: 'Electronics Vault', code: 'WH-004', address: '400 Tech Lane', city: 'Austin', state: 'TX', country: 'USA', capacity: 3000 },
+    ];
+    for (const w of warehouses) {
+      await prisma.warehouse.upsert({ where: { code: w.code }, update: {}, create: w });
+    }
+
+    // ===== Suppliers =====
+    const suppliers = [
+      { name: 'Global Materials Inc.', code: 'SUP-001', contactPerson: 'Alice Johnson', email: 'alice@globalmat.com', phone: '+1-555-0101', address: '50 Supply Chain Dr', city: 'Chicago', state: 'IL', country: 'USA', paymentTerms: 'NET30', rating: 4.5 },
+      { name: 'ChemPro Solutions', code: 'SUP-002', contactPerson: 'Bob Chen', email: 'bob@chempro.com', phone: '+1-555-0102', address: '75 Chemical Way', city: 'Newark', state: 'NJ', country: 'USA', paymentTerms: 'NET45', rating: 4.2 },
+      { name: 'TechParts Ltd.', code: 'SUP-003', contactPerson: 'Carol White', email: 'carol@techparts.com', phone: '+1-555-0103', address: '120 Silicon Ct', city: 'San Jose', state: 'CA', country: 'USA', paymentTerms: 'NET30', rating: 4.8 },
+      { name: 'PackRight Co.', code: 'SUP-004', contactPerson: 'David Park', email: 'david@packright.com', phone: '+1-555-0104', address: '88 Box St', city: 'Memphis', state: 'TN', country: 'USA', paymentTerms: 'NET15', rating: 3.9 },
+      { name: 'SafetyFirst Equipment', code: 'SUP-005', contactPerson: 'Eva Martinez', email: 'eva@safetyfirst.com', phone: '+1-555-0105', address: '95 Guard Blvd', city: 'Atlanta', state: 'GA', country: 'USA', paymentTerms: 'NET30', rating: 4.6 },
+    ];
+    for (const s of suppliers) {
+      await prisma.supplier.upsert({ where: { code: s.code }, update: {}, create: s });
+    }
+
+    // Fetch lookup IDs
+    const cat = {};
+    for (const c of await prisma.category.findMany()) cat[c.name] = c.id;
+    const sup = {};
+    for (const s of await prisma.supplier.findMany()) sup[s.code] = s.id;
+    const wh = {};
+    for (const w of await prisma.warehouse.findMany()) wh[w.code] = w.id;
+
+    // ===== Materials =====
+    const materials = [
+      { name: 'Steel Sheet 4x8', description: 'Hot rolled steel sheet, 4ft x 8ft, 16 gauge', sku: 'MAT-0001', barcode: '1000000001', categoryId: cat['Raw Materials'], supplierId: sup['SUP-001'], warehouseId: wh['WH-001'], quantity: 250, unit: 'pcs', unitPrice: 45.00, minimumStock: 50, maximumStock: 500, reorderPoint: 100, warehouseLocation: 'A-01-01' },
+      { name: 'Aluminum Rod 1"', description: 'Aluminum rod, 1 inch diameter, 6ft length', sku: 'MAT-0002', barcode: '1000000002', categoryId: cat['Raw Materials'], supplierId: sup['SUP-001'], warehouseId: wh['WH-001'], quantity: 180, unit: 'pcs', unitPrice: 12.50, minimumStock: 30, maximumStock: 300, reorderPoint: 60, warehouseLocation: 'A-01-02' },
+      { name: 'Copper Wire 12AWG', description: 'Solid copper wire, 12AWG, 500ft spool', sku: 'MAT-0003', barcode: '1000000003', categoryId: cat['Raw Materials'], supplierId: sup['SUP-003'], warehouseId: wh['WH-001'], quantity: 45, unit: 'rolls', unitPrice: 89.00, minimumStock: 20, maximumStock: 100, reorderPoint: 30, warehouseLocation: 'A-02-01' },
+      { name: 'Hydrochloric Acid 37%', description: 'Lab grade HCl, 2.5L bottle', sku: 'MAT-0004', barcode: '1000000004', categoryId: cat['Chemicals'], supplierId: sup['SUP-002'], warehouseId: wh['WH-003'], quantity: 30, unit: 'bottles', unitPrice: 28.00, minimumStock: 10, maximumStock: 50, reorderPoint: 15, warehouseLocation: 'C-01-01' },
+      { name: 'Isopropyl Alcohol 99%', description: 'High purity IPA, 1 gallon', sku: 'MAT-0005', barcode: '1000000005', categoryId: cat['Chemicals'], supplierId: sup['SUP-002'], warehouseId: wh['WH-003'], quantity: 65, unit: 'gallons', unitPrice: 15.00, minimumStock: 20, maximumStock: 100, reorderPoint: 30, warehouseLocation: 'C-01-02' },
+      { name: 'Arduino Uno R3', description: 'Microcontroller development board', sku: 'MAT-0006', barcode: '1000000006', categoryId: cat['Electronics'], supplierId: sup['SUP-003'], warehouseId: wh['WH-004'], quantity: 120, unit: 'pcs', unitPrice: 23.00, minimumStock: 25, maximumStock: 200, reorderPoint: 50, warehouseLocation: 'D-01-01' },
+      { name: 'Resistor Kit 1/4W', description: 'Assorted resistor kit, 1000pcs', sku: 'MAT-0007', barcode: '1000000007', categoryId: cat['Electronics'], supplierId: sup['SUP-003'], warehouseId: wh['WH-004'], quantity: 85, unit: 'kits', unitPrice: 8.50, minimumStock: 20, maximumStock: 150, reorderPoint: 40, warehouseLocation: 'D-01-02' },
+      { name: 'Cardboard Box 12x12x12', description: 'Corrugated shipping box', sku: 'MAT-0008', barcode: '1000000008', categoryId: cat['Packaging'], supplierId: sup['SUP-004'], warehouseId: wh['WH-002'], quantity: 500, unit: 'pcs', unitPrice: 1.25, minimumStock: 100, maximumStock: 2000, reorderPoint: 200, warehouseLocation: 'B-01-01' },
+      { name: 'Bubble Wrap 12\"x100ft', description: 'Protective bubble wrap roll', sku: 'MAT-0009', barcode: '1000000009', categoryId: cat['Packaging'], supplierId: sup['SUP-004'], warehouseId: wh['WH-002'], quantity: 75, unit: 'rolls', unitPrice: 18.00, minimumStock: 15, maximumStock: 100, reorderPoint: 25, warehouseLocation: 'B-01-02' },
+      { name: 'Safety Goggles ANSI Z87+', description: 'Impact resistant safety goggles', sku: 'MAT-0010', barcode: '1000000010', categoryId: cat['Safety Equipment'], supplierId: sup['SUP-005'], warehouseId: wh['WH-001'], quantity: 200, unit: 'pcs', unitPrice: 7.50, minimumStock: 50, maximumStock: 500, reorderPoint: 80, warehouseLocation: 'A-03-01' },
+      { name: 'Nitrile Gloves Large', description: 'Disposable nitrile gloves, box of 100', sku: 'MAT-0011', barcode: '1000000011', categoryId: cat['Safety Equipment'], supplierId: sup['SUP-005'], warehouseId: wh['WH-001'], quantity: 8, unit: 'boxes', unitPrice: 12.00, minimumStock: 20, maximumStock: 200, reorderPoint: 30, warehouseLocation: 'A-03-02' },
+      { name: 'Hex Key Set Metric', description: 'Ball-end hex key set, 9pc metric', sku: 'MAT-0012', barcode: '1000000012', categoryId: cat['Tools'], supplierId: sup['SUP-001'], warehouseId: wh['WH-001'], quantity: 35, unit: 'sets', unitPrice: 14.00, minimumStock: 10, maximumStock: 50, reorderPoint: 15, warehouseLocation: 'A-04-01' },
+      { name: 'WD-40 11oz', description: 'Multi-use product spray', sku: 'MAT-0013', barcode: '1000000013', categoryId: cat['Maintenance'], supplierId: sup['SUP-001'], warehouseId: wh['WH-002'], quantity: 48, unit: 'cans', unitPrice: 5.50, minimumStock: 12, maximumStock: 100, reorderPoint: 20, warehouseLocation: 'B-02-01' },
+      { name: 'LED Strip 5m RGB', description: '5 meter RGB LED strip, 12V', sku: 'MAT-0014', barcode: '1000000014', categoryId: cat['Electronics'], supplierId: sup['SUP-003'], warehouseId: wh['WH-004'], quantity: 60, unit: 'pcs', unitPrice: 16.00, minimumStock: 15, maximumStock: 100, reorderPoint: 25, warehouseLocation: 'D-02-01' },
+      { name: 'Thermal Paste 3g', description: 'High performance CPU thermal compound', sku: 'MAT-0015', barcode: '1000000015', categoryId: cat['Electronics'], supplierId: sup['SUP-003'], warehouseId: wh['WH-004'], quantity: 5, unit: 'tubes', unitPrice: 9.00, minimumStock: 20, maximumStock: 150, reorderPoint: 30, warehouseLocation: 'D-02-02' },
+    ];
+    for (const m of materials) {
+      await prisma.material.upsert({ where: { sku: m.sku }, update: {}, create: m });
+    }
+
+    // ===== Sample Transactions =====
+    const adminUser = await prisma.user.findUnique({ where: { username: 'admin' } });
+    if (adminUser) {
+      const txnCount = await prisma.transaction.count();
+      if (txnCount === 0) {
+        const matIds = {};
+        for (const m of await prisma.material.findMany({ select: { id: true, sku: true } })) {
+          matIds[m.sku] = m.id;
+        }
+        const txns = [
+          { materialId: matIds['MAT-0001'], type: 'purchase', quantity: 100, previousQuantity: 150, newQuantity: 250, unitPrice: 45.00, totalPrice: 4500.00, referenceNumber: 'TXN-20260101-001', notes: 'Initial stock purchase', performedBy: adminUser.id },
+          { materialId: matIds['MAT-0002'], type: 'purchase', quantity: 80, previousQuantity: 100, newQuantity: 180, unitPrice: 12.50, totalPrice: 1000.00, referenceNumber: 'TXN-20260105-001', notes: 'Restocking', performedBy: adminUser.id },
+          { materialId: matIds['MAT-0008'], type: 'purchase', quantity: 200, previousQuantity: 300, newQuantity: 500, unitPrice: 1.25, totalPrice: 250.00, referenceNumber: 'TXN-20260110-001', notes: 'Bulk purchase', performedBy: adminUser.id },
+          { materialId: matIds['MAT-0001'], type: 'issue', quantity: 25, previousQuantity: 275, newQuantity: 250, unitPrice: 45.00, totalPrice: 1125.00, referenceNumber: 'TXN-20260112-001', notes: 'Issued to production floor A', performedBy: adminUser.id },
+          { materialId: matIds['MAT-0006'], type: 'issue', quantity: 10, previousQuantity: 130, newQuantity: 120, unitPrice: 23.00, totalPrice: 230.00, referenceNumber: 'TXN-20260115-001', notes: 'Issued for R&D project', performedBy: adminUser.id },
+          { materialId: matIds['MAT-0011'], type: 'issue', quantity: 5, previousQuantity: 13, newQuantity: 8, unitPrice: 12.00, totalPrice: 60.00, referenceNumber: 'TXN-20260118-001', notes: 'Issued to lab', performedBy: adminUser.id },
+          { materialId: matIds['MAT-0003'], type: 'return', quantity: 5, previousQuantity: 40, newQuantity: 45, unitPrice: 89.00, totalPrice: 445.00, referenceNumber: 'TXN-20260120-001', notes: 'Returned unused from project', performedBy: adminUser.id },
+          { materialId: matIds['MAT-0010'], type: 'purchase', quantity: 50, previousQuantity: 150, newQuantity: 200, unitPrice: 7.50, totalPrice: 375.00, referenceNumber: 'TXN-20260122-001', notes: 'Safety equipment restock', performedBy: adminUser.id },
+        ];
+        await prisma.transaction.createMany({ data: txns });
+      }
+
+      // ===== Sample Purchase Orders =====
+      const poCount = await prisma.purchaseOrder.count();
+      if (poCount === 0) {
+        const poData = [
+          { orderNumber: 'PO-2026-0001', supplierId: sup['SUP-001'], warehouseId: wh['WH-001'], status: 'received', totalAmount: 6500.00, expectedDelivery: new Date('2026-01-15'), notes: 'Monthly steel and aluminum order', createdBy: adminUser.id },
+          { orderNumber: 'PO-2026-0002', supplierId: sup['SUP-003'], warehouseId: wh['WH-004'], status: 'approved', totalAmount: 1450.00, expectedDelivery: new Date('2026-02-28'), notes: 'Electronics components restock', createdBy: adminUser.id },
+          { orderNumber: 'PO-2026-0003', supplierId: sup['SUP-002'], warehouseId: wh['WH-003'], status: 'pending', totalAmount: 780.00, expectedDelivery: new Date('2026-03-10'), notes: 'Chemical supplies order', createdBy: adminUser.id },
+          { orderNumber: 'PO-2026-0004', supplierId: sup['SUP-005'], warehouseId: wh['WH-001'], status: 'pending', totalAmount: 2100.00, expectedDelivery: new Date('2026-03-15'), notes: 'Safety equipment bulk order', createdBy: adminUser.id },
+        ];
+        await prisma.purchaseOrder.createMany({ data: poData });
+      }
+    }
+
+    console.log('\u2705 Database seeded successfully!');
+    console.log('\n\u{1F4CB} Sample Test Accounts:');
     console.log('  Admin:   admin@mms.com   / Password123!');
     console.log('  Manager: manager@mms.com / Password123!');
     console.log('  Staff:   staff1@mms.com  / Password123!');
   } catch (err) {
-    await client.query('ROLLBACK');
-    console.error('❌ Seeding failed:', err.message);
+    console.error('\u274C Seeding failed:', err.message);
     throw err;
   } finally {
-    client.release();
-    await pool.end();
+    await prisma.$disconnect();
   }
 }
 

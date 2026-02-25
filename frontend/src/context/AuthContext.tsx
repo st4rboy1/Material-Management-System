@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef, useCallback, ReactNode } from 'react';
 import api from '../services/api';
 
 interface User {
@@ -42,8 +42,11 @@ interface AuthProviderProps {
 export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const initialized = useRef(false);
 
   const initAuth = useCallback(async () => {
+    if (initialized.current) return;
+    initialized.current = true;
     const token = localStorage.getItem('mms_token');
     const savedUser = localStorage.getItem('mms_user');
     if (token && savedUser) {
