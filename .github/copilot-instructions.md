@@ -69,18 +69,28 @@ No test suite exists yet. Backend has `jest` in devDependencies and a `test` scr
 
 ## Development Commands
 
+**Quick Start (first time):**
 ```bash
-# From root (npm workspaces)
-npm run backend          # nodemon backend
-npm run frontend         # vite dev server (port 3000)
-npm run build            # tsc + vite build → frontend/build/
+npm ci                        # Install dependencies
+npx prisma migrate dev        # Apply database migrations
+npm run seed                  # Seed sample data
+npm run dev                   # Start both backend + frontend (concurrently)
+```
 
-# From backend/
-npx prisma migrate dev   # create + apply migration
-npx prisma db push       # push schema without migration
-npx prisma generate      # regenerate Prisma client after schema changes
-npx prisma studio        # visual DB browser
-npm run seed             # seed sample data (database/seed.js)
+**Then visit:** `http://localhost:3000` (frontend auto-opens)
+
+**Individual services (if needed in separate terminals):**
+```bash
+npm run backend               # Backend only (nodemon on port 5000)
+npm run frontend              # Frontend only (Vite on port 3000)
+npm run build                 # Build frontend for production
+
+# From backend/ directory:
+npx prisma migrate dev        # Create + apply migration
+npx prisma db push            # Push schema without migration file
+npx prisma generate           # Regenerate Prisma client
+npx prisma studio             # Open visual DB browser (http://localhost:5555)
+npm run seed                   # Seed sample data
 ```
 
 ## Database (Prisma)
