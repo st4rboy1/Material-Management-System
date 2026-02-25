@@ -191,20 +191,34 @@ NOTIFICATION_EMAIL=alerts@yourcompany.com
 
 > **Note:** The server will refuse to start if `DATABASE_URL` or `JWT_SECRET` are missing.
 
-### Individual Services
+### Other Commands
 
 ```bash
 npm run backend        # Backend only (nodemon, port 5000)
 npm run frontend       # Frontend only (Vite, port 3000)
 npm run build          # Build frontend for production
-
-# From backend/ directory:
-npx prisma migrate dev  # Create + apply a new migration
-npx prisma db push      # Push schema changes without migration file
-npx prisma generate     # Regenerate Prisma client after schema changes
-npx prisma studio       # Visual DB browser at http://localhost:5555
-npm run seed            # Re-seed sample data
+npm run migrate        # Create + apply database migration
+npm run seed           # Re-seed sample data
 ```
+
+> **Detailed guide:** See [Development Guide](./docs/development-guide.md) for when and how to use each command.
+
+---
+
+## Scripts & Commands Reference
+
+| Command | Purpose | When to Use |
+|---------|---------|-----------|
+| `npm run dev` | Start backend + frontend (concurrently) | **Every time** you code |
+| `npm run build` | Build frontend for production | Before deploying or committing |
+| `npm run seed` | Populate DB with sample data | First-time setup or reset demo data |
+| `npm run backend` | Backend only | Rare; testing API in isolation |
+| `npm run frontend` | Frontend only | Rare; backend already running elsewhere |
+| `npm run migrate` | Create + apply database migration | After modifying `schema.prisma` |
+| `npx prisma studio` | Visual database browser | Inspecting/editing data via GUI |
+| `npm run build` | Build frontend for production | Pre-deployment or pre-commit check |
+
+**→ For detailed explanations, examples, and troubleshooting, see [Development Guide](./docs/development-guide.md)**
 
 ---
 
