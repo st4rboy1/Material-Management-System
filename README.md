@@ -15,6 +15,8 @@ A comprehensive full-stack Material Management System built with **React 18 + Ty
 - **Purchase Orders** — Create, approve/reject/receive/cancel workflow with line items and automatic stock update on approval
 - **Warehouses** — Multi-warehouse support with user-linked manager assignment; client-side search/filter
 - **Centered Dialog Modals** — All view (Eye) and edit (Pencil) actions across every entity open as centered overlay modals instead of navigating to separate pages; forms are reusable modal components embedded directly in list pages
+- **Grouped Sidebar Navigation** — Sidebar items organized into enterprise-style labeled sections: Overview, Inventory Management, Supply Chain, Administration
+- **Internal-Only Access** — Public registration removed from the UI and disabled at the API level; only admins can create new user accounts via the Users panel
 
 ### Advanced
 - **Authentication & Authorization** — JWT tokens, bcrypt password hashing, role-based access (Admin / Manager / Staff); rate-limited login and register routes; change-password page for all users

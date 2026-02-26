@@ -15,7 +15,7 @@ const actionColors: Record<string, string> = {
   REJECT: 'bg-error-100 text-error-700 dark:bg-error-500/20 dark:text-error-400',
 };
 
-interface AuditLogEntry { id:number; created_at:string; user_name?:string; user_email?:string; action:string; entity_type:string; details?:string|Record<string,unknown>; ip_address?:string }
+interface AuditLogEntry { id:number; created_at:string; user_name?:string; user_email?:string; action:string; entity_type:string; entity_id?:string; details?:string|null; ip_address?:string }
 interface Filters { action:string; entity_type:string; search:string }
 
 export default function AuditLog() {
@@ -44,12 +44,6 @@ export default function AuditLog() {
 
   const handleFilterChange = (key: keyof Filters) => (e: React.ChangeEvent<HTMLInputElement|HTMLSelectElement>) => {
     setFilters(prev => ({ ...prev, [key]: e.target.value })); setPage(1);
-  };
-
-  const formatDetails = (details: AuditLogEntry['details']): string => {
-    if (!details) return '\u2014';
-    if (typeof details === 'string') return details;
-    try { return JSON.stringify(details).slice(0, 80) + '...'; } catch { return '\u2014'; }
   };
 
   const totalPages = Math.ceil(total / limit);
@@ -100,8 +94,8 @@ export default function AuditLog() {
                   <td className="px-4 py-3 text-xs whitespace-nowrap">{new Date(log.created_at).toLocaleString()}</td>
                   <td className="px-4 py-3 font-medium">{log.user_name || log.user_email || '\u2014'}</td>
                   <td className="px-4 py-3"><span className={clsx('px-2 py-0.5 rounded-full text-xs font-medium', actionColors[log.action] || 'bg-gray-100 text-gray-600')}>{log.action}</span></td>
-                  <td className="px-4 py-3"><span className="px-2 py-0.5 rounded border border-border text-xs">{log.entity_type}</span></td>
-                  <td className="px-4 py-3 max-w-[300px] truncate text-xs text-text-secondary">{formatDetails(log.details)}</td>
+                  <td className="px-4 py-3"><span className="px-2 py-0.5 rounded border border-border text-xs">{log.entity_type}</span>{log.entity_id && <span className="ml-1 text-xs text-text-secondary">#{log.entity_id}</span>}</td>
+                  <td className="px-4 py-3 max-w-[300px] truncate text-xs text-text-secondary" title={log.details || ''}>{log.details || '—'}</td>
                   <td className="px-4 py-3 text-xs text-text-secondary">{log.ip_address || '\u2014'}</td>
                 </tr>
               ))}

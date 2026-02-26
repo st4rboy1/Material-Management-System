@@ -24,6 +24,7 @@ const exportRoutes = require('./routes/export.routes');
 const { errorHandler, notFound } = require('./middleware/errorHandler');
 
 const app = express();
+app.set('trust proxy', 1); // Trust first proxy — enables correct req.ip behind reverse proxies
 
 // Security middleware
 app.use(helmet());
