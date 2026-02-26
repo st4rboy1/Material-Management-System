@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useSnackbar } from 'notistack';
-import { HiOutlinePlus, HiOutlinePencil, HiOutlineTrash, HiOutlineSearch } from 'react-icons/hi';
+import { HiOutlinePlus, HiOutlinePencil, HiOutlineTrash, HiOutlineSearch, HiOutlineEye } from 'react-icons/hi';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import PageHeader from '../../components/common/PageHeader';
@@ -10,7 +11,7 @@ import clsx from 'clsx';
 
 interface Warehouse {
   id:number; name:string; code:string; address?:string; city?:string; state?:string; country?:string;
-  manager_id?:number; manager_name?:string; is_active:boolean;
+  manager_id?:string; manager_name?:string; is_active:boolean;
 }
 interface UserOption { id:string; first_name:string; last_name:string; }
 interface WarehouseForm {
@@ -58,7 +59,7 @@ export default function WarehouseList() {
 
   const handleSave = async () => {
     try {
-      const payload = { ...form, manager_id: form.manager_id ? parseInt(form.manager_id) : undefined };
+      const payload = { ...form, manager_id: form.manager_id || undefined };
       if (editing) { await api.put(`/warehouses/${editing.id}`, payload); enqueueSnackbar('Warehouse updated', { variant:'success' }); }
       else { await api.post('/warehouses', payload); enqueueSnackbar('Warehouse created', { variant:'success' }); }
       setDialogOpen(false); loadWarehouses();
@@ -71,6 +72,7 @@ export default function WarehouseList() {
   };
 
   const canEdit = hasRole('admin','manager');
+  const navigate = useNavigate();
   const inputClass = "w-full px-3 py-2 rounded-lg border border-border bg-surface focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm";
   const labelClass = "block text-xs font-medium text-text-secondary mb-1";
 
@@ -94,7 +96,7 @@ export default function WarehouseList() {
             <th className="text-left px-4 py-3 font-semibold">Location</th>
             <th className="text-left px-4 py-3 font-semibold">Manager</th>
             <th className="text-left px-4 py-3 font-semibold">Status</th>
-            {canEdit && <th className="text-right px-4 py-3 font-semibold">Actions</th>}
+            <th className="text-right px-4 py-3 font-semibold">Actions</th>
           </tr></thead>
           <tbody>
             {loading && <TableSkeleton columns={6} />}
@@ -107,12 +109,13 @@ export default function WarehouseList() {
                 <td className="px-4 py-3">
                   <span className={clsx('px-2 py-0.5 rounded-full text-xs font-medium', wh.is_active ? 'bg-success-100 text-success-700 dark:bg-success-500/20 dark:text-success-400' : 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400')}>{wh.is_active ? 'Active' : 'Inactive'}</span>
                 </td>
-                {canEdit && (
-                  <td className="px-4 py-3 text-right">
-                    <button onClick={() => handleOpen(wh)} className="p-1.5 rounded hover:bg-surface-alt" title="Edit"><HiOutlinePencil size={16} /></button>
-                    <button onClick={() => setDeleteTarget(wh)} className="p-1.5 rounded hover:bg-surface-alt text-error-500" title="Delete"><HiOutlineTrash size={16} /></button>
-                  </td>
-                )}
+                <td className="px-4 py-3 text-right">
+                  <div className="flex items-center justify-end gap-1">
+                    <button onClick={() => navigate(`/warehouses/${wh.id}`)} className="p-1.5 rounded hover:bg-surface-alt" title="View"><HiOutlineEye size={16} /></button>
+                    {canEdit && <button onClick={() => handleOpen(wh)} className="p-1.5 rounded hover:bg-surface-alt" title="Edit"><HiOutlinePencil size={16} /></button>}
+                    {canEdit && <button onClick={() => setDeleteTarget(wh)} className="p-1.5 rounded hover:bg-surface-alt text-error-500" title="Delete"><HiOutlineTrash size={16} /></button>}
+                  </div>
+                </td>
               </tr>
             ))}
             {!loading && filtered.length === 0 && <tr><td colSpan={6} className="px-4 py-8 text-center text-text-secondary">No warehouses found</td></tr>}
