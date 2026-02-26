@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSnackbar } from 'notistack';
-import { HiOutlinePlus, HiOutlinePencil, HiOutlineTrash, HiOutlineExclamation, HiOutlineDownload, HiOutlineSearch } from 'react-icons/hi';
+import { HiOutlinePlus, HiOutlinePencil, HiOutlineTrash, HiOutlineEye, HiOutlineExclamation, HiOutlineDownload, HiOutlineSearch } from 'react-icons/hi';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import PageHeader from '../../components/common/PageHeader';
@@ -120,9 +120,10 @@ export default function MaterialList() {
                   <td className="px-4 py-3">{m.category_name || '\u2014'}</td>
                   <td className="px-4 py-3">{m.warehouse_name || '\u2014'}</td>
                   <td className="px-4 py-3 text-right">{m.quantity} {m.unit}</td>
-                  <td className="px-4 py-3 text-right">${parseFloat(m.unit_price).toFixed(2)}</td>
+                  <td className="px-4 py-3 text-right">₱{parseFloat(m.unit_price).toFixed(2)}</td>
                   <td className="px-4 py-3 text-right">
                     <div className="flex items-center justify-end gap-1">
+                      <button onClick={() => navigate(`/materials/${m.id}`)} className="p-1.5 rounded hover:bg-surface-alt" title="View"><HiOutlineEye size={16} /></button>
                       {hasRole('admin', 'manager') && (
                         <>
                           <button onClick={() => navigate(`/materials/${m.id}/edit`)} className="p-1.5 rounded hover:bg-surface-alt" title="Edit"><HiOutlinePencil size={16} /></button>
