@@ -1,9 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useSnackbar } from 'notistack';
-import { HiOutlineArrowLeft, HiOutlinePencil, HiOutlineTag } from 'react-icons/hi';
+import { HiOutlineArrowLeft, HiOutlineTag } from 'react-icons/hi';
 import api from '../../services/api';
-import { useAuth } from '../../context/AuthContext';
 import clsx from 'clsx';
 
 interface Category {
@@ -30,7 +29,6 @@ export default function CategoryDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { enqueueSnackbar } = useSnackbar();
-  const { hasRole } = useAuth();
   const [category, setCategory] = useState<Category | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -61,12 +59,6 @@ export default function CategoryDetail() {
             <p className="text-text-secondary text-sm">Category #{category.id}</p>
           </div>
         </div>
-        {hasRole('admin', 'manager') && (
-          <button onClick={() => navigate(`/categories/${id}/edit`)}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-500 text-white font-medium hover:bg-primary-600 text-sm">
-            <HiOutlinePencil size={16} /> Edit
-          </button>
-        )}
       </div>
 
       {/* Status badge */}

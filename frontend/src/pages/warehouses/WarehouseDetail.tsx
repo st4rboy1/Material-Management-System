@@ -1,9 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useSnackbar } from 'notistack';
-import { HiOutlineArrowLeft, HiOutlinePencil, HiOutlineOfficeBuilding } from 'react-icons/hi';
+import { HiOutlineArrowLeft, HiOutlineOfficeBuilding } from 'react-icons/hi';
 import api from '../../services/api';
-import { useAuth } from '../../context/AuthContext';
 import clsx from 'clsx';
 
 interface Warehouse {
@@ -35,7 +34,6 @@ export default function WarehouseDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { enqueueSnackbar } = useSnackbar();
-  const { hasRole } = useAuth();
   const [warehouse, setWarehouse] = useState<Warehouse | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -68,12 +66,6 @@ export default function WarehouseDetail() {
             <p className="text-text-secondary text-sm">Code: {warehouse.code}</p>
           </div>
         </div>
-        {hasRole('admin', 'manager') && (
-          <button onClick={() => navigate(`/warehouses/${id}/edit`)}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-500 text-white font-medium hover:bg-primary-600 text-sm">
-            <HiOutlinePencil size={16} /> Edit
-          </button>
-        )}
       </div>
 
       {/* Status badge */}
