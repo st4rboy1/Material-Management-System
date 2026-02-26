@@ -14,6 +14,7 @@ A comprehensive full-stack Material Management System built with **React 18 + Ty
 - **Inventory Transactions** — Stock-in, stock-out, transfer, adjustment, return tracking with automatic quantity updates
 - **Purchase Orders** — Create, approve/reject/receive/cancel workflow with line items and automatic stock update on approval
 - **Warehouses** — Multi-warehouse support with user-linked manager assignment; client-side search/filter
+- **Centered Dialog Modals** — All view (Eye) and edit (Pencil) actions across every entity open as centered overlay modals instead of navigating to separate pages; forms are reusable modal components embedded directly in list pages
 
 ### Advanced
 - **Authentication & Authorization** — JWT tokens, bcrypt password hashing, role-based access (Admin / Manager / Staff); rate-limited login and register routes; change-password page for all users
@@ -122,20 +123,21 @@ Material-Management-System/
             ├── AuditLog.tsx
             ├── NotFound.tsx
             ├── materials/
-            │   ├── MaterialList.tsx
-            │   └── MaterialForm.tsx
-            ├── categories/CategoryList.tsx
+            │   ├── MaterialList.tsx   # Embeds view modal + MaterialForm modal
+            │   └── MaterialForm.tsx   # Reusable modal component (create/edit)
+            ├── categories/
+            │   └── CategoryList.tsx   # Embeds inline create/edit dialog + view modal
             ├── suppliers/
-            │   ├── SupplierList.tsx
-            │   └── SupplierForm.tsx
+            │   ├── SupplierList.tsx   # Embeds view modal + SupplierForm modal
+            │   └── SupplierForm.tsx   # Reusable modal component (create/edit)
             ├── transactions/
-            │   ├── TransactionList.tsx
-            │   └── TransactionForm.tsx
+            │   ├── TransactionList.tsx  # Embeds view modal + TransactionForm modal
+            │   └── TransactionForm.tsx  # Reusable modal component (create/edit)
             ├── purchaseOrders/
-            │   ├── PurchaseOrderList.tsx
-            │   ├── PurchaseOrderForm.tsx
-            │   └── PurchaseOrderDetail.tsx
-            ├── warehouses/WarehouseList.tsx
+            │   ├── PurchaseOrderList.tsx  # Embeds view+actions modal + PurchaseOrderForm modal
+            │   └── PurchaseOrderForm.tsx  # Reusable modal component (create/edit)
+            ├── warehouses/
+            │   └── WarehouseList.tsx  # Embeds inline create/edit dialog + view modal
             └── users/UserList.tsx
 ```
 
@@ -362,6 +364,18 @@ Interactive exploration of all endpoints with request/response schemas.
 | Manage Users | ✅ | ❌ | ❌ |
 | View Audit Log | ✅ | ✅ | ❌ |
 | Export Data | ✅ | ✅ | ✅ |
+
+---
+
+## UX Architecture — Modal Dialogs
+
+All view and edit interactions use **centered overlay modals** rather than separate routes. This means:
+
+- Clicking the **Eye** icon on any list row opens a **view detail modal** in-place
+- Clicking the **Pencil** icon or **Add** button opens the **form modal** (create or edit)
+- The Purchase Order view modal includes the full **Approve / Reject / Receive / Cancel** workflow
+- Form components (`MaterialForm`, `SupplierForm`, `TransactionForm`, `PurchaseOrderForm`) are reusable modal components accepting `{ id, onClose, onSaved }` props
+- No separate detail pages or `/new`, `/:id`, `/:id/edit` routes exist — all CRUD UX is handled within the list page
 
 ---
 
