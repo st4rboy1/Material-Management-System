@@ -114,7 +114,7 @@ const validators = {
     body('name').trim().isLength({ min: 1, max: 200 }).withMessage('Warehouse name required'),
     body('code').trim().isLength({ min: 1, max: 50 }).withMessage('Warehouse code required'),
     body('capacity').optional().isInt({ min: 0 }),
-    body('manager_id').optional().isInt().withMessage('Valid manager ID required'),
+    body('manager_id').optional().isUUID().withMessage('Valid manager ID required'),
   ],
 
   updateWarehouse: [
@@ -122,7 +122,7 @@ const validators = {
     body('name').optional().trim().isLength({ min: 1, max: 200 }),
     body('code').optional().trim().isLength({ min: 1, max: 50 }),
     body('capacity').optional().isInt({ min: 0 }),
-    body('manager_id').optional().isInt(),
+    body('manager_id').optional().isUUID(),
     body('is_active').optional().isBoolean(),
   ],
 
