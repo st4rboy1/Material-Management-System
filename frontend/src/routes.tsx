@@ -16,9 +16,6 @@ const TransactionForm = lazy(() => import('./pages/transactions/TransactionForm'
 const PurchaseOrderList = lazy(() => import('./pages/purchaseOrders/PurchaseOrderList'));
 const PurchaseOrderForm = lazy(() => import('./pages/purchaseOrders/PurchaseOrderForm'));
 const PurchaseOrderDetail = lazy(() => import('./pages/purchaseOrders/PurchaseOrderDetail'));
-const MaterialDetail = lazy(() => import('./pages/materials/MaterialDetail'));
-const TransactionDetail = lazy(() => import('./pages/transactions/TransactionDetail'));
-const SupplierDetail = lazy(() => import('./pages/suppliers/SupplierDetail'));
 const WarehouseList = lazy(() => import('./pages/warehouses/WarehouseList'));
 const UserList = lazy(() => import('./pages/users/UserList'));
 const AuditLog = lazy(() => import('./pages/AuditLog'));
@@ -54,16 +51,13 @@ export default function AppRoutes() {
           <Route index element={<Dashboard />} />
           <Route path="materials" element={<MaterialList />} />
           <Route path="materials/new" element={<PrivateRoute roles={['admin','manager']}><MaterialForm /></PrivateRoute>} />
-          <Route path="materials/:id" element={<MaterialDetail />} />
           <Route path="materials/:id/edit" element={<PrivateRoute roles={['admin','manager']}><MaterialForm /></PrivateRoute>} />
           <Route path="categories" element={<CategoryList />} />
           <Route path="suppliers" element={<SupplierList />} />
           <Route path="suppliers/new" element={<PrivateRoute roles={['admin','manager']}><SupplierForm /></PrivateRoute>} />
-          <Route path="suppliers/:id" element={<SupplierDetail />} />
           <Route path="suppliers/:id/edit" element={<PrivateRoute roles={['admin','manager']}><SupplierForm /></PrivateRoute>} />
           <Route path="transactions" element={<TransactionList />} />
           <Route path="transactions/new" element={<TransactionForm />} />
-          <Route path="transactions/:id" element={<TransactionDetail />} />
           <Route path="transactions/:id/edit" element={<TransactionForm />} />
           <Route path="purchase-orders" element={<PurchaseOrderList />} />
           <Route path="purchase-orders/new" element={<PrivateRoute roles={['admin','manager']}><PurchaseOrderForm /></PrivateRoute>} />
