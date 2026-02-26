@@ -1,15 +1,16 @@
 import { useState, useEffect, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useSnackbar } from 'notistack';
-import { HiOutlinePlus, HiOutlinePencil, HiOutlineTrash, HiOutlineEye, HiOutlineExclamation, HiOutlineDownload, HiOutlineSearch } from 'react-icons/hi';
+import { HiOutlinePlus, HiOutlinePencil, HiOutlineTrash, HiOutlineEye, HiOutlineExclamation, HiOutlineDownload, HiOutlineSearch, HiOutlineX } from 'react-icons/hi';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import PageHeader from '../../components/common/PageHeader';
 import TableSkeleton from '../../components/common/TableSkeleton';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
+import MaterialForm from './MaterialForm';
 import clsx from 'clsx';
 
 interface Material { id: number; name: string; sku: string; category_name?: string; supplier_name?: string; warehouse_name?: string; quantity: number; unit: string; unit_price: string; is_low_stock: boolean }
+interface MaterialDetail extends Material { description?: string; barcode?: string; minimum_stock?: number; maximum_stock?: number; reorder_point?: number; warehouse_location?: string; category_id?: number; supplier_id?: number; warehouse_id?: number; created_at?: string; updated_at?: string }
 interface Pagination { total: number; page: number; limit: number }
 
 export default function MaterialList() {
@@ -21,9 +22,12 @@ export default function MaterialList() {
   const [lowStockFilter, setLowStockFilter] = useState(false);
   const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
   const [deleteId, setDeleteId] = useState<number | null>(null);
+  const [viewId, setViewId] = useState<number | null>(null);
+  const [viewMaterial, setViewMaterial] = useState<MaterialDetail | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
+  const [formEditId, setFormEditId] = useState<number | null>(null);
   const { hasRole } = useAuth();
   const { enqueueSnackbar } = useSnackbar();
-  const navigate = useNavigate();
 
   const fetchMaterials = useCallback(async () => {
     setLoading(true);
@@ -41,6 +45,10 @@ export default function MaterialList() {
 
   useEffect(() => { fetchMaterials(); }, [fetchMaterials]);
   useEffect(() => { api.get('/categories').then(r => setCategories(r.data)).catch(() => { }); }, []);
+  useEffect(() => {
+    if (!viewId) { setViewMaterial(null); return; }
+    api.get(`/materials/${viewId}`).then(r => setViewMaterial(r.data)).catch(() => setViewId(null));
+  }, [viewId]);
 
   const handleDelete = async () => {
     if (!deleteId) return;
@@ -65,7 +73,7 @@ export default function MaterialList() {
     <div>
       <PageHeader title="Materials" subtitle={`${pagination.total} total materials`}
         action={hasRole('admin', 'manager') ? (
-          <button onClick={() => navigate('/materials/new')}
+          <button onClick={() => { setFormEditId(null); setFormOpen(true); }}
             className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-500 text-white font-medium hover:bg-primary-600">
             <HiOutlinePlus size={18} /> Add Material
           </button>
@@ -123,10 +131,10 @@ export default function MaterialList() {
                   <td className="px-4 py-3 text-right">₱{parseFloat(m.unit_price).toFixed(2)}</td>
                   <td className="px-4 py-3 text-right">
                     <div className="flex items-center justify-end gap-1">
-                      <button onClick={() => navigate(`/materials/${m.id}`)} className="p-1.5 rounded hover:bg-surface-alt" title="View"><HiOutlineEye size={16} /></button>
+                      <button onClick={() => setViewId(m.id)} className="p-1.5 rounded hover:bg-surface-alt" title="View"><HiOutlineEye size={16} /></button>
                       {hasRole('admin', 'manager') && (
                         <>
-                          <button onClick={() => navigate(`/materials/${m.id}/edit`)} className="p-1.5 rounded hover:bg-surface-alt" title="Edit"><HiOutlinePencil size={16} /></button>
+                          <button onClick={() => { setFormEditId(m.id); setFormOpen(true); }} className="p-1.5 rounded hover:bg-surface-alt" title="Edit"><HiOutlinePencil size={16} /></button>
                           <button onClick={() => setDeleteId(m.id)} className="p-1.5 rounded hover:bg-surface-alt text-error-500" title="Delete"><HiOutlineTrash size={16} /></button>
                         </>
                       )}
@@ -154,6 +162,69 @@ export default function MaterialList() {
       </div>
       <ConfirmDialog open={!!deleteId} title="Delete Material" message="Are you sure? This action cannot be undone."
         onConfirm={handleDelete} onCancel={() => setDeleteId(null)} />
+
+      {/* View Modal */}
+      {viewId && viewMaterial && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-black/50" onClick={() => setViewId(null)} />
+          <div className="relative bg-surface rounded-xl border border-border shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between p-5 border-b border-border">
+              <div>
+                <h2 className="text-base font-semibold">{viewMaterial.name}</h2>
+                <p className="text-xs text-text-secondary">SKU: {viewMaterial.sku}</p>
+              </div>
+              <div className="flex items-center gap-2">
+                {hasRole('admin', 'manager') && (
+                  <button onClick={() => { setViewId(null); setFormEditId(viewMaterial.id); setFormOpen(true); }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary-500 text-white text-sm font-medium hover:bg-primary-600">
+                    <HiOutlinePencil size={14} /> Edit
+                  </button>
+                )}
+                <button onClick={() => setViewId(null)} className="p-1 rounded hover:bg-surface-alt"><HiOutlineX size={20} /></button>
+              </div>
+            </div>
+            <div className="p-5 space-y-4">
+              {viewMaterial.is_low_stock && (
+                <div className="flex items-center gap-2 p-3 rounded-lg bg-warning-50 dark:bg-warning-500/10 border border-warning-200 dark:border-warning-500/30 text-warning-700 dark:text-warning-400 text-sm">
+                  <HiOutlineExclamation size={18} /> Low stock warning
+                </div>
+              )}
+              <div className="grid grid-cols-2 gap-3 text-sm">
+                {[['Category', viewMaterial.category_name],['Supplier', viewMaterial.supplier_name],['Warehouse', viewMaterial.warehouse_name],['Location', viewMaterial.warehouse_location],['Barcode', viewMaterial.barcode],['Unit', viewMaterial.unit]].map(([label, val]) => (
+                  <div key={label as string}><p className="text-xs text-text-secondary">{label}</p><p className="font-medium">{val || '—'}</p></div>
+                ))}
+              </div>
+              <hr className="border-border" />
+              <div className="grid grid-cols-3 gap-3 text-sm">
+                <div><p className="text-xs text-text-secondary">Quantity</p><p className="font-semibold text-lg">{viewMaterial.quantity} {viewMaterial.unit}</p></div>
+                <div><p className="text-xs text-text-secondary">Unit Price</p><p className="font-semibold text-lg">₱{parseFloat(viewMaterial.unit_price).toFixed(2)}</p></div>
+                <div><p className="text-xs text-text-secondary">Total Value</p><p className="font-semibold text-lg">₱{(viewMaterial.quantity * parseFloat(viewMaterial.unit_price)).toFixed(2)}</p></div>
+              </div>
+              {(viewMaterial.minimum_stock != null || viewMaterial.maximum_stock != null) && (
+                <div className="grid grid-cols-3 gap-3 text-sm">
+                  <div><p className="text-xs text-text-secondary">Min Stock</p><p>{viewMaterial.minimum_stock ?? '—'}</p></div>
+                  <div><p className="text-xs text-text-secondary">Max Stock</p><p>{viewMaterial.maximum_stock ?? '—'}</p></div>
+                  <div><p className="text-xs text-text-secondary">Reorder Point</p><p>{viewMaterial.reorder_point ?? '—'}</p></div>
+                </div>
+              )}
+              {viewMaterial.description && <div className="text-sm"><p className="text-xs text-text-secondary mb-1">Description</p><p>{viewMaterial.description}</p></div>}
+              <div className="grid grid-cols-2 gap-3 text-xs text-text-secondary">
+                {viewMaterial.created_at && <div>Created: {new Date(viewMaterial.created_at).toLocaleString()}</div>}
+                {viewMaterial.updated_at && <div>Updated: {new Date(viewMaterial.updated_at).toLocaleString()}</div>}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Form Modal */}
+      {formOpen && (
+        <MaterialForm
+          id={formEditId}
+          onClose={() => { setFormOpen(false); setFormEditId(null); }}
+          onSaved={() => { setFormOpen(false); setFormEditId(null); fetchMaterials(); }}
+        />
+      )}
     </div>
   );
 }

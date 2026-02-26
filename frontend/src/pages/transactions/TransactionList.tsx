@@ -1,11 +1,12 @@
 import { useState, useEffect, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useSnackbar } from 'notistack';
-import { HiOutlinePlus, HiOutlinePencil, HiOutlineTrash, HiOutlineEye } from 'react-icons/hi';
+import { HiOutlinePlus, HiOutlinePencil, HiOutlineTrash, HiOutlineEye, HiOutlineX } from 'react-icons/hi';
 import api from '../../services/api';
+import { useAuth } from '../../context/AuthContext';
 import PageHeader from '../../components/common/PageHeader';
 import TableSkeleton from '../../components/common/TableSkeleton';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
+import TransactionForm from './TransactionForm';
 import clsx from 'clsx';
 
 const typeColors: Record<string, string> = {
@@ -17,9 +18,10 @@ const typeColors: Record<string, string> = {
 };
 
 interface Transaction {
-  id: number; reference_number?: string; material_name: string; material_sku: string;
+  id: string | number; reference_number?: string; material_name: string; material_sku: string;
   type: string; quantity: number; previous_quantity: number; new_quantity: number;
   total_price?: number; performed_by_name: string; created_at: string;
+  notes?: string; from_warehouse_name?: string; to_warehouse_name?: string; unit_price?: number;
 }
 interface Pagination { total: number; page: number; limit: number }
 
@@ -28,9 +30,13 @@ export default function TransactionList() {
   const [loading, setLoading] = useState(true);
   const [pagination, setPagination] = useState<Pagination>({ total: 0, page: 1, limit: 20 });
   const [typeFilter, setTypeFilter] = useState('');
-  const [deleteId, setDeleteId] = useState<number | null>(null);
+  const [deleteId, setDeleteId] = useState<string|number|null>(null);
+  const [viewId, setViewId] = useState<string|number|null>(null);
+  const [viewTxn, setViewTxn] = useState<Transaction|null>(null);
+  const [formOpen, setFormOpen] = useState(false);
+  const [formEditId, setFormEditId] = useState<string|null>(null);
+  const { hasRole } = useAuth();
   const { enqueueSnackbar } = useSnackbar();
-  const navigate = useNavigate();
 
   const fetchTransactions = useCallback(async () => {
     setLoading(true);
@@ -45,7 +51,12 @@ export default function TransactionList() {
 
   useEffect(() => { fetchTransactions(); }, [fetchTransactions]);
 
-  const handleDelete = async (id: number) => {
+  useEffect(() => {
+    if (!viewId) { setViewTxn(null); return; }
+    api.get(`/transactions/${viewId}`).then(r => setViewTxn(r.data)).catch(() => setViewId(null));
+  }, [viewId]);
+
+  const handleDelete = async (id: string|number) => {
     try {
       await api.delete(`/transactions/${id}`);
       enqueueSnackbar('Transaction deleted', { variant: 'success' });
@@ -62,7 +73,7 @@ export default function TransactionList() {
     <div>
       <PageHeader title="Transactions" subtitle={`${pagination.total} transactions`}
         action={
-          <button onClick={() => navigate('/transactions/new')}
+          <button onClick={() => { setFormEditId(null); setFormOpen(true); }}
             className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-500 text-white font-medium hover:bg-primary-600 text-sm">
             <HiOutlinePlus size={18} /> New Transaction
           </button>
@@ -114,9 +125,9 @@ export default function TransactionList() {
                   <td className="px-4 py-3">{txn.performed_by_name}</td>
                   <td className="px-4 py-3">{new Date(txn.created_at).toLocaleDateString()}</td>
                   <td className="px-4 py-3 text-right flex gap-1 justify-end">
-                    <button onClick={() => navigate(`/transactions/${txn.id}`)} className="p-1.5 rounded hover:bg-surface-alt" title="View"><HiOutlineEye size={16} /></button>
-                    <button onClick={() => navigate(`/transactions/${txn.id}/edit`)} className="p-1.5 rounded hover:bg-surface-alt" title="Edit"><HiOutlinePencil size={16} /></button>
-                    <button onClick={() => setDeleteId(txn.id)} className="p-1.5 rounded hover:bg-error-100 text-error-500" title="Delete"><HiOutlineTrash size={16} /></button>
+                    <button onClick={() => setViewId(txn.id)} className="p-1.5 rounded hover:bg-surface-alt" title="View"><HiOutlineEye size={16} /></button>
+                    {hasRole('admin','manager') && <button onClick={() => { setFormEditId(String(txn.id)); setFormOpen(true); }} className="p-1.5 rounded hover:bg-surface-alt" title="Edit"><HiOutlinePencil size={16} /></button>}
+                    {hasRole('admin') && <button onClick={() => setDeleteId(txn.id)} className="p-1.5 rounded hover:bg-error-100 text-error-500" title="Delete"><HiOutlineTrash size={16} /></button>}
                   </td>
                 </tr>
               ))}
@@ -141,6 +152,63 @@ export default function TransactionList() {
         title="Delete Transaction" message="Are you sure you want to delete this transaction?"
         onConfirm={() => deleteId && handleDelete(deleteId)}
         onCancel={() => setDeleteId(null)} />
+
+      {/* View Modal */}
+      {viewId && viewTxn && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-black/50" onClick={() => setViewId(null)} />
+          <div className="relative bg-surface rounded-xl border border-border shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between p-5 border-b border-border">
+              <div>
+                <h2 className="text-base font-semibold">{viewTxn.material_name}</h2>
+                <p className="text-xs text-text-secondary">{viewTxn.reference_number || 'No reference'}</p>
+              </div>
+              <div className="flex items-center gap-2">
+                {hasRole('admin','manager') && (
+                  <button onClick={() => { setViewId(null); setFormEditId(String(viewTxn.id)); setFormOpen(true); }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary-500 text-white text-sm font-medium hover:bg-primary-600">
+                    <HiOutlinePencil size={14} /> Edit
+                  </button>
+                )}
+                <button onClick={() => setViewId(null)} className="p-1 rounded hover:bg-surface-alt"><HiOutlineX size={20} /></button>
+              </div>
+            </div>
+            <div className="p-5 space-y-4 text-sm">
+              <div className="flex flex-wrap gap-3">
+                <span className={clsx('px-3 py-1 rounded-full text-xs font-medium', typeColors[viewTxn.type] || 'bg-gray-100 text-gray-600')}>{viewTxn.type}</span>
+                <span className="px-3 py-1 rounded-full text-xs font-medium bg-surface-alt border border-border">SKU: {viewTxn.material_sku}</span>
+              </div>
+              <div className="grid grid-cols-3 gap-3">
+                <div><p className="text-xs text-text-secondary">Quantity</p><p className="font-medium">{viewTxn.quantity}</p></div>
+                <div><p className="text-xs text-text-secondary">Previous Stock</p><p className="font-medium">{viewTxn.previous_quantity}</p></div>
+                <div><p className="text-xs text-text-secondary">New Stock</p><p className="font-medium">{viewTxn.new_quantity}</p></div>
+                {viewTxn.unit_price != null && <div><p className="text-xs text-text-secondary">Unit Price</p><p className="font-medium">₱{parseFloat(String(viewTxn.unit_price)).toFixed(2)}</p></div>}
+                <div><p className="text-xs text-text-secondary">Total</p><p className="font-medium">₱{parseFloat(String(viewTxn.total_price||0)).toFixed(2)}</p></div>
+              </div>
+              {(viewTxn.from_warehouse_name || viewTxn.to_warehouse_name) && (
+                <div className="grid grid-cols-2 gap-3">
+                  {viewTxn.from_warehouse_name && <div><p className="text-xs text-text-secondary">From Warehouse</p><p className="font-medium">{viewTxn.from_warehouse_name}</p></div>}
+                  {viewTxn.to_warehouse_name && <div><p className="text-xs text-text-secondary">To Warehouse</p><p className="font-medium">{viewTxn.to_warehouse_name}</p></div>}
+                </div>
+              )}
+              <div className="grid grid-cols-2 gap-3">
+                <div><p className="text-xs text-text-secondary">Performed By</p><p className="font-medium">{viewTxn.performed_by_name}</p></div>
+                <div><p className="text-xs text-text-secondary">Date</p><p className="font-medium">{new Date(viewTxn.created_at).toLocaleString()}</p></div>
+              </div>
+              {viewTxn.notes && <div><p className="text-xs text-text-secondary mb-1">Notes</p><p>{viewTxn.notes}</p></div>}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Form Modal */}
+      {formOpen && (
+        <TransactionForm
+          id={formEditId}
+          onClose={() => { setFormOpen(false); setFormEditId(null); }}
+          onSaved={() => { setFormOpen(false); setFormEditId(null); fetchTransactions(); }}
+        />
+      )}
     </div>
   );
 }

@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
 import { useSnackbar } from 'notistack';
-import { HiOutlineSave, HiOutlineArrowLeft } from 'react-icons/hi';
+import { HiOutlineSave, HiOutlineX } from 'react-icons/hi';
 import api from '../../services/api';
-import PageHeader from '../../components/common/PageHeader';
+
+interface Props { id?: number | null; onClose: () => void; onSaved: () => void }
 
 const UNITS = ['pcs','kg','g','liters','ml','meters','feet','rolls','boxes','sets','bottles','gallons','cans','tubes','kits'];
 
@@ -15,10 +15,8 @@ interface MaterialFormState {
 }
 interface LookupItem { id: number; name: string }
 
-export default function MaterialForm() {
-  const { id } = useParams<{id:string}>();
-  const isEdit = Boolean(id);
-  const navigate = useNavigate();
+export default function MaterialForm({ id, onClose, onSaved }: Props) {
+  const isEdit = id != null;
   const { enqueueSnackbar } = useSnackbar();
   const [form, setForm] = useState<MaterialFormState>({
     name:'', description:'', sku:'', barcode:'', category_id:'',
@@ -63,7 +61,7 @@ export default function MaterialForm() {
       Object.keys(data).forEach(k => { if (data[k] === '') data[k] = null; });
       if (isEdit) { await api.put(`/materials/${id}`, data); enqueueSnackbar('Material updated', { variant: 'success' }); }
       else { await api.post('/materials', data); enqueueSnackbar('Material created', { variant: 'success' }); }
-      navigate('/materials');
+      onSaved();
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { error?: string; details?: { message: string }[] } } };
       enqueueSnackbar(axiosErr.response?.data?.error || axiosErr.response?.data?.details?.[0]?.message || 'Operation failed', { variant: 'error' });
@@ -74,12 +72,15 @@ export default function MaterialForm() {
   const labelClass = "block text-xs font-medium text-text-secondary mb-1";
 
   return (
-    <div>
-      <PageHeader title={isEdit ? 'Edit Material' : 'New Material'}
-        action={<button onClick={() => navigate('/materials')} className="inline-flex items-center gap-1.5 px-3 py-2 text-sm rounded-lg border border-border hover:bg-surface-alt"><HiOutlineArrowLeft size={16} /> Back</button>} />
-
-      <div className="bg-surface rounded-xl border border-border p-6">
-        <form onSubmit={handleSubmit} className="space-y-6">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div className="absolute inset-0 bg-black/50" onClick={onClose} />
+      <div className="relative bg-surface rounded-xl border border-border shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+        <div className="flex items-center justify-between p-5 border-b border-border">
+          <h2 className="text-base font-semibold">{isEdit ? 'Edit Material' : 'New Material'}</h2>
+          <button type="button" onClick={onClose} className="p-1 rounded hover:bg-surface-alt"><HiOutlineX size={20} /></button>
+        </div>
+        <div className="p-5">
+        <form onSubmit={handleSubmit} className="space-y-5">
           {/* Basic Information */}
           <div>
             <h3 className="text-base font-semibold mb-3">Basic Information</h3>
@@ -129,13 +130,14 @@ export default function MaterialForm() {
             </div>
           </div>
 
-          <div className="flex justify-end gap-3 pt-2">
-            <button type="button" onClick={() => navigate('/materials')} className="px-4 py-2 rounded-lg border border-border hover:bg-surface-alt text-sm">Cancel</button>
+          <div className="flex justify-end gap-3 pt-1">
+            <button type="button" onClick={onClose} className="px-4 py-2 rounded-lg border border-border hover:bg-surface-alt text-sm">Cancel</button>
             <button type="submit" disabled={loading} className="inline-flex items-center gap-2 px-5 py-2 rounded-lg bg-primary-500 text-white font-medium hover:bg-primary-600 disabled:opacity-50 text-sm">
               <HiOutlineSave size={16} /> {loading ? 'Saving...' : (isEdit ? 'Update Material' : 'Create Material')}
             </button>
           </div>
         </form>
+        </div>
       </div>
     </div>
   );

@@ -1,7 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useSnackbar } from 'notistack';
-import { HiOutlinePlus, HiOutlinePencil, HiOutlineTrash, HiOutlineSearch, HiOutlineEye } from 'react-icons/hi';
+import { HiOutlinePlus, HiOutlinePencil, HiOutlineTrash, HiOutlineSearch, HiOutlineEye, HiOutlineX } from 'react-icons/hi';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import PageHeader from '../../components/common/PageHeader';
@@ -9,7 +8,7 @@ import ConfirmDialog from '../../components/common/ConfirmDialog';
 import TableSkeleton from '../../components/common/TableSkeleton';
 import clsx from 'clsx';
 
-interface Category { id: number; name: string; description?: string; material_count?: number; is_active: boolean }
+interface Category { id: number; name: string; description?: string; material_count?: number; is_active: boolean; created_at?: string; updated_at?: string; parent_name?: string }
 interface CategoryForm { name: string; description: string }
 
 export default function CategoryList() {
@@ -19,10 +18,11 @@ export default function CategoryList() {
   const [editItem, setEditItem] = useState<Category|null>(null);
   const [form, setForm] = useState<CategoryForm>({ name: '', description: '' });
   const [deleteId, setDeleteId] = useState<number|null>(null);
+  const [viewId, setViewId] = useState<number|null>(null);
+  const [viewCat, setViewCat] = useState<Category|null>(null);
   const [search, setSearch] = useState('');
   const { hasRole } = useAuth();
   const { enqueueSnackbar } = useSnackbar();
-  const navigate = useNavigate();
 
   const fetchCategories = async () => {
     setLoading(true);
@@ -31,6 +31,11 @@ export default function CategoryList() {
     finally { setLoading(false); }
   };
   useEffect(() => { fetchCategories(); }, []);
+
+  useEffect(() => {
+    if (!viewId) { setViewCat(null); return; }
+    api.get(`/categories/${viewId}`).then(r => setViewCat(r.data.data || r.data)).catch(() => setViewId(null));
+  }, [viewId]);
 
   const filtered = useMemo(() => {
     if (!search) return categories;
@@ -104,7 +109,7 @@ export default function CategoryList() {
                 </td>
                 <td className="px-4 py-3 text-right">
                   <div className="flex items-center justify-end gap-1">
-                    <button onClick={() => navigate(`/categories/${cat.id}`)} className="p-1.5 rounded hover:bg-surface-alt" title="View"><HiOutlineEye size={16} /></button>
+                    <button onClick={() => setViewId(cat.id)} className="p-1.5 rounded hover:bg-surface-alt" title="View"><HiOutlineEye size={16} /></button>
                     {hasRole('admin','manager') && <button onClick={() => openDialog(cat)} className="p-1.5 rounded hover:bg-surface-alt" title="Edit"><HiOutlinePencil size={16} /></button>}
                     {hasRole('admin') && <button onClick={() => setDeleteId(cat.id)} className="p-1.5 rounded hover:bg-surface-alt text-error-500" title="Delete"><HiOutlineTrash size={16} /></button>}
                   </div>
@@ -140,6 +145,39 @@ export default function CategoryList() {
 
       <ConfirmDialog open={!!deleteId} title="Delete Category" message="Are you sure? Categories with active materials cannot be deleted."
         onConfirm={handleDelete} onCancel={() => setDeleteId(null)} />
+
+      {/* View Modal */}
+      {viewId && viewCat && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-black/50" onClick={() => setViewId(null)} />
+          <div className="relative bg-surface rounded-xl border border-border shadow-xl w-full max-w-md max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between p-5 border-b border-border">
+              <h2 className="text-base font-semibold">{viewCat.name}</h2>
+              <div className="flex items-center gap-2">
+                {hasRole('admin','manager') && (
+                  <button onClick={() => { setViewId(null); openDialog(viewCat); }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary-500 text-white text-sm font-medium hover:bg-primary-600">
+                    <HiOutlinePencil size={14} /> Edit
+                  </button>
+                )}
+                <button onClick={() => setViewId(null)} className="p-1 rounded hover:bg-surface-alt"><HiOutlineX size={20} /></button>
+              </div>
+            </div>
+            <div className="p-5 space-y-4 text-sm">
+              <div className="flex items-center gap-2">
+                <span className={clsx('px-2 py-0.5 rounded-full text-xs font-medium', viewCat.is_active ? 'bg-success-100 text-success-700 dark:bg-success-500/20 dark:text-success-400' : 'bg-gray-100 text-gray-600')}>{viewCat.is_active ? 'Active' : 'Inactive'}</span>
+                {viewCat.material_count !== undefined && <span className="text-text-secondary">{viewCat.material_count} material{viewCat.material_count !== 1 ? 's' : ''}</span>}
+              </div>
+              {viewCat.description && <div><p className="text-xs text-text-secondary mb-1">Description</p><p>{viewCat.description}</p></div>}
+              {viewCat.parent_name && <div><p className="text-xs text-text-secondary mb-1">Parent Category</p><p className="font-medium">{viewCat.parent_name}</p></div>}
+              <div className="grid grid-cols-2 gap-3 text-xs text-text-secondary">
+                {viewCat.created_at && <div>Created: {new Date(viewCat.created_at).toLocaleString()}</div>}
+                {viewCat.updated_at && <div>Updated: {new Date(viewCat.updated_at).toLocaleString()}</div>}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

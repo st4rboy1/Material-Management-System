@@ -1,18 +1,16 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
 import { useSnackbar } from 'notistack';
-import { HiOutlineSave, HiOutlineArrowLeft, HiOutlinePlus, HiOutlineTrash } from 'react-icons/hi';
+import { HiOutlineSave, HiOutlinePlus, HiOutlineTrash, HiOutlineX } from 'react-icons/hi';
 import api from '../../services/api';
-import PageHeader from '../../components/common/PageHeader';
+
+interface Props { id?: string | null; onClose: () => void; onSaved: () => void }
 
 interface LookupItem { id: number; name: string; code?: string }
 interface Material extends LookupItem { sku: string; unit_price: string }
 interface OrderItem { material_id: string; quantity: string; unit_price: string }
 interface OrderFormState { supplier_id: string; warehouse_id: string; expected_delivery: string; notes: string }
 
-export default function PurchaseOrderForm() {
-  const navigate = useNavigate();
-  const { id } = useParams<{id:string}>();
+export default function PurchaseOrderForm({ id, onClose, onSaved }: Props) {
   const isEdit = !!id;
   const { enqueueSnackbar } = useSnackbar();
   const [loading, setLoading] = useState(false);
@@ -39,7 +37,7 @@ export default function PurchaseOrderForm() {
         const po = res.data;
         if (po.status !== 'pending') {
           enqueueSnackbar('Only pending orders can be edited', { variant: 'warning' });
-          navigate(`/purchase-orders/${id}`);
+          onClose();
           return;
         }
         setForm({
@@ -58,7 +56,7 @@ export default function PurchaseOrderForm() {
       })
       .catch(() => enqueueSnackbar('Failed to load order', { variant: 'error' }))
       .finally(() => setLoadingData(false));
-  }, [id, isEdit, enqueueSnackbar, navigate]);
+  }, [id, isEdit, enqueueSnackbar, onClose]);
 
   const addItem = () => setItems([...items, { material_id: '', quantity: '', unit_price: '' }]);
   const removeItem = (idx: number) => setItems(items.filter((_, i) => i !== idx));
@@ -86,7 +84,7 @@ export default function PurchaseOrderForm() {
         await api.post('/purchase-orders', payload);
         enqueueSnackbar('Purchase order created', { variant:'success' });
       }
-      navigate('/purchase-orders');
+      onSaved();
     } catch (err: unknown) { const e = err as any; enqueueSnackbar(e.response?.data?.error || 'Failed to save order', { variant:'error' }); }
     finally { setLoading(false); }
   };
@@ -95,14 +93,17 @@ export default function PurchaseOrderForm() {
   const labelClass = "block text-xs font-medium text-text-secondary mb-1";
 
   return (
-    <div>
-      {loadingData ? null : (
-      <>
-      <PageHeader title={isEdit ? 'Edit Purchase Order' : 'New Purchase Order'}
-        action={<button onClick={() => navigate('/purchase-orders')} className="inline-flex items-center gap-1.5 px-3 py-2 text-sm rounded-lg border border-border hover:bg-surface-alt"><HiOutlineArrowLeft size={16} /> Back</button>} />
-
-      <div className="bg-surface rounded-xl border border-border p-6">
-        <form onSubmit={handleSubmit} className="space-y-6">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div className="absolute inset-0 bg-black/50" onClick={onClose} />
+      <div className="relative bg-surface rounded-xl border border-border shadow-xl w-full max-w-4xl max-h-[90vh] overflow-y-auto">
+        <div className="flex items-center justify-between p-5 border-b border-border">
+          <h2 className="text-base font-semibold">{isEdit ? 'Edit Purchase Order' : 'New Purchase Order'}</h2>
+          <button onClick={onClose} className="p-1 rounded hover:bg-surface-alt"><HiOutlineX size={20} /></button>
+        </div>
+        <div className="p-5">
+      {loadingData ? <div className="py-8 text-center text-text-secondary">Loading...</div> : (
+      <div className="space-y-5">
+        <form onSubmit={handleSubmit} className="space-y-5">
           <div>
             <h3 className="text-base font-semibold mb-3">Order Details</h3>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -150,15 +151,16 @@ export default function PurchaseOrderForm() {
           <div><label className={labelClass}>Notes</label><textarea rows={2} value={form.notes} onChange={e => setForm({...form, notes: e.target.value})} className={inputClass + ' resize-none'} /></div>
 
           <div className="flex justify-end gap-3">
-            <button type="button" onClick={() => navigate('/purchase-orders')} className="px-4 py-2 rounded-lg border border-border hover:bg-surface-alt text-sm">Cancel</button>
+            <button type="button" onClick={onClose} className="px-4 py-2 rounded-lg border border-border hover:bg-surface-alt text-sm">Cancel</button>
             <button type="submit" disabled={loading} className="inline-flex items-center gap-2 px-5 py-2 rounded-lg bg-primary-500 text-white font-medium hover:bg-primary-600 disabled:opacity-50 text-sm">
               <HiOutlineSave size={16} /> {loading ? 'Saving...' : isEdit ? 'Update Order' : 'Create Order'}
             </button>
           </div>
         </form>
       </div>
-      </>
       )}
+        </div>
+      </div>
     </div>
   );
 }

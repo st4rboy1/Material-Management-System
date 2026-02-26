@@ -1,17 +1,15 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
 import { useSnackbar } from 'notistack';
-import { HiOutlineSave, HiOutlineArrowLeft, HiOutlineInformationCircle } from 'react-icons/hi';
+import { HiOutlineSave, HiOutlineInformationCircle, HiOutlineX } from 'react-icons/hi';
 import api from '../../services/api';
-import PageHeader from '../../components/common/PageHeader';
+
+interface Props { id?: string | null; onClose: () => void; onSaved: () => void }
 
 interface Material { id: number; name: string; sku: string; quantity: number; unit: string; is_low_stock: boolean }
 interface Warehouse { id: number; name: string; code: string }
 interface TransactionFormState { material_id: string; type: string; quantity: string; notes: string; from_warehouse_id: string; to_warehouse_id: string; reference_number: string; unit_price: string }
 
-export default function TransactionForm() {
-  const navigate = useNavigate();
-  const { id } = useParams<{ id?: string }>();
+export default function TransactionForm({ id, onClose, onSaved }: Props) {
   const { enqueueSnackbar } = useSnackbar();
   const [loading, setLoading] = useState(false);
   const [materials, setMaterials] = useState<Material[]>([]);
@@ -85,7 +83,7 @@ export default function TransactionForm() {
         await api.post('/transactions', payload);
         enqueueSnackbar('Transaction created successfully', { variant: 'success' });
       }
-      navigate('/transactions');
+      onSaved();
     } catch (err: unknown) { const e = err as any; enqueueSnackbar(e.response?.data?.error || 'Transaction failed', { variant: 'error' }); }
     finally { setLoading(false); }
   };
@@ -94,11 +92,14 @@ export default function TransactionForm() {
   const labelClass = "block text-xs font-medium text-text-secondary mb-1";
 
   return (
-    <div>
-      <PageHeader title={isEdit ? `Edit Transaction ${id}` : 'New Transaction'}
-        action={<button onClick={() => navigate('/transactions')} className="inline-flex items-center gap-1.5 px-3 py-2 text-sm rounded-lg border border-border hover:bg-surface-alt"><HiOutlineArrowLeft size={16} /> Back</button>} />
-
-      <div className="bg-surface rounded-xl border border-border p-6">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div className="absolute inset-0 bg-black/50" onClick={onClose} />
+      <div className="relative bg-surface rounded-xl border border-border shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+        <div className="flex items-center justify-between p-5 border-b border-border">
+          <h2 className="text-base font-semibold">{isEdit ? `Edit Transaction` : 'New Transaction'}</h2>
+          <button onClick={onClose} className="p-1 rounded hover:bg-surface-alt"><HiOutlineX size={20} /></button>
+        </div>
+        <div className="p-5">
         {selectedMaterial && (
           <div className="flex items-start gap-3 p-4 rounded-lg bg-info-50 dark:bg-info-500/10 border border-info-200 dark:border-info-500/30 mb-6">
             <HiOutlineInformationCircle className="text-info-500 shrink-0 mt-0.5" size={20} />
@@ -169,12 +170,13 @@ export default function TransactionForm() {
           </div>
 
           <div className="flex justify-end gap-3 mt-6">
-            <button type="button" onClick={() => navigate('/transactions')} className="px-4 py-2 rounded-lg border border-border hover:bg-surface-alt text-sm">Cancel</button>
+            <button type="button" onClick={onClose} className="px-4 py-2 rounded-lg border border-border hover:bg-surface-alt text-sm">Cancel</button>
             <button type="submit" disabled={loading} className="inline-flex items-center gap-2 px-5 py-2 rounded-lg bg-primary-500 text-white font-medium hover:bg-primary-600 disabled:opacity-50 text-sm">
               <HiOutlineSave size={16} /> {loading ? 'Processing...' : (isEdit ? 'Update Transaction' : 'Create Transaction')}
             </button>
           </div>
         </form>
+        </div>
       </div>
     </div>
   );
