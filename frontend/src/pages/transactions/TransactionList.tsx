@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSnackbar } from 'notistack';
-import { HiOutlinePlus, HiOutlinePencil, HiOutlineTrash } from 'react-icons/hi';
+import { HiOutlinePlus, HiOutlinePencil, HiOutlineTrash, HiOutlineEye } from 'react-icons/hi';
 import api from '../../services/api';
 import PageHeader from '../../components/common/PageHeader';
 import TableSkeleton from '../../components/common/TableSkeleton';
@@ -114,6 +114,7 @@ export default function TransactionList() {
                   <td className="px-4 py-3">{txn.performed_by_name}</td>
                   <td className="px-4 py-3">{new Date(txn.created_at).toLocaleDateString()}</td>
                   <td className="px-4 py-3 text-right flex gap-1 justify-end">
+                    <button onClick={() => navigate(`/transactions/${txn.id}`)} className="p-1.5 rounded hover:bg-surface-alt" title="View"><HiOutlineEye size={16} /></button>
                     <button onClick={() => navigate(`/transactions/${txn.id}/edit`)} className="p-1.5 rounded hover:bg-surface-alt" title="Edit"><HiOutlinePencil size={16} /></button>
                     <button onClick={() => setDeleteId(txn.id)} className="p-1.5 rounded hover:bg-error-100 text-error-500" title="Delete"><HiOutlineTrash size={16} /></button>
                   </td>
