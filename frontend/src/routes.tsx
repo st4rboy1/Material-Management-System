@@ -20,8 +20,6 @@ const MaterialDetail = lazy(() => import('./pages/materials/MaterialDetail'));
 const TransactionDetail = lazy(() => import('./pages/transactions/TransactionDetail'));
 const SupplierDetail = lazy(() => import('./pages/suppliers/SupplierDetail'));
 const WarehouseList = lazy(() => import('./pages/warehouses/WarehouseList'));
-const WarehouseDetail = lazy(() => import('./pages/warehouses/WarehouseDetail'));
-const CategoryDetail = lazy(() => import('./pages/categories/CategoryDetail'));
 const UserList = lazy(() => import('./pages/users/UserList'));
 const AuditLog = lazy(() => import('./pages/AuditLog'));
 const ChangePassword = lazy(() => import('./pages/ChangePassword'));
@@ -59,7 +57,6 @@ export default function AppRoutes() {
           <Route path="materials/:id" element={<MaterialDetail />} />
           <Route path="materials/:id/edit" element={<PrivateRoute roles={['admin','manager']}><MaterialForm /></PrivateRoute>} />
           <Route path="categories" element={<CategoryList />} />
-          <Route path="categories/:id" element={<CategoryDetail />} />
           <Route path="suppliers" element={<SupplierList />} />
           <Route path="suppliers/new" element={<PrivateRoute roles={['admin','manager']}><SupplierForm /></PrivateRoute>} />
           <Route path="suppliers/:id" element={<SupplierDetail />} />
@@ -73,7 +70,6 @@ export default function AppRoutes() {
           <Route path="purchase-orders/:id/edit" element={<PrivateRoute roles={['admin','manager']}><PurchaseOrderForm /></PrivateRoute>} />
           <Route path="purchase-orders/:id" element={<PurchaseOrderDetail />} />
           <Route path="warehouses" element={<PrivateRoute roles={['admin','manager']}><WarehouseList /></PrivateRoute>} />
-          <Route path="warehouses/:id" element={<PrivateRoute roles={['admin','manager']}><WarehouseDetail /></PrivateRoute>} />
           <Route path="users" element={<PrivateRoute roles={['admin','manager']}><UserList /></PrivateRoute>} />
           <Route path="audit" element={<PrivateRoute roles={['admin']}><AuditLog /></PrivateRoute>} />
           <Route path="change-password" element={<ChangePassword />} />

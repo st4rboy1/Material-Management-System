@@ -1,7 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useSnackbar } from 'notistack';
-import { HiOutlinePlus, HiOutlinePencil, HiOutlineTrash, HiOutlineSearch, HiOutlineEye } from 'react-icons/hi';
+import { HiOutlinePlus, HiOutlinePencil, HiOutlineTrash, HiOutlineSearch } from 'react-icons/hi';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import PageHeader from '../../components/common/PageHeader';
@@ -22,7 +21,6 @@ export default function CategoryList() {
   const [search, setSearch] = useState('');
   const { hasRole } = useAuth();
   const { enqueueSnackbar } = useSnackbar();
-  const navigate = useNavigate();
 
   const fetchCategories = async () => {
     setLoading(true);
@@ -87,7 +85,7 @@ export default function CategoryList() {
               <th className="text-left px-4 py-3 font-semibold">Description</th>
               <th className="text-center px-4 py-3 font-semibold">Materials</th>
               <th className="text-left px-4 py-3 font-semibold">Status</th>
-              <th className="text-right px-4 py-3 font-semibold">Actions</th>
+              {hasRole('admin','manager') && <th className="text-right px-4 py-3 font-semibold">Actions</th>}
             </tr>
           </thead>
           <tbody>
@@ -102,13 +100,12 @@ export default function CategoryList() {
                     {cat.is_active ? 'Active' : 'Inactive'}
                   </span>
                 </td>
-                <td className="px-4 py-3 text-right">
-                  <div className="flex items-center justify-end gap-1">
-                    <button onClick={() => navigate(`/categories/${cat.id}`)} className="p-1.5 rounded hover:bg-surface-alt" title="View"><HiOutlineEye size={16} /></button>
-                    {hasRole('admin','manager') && <button onClick={() => openDialog(cat)} className="p-1.5 rounded hover:bg-surface-alt" title="Edit"><HiOutlinePencil size={16} /></button>}
+                {hasRole('admin','manager') && (
+                  <td className="px-4 py-3 text-right">
+                    <button onClick={() => openDialog(cat)} className="p-1.5 rounded hover:bg-surface-alt" title="Edit"><HiOutlinePencil size={16} /></button>
                     {hasRole('admin') && <button onClick={() => setDeleteId(cat.id)} className="p-1.5 rounded hover:bg-surface-alt text-error-500" title="Delete"><HiOutlineTrash size={16} /></button>}
-                  </div>
-                </td>
+                  </td>
+                )}
               </tr>
             ))}
             {!loading && filtered.length === 0 && <tr><td colSpan={5} className="px-4 py-8 text-center text-text-secondary">No categories found</td></tr>}
