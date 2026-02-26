@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useSnackbar } from 'notistack';
 import { HiOutlineEye, HiOutlineEyeOff, HiOutlineCube } from 'react-icons/hi';
 import { useAuth } from '../context/AuthContext';
@@ -54,9 +54,6 @@ export default function Login() {
             className="w-full py-2.5 rounded-lg bg-primary-500 text-white font-medium hover:bg-primary-600 disabled:opacity-50 text-sm">
             {loading ? 'Signing in...' : 'Sign In'}
           </button>
-          <p className="text-center text-sm text-text-secondary">
-            Don't have an account? <Link to="/register" className="text-primary-500 hover:underline font-medium">Register</Link>
-          </p>
         </form>
       </div>
     </div>

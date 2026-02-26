@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const authController = require('../controllers/auth.controller');
 const auth = require('../middleware/auth');
+const roleCheck = require('../middleware/roleCheck');
 const validators = require('../middleware/validators');
 const validate = require('../middleware/validate');
 
@@ -29,7 +30,7 @@ const validate = require('../middleware/validate');
  *       201: { description: Registration successful }
  *       409: { description: User already exists }
  */
-router.post('/register', validators.register, validate, authController.register);
+router.post('/register', auth, roleCheck('admin'), validators.register, validate, authController.register);
 
 /**
  * @swagger

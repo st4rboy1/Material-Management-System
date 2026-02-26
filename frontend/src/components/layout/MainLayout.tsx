@@ -11,16 +11,36 @@ import {
   HiOutlineLockClosed,
 } from 'react-icons/hi';
 
-const navItems = [
-  { path: '/', icon: HiOutlineViewGrid, label: 'Dashboard' },
-  { path: '/materials', icon: HiOutlineCube, label: 'Materials' },
-  { path: '/categories', icon: HiOutlineTag, label: 'Categories' },
-  { path: '/suppliers', icon: HiOutlineTruck, label: 'Suppliers' },
-  { path: '/transactions', icon: HiOutlineSwitchHorizontal, label: 'Transactions' },
-  { path: '/purchase-orders', icon: HiOutlineShoppingCart, label: 'Purchase Orders' },
-  { path: '/warehouses', icon: HiOutlineOfficeBuilding, label: 'Warehouses', roles: ['admin', 'manager'] },
-  { path: '/users', icon: HiOutlineUsers, label: 'Users', roles: ['admin', 'manager'] },
-  { path: '/audit', icon: HiOutlineClipboardList, label: 'Audit Log', roles: ['admin'] },
+const navSections = [
+  {
+    label: 'Overview',
+    items: [
+      { path: '/', icon: HiOutlineViewGrid, label: 'Dashboard' },
+    ],
+  },
+  {
+    label: 'Inventory Management',
+    items: [
+      { path: '/materials', icon: HiOutlineCube, label: 'Materials' },
+      { path: '/categories', icon: HiOutlineTag, label: 'Categories' },
+      { path: '/warehouses', icon: HiOutlineOfficeBuilding, label: 'Warehouses', roles: ['admin', 'manager'] },
+    ],
+  },
+  {
+    label: 'Supply Chain',
+    items: [
+      { path: '/suppliers', icon: HiOutlineTruck, label: 'Suppliers' },
+      { path: '/purchase-orders', icon: HiOutlineShoppingCart, label: 'Purchase Orders' },
+      { path: '/transactions', icon: HiOutlineSwitchHorizontal, label: 'Transactions' },
+    ],
+  },
+  {
+    label: 'Administration',
+    items: [
+      { path: '/users', icon: HiOutlineUsers, label: 'Users', roles: ['admin', 'manager'] },
+      { path: '/audit', icon: HiOutlineClipboardList, label: 'Audit Log', roles: ['admin'] },
+    ],
+  },
 ];
 
 export default function MainLayout() {
@@ -33,7 +53,12 @@ export default function MainLayout() {
   const handleLogout = () => { logout(); navigate('/login'); };
   const initials = user ? (user.first_name[0] + user.last_name[0]).toUpperCase() : '?';
 
-  const filteredNav = navItems.filter(item => !item.roles || item.roles.some(r => hasRole(r)));
+  const filteredSections = navSections
+    .map(section => ({
+      ...section,
+      items: section.items.filter(item => !item.roles || item.roles.some(r => hasRole(r))),
+    }))
+    .filter(section => section.items.length > 0);
 
   const SidebarContent = () => (
     <div className="flex flex-col h-full">
@@ -43,17 +68,26 @@ export default function MainLayout() {
           <span>MMS</span>
         </h2>
       </div>
-      <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
-        {filteredNav.map(item => (
-          <NavLink key={item.path} to={item.path} end={item.path === '/'}
-            onClick={() => setMobileOpen(false)}
-            className={({ isActive }) => clsx(
-              'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors',
-              isActive ? 'bg-primary-500 text-white' : 'text-text-secondary hover:bg-surface-alt hover:text-text-primary'
-            )}>
-            <item.icon size={20} />
-            {item.label}
-          </NavLink>
+      <nav className="flex-1 p-3 overflow-y-auto">
+        {filteredSections.map((section, si) => (
+          <div key={section.label} className={si > 0 ? 'mt-4' : ''}>
+            <p className="px-3 mb-1.5 text-[10px] font-semibold uppercase tracking-widest text-text-secondary/60 select-none">
+              {section.label}
+            </p>
+            <div className="space-y-0.5">
+              {section.items.map(item => (
+                <NavLink key={item.path} to={item.path} end={item.path === '/'}
+                  onClick={() => setMobileOpen(false)}
+                  className={({ isActive }) => clsx(
+                    'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors',
+                    isActive ? 'bg-primary-500 text-white' : 'text-text-secondary hover:bg-surface-alt hover:text-text-primary'
+                  )}>
+                  <item.icon size={20} />
+                  {item.label}
+                </NavLink>
+              ))}
+            </div>
+          </div>
         ))}
       </nav>
     </div>

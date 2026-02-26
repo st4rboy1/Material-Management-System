@@ -4,7 +4,6 @@ import { useAuth } from './context/AuthContext';
 import MainLayout from './components/layout/MainLayout';
 
 const Login = lazy(() => import('./pages/Login'));
-const Register = lazy(() => import('./pages/Register'));
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const MaterialList = lazy(() => import('./pages/materials/MaterialList'));
 const CategoryList = lazy(() => import('./pages/categories/CategoryList'));
@@ -41,7 +40,7 @@ export default function AppRoutes() {
     <Suspense fallback={<Spinner />}>
       <Routes>
         <Route path="/login" element={user ? <Navigate to="/" /> : <Login />} />
-        <Route path="/register" element={user ? <Navigate to="/" /> : <Register />} />
+        <Route path="/register" element={<Navigate to="/login" replace />} />
         <Route path="/" element={<PrivateRoute><MainLayout /></PrivateRoute>}>
           <Route index element={<Dashboard />} />
           <Route path="materials" element={<MaterialList />} />
