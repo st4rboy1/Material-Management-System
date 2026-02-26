@@ -1,14 +1,14 @@
 import { useState, useEffect, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useSnackbar } from 'notistack';
-import { HiOutlinePlus, HiOutlinePencil, HiOutlineTrash, HiOutlineEye, HiOutlineSearch, HiStar } from 'react-icons/hi';
+import { HiOutlinePlus, HiOutlinePencil, HiOutlineTrash, HiOutlineEye, HiOutlineSearch, HiStar, HiOutlineX } from 'react-icons/hi';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import PageHeader from '../../components/common/PageHeader';
 import TableSkeleton from '../../components/common/TableSkeleton';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
+import SupplierForm from './SupplierForm';
 
-interface Supplier { id:number; name:string; code:string; contact_person?:string; email?:string; city?:string; state?:string; rating:string; material_count?:number }
+interface Supplier { id:number; name:string; code:string; contact_person?:string; email?:string; phone?:string; city?:string; state?:string; country?:string; address?:string; website?:string; tax_id?:string; payment_terms?:string; rating:string; material_count?:number; is_active?:boolean; notes?:string; created_at?:string; updated_at?:string }
 interface Pagination { total:number; page:number; limit:number }
 
 function StarRating({ value }: { value: number }) {
@@ -27,9 +27,12 @@ export default function SupplierList() {
   const [pagination, setPagination] = useState<Pagination>({ total:0, page:1, limit:20 });
   const [search, setSearch] = useState('');
   const [deleteId, setDeleteId] = useState<number|null>(null);
+  const [viewId, setViewId] = useState<number|null>(null);
+  const [viewSupplier, setViewSupplier] = useState<Supplier|null>(null);
+  const [formOpen, setFormOpen] = useState(false);
+  const [formEditId, setFormEditId] = useState<number|null>(null);
   const { hasRole } = useAuth();
   const { enqueueSnackbar } = useSnackbar();
-  const navigate = useNavigate();
 
   const fetchSuppliers = useCallback(async () => {
     setLoading(true);
@@ -43,6 +46,11 @@ export default function SupplierList() {
 
   useEffect(() => { fetchSuppliers(); }, [fetchSuppliers]);
 
+  useEffect(() => {
+    if (!viewId) { setViewSupplier(null); return; }
+    api.get(`/suppliers/${viewId}`).then(r => setViewSupplier(r.data)).catch(() => setViewId(null));
+  }, [viewId]);
+
   const handleDelete = async () => {
     try { await api.delete(`/suppliers/${deleteId}`); enqueueSnackbar('Supplier deleted', { variant:'success' }); setDeleteId(null); fetchSuppliers(); }
     catch (err: unknown) { const e = err as any; enqueueSnackbar(e.response?.data?.error || 'Delete failed', { variant:'error' }); }
@@ -54,7 +62,7 @@ export default function SupplierList() {
     <div>
       <PageHeader title="Suppliers" subtitle={`${pagination.total} suppliers`}
         action={hasRole('admin','manager') ? (
-          <button onClick={() => navigate('/suppliers/new')} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-500 text-white font-medium hover:bg-primary-600">
+          <button onClick={() => { setFormEditId(null); setFormOpen(true); }} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-500 text-white font-medium hover:bg-primary-600">
             <HiOutlinePlus size={18} /> Add Supplier
           </button>
         ) : undefined} />
@@ -93,8 +101,8 @@ export default function SupplierList() {
                   <td className="px-4 py-3"><StarRating value={parseFloat(s.rating) || 0} /></td>
                   <td className="px-4 py-3 text-center"><span className="px-2 py-0.5 rounded-full bg-surface-alt text-xs font-medium">{s.material_count || 0}</span></td>
                   <td className="px-4 py-3 text-right">
-                    <button onClick={() => navigate(`/suppliers/${s.id}`)} className="p-1.5 rounded hover:bg-surface-alt" title="View"><HiOutlineEye size={16} /></button>
-                    {hasRole('admin','manager') && <button onClick={() => navigate(`/suppliers/${s.id}/edit`)} className="p-1.5 rounded hover:bg-surface-alt" title="Edit"><HiOutlinePencil size={16} /></button>}
+                    <button onClick={() => setViewId(s.id)} className="p-1.5 rounded hover:bg-surface-alt" title="View"><HiOutlineEye size={16} /></button>
+                    {hasRole('admin','manager') && <button onClick={() => { setFormEditId(s.id); setFormOpen(true); }} className="p-1.5 rounded hover:bg-surface-alt" title="Edit"><HiOutlinePencil size={16} /></button>}
                     {hasRole('admin') && <button onClick={() => setDeleteId(s.id)} className="p-1.5 rounded hover:bg-surface-alt text-error-500" title="Delete"><HiOutlineTrash size={16} /></button>}
                   </td>
                 </tr>
@@ -115,6 +123,62 @@ export default function SupplierList() {
       </div>
       <ConfirmDialog open={!!deleteId} title="Delete Supplier" message="This will deactivate the supplier."
         onConfirm={handleDelete} onCancel={() => setDeleteId(null)} />
+
+      {/* View Modal */}
+      {viewId && viewSupplier && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-black/50" onClick={() => setViewId(null)} />
+          <div className="relative bg-surface rounded-xl border border-border shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between p-5 border-b border-border">
+              <div>
+                <h2 className="text-base font-semibold">{viewSupplier.name}</h2>
+                <p className="text-xs text-text-secondary">Code: {viewSupplier.code}</p>
+              </div>
+              <div className="flex items-center gap-2">
+                {hasRole('admin','manager') && (
+                  <button onClick={() => { setViewId(null); setFormEditId(viewSupplier.id); setFormOpen(true); }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary-500 text-white text-sm font-medium hover:bg-primary-600">
+                    <HiOutlinePencil size={14} /> Edit
+                  </button>
+                )}
+                <button onClick={() => setViewId(null)} className="p-1 rounded hover:bg-surface-alt"><HiOutlineX size={20} /></button>
+              </div>
+            </div>
+            <div className="p-5 space-y-4 text-sm">
+              <div className="flex items-center gap-2">
+                <StarRating value={parseFloat(viewSupplier.rating)||0} />
+                {viewSupplier.is_active != null && (
+                  <span className={viewSupplier.is_active ? 'text-success-600 dark:text-success-400' : 'text-gray-500'}>• {viewSupplier.is_active ? 'Active' : 'Inactive'}</span>
+                )}
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                {[['Contact Person', viewSupplier.contact_person],['Email', viewSupplier.email],['Phone', viewSupplier.phone],['Website', viewSupplier.website],['Tax ID', viewSupplier.tax_id],['Payment Terms', viewSupplier.payment_terms]].map(([label, val]) => (
+                  <div key={label as string}><p className="text-xs text-text-secondary">{label}</p><p className="font-medium">{val || '—'}</p></div>
+                ))}
+              </div>
+              {(viewSupplier.address || viewSupplier.city) && (
+                <div><p className="text-xs text-text-secondary mb-1">Address</p>
+                  <p>{[viewSupplier.address, viewSupplier.city, viewSupplier.state, viewSupplier.country].filter(Boolean).join(', ')}</p>
+                </div>
+              )}
+              {viewSupplier.notes && <div><p className="text-xs text-text-secondary mb-1">Notes</p><p>{viewSupplier.notes}</p></div>}
+              <div className="grid grid-cols-2 gap-3 text-xs text-text-secondary">
+                {viewSupplier.created_at && <div>Created: {new Date(viewSupplier.created_at).toLocaleString()}</div>}
+                {viewSupplier.updated_at && <div>Updated: {new Date(viewSupplier.updated_at).toLocaleString()}</div>}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Form Modal */}
+      {formOpen && (
+        <SupplierForm
+          id={formEditId}
+          onClose={() => { setFormOpen(false); setFormEditId(null); }}
+          onSaved={() => { setFormOpen(false); setFormEditId(null); fetchSuppliers(); }}
+        />
+      )}
     </div>
   );
 }

@@ -1,7 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useSnackbar } from 'notistack';
-import { HiOutlinePlus, HiOutlinePencil, HiOutlineTrash, HiOutlineSearch, HiOutlineEye } from 'react-icons/hi';
+import { HiOutlinePlus, HiOutlinePencil, HiOutlineTrash, HiOutlineSearch, HiOutlineEye, HiOutlineX } from 'react-icons/hi';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import PageHeader from '../../components/common/PageHeader';
@@ -11,7 +10,7 @@ import clsx from 'clsx';
 
 interface Warehouse {
   id:number; name:string; code:string; address?:string; city?:string; state?:string; country?:string;
-  manager_id?:string; manager_name?:string; is_active:boolean;
+  manager_id?:string; manager_name?:string; is_active:boolean; capacity?:number; created_at?:string; updated_at?:string;
 }
 interface UserOption { id:string; first_name:string; last_name:string; }
 interface WarehouseForm {
@@ -31,6 +30,8 @@ export default function WarehouseList() {
   const [deleteTarget, setDeleteTarget] = useState<Warehouse|null>(null);
   const [form, setForm] = useState<WarehouseForm>(emptyForm);
   const [search, setSearch] = useState('');
+  const [viewId, setViewId] = useState<number|null>(null);
+  const [viewWh, setViewWh] = useState<Warehouse|null>(null);
 
   const filtered = useMemo(() => {
     if (!search) return warehouses;
@@ -50,6 +51,11 @@ export default function WarehouseList() {
   }, []);
 
   useEffect(() => { loadWarehouses(); loadUsers(); }, [loadWarehouses, loadUsers]);
+
+  useEffect(() => {
+    if (!viewId) { setViewWh(null); return; }
+    api.get(`/warehouses/${viewId}`).then(r => setViewWh(r.data)).catch(() => setViewId(null));
+  }, [viewId]);
 
   const handleOpen = (wh: Warehouse|null = null) => {
     if (wh) { setEditing(wh); setForm({ name:wh.name, code:wh.code||'', address:wh.address||'', city:wh.city||'', state:wh.state||'', country:wh.country||'', manager_id:wh.manager_id ? String(wh.manager_id) : '' }); }
@@ -72,7 +78,6 @@ export default function WarehouseList() {
   };
 
   const canEdit = hasRole('admin','manager');
-  const navigate = useNavigate();
   const inputClass = "w-full px-3 py-2 rounded-lg border border-border bg-surface focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm";
   const labelClass = "block text-xs font-medium text-text-secondary mb-1";
 
@@ -111,7 +116,7 @@ export default function WarehouseList() {
                 </td>
                 <td className="px-4 py-3 text-right">
                   <div className="flex items-center justify-end gap-1">
-                    <button onClick={() => navigate(`/warehouses/${wh.id}`)} className="p-1.5 rounded hover:bg-surface-alt" title="View"><HiOutlineEye size={16} /></button>
+                    <button onClick={() => setViewId(wh.id)} className="p-1.5 rounded hover:bg-surface-alt" title="View"><HiOutlineEye size={16} /></button>
                     {canEdit && <button onClick={() => handleOpen(wh)} className="p-1.5 rounded hover:bg-surface-alt" title="Edit"><HiOutlinePencil size={16} /></button>}
                     {canEdit && <button onClick={() => setDeleteTarget(wh)} className="p-1.5 rounded hover:bg-surface-alt text-error-500" title="Delete"><HiOutlineTrash size={16} /></button>}
                   </div>
@@ -150,6 +155,46 @@ export default function WarehouseList() {
       <ConfirmDialog open={!!deleteTarget} title="Delete Warehouse"
         message={`Delete "${deleteTarget?.name}"? Materials in this warehouse will be affected.`}
         onConfirm={handleDelete} onCancel={() => setDeleteTarget(null)} />
+
+      {/* View Modal */}
+      {viewId && viewWh && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-black/50" onClick={() => setViewId(null)} />
+          <div className="relative bg-surface rounded-xl border border-border shadow-xl w-full max-w-md max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between p-5 border-b border-border">
+              <div>
+                <h2 className="text-base font-semibold">{viewWh.name}</h2>
+                <p className="text-xs text-text-secondary">Code: {viewWh.code}</p>
+              </div>
+              <div className="flex items-center gap-2">
+                {canEdit && (
+                  <button onClick={() => { setViewId(null); handleOpen(viewWh); }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary-500 text-white text-sm font-medium hover:bg-primary-600">
+                    <HiOutlinePencil size={14} /> Edit
+                  </button>
+                )}
+                <button onClick={() => setViewId(null)} className="p-1 rounded hover:bg-surface-alt"><HiOutlineX size={20} /></button>
+              </div>
+            </div>
+            <div className="p-5 space-y-4 text-sm">
+              <span className={clsx('px-2 py-0.5 rounded-full text-xs font-medium', viewWh.is_active ? 'bg-success-100 text-success-700 dark:bg-success-500/20 dark:text-success-400' : 'bg-gray-100 text-gray-600')}>{viewWh.is_active ? 'Active' : 'Inactive'}</span>
+              <div className="grid grid-cols-2 gap-3">
+                <div><p className="text-xs text-text-secondary">Manager</p><p className="font-medium">{viewWh.manager_name || '—'}</p></div>
+                {viewWh.capacity != null && <div><p className="text-xs text-text-secondary">Capacity</p><p className="font-medium">{viewWh.capacity}</p></div>}
+              </div>
+              {(viewWh.address || viewWh.city) && (
+                <div><p className="text-xs text-text-secondary mb-1">Address</p>
+                  <p>{[viewWh.address, viewWh.city, viewWh.state, viewWh.country].filter(Boolean).join(', ')}</p>
+                </div>
+              )}
+              <div className="grid grid-cols-2 gap-3 text-xs text-text-secondary">
+                {viewWh.created_at && <div>Created: {new Date(viewWh.created_at).toLocaleString()}</div>}
+                {viewWh.updated_at && <div>Updated: {new Date(viewWh.updated_at).toLocaleString()}</div>}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

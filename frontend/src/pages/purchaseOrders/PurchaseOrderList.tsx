@@ -1,12 +1,12 @@
 import { useState, useEffect, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useSnackbar } from 'notistack';
-import { HiOutlinePlus, HiOutlineEye, HiOutlinePencil, HiOutlineTrash } from 'react-icons/hi';
+import { HiOutlinePlus, HiOutlineEye, HiOutlinePencil, HiOutlineTrash, HiOutlineX, HiOutlineCheck, HiOutlineTruck, HiOutlineBan } from 'react-icons/hi';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import PageHeader from '../../components/common/PageHeader';
 import TableSkeleton from '../../components/common/TableSkeleton';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
+import PurchaseOrderForm from './PurchaseOrderForm';
 import clsx from 'clsx';
 
 const statusColors: Record<string, string> = {
@@ -20,7 +20,10 @@ const statusColors: Record<string, string> = {
 interface PurchaseOrder {
   id: number; order_number: string; supplier_name?: string; warehouse_name?: string;
   item_count: number; total_amount: string; status: string; created_by_name: string; created_at: string;
+  notes?: string; expected_delivery?: string; items?: OrderItem[];
+  approved_by_name?: string; approved_at?: string;
 }
+interface OrderItem { id: number; material_name: string; material_sku: string; quantity: number; unit_price: string; total_price: string; received_quantity?: number }
 interface Pagination { total: number; page: number; limit: number }
 
 export default function PurchaseOrderList() {
@@ -29,9 +32,13 @@ export default function PurchaseOrderList() {
   const [pagination, setPagination] = useState<Pagination>({ total: 0, page: 1, limit: 20 });
   const [statusFilter, setStatusFilter] = useState('');
   const [deleteId, setDeleteId] = useState<number | null>(null);
+  const [viewId, setViewId] = useState<number|null>(null);
+  const [viewOrder, setViewOrder] = useState<PurchaseOrder|null>(null);
+  const [formOpen, setFormOpen] = useState(false);
+  const [formEditId, setFormEditId] = useState<string|null>(null);
+  const [actionDialog, setActionDialog] = useState<'approve'|'reject'|'receive'|'cancel'|null>(null);
   const { hasRole } = useAuth();
   const { enqueueSnackbar } = useSnackbar();
-  const navigate = useNavigate();
 
   const fetchOrders = useCallback(async () => {
     setLoading(true);
@@ -44,6 +51,25 @@ export default function PurchaseOrderList() {
   }, [pagination.page, pagination.limit, statusFilter, enqueueSnackbar]);
 
   useEffect(() => { fetchOrders(); }, [fetchOrders]);
+
+  useEffect(() => {
+    if (!viewId) { setViewOrder(null); return; }
+    api.get(`/purchase-orders/${viewId}`).then(r => setViewOrder(r.data)).catch(() => setViewId(null));
+  }, [viewId]);
+
+  const handleAction = async () => {
+    if (!viewId || !actionDialog) return;
+    try {
+      if (actionDialog === 'approve') { await api.put(`/purchase-orders/${viewId}/approve`); enqueueSnackbar('Order approved & stock updated!', { variant:'success' }); }
+      else if (actionDialog === 'reject') { await api.put(`/purchase-orders/${viewId}/reject`, { reason: 'Rejected by manager' }); enqueueSnackbar('Order rejected', { variant:'info' }); }
+      else if (actionDialog === 'receive') { await api.put(`/purchase-orders/${viewId}/receive`); enqueueSnackbar('Order marked as received', { variant:'success' }); }
+      else if (actionDialog === 'cancel') { await api.put(`/purchase-orders/${viewId}/cancel`, { reason: 'Cancelled by manager' }); enqueueSnackbar('Order cancelled', { variant:'info' }); }
+      setActionDialog(null);
+      const res = await api.get(`/purchase-orders/${viewId}`);
+      setViewOrder(res.data);
+      fetchOrders();
+    } catch (err: unknown) { const e = err as any; enqueueSnackbar(e.response?.data?.error || 'Action failed', { variant:'error' }); }
+  };
 
   const handleDelete = async (id: number) => {
     try {
@@ -62,7 +88,7 @@ export default function PurchaseOrderList() {
     <div>
       <PageHeader title="Purchase Orders" subtitle={`${pagination.total} orders`}
         action={hasRole('admin','manager') ? (
-          <button onClick={() => navigate('/purchase-orders/new')} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-500 text-white font-medium hover:bg-primary-600 text-sm">
+          <button onClick={() => { setFormEditId(null); setFormOpen(true); }} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-500 text-white font-medium hover:bg-primary-600 text-sm">
             <HiOutlinePlus size={18} /> New Order
           </button>
         ) : undefined} />
@@ -108,8 +134,8 @@ export default function PurchaseOrderList() {
                   <td className="px-4 py-3">{po.created_by_name}</td>
                   <td className="px-4 py-3">{new Date(po.created_at).toLocaleDateString()}</td>
                   <td className="px-4 py-3 text-right">
-                    <button onClick={() => navigate(`/purchase-orders/${po.id}`)} className="p-1.5 rounded hover:bg-surface-alt" title="View"><HiOutlineEye size={16} /></button>
-                    {po.status === 'pending' && hasRole('admin','manager') && <button onClick={() => navigate(`/purchase-orders/${po.id}/edit`)} className="p-1.5 rounded hover:bg-surface-alt" title="Edit"><HiOutlinePencil size={16} /></button>}
+                    <button onClick={() => setViewId(po.id)} className="p-1.5 rounded hover:bg-surface-alt" title="View"><HiOutlineEye size={16} /></button>
+                    {po.status === 'pending' && hasRole('admin','manager') && <button onClick={() => { setFormEditId(String(po.id)); setFormOpen(true); }} className="p-1.5 rounded hover:bg-surface-alt" title="Edit"><HiOutlinePencil size={16} /></button>}
                     {po.status === 'pending' && hasRole('admin') && <button onClick={() => setDeleteId(po.id)} className="p-1.5 rounded hover:bg-error-100 text-error-500" title="Delete"><HiOutlineTrash size={16} /></button>}
                   </td>
                 </tr>
@@ -133,6 +159,104 @@ export default function PurchaseOrderList() {
         title="Delete Purchase Order" message="Are you sure you want to delete this pending purchase order?"
         onConfirm={() => deleteId && handleDelete(deleteId)}
         onCancel={() => setDeleteId(null)} />
+
+      <ConfirmDialog open={!!actionDialog}
+        title={actionDialog === 'approve' ? 'Approve Order' : actionDialog === 'reject' ? 'Reject Order' : actionDialog === 'receive' ? 'Mark as Received' : 'Cancel Order'}
+        message={actionDialog === 'approve' ? 'Approving will add all items to inventory. Continue?' : actionDialog === 'reject' ? 'Are you sure you want to reject this order?' : actionDialog === 'receive' ? 'Mark this order as received?' : 'Are you sure you want to cancel this order?'}
+        confirmText={actionDialog === 'approve' ? 'Approve' : actionDialog === 'reject' ? 'Reject' : actionDialog === 'receive' ? 'Confirm' : 'Cancel Order'}
+        onConfirm={handleAction} onCancel={() => setActionDialog(null)} />
+
+      {/* View Modal */}
+      {viewId && viewOrder && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-black/50" onClick={() => setViewId(null)} />
+          <div className="relative bg-surface rounded-xl border border-border shadow-xl w-full max-w-4xl max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between p-5 border-b border-border">
+              <div className="flex items-center gap-3">
+                <div>
+                  <h2 className="text-base font-semibold">{viewOrder.order_number}</h2>
+                  <p className="text-xs text-text-secondary">{new Date(viewOrder.created_at).toLocaleDateString()}</p>
+                </div>
+                <span className={clsx('px-3 py-1 rounded-full text-xs font-semibold uppercase', statusColors[viewOrder.status])}>{viewOrder.status}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                {viewOrder.status === 'pending' && hasRole('admin','manager') && (
+                  <button onClick={() => { setViewId(null); setFormEditId(String(viewOrder.id)); setFormOpen(true); }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border text-sm hover:bg-surface-alt">
+                    <HiOutlinePencil size={14} /> Edit
+                  </button>
+                )}
+                <button onClick={() => setViewId(null)} className="p-1 rounded hover:bg-surface-alt"><HiOutlineX size={20} /></button>
+              </div>
+            </div>
+            <div className="p-5 space-y-5">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                <div><p className="text-xs text-text-secondary">Supplier</p><p className="font-medium">{viewOrder.supplier_name}</p></div>
+                <div><p className="text-xs text-text-secondary">Warehouse</p><p className="font-medium">{viewOrder.warehouse_name}</p></div>
+                <div><p className="text-xs text-text-secondary">Expected Delivery</p><p>{viewOrder.expected_delivery ? new Date(viewOrder.expected_delivery).toLocaleDateString() : '—'}</p></div>
+                <div><p className="text-xs text-text-secondary">Created By</p><p>{viewOrder.created_by_name}</p></div>
+              </div>
+              {viewOrder.notes && <p className="text-sm">{viewOrder.notes}</p>}
+
+              {/* Action Buttons */}
+              {viewOrder.status === 'pending' && hasRole('admin','manager') && (
+                <div className="flex flex-wrap gap-2">
+                  <button onClick={() => setActionDialog('approve')} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-success-500 text-white font-medium hover:bg-success-600 text-sm"><HiOutlineCheck size={16} /> Approve</button>
+                  <button onClick={() => setActionDialog('reject')} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-error-500 text-error-500 font-medium hover:bg-error-50 dark:hover:bg-error-500/10 text-sm"><HiOutlineX size={16} /> Reject</button>
+                  <button onClick={() => setActionDialog('cancel')} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-gray-400 text-gray-600 dark:text-gray-400 font-medium hover:bg-gray-50 dark:hover:bg-gray-700/30 text-sm"><HiOutlineBan size={16} /> Cancel</button>
+                </div>
+              )}
+              {viewOrder.status === 'approved' && hasRole('admin','manager') && (
+                <button onClick={() => setActionDialog('receive')} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-info-500 text-white font-medium hover:bg-info-600 text-sm"><HiOutlineTruck size={16} /> Mark as Received</button>
+              )}
+              {viewOrder.approved_by_name && (
+                <p className="text-xs text-text-secondary">{viewOrder.status === 'approved' ? 'Approved' : 'Reviewed'} by {viewOrder.approved_by_name}{viewOrder.approved_at && ` on ${new Date(viewOrder.approved_at).toLocaleDateString()}`}</p>
+              )}
+
+              {/* Items Table */}
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <h3 className="text-sm font-semibold">Order Items</h3>
+                  <span className="text-lg font-bold text-primary-500">₱{parseFloat(viewOrder.total_amount).toFixed(2)}</span>
+                </div>
+                <div className="border border-border rounded-lg overflow-hidden">
+                  <table className="w-full text-sm">
+                    <thead className="bg-surface-alt"><tr className="border-b border-border">
+                      <th className="text-left px-4 py-2 font-semibold">Material</th>
+                      <th className="text-left px-4 py-2 font-semibold">SKU</th>
+                      <th className="text-right px-4 py-2 font-semibold">Qty</th>
+                      <th className="text-right px-4 py-2 font-semibold">Unit Price</th>
+                      <th className="text-right px-4 py-2 font-semibold">Total</th>
+                      <th className="text-right px-4 py-2 font-semibold">Received</th>
+                    </tr></thead>
+                    <tbody>
+                      {viewOrder.items?.map(item => (
+                        <tr key={item.id} className="border-b border-border/50">
+                          <td className="px-4 py-2 font-medium">{item.material_name}</td>
+                          <td className="px-4 py-2 text-text-secondary">{item.material_sku}</td>
+                          <td className="px-4 py-2 text-right">{item.quantity}</td>
+                          <td className="px-4 py-2 text-right">₱{parseFloat(item.unit_price).toFixed(2)}</td>
+                          <td className="px-4 py-2 text-right font-medium">₱{parseFloat(item.total_price).toFixed(2)}</td>
+                          <td className="px-4 py-2 text-right">{item.received_quantity || 0}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Form Modal */}
+      {formOpen && (
+        <PurchaseOrderForm
+          id={formEditId}
+          onClose={() => { setFormOpen(false); setFormEditId(null); }}
+          onSaved={() => { setFormOpen(false); setFormEditId(null); fetchOrders(); }}
+        />
+      )}
     </div>
   );
 }
