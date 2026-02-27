@@ -31,6 +31,8 @@ export default function PurchaseOrderList() {
   const [loading, setLoading] = useState(true);
   const [pagination, setPagination] = useState<Pagination>({ total: 0, page: 1, limit: 20 });
   const [statusFilter, setStatusFilter] = useState('');
+  const [supplierFilter, setSupplierFilter] = useState('');
+  const [suppliers, setSuppliers] = useState<{ id: number; name: string }[]>([]);
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const [viewId, setViewId] = useState<number|null>(null);
   const [viewOrder, setViewOrder] = useState<PurchaseOrder|null>(null);
@@ -43,14 +45,17 @@ export default function PurchaseOrderList() {
   const fetchOrders = useCallback(async () => {
     setLoading(true);
     try {
-      const params: Record<string,any> = { page: pagination.page, limit: pagination.limit, ...(statusFilter && { status: statusFilter }) };
+      const params: Record<string,any> = { page: pagination.page, limit: pagination.limit };
+      if (statusFilter) params.status = statusFilter;
+      if (supplierFilter) params.supplier_id = supplierFilter;
       const res = await api.get('/purchase-orders', { params });
       setOrders(res.data.data); setPagination(p => ({...p, total: res.data.pagination.total }));
     } catch { enqueueSnackbar('Failed to load purchase orders', { variant:'error' }); }
     finally { setLoading(false); }
-  }, [pagination.page, pagination.limit, statusFilter, enqueueSnackbar]);
+  }, [pagination.page, pagination.limit, statusFilter, supplierFilter, enqueueSnackbar]);
 
   useEffect(() => { fetchOrders(); }, [fetchOrders]);
+  useEffect(() => { api.get('/suppliers', { params: { limit: 200 } }).then(r => setSuppliers(r.data?.data || [])).catch(() => {}); }, []);
 
   useEffect(() => {
     if (!viewId) { setViewOrder(null); return; }
@@ -93,15 +98,20 @@ export default function PurchaseOrderList() {
           </button>
         ) : undefined} />
 
-      <div className="bg-surface rounded-xl border border-border p-4 mb-4">
+      <div className="bg-surface rounded-xl border border-border p-4 mb-4 flex flex-wrap items-center gap-3">
         <select value={statusFilter} onChange={e => { setStatusFilter(e.target.value); setPagination(p=>({...p,page:1})); }}
-          className="px-3 py-2 rounded-lg border border-border bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 min-w-[200px]">
+          className="px-3 py-2 rounded-lg border border-border bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
           <option value="">All Statuses</option>
           <option value="pending">Pending</option>
           <option value="approved">Approved</option>
           <option value="rejected">Rejected</option>
           <option value="received">Received</option>
           <option value="cancelled">Cancelled</option>
+        </select>
+        <select value={supplierFilter} onChange={e => { setSupplierFilter(e.target.value); setPagination(p=>({...p,page:1})); }}
+          className="px-3 py-2 rounded-lg border border-border bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
+          <option value="">All Suppliers</option>
+          {suppliers.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
         </select>
       </div>
 

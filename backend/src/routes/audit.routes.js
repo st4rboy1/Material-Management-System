@@ -21,6 +21,7 @@ const roleCheck = require('../middleware/roleCheck');
  *         name: entity_type
  *         schema: { type: string }
  */
+router.get('/recent', auth, auditController.getRecent);
 router.get('/', auth, roleCheck('admin'), auditController.getAll);
 
 module.exports = router;

@@ -11,7 +11,8 @@ A comprehensive full-stack Material Management System built with **React 18 + Ty
 - **Materials CRUD** — Full inventory management with SKU, barcode/QR code generation, category/warehouse assignment, low-stock thresholds
 - **Categories CRUD** — Hierarchical category management with parent-child support; client-side search/filter
 - **Suppliers CRUD** — Supplier profiles with contact info, rating, and payment terms
-- **Inventory Transactions** — Stock-in, stock-out, transfer, adjustment, return tracking with automatic quantity updates
+- **Inventory Transactions** — Stock-in, stock-out, transfer, adjustment, return tracking with automatic quantity updates; **Issue transactions require a Department** to track where materials are deployed
+- **Departments CRUD** — Track which department received issued materials; searchable by name/code; linked to transactions for full traceability (Admin/Manager only)
 - **Purchase Orders** — Create, approve/reject/receive/cancel workflow with line items and automatic stock update on approval
 - **Warehouses** — Multi-warehouse support with user-linked manager assignment; client-side search/filter
 - **Centered Dialog Modals** — All view (Eye) and edit (Pencil) actions across every entity open as centered overlay modals instead of navigating to separate pages; forms are reusable modal components embedded directly in list pages
@@ -305,12 +306,21 @@ npm run seed           # Re-seed sample data
 
 ### Warehouses
 | Method | Endpoint | Description |
-|--------|----------|-------------|
+|--------|----------|--------------|
 | GET    | `/api/warehouses` | List all (filterable by search, is_active) |
 | GET    | `/api/warehouses/:id` | Get by ID |
 | POST   | `/api/warehouses` | Create (Admin/Manager) |
 | PUT    | `/api/warehouses/:id` | Update (Admin/Manager) |
 | DELETE | `/api/warehouses/:id` | Delete (Admin) |
+
+### Departments
+| Method | Endpoint | Description |
+|--------|----------|--------------|
+| GET    | `/api/departments` | List all (search, include_inactive) |
+| GET    | `/api/departments/:id` | Get by ID |
+| POST   | `/api/departments` | Create (Admin/Manager) |
+| PUT    | `/api/departments/:id` | Update (Admin/Manager) |
+| DELETE | `/api/departments/:id` | Deactivate (Admin/Manager — blocked if linked transactions exist) |
 
 ### Dashboard
 | Method | Endpoint | Description |
@@ -368,6 +378,7 @@ Interactive exploration of all endpoints with request/response schemas.
 | Create Purchase Orders | ✅ | ✅ | ✅ |
 | Approve/Reject POs | ✅ | ✅ | ❌ |
 | Manage Warehouses | ✅ | ✅ | ❌ |
+| Manage Departments | ✅ | ✅ | ❌ |
 | Manage Users | ✅ | ❌ | ❌ |
 | View Audit Log | ✅ | ✅ | ❌ |
 | Export Data | ✅ | ✅ | ✅ |

@@ -56,6 +56,19 @@ async function seed() {
       await prisma.warehouse.upsert({ where: { code: w.code }, update: {}, create: w });
     }
 
+    // ===== Departments =====
+    const departmentData = [
+      { name: 'Information Technology', code: 'IT', description: 'IT infrastructure and software development' },
+      { name: 'Production', code: 'PROD', description: 'Manufacturing and production floor operations' },
+      { name: 'Research & Development', code: 'RD', description: 'New product research and development' },
+      { name: 'Maintenance', code: 'MAINT', description: 'Facility and equipment maintenance' },
+      { name: 'Administration', code: 'ADMIN', description: 'Administrative and office operations' },
+      { name: 'Logistics', code: 'LOGIS', description: 'Shipping, receiving, and distribution' },
+    ];
+    for (const d of departmentData) {
+      await prisma.department.upsert({ where: { code: d.code }, update: {}, create: d });
+    }
+
     // ===== Suppliers =====
     const suppliers = [
       { name: 'Global Materials Inc.', code: 'SUP-001', contactPerson: 'Alice Johnson', email: 'alice@globalmat.com', phone: '+1-555-0101', address: '50 Supply Chain Dr', city: 'Chicago', state: 'IL', country: 'USA', paymentTerms: 'NET30', rating: 4.5 },
@@ -75,6 +88,8 @@ async function seed() {
     for (const s of await prisma.supplier.findMany()) sup[s.code] = s.id;
     const wh = {};
     for (const w of await prisma.warehouse.findMany()) wh[w.code] = w.id;
+    const dept = {};
+    for (const d of await prisma.department.findMany()) dept[d.code] = d.id;
 
     // ===== Materials =====
     const materials = [
@@ -111,9 +126,9 @@ async function seed() {
           { materialId: matIds['MAT-0001'], type: 'purchase', quantity: 100, previousQuantity: 150, newQuantity: 250, unitPrice: 45.00, totalPrice: 4500.00, referenceNumber: 'TXN-20260101-001', notes: 'Initial stock purchase', performedBy: adminUser.id },
           { materialId: matIds['MAT-0002'], type: 'purchase', quantity: 80, previousQuantity: 100, newQuantity: 180, unitPrice: 12.50, totalPrice: 1000.00, referenceNumber: 'TXN-20260105-001', notes: 'Restocking', performedBy: adminUser.id },
           { materialId: matIds['MAT-0008'], type: 'purchase', quantity: 200, previousQuantity: 300, newQuantity: 500, unitPrice: 1.25, totalPrice: 250.00, referenceNumber: 'TXN-20260110-001', notes: 'Bulk purchase', performedBy: adminUser.id },
-          { materialId: matIds['MAT-0001'], type: 'issue', quantity: 25, previousQuantity: 275, newQuantity: 250, unitPrice: 45.00, totalPrice: 1125.00, referenceNumber: 'TXN-20260112-001', notes: 'Issued to production floor A', performedBy: adminUser.id },
-          { materialId: matIds['MAT-0006'], type: 'issue', quantity: 10, previousQuantity: 130, newQuantity: 120, unitPrice: 23.00, totalPrice: 230.00, referenceNumber: 'TXN-20260115-001', notes: 'Issued for R&D project', performedBy: adminUser.id },
-          { materialId: matIds['MAT-0011'], type: 'issue', quantity: 5, previousQuantity: 13, newQuantity: 8, unitPrice: 12.00, totalPrice: 60.00, referenceNumber: 'TXN-20260118-001', notes: 'Issued to lab', performedBy: adminUser.id },
+          { materialId: matIds['MAT-0001'], type: 'issue', quantity: 25, previousQuantity: 275, newQuantity: 250, unitPrice: 45.00, totalPrice: 1125.00, referenceNumber: 'TXN-20260112-001', notes: 'Issued to production floor A', departmentId: dept['PROD'], performedBy: adminUser.id },
+          { materialId: matIds['MAT-0006'], type: 'issue', quantity: 10, previousQuantity: 130, newQuantity: 120, unitPrice: 23.00, totalPrice: 230.00, referenceNumber: 'TXN-20260115-001', notes: 'Issued for R&D project', departmentId: dept['RD'], performedBy: adminUser.id },
+          { materialId: matIds['MAT-0011'], type: 'issue', quantity: 5, previousQuantity: 13, newQuantity: 8, unitPrice: 12.00, totalPrice: 60.00, referenceNumber: 'TXN-20260118-001', notes: 'Issued to lab', departmentId: dept['RD'], performedBy: adminUser.id },
           { materialId: matIds['MAT-0003'], type: 'return', quantity: 5, previousQuantity: 40, newQuantity: 45, unitPrice: 89.00, totalPrice: 445.00, referenceNumber: 'TXN-20260120-001', notes: 'Returned unused from project', performedBy: adminUser.id },
           { materialId: matIds['MAT-0010'], type: 'purchase', quantity: 50, previousQuantity: 150, newQuantity: 200, unitPrice: 7.50, totalPrice: 375.00, referenceNumber: 'TXN-20260122-001', notes: 'Safety equipment restock', performedBy: adminUser.id },
         ];

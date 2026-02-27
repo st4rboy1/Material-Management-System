@@ -7,7 +7,7 @@ const { sendLowStockAlert } = require('../utils/email');
 exports.getAll = async (req, res, next) => {
   try {
     const { page = 1, limit = 20, type, material_id, performed_by, date_from, date_to,
-      sort_by = 'created_at', sort_order = 'desc' } = req.query;
+      department_id, sort_by = 'created_at', sort_order = 'desc' } = req.query;
     const pg = parseInt(page);
     const lim = parseInt(limit);
     const skip = (pg - 1) * lim;
@@ -16,6 +16,7 @@ exports.getAll = async (req, res, next) => {
     if (type) where.type = type;
     if (material_id) where.materialId = parseInt(material_id);
     if (performed_by) where.performedBy = performed_by;
+    if (department_id) where.departmentId = parseInt(department_id);
     if (date_from || date_to) {
       where.createdAt = {};
       if (date_from) where.createdAt.gte = new Date(date_from);
@@ -29,6 +30,7 @@ exports.getAll = async (req, res, next) => {
         include: {
           material: { select: { name: true, sku: true } },
           performer: { select: { firstName: true, lastName: true } },
+          department: { select: { name: true, code: true } },
         },
         orderBy: { createdAt: sort_order === 'asc' ? 'asc' : 'desc' },
         skip,
@@ -42,11 +44,14 @@ exports.getAll = async (req, res, next) => {
       new_quantity: t.newQuantity, unit_price: t.unitPrice,
       total_price: t.totalPrice, reference_number: t.referenceNumber,
       from_warehouse_id: t.fromWarehouseId, to_warehouse_id: t.toWarehouseId,
+      department_id: t.departmentId,
       notes: t.notes, performed_by: t.performedBy, created_at: t.createdAt,
       material_name: t.material ? t.material.name : null,
       material_sku: t.material ? t.material.sku : null,
       performed_by_name: t.performer
         ? t.performer.firstName + ' ' + t.performer.lastName : null,
+      department_name: t.department ? t.department.name : null,
+      department_code: t.department ? t.department.code : null,
     }));
 
     res.json(formatPaginationResponse(rows, total, pg, lim));
@@ -61,6 +66,7 @@ exports.getById = async (req, res, next) => {
       include: {
         material: { select: { name: true, sku: true } },
         performer: { select: { firstName: true, lastName: true } },
+        department: { select: { name: true, code: true } },
       },
     });
     if (!t) return res.status(404).json({ error: 'Transaction not found.' });
@@ -71,11 +77,14 @@ exports.getById = async (req, res, next) => {
       new_quantity: t.newQuantity, unit_price: t.unitPrice,
       total_price: t.totalPrice, reference_number: t.referenceNumber,
       from_warehouse_id: t.fromWarehouseId, to_warehouse_id: t.toWarehouseId,
+      department_id: t.departmentId,
       notes: t.notes, performed_by: t.performedBy, created_at: t.createdAt,
       material_name: t.material ? t.material.name : null,
       material_sku: t.material ? t.material.sku : null,
       performed_by_name: t.performer
         ? t.performer.firstName + ' ' + t.performer.lastName : null,
+      department_name: t.department ? t.department.name : null,
+      department_code: t.department ? t.department.code : null,
     });
   } catch (err) { next(err); }
 };
@@ -84,7 +93,7 @@ exports.getById = async (req, res, next) => {
 exports.create = async (req, res, next) => {
   try {
     const { material_id, type, quantity, unit_price, reference_number, notes,
-      from_warehouse_id, to_warehouse_id } = req.body;
+      from_warehouse_id, to_warehouse_id, department_id } = req.body;
 
     const result = await prisma.$transaction(async (tx) => {
       // Lock material row via raw query
@@ -127,6 +136,7 @@ exports.create = async (req, res, next) => {
           previousQuantity, newQuantity, unitPrice: parseFloat(price), totalPrice,
           referenceNumber: refNum, fromWarehouseId: from_warehouse_id ? parseInt(from_warehouse_id) : undefined,
           toWarehouseId: to_warehouse_id ? parseInt(to_warehouse_id) : undefined,
+          departmentId: department_id ? parseInt(department_id) : undefined,
           notes, performedBy: req.user.id,
         },
       });

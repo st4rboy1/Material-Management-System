@@ -20,6 +20,8 @@ export default function MaterialList() {
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
   const [lowStockFilter, setLowStockFilter] = useState(false);
+  const [sortBy, setSortBy] = useState('created_at');
+  const [sortOrder, setSortOrder] = useState('desc');
   const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const [viewId, setViewId] = useState<number | null>(null);
@@ -32,7 +34,7 @@ export default function MaterialList() {
   const fetchMaterials = useCallback(async () => {
     setLoading(true);
     try {
-      const params: Record<string, any> = { page: pagination.page, limit: pagination.limit };
+      const params: Record<string, any> = { page: pagination.page, limit: pagination.limit, sort_by: sortBy, sort_order: sortOrder };
       if (search) params.search = search;
       if (categoryFilter) params.category_id = categoryFilter;
       if (lowStockFilter) params.low_stock = 'true';
@@ -41,7 +43,7 @@ export default function MaterialList() {
       setPagination(p => ({ ...p, total: res.data.pagination.total }));
     } catch { enqueueSnackbar('Failed to load materials', { variant: 'error' }); }
     finally { setLoading(false); }
-  }, [pagination.page, pagination.limit, search, categoryFilter, lowStockFilter, enqueueSnackbar]);
+  }, [pagination.page, pagination.limit, search, categoryFilter, lowStockFilter, sortBy, sortOrder, enqueueSnackbar]);
 
   useEffect(() => { fetchMaterials(); }, [fetchMaterials]);
   useEffect(() => { api.get('/categories').then(r => setCategories(r.data)).catch(() => { }); }, []);
@@ -96,6 +98,19 @@ export default function MaterialList() {
             lowStockFilter ? 'bg-warning-500 text-white border-warning-500' : 'border-border text-text-secondary hover:bg-surface-alt')}>
           ⚠️ Low Stock
         </button>
+        <select value={sortBy} onChange={e => { setSortBy(e.target.value); setPagination(p => ({ ...p, page: 1 })); }}
+          className="px-3 py-2 rounded-lg border border-border bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
+          <option value="created_at">Date Added</option>
+          <option value="name">Name</option>
+          <option value="sku">SKU</option>
+          <option value="quantity">Quantity</option>
+          <option value="unit_price">Price</option>
+        </select>
+        <select value={sortOrder} onChange={e => { setSortOrder(e.target.value); setPagination(p => ({ ...p, page: 1 })); }}
+          className="px-3 py-2 rounded-lg border border-border bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
+          <option value="desc">↓ Desc</option>
+          <option value="asc">↑ Asc</option>
+        </select>
         <button onClick={() => handleExport('excel')} className="p-2 rounded-lg border border-border hover:bg-surface-alt" title="Export Excel">
           <HiOutlineDownload size={18} />
         </button>

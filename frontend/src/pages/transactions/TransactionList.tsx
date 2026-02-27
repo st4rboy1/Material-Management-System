@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useSnackbar } from 'notistack';
-import { HiOutlinePlus, HiOutlinePencil, HiOutlineTrash, HiOutlineEye, HiOutlineX } from 'react-icons/hi';
+import { HiOutlinePlus, HiOutlinePencil, HiOutlineTrash, HiOutlineEye, HiOutlineX, HiOutlineSearch } from 'react-icons/hi';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import PageHeader from '../../components/common/PageHeader';
@@ -22,7 +22,9 @@ interface Transaction {
   type: string; quantity: number; previous_quantity: number; new_quantity: number;
   total_price?: number; performed_by_name: string; created_at: string;
   notes?: string; from_warehouse_name?: string; to_warehouse_name?: string; unit_price?: number;
+  department_id?: number; department_name?: string; department_code?: string;
 }
+interface Department { id: number; name: string; code: string }
 interface Pagination { total: number; page: number; limit: number }
 
 export default function TransactionList() {
@@ -30,6 +32,11 @@ export default function TransactionList() {
   const [loading, setLoading] = useState(true);
   const [pagination, setPagination] = useState<Pagination>({ total: 0, page: 1, limit: 20 });
   const [typeFilter, setTypeFilter] = useState('');
+  const [departmentFilter, setDepartmentFilter] = useState('');
+  const [departments, setDepartments] = useState<Department[]>([]);
+  const [search, setSearch] = useState('');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
   const [deleteId, setDeleteId] = useState<string|number|null>(null);
   const [viewId, setViewId] = useState<string|number|null>(null);
   const [viewTxn, setViewTxn] = useState<Transaction|null>(null);
@@ -41,15 +48,24 @@ export default function TransactionList() {
   const fetchTransactions = useCallback(async () => {
     setLoading(true);
     try {
-      const params: Record<string, any> = { page: pagination.page, limit: pagination.limit, ...(typeFilter && { type: typeFilter }) };
+      const params: Record<string, any> = { page: pagination.page, limit: pagination.limit };
+      if (typeFilter) params.type = typeFilter;
+      if (departmentFilter) params.department_id = departmentFilter;
+      if (search) params.search = search;
+      if (dateFrom) params.date_from = dateFrom;
+      if (dateTo) params.date_to = dateTo;
       const res = await api.get('/transactions', { params });
       setTransactions(res.data.data);
       setPagination(p => ({ ...p, total: res.data.pagination.total }));
     } catch { enqueueSnackbar('Failed to load transactions', { variant: 'error' }); }
     finally { setLoading(false); }
-  }, [pagination.page, pagination.limit, typeFilter, enqueueSnackbar]);
+  }, [pagination.page, pagination.limit, typeFilter, departmentFilter, search, dateFrom, dateTo, enqueueSnackbar]);
 
   useEffect(() => { fetchTransactions(); }, [fetchTransactions]);
+
+  useEffect(() => {
+    api.get('/departments?limit=200').then(r => setDepartments(r.data.data || [])).catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (!viewId) { setViewTxn(null); return; }
@@ -79,9 +95,14 @@ export default function TransactionList() {
           </button>
         } />
 
-      <div className="bg-surface rounded-xl border border-border p-4 mb-4">
+      <div className="bg-surface rounded-xl border border-border p-4 mb-4 flex flex-wrap items-center gap-3">
+        <div className="relative flex-1 min-w-[180px]">
+          <HiOutlineSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-text-secondary" size={16} />
+          <input value={search} onChange={e => { setSearch(e.target.value); setPagination(p => ({ ...p, page: 1 })); }}
+            placeholder="Search reference or material..." className="w-full pl-9 pr-3 py-2 rounded-lg border border-border bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary-500" />
+        </div>
         <select value={typeFilter} onChange={e => { setTypeFilter(e.target.value); setPagination(p=>({...p,page:1})); }}
-          className="px-3 py-2 rounded-lg border border-border bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 min-w-[200px]">
+          className="px-3 py-2 rounded-lg border border-border bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
           <option value="">All Types</option>
           <option value="purchase">Purchase</option>
           <option value="issue">Issue</option>
@@ -89,6 +110,22 @@ export default function TransactionList() {
           <option value="adjustment">Adjustment</option>
           <option value="transfer">Transfer</option>
         </select>
+        {departments.length > 0 && (
+          <select value={departmentFilter} onChange={e => { setDepartmentFilter(e.target.value); setPagination(p=>({...p,page:1})); }}
+            className="px-3 py-2 rounded-lg border border-border bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
+            <option value="">All Departments</option>
+            {departments.map(d => <option key={d.id} value={d.id}>{d.name} ({d.code})</option>)}
+          </select>
+        )}
+        <input type="date" value={dateFrom} onChange={e => { setDateFrom(e.target.value); setPagination(p => ({ ...p, page: 1 })); }}
+          title="From date" className="px-3 py-2 rounded-lg border border-border bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary-500" />
+        <input type="date" value={dateTo} onChange={e => { setDateTo(e.target.value); setPagination(p => ({ ...p, page: 1 })); }}
+          title="To date" className="px-3 py-2 rounded-lg border border-border bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary-500" />
+        {(search || dateFrom || dateTo || departmentFilter) && (
+            <button onClick={() => { setSearch(''); setDateFrom(''); setDateTo(''); setDepartmentFilter(''); }} className="text-xs text-text-secondary hover:text-text-primary flex items-center gap-1">
+            <HiOutlineX size={14} /> Clear
+          </button>
+        )}
       </div>
 
       <div className="bg-surface rounded-xl border border-border overflow-hidden">
@@ -98,6 +135,7 @@ export default function TransactionList() {
               <th className="text-left px-4 py-3 font-semibold">Reference</th>
               <th className="text-left px-4 py-3 font-semibold">Material</th>
               <th className="text-left px-4 py-3 font-semibold">Type</th>
+              <th className="text-left px-4 py-3 font-semibold">Department</th>
               <th className="text-right px-4 py-3 font-semibold">Qty</th>
               <th className="text-right px-4 py-3 font-semibold">Prev</th>
               <th className="text-right px-4 py-3 font-semibold">New</th>
@@ -107,7 +145,7 @@ export default function TransactionList() {
               <th className="text-right px-4 py-3 font-semibold">Actions</th>
             </tr></thead>
             <tbody>
-              {loading && <TableSkeleton columns={9} />}
+              {loading && <TableSkeleton columns={11} />}
               {!loading && transactions.map(txn => (
                 <tr key={txn.id} className="border-b border-border/50 hover:bg-surface-alt/50">
                   <td className="px-4 py-3"><span className="px-2 py-0.5 rounded border border-border text-xs">{txn.reference_number || '\u2014'}</span></td>
@@ -117,6 +155,11 @@ export default function TransactionList() {
                   </td>
                   <td className="px-4 py-3">
                     <span className={clsx('px-2 py-0.5 rounded-full text-xs font-medium', typeColors[txn.type] || 'bg-gray-100 text-gray-600')}>{txn.type}</span>
+                  </td>
+                  <td className="px-4 py-3">
+                    {txn.department_name
+                      ? <span className="text-xs"><span className="font-mono bg-surface-alt px-1.5 py-0.5 rounded text-xs">{txn.department_code}</span> {txn.department_name}</span>
+                      : <span className="text-text-secondary text-xs">—</span>}
                   </td>
                   <td className="px-4 py-3 text-right">{txn.quantity}</td>
                   <td className="px-4 py-3 text-right">{txn.previous_quantity}</td>
@@ -132,7 +175,7 @@ export default function TransactionList() {
                 </tr>
               ))}
               {!loading && transactions.length === 0 && (
-                <tr><td colSpan={10} className="px-4 py-8 text-center text-text-secondary">No transactions found</td></tr>
+                <tr><td colSpan={11} className="px-4 py-8 text-center text-text-secondary">No transactions found</td></tr>
               )}
             </tbody>
           </table>
@@ -189,6 +232,11 @@ export default function TransactionList() {
                 <div className="grid grid-cols-2 gap-3">
                   {viewTxn.from_warehouse_name && <div><p className="text-xs text-text-secondary">From Warehouse</p><p className="font-medium">{viewTxn.from_warehouse_name}</p></div>}
                   {viewTxn.to_warehouse_name && <div><p className="text-xs text-text-secondary">To Warehouse</p><p className="font-medium">{viewTxn.to_warehouse_name}</p></div>}
+                </div>
+              )}
+              {viewTxn.department_name && (
+                <div><p className="text-xs text-text-secondary">Issued to Department</p>
+                  <p className="font-medium">{viewTxn.department_name} <span className="font-mono text-xs text-text-secondary">({viewTxn.department_code})</span></p>
                 </div>
               )}
               <div className="grid grid-cols-2 gap-3">
