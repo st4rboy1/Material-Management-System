@@ -71,7 +71,7 @@ export default function MaterialList() {
 
   return (
     <div>
-      <PageHeader title="Materials" subtitle={`${pagination.total} total materials`}
+      <PageHeader title="Materials" subtitle="Track and manage your inventory items"
         action={hasRole('admin', 'manager') ? (
           <button onClick={() => { setFormEditId(null); setFormOpen(true); }}
             className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-500 text-white font-medium hover:bg-primary-600">

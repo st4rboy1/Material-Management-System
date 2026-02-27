@@ -6,8 +6,9 @@ import api from '../../services/api';
 interface Props { id?: string | null; onClose: () => void; onSaved: () => void }
 
 interface LookupItem { id: number; name: string; code?: string }
-interface Material extends LookupItem { sku: string; unit_price: string }
-interface OrderItem { material_id: string; quantity: string; unit_price: string }
+interface Category { id: number; name: string }
+interface Material extends LookupItem { sku: string; unit_price: string; category_id?: number }
+interface OrderItem { material_id: string; quantity: string; unit_price: string; category_id: string }
 interface OrderFormState { supplier_id: string; warehouse_id: string; expected_delivery: string; notes: string }
 
 export default function PurchaseOrderForm({ id, onClose, onSaved }: Props) {
@@ -18,15 +19,17 @@ export default function PurchaseOrderForm({ id, onClose, onSaved }: Props) {
   const [suppliers, setSuppliers] = useState<LookupItem[]>([]);
   const [warehouses, setWarehouses] = useState<LookupItem[]>([]);
   const [materials, setMaterials] = useState<Material[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
   const [form, setForm] = useState<OrderFormState>({ supplier_id: '', warehouse_id: '', expected_delivery: '', notes: '' });
-  const [items, setItems] = useState<OrderItem[]>([{ material_id: '', quantity: '', unit_price: '' }]);
+  const [items, setItems] = useState<OrderItem[]>([{ material_id: '', quantity: '', unit_price: '', category_id: '' }]);
 
   useEffect(() => {
-    Promise.all([api.get('/suppliers'), api.get('/warehouses'), api.get('/materials', { params: { limit: 1000 } })])
-      .then(([supRes, whRes, matRes]) => {
+    Promise.all([api.get('/suppliers'), api.get('/warehouses'), api.get('/materials', { params: { limit: 1000 } }), api.get('/categories')])
+      .then(([supRes, whRes, matRes, catRes]) => {
         setSuppliers(supRes.data.data || supRes.data);
         setWarehouses(whRes.data);
         setMaterials(matRes.data.data || []);
+        setCategories(catRes.data.data || catRes.data || []);
       });
   }, []);
 
@@ -51,6 +54,7 @@ export default function PurchaseOrderForm({ id, onClose, onSaved }: Props) {
             material_id: String(i.material_id),
             quantity: String(i.quantity),
             unit_price: String(i.unit_price),
+            category_id: '',
           })));
         }
       })
@@ -58,10 +62,11 @@ export default function PurchaseOrderForm({ id, onClose, onSaved }: Props) {
       .finally(() => setLoadingData(false));
   }, [id, isEdit, enqueueSnackbar, onClose]);
 
-  const addItem = () => setItems([...items, { material_id: '', quantity: '', unit_price: '' }]);
+  const addItem = () => setItems([...items, { material_id: '', quantity: '', unit_price: '', category_id: '' }]);
   const removeItem = (idx: number) => setItems(items.filter((_, i) => i !== idx));
   const updateItem = (idx: number, field: keyof OrderItem, value: string) => {
     const updated = [...items]; updated[idx] = { ...updated[idx], [field]: value };
+    if (field === 'category_id') { updated[idx].material_id = ''; updated[idx].unit_price = ''; }
     if (field === 'material_id') { const mat = materials.find(m => m.id === parseInt(value)); if (mat) updated[idx].unit_price = mat.unit_price; }
     setItems(updated);
   };
@@ -118,6 +123,7 @@ export default function PurchaseOrderForm({ id, onClose, onSaved }: Props) {
             <div className="border border-border rounded-lg overflow-hidden mb-3">
               <table className="w-full text-sm">
                 <thead className="bg-surface-alt"><tr className="border-b border-border">
+                  <th className="text-left px-4 py-2 font-semibold w-36">Category</th>
                   <th className="text-left px-4 py-2 font-semibold">Material</th>
                   <th className="text-left px-4 py-2 font-semibold w-28">Quantity</th>
                   <th className="text-left px-4 py-2 font-semibold w-32">Unit Price</th>
@@ -128,9 +134,17 @@ export default function PurchaseOrderForm({ id, onClose, onSaved }: Props) {
                   {items.map((item, idx) => (
                     <tr key={idx} className="border-b border-border/50">
                       <td className="px-3 py-2">
+                        <select value={item.category_id} onChange={e => updateItem(idx, 'category_id', e.target.value)} className={inputClass}>
+                          <option value="">All</option>
+                          {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                        </select>
+                      </td>
+                      <td className="px-3 py-2">
                         <select value={item.material_id} onChange={e => updateItem(idx,'material_id',e.target.value)} className={inputClass}>
                           <option value="">Select...</option>
-                          {materials.map(m => <option key={m.id} value={m.id}>{m.name} ({m.sku})</option>)}
+                          {materials
+                            .filter(m => !item.category_id || m.category_id === parseInt(item.category_id))
+                            .map(m => <option key={m.id} value={m.id}>{m.name} ({m.sku})</option>)}
                         </select>
                       </td>
                       <td className="px-3 py-2"><input type="number" min={0} value={item.quantity} onChange={e => updateItem(idx,'quantity',e.target.value)} className={inputClass} /></td>

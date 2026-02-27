@@ -3,12 +3,13 @@ import { Outlet, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useThemeContext } from '../../context/ThemeContext';
 import clsx from 'clsx';
+import NotificationBell from '../common/NotificationBell';
 import {
   HiOutlineViewGrid, HiOutlineCube, HiOutlineTag, HiOutlineTruck,
   HiOutlineSwitchHorizontal, HiOutlineShoppingCart, HiOutlineOfficeBuilding,
   HiOutlineUsers, HiOutlineClipboardList, HiOutlineMenu, HiOutlineX,
   HiOutlineSun, HiOutlineMoon, HiOutlineLogout, HiOutlineChevronDown,
-  HiOutlineLockClosed,
+  HiOutlineCog,
 } from 'react-icons/hi';
 
 const navSections = [
@@ -122,14 +123,15 @@ export default function MainLayout() {
           </button>
           <div className="flex-1" />
           <div className="flex items-center gap-2">
+            <NotificationBell />
             <button onClick={toggleTheme} className="p-2 rounded-lg hover:bg-surface-alt" title="Toggle theme">
               {mode === 'dark' ? <HiOutlineSun size={20} /> : <HiOutlineMoon size={20} />}
             </button>
             {user && (
               <span className={clsx('px-2 py-0.5 rounded-full text-xs font-medium',
                 user.role === 'admin' ? 'bg-error-100 text-error-700 dark:bg-error-500/20 dark:text-error-400'
-                : user.role === 'manager' ? 'bg-warning-100 text-warning-700 dark:bg-warning-500/20 dark:text-warning-400'
-                : 'bg-primary-100 text-primary-700 dark:bg-primary-500/20 dark:text-primary-400'
+                  : user.role === 'manager' ? 'bg-warning-100 text-warning-700 dark:bg-warning-500/20 dark:text-warning-400'
+                    : 'bg-primary-100 text-primary-700 dark:bg-primary-500/20 dark:text-primary-400'
               )}>{user.role}</span>
             )}
             <div className="relative">
@@ -146,8 +148,8 @@ export default function MainLayout() {
                       <p className="text-sm font-medium">{user?.first_name} {user?.last_name}</p>
                       <p className="text-xs text-text-secondary">{user?.email}</p>
                     </div>
-                    <button onClick={() => { setDropdownOpen(false); navigate('/change-password'); }} className="w-full flex items-center gap-2 px-3 py-2 text-sm text-text-secondary hover:bg-surface-alt">
-                      <HiOutlineLockClosed size={16} /> Change Password
+                    <button onClick={() => { setDropdownOpen(false); navigate('/profile'); }} className="w-full flex items-center gap-2 px-3 py-2 text-sm text-text-secondary hover:bg-surface-alt">
+                      <HiOutlineCog size={16} /> Profile Settings
                     </button>
                     <button onClick={handleLogout} className="w-full flex items-center gap-2 px-3 py-2 text-sm text-error-500 hover:bg-surface-alt">
                       <HiOutlineLogout size={16} /> Logout

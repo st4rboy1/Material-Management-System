@@ -60,7 +60,7 @@ export default function SupplierList() {
 
   return (
     <div>
-      <PageHeader title="Suppliers" subtitle={`${pagination.total} suppliers`}
+      <PageHeader title="Suppliers" subtitle="Manage vendor and supplier relationships"
         action={hasRole('admin','manager') ? (
           <button onClick={() => { setFormEditId(null); setFormOpen(true); }} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-500 text-white font-medium hover:bg-primary-600">
             <HiOutlinePlus size={18} /> Add Supplier
