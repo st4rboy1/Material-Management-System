@@ -83,3 +83,25 @@ exports.getAll = async (req, res, next) => {
     res.json(formatPaginationResponse(rows, total, pg, lim));
   } catch (err) { next(err); }
 };
+
+// GET /api/audit/recent  — accessible to all authenticated users (used by notification bell)
+exports.getRecent = async (req, res, next) => {
+  try {
+    const limit = Math.min(parseInt(req.query.limit) || 15, 30);
+    const logs = await prisma.auditLog.findMany({
+      include: { user: { select: { firstName: true, lastName: true } } },
+      orderBy: { createdAt: 'desc' },
+      take: limit,
+    });
+    const rows = logs.map(a => ({
+      id:          Number(a.id),
+      action:      a.action,
+      entity_type: a.entityType,
+      entity_id:   a.entityId,
+      details:     buildDetails(a.action, a.entityType, a.oldValues, a.newValues),
+      created_at:  a.createdAt,
+      user_name:   a.user ? a.user.firstName + ' ' + a.user.lastName : null,
+    }));
+    res.json(rows);
+  } catch (err) { next(err); }
+};

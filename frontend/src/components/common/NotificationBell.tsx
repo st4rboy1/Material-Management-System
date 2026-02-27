@@ -3,6 +3,7 @@ import { HiOutlineBell, HiOutlineExclamation, HiOutlineCheckCircle } from 'react
 import { useNavigate } from 'react-router-dom';
 import clsx from 'clsx';
 import api from '../../services/api';
+import { useAuth } from '../../context/AuthContext';
 
 /* ─── Types ─────────────────────────────────────────────────── */
 interface LowStockAlert {
@@ -74,6 +75,7 @@ function loadReadIds(): Set<number> {
 
 /* ─── Component ──────────────────────────────────────────────── */
 export default function NotificationBell() {
+  const { user }   = useAuth();
   const navigate   = useNavigate();
   const wrapperRef = useRef<HTMLDivElement>(null);
 
@@ -92,8 +94,8 @@ export default function NotificationBell() {
 
   const fetchActivity = useCallback(async () => {
     try {
-      const res = await api.get('/audit', { params: { page: 1, limit: 15 } });
-      setActivity(res.data?.data || []);
+      const res = await api.get('/audit/recent', { params: { limit: 15 } });
+      setActivity(res.data || []);
     } catch { /* non-critical */ }
   }, []);
 
@@ -302,15 +304,17 @@ export default function NotificationBell() {
             )}
           </div>
 
-          {/* Footer */}
-          <div className="px-4 py-2.5 border-t border-border text-center shrink-0">
-            <button
-              onClick={() => { setOpen(false); navigate('/audit'); }}
-              className="text-xs text-primary-500 hover:text-primary-600 font-medium transition-colors"
-            >
-              View full audit log →
-            </button>
-          </div>
+          {/* Footer — audit log is admin-only */}
+          {user?.role === 'admin' && (
+            <div className="px-4 py-2.5 border-t border-border text-center shrink-0">
+              <button
+                onClick={() => { setOpen(false); navigate('/audit'); }}
+                className="text-xs text-primary-500 hover:text-primary-600 font-medium transition-colors"
+              >
+                View full audit log →
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>

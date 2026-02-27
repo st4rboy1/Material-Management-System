@@ -9,7 +9,7 @@ import {
   HiOutlineSwitchHorizontal, HiOutlineShoppingCart, HiOutlineOfficeBuilding,
   HiOutlineUsers, HiOutlineClipboardList, HiOutlineMenu, HiOutlineX,
   HiOutlineSun, HiOutlineMoon, HiOutlineLogout, HiOutlineChevronDown,
-  HiOutlineCog,
+  HiOutlineCog, HiOutlineBriefcase,
 } from 'react-icons/hi';
 
 const navSections = [
@@ -25,6 +25,7 @@ const navSections = [
       { path: '/materials', icon: HiOutlineCube, label: 'Materials' },
       { path: '/categories', icon: HiOutlineTag, label: 'Categories' },
       { path: '/warehouses', icon: HiOutlineOfficeBuilding, label: 'Warehouses', roles: ['admin', 'manager'] },
+      { path: '/departments', icon: HiOutlineBriefcase, label: 'Departments', roles: ['admin', 'manager'] },
     ],
   },
   {

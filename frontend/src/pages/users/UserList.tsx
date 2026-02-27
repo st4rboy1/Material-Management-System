@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useSnackbar } from 'notistack';
-import { HiOutlineUserAdd, HiOutlinePencil, HiOutlineBan, HiOutlineCheckCircle, HiOutlineEye, HiOutlineEyeOff } from 'react-icons/hi';
+import { HiOutlineUserAdd, HiOutlinePencil, HiOutlineBan, HiOutlineCheckCircle, HiOutlineEye, HiOutlineEyeOff, HiOutlineSearch, HiOutlineX } from 'react-icons/hi';
 import api from '../../services/api';
 import PageHeader from '../../components/common/PageHeader';
 import TableSkeleton from '../../components/common/TableSkeleton';
@@ -24,6 +24,9 @@ export default function UserList() {
   const [page, setPage] = useState(1);
   const [limit] = useState(10);
   const [total, setTotal] = useState(0);
+  const [search, setSearch] = useState('');
+  const [roleFilter, setRoleFilter] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<User | null>(null);
   const [form, setForm] = useState<UserForm>({ first_name: '', last_name: '', email: '', password: '', confirm_password: '', role_id: '' });
@@ -31,10 +34,18 @@ export default function UserList() {
   const [showConfirm, setShowConfirm] = useState(false);
 
   const loadUsers = useCallback(async () => {
-    try { const res = await api.get('/users', { params: { page, limit } }); setUsers(res.data.data || res.data); setTotal(res.data.pagination?.total || res.data.length || 0); }
+    try {
+      const params: Record<string, any> = { page, limit };
+      if (search) params.search = search;
+      if (roleFilter) params.role = roleFilter;
+      if (statusFilter) params.is_active = statusFilter;
+      const res = await api.get('/users', { params });
+      setUsers(res.data.data || res.data);
+      setTotal(res.data.pagination?.total || res.data.length || 0);
+    }
     catch { enqueueSnackbar('Failed to load users', { variant: 'error' }); }
     finally { setLoading(false); }
-  }, [page, limit, enqueueSnackbar]);
+  }, [page, limit, search, roleFilter, statusFilter, enqueueSnackbar]);
 
   useEffect(() => { api.get('/users/roles').then(r => setRoles(r.data)).catch(() => { }); }, []);
   useEffect(() => { loadUsers(); }, [loadUsers]);
@@ -85,6 +96,33 @@ export default function UserList() {
     <div>
       <PageHeader title="User Management" subtitle="Manage system users and roles"
         action={<button onClick={() => handleOpen()} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-500 text-white font-medium hover:bg-primary-600 text-sm"><HiOutlineUserAdd size={18} /> Add User</button>} />
+
+      {/* Filters */}
+      <div className="bg-surface rounded-xl border border-border p-4 mb-4 flex flex-wrap items-center gap-3">
+        <div className="relative flex-1 min-w-[180px]">
+          <HiOutlineSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-text-secondary" size={16} />
+          <input value={search} onChange={e => { setSearch(e.target.value); setPage(1); }}
+            placeholder="Search name or email..." className="w-full pl-9 pr-3 py-2 rounded-lg border border-border bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary-500" />
+        </div>
+        <select value={roleFilter} onChange={e => { setRoleFilter(e.target.value); setPage(1); }}
+          className="px-3 py-2 rounded-lg border border-border bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
+          <option value="">All Roles</option>
+          <option value="admin">Admin</option>
+          <option value="manager">Manager</option>
+          <option value="staff">Staff</option>
+        </select>
+        <select value={statusFilter} onChange={e => { setStatusFilter(e.target.value); setPage(1); }}
+          className="px-3 py-2 rounded-lg border border-border bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
+          <option value="">All Statuses</option>
+          <option value="true">Active</option>
+          <option value="false">Inactive</option>
+        </select>
+        {(search || roleFilter || statusFilter) && (
+          <button onClick={() => { setSearch(''); setRoleFilter(''); setStatusFilter(''); setPage(1); }} className="text-xs text-text-secondary hover:text-text-primary flex items-center gap-1">
+            <HiOutlineX size={14} /> Clear
+          </button>
+        )}
+      </div>
 
       <div className="bg-surface rounded-xl border border-border overflow-hidden">
         <table className="w-full text-sm">

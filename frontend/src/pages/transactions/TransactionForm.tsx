@@ -7,26 +7,30 @@ interface Props { id?: string | null; onClose: () => void; onSaved: () => void }
 
 interface Material { id: number; name: string; sku: string; quantity: number; unit: string; is_low_stock: boolean }
 interface Warehouse { id: number; name: string; code: string }
-interface TransactionFormState { material_id: string; type: string; quantity: string; notes: string; from_warehouse_id: string; to_warehouse_id: string; reference_number: string; unit_price: string }
+interface Department { id: number; name: string; code: string }
+interface TransactionFormState { material_id: string; type: string; quantity: string; notes: string; from_warehouse_id: string; to_warehouse_id: string; department_id: string; reference_number: string; unit_price: string }
 
 export default function TransactionForm({ id, onClose, onSaved }: Props) {
   const { enqueueSnackbar } = useSnackbar();
   const [loading, setLoading] = useState(false);
   const [materials, setMaterials] = useState<Material[]>([]);
   const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
+  const [departments, setDepartments] = useState<Department[]>([]);
   const [selectedMaterial, setSelectedMaterial] = useState<Material|null>(null);
   const isEdit = !!id;
-  const [form, setForm] = useState<TransactionFormState>({ material_id: '', type: 'purchase', quantity: '', notes: '', from_warehouse_id: '', to_warehouse_id: '', reference_number: '', unit_price: '' });
+  const [form, setForm] = useState<TransactionFormState>({ material_id: '', type: 'purchase', quantity: '', notes: '', from_warehouse_id: '', to_warehouse_id: '', department_id: '', reference_number: '', unit_price: '' });
 
   useEffect(() => {
     const load = async () => {
       try {
-        const [matRes, whRes] = await Promise.all([
+        const [matRes, whRes, deptRes] = await Promise.all([
           api.get('/materials', { params: { limit: 1000 } }),
           api.get('/warehouses'),
+          api.get('/departments?limit=200'),
         ]);
         setMaterials(matRes.data.data || []);
         setWarehouses(whRes.data || []);
+        setDepartments(deptRes.data.data || []);
 
         if (isEdit && id) {
           const txnRes = await api.get(`/transactions/${id}`);
@@ -40,6 +44,7 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
             notes: txn.notes || '',
             from_warehouse_id: txn.from_warehouse_id ? String(txn.from_warehouse_id) : '',
             to_warehouse_id: txn.to_warehouse_id ? String(txn.to_warehouse_id) : '',
+            department_id: txn.department_id ? String(txn.department_id) : '',
             reference_number: txn.reference_number || '',
             unit_price: txn.unit_price ? String(txn.unit_price) : '',
           });
@@ -63,6 +68,10 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
       enqueueSnackbar('Both warehouses are required for transfers', { variant: 'warning' });
       return;
     }
+    if (form.type === 'issue' && !form.department_id) {
+      enqueueSnackbar('Department is required when issuing materials', { variant: 'warning' });
+      return;
+    }
     setLoading(true);
     try {
       if (isEdit && id) {
@@ -78,6 +87,7 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
         };
         if (form.from_warehouse_id) payload.from_warehouse_id = parseInt(form.from_warehouse_id);
         if (form.to_warehouse_id) payload.to_warehouse_id = parseInt(form.to_warehouse_id);
+        if (form.department_id) payload.department_id = parseInt(form.department_id);
         if (form.reference_number) payload.reference_number = form.reference_number;
         if (form.unit_price) payload.unit_price = parseFloat(form.unit_price);
         await api.post('/transactions', payload);
@@ -152,6 +162,23 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
                   </select>
                 </div>
               </>
+            )}
+
+            {form.type === 'issue' && (
+              <div className="md:col-span-12">
+                <label className={labelClass}>Department * <span className="text-text-secondary font-normal">(required for issues)</span></label>
+                <select
+                  required
+                  value={form.department_id}
+                  onChange={handleChange('department_id')}
+                  className={inputClass}
+                >
+                  <option value="">Select department receiving materials...</option>
+                  {departments.map(d => (
+                    <option key={d.id} value={d.id}>{d.name} ({d.code})</option>
+                  ))}
+                </select>
+              </div>
             )}
 
             <div className="md:col-span-6">

@@ -147,10 +147,25 @@ const validators = {
     body('is_active').optional().isBoolean(),
   ],
 
+  // Department validators
+  createDepartment: [
+    body('name').trim().isLength({ min: 1, max: 100 }).withMessage('Department name required (max 100 chars)'),
+    body('code').trim().isLength({ min: 1, max: 50 }).withMessage('Department code required (max 50 chars)'),
+    body('description').optional().trim(),
+  ],
+
+  updateDepartment: [
+    param('id').isInt().withMessage('Valid department ID required'),
+    body('name').optional().trim().isLength({ min: 1, max: 100 }),
+    body('code').optional().trim().isLength({ min: 1, max: 50 }),
+    body('description').optional().trim(),
+    body('is_active').optional().isBoolean(),
+  ],
+
   // Pagination
   pagination: [
     query('page').optional().isInt({ min: 1 }).toInt(),
-    query('limit').optional().isInt({ min: 1, max: 100 }).toInt(),
+    query('limit').optional().isInt({ min: 1, max: 500 }).toInt(),
     query('search').optional().trim(),
     query('sort_by').optional().trim(),
     query('sort_order').optional().isIn(['asc', 'desc']),
