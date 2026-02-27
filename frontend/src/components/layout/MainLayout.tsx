@@ -9,7 +9,7 @@ import {
   HiOutlineSwitchHorizontal, HiOutlineShoppingCart, HiOutlineOfficeBuilding,
   HiOutlineUsers, HiOutlineClipboardList, HiOutlineMenu, HiOutlineX,
   HiOutlineSun, HiOutlineMoon, HiOutlineLogout, HiOutlineChevronDown,
-  HiOutlineLockClosed,
+  HiOutlineCog,
 } from 'react-icons/hi';
 
 const navSections = [
@@ -148,8 +148,8 @@ export default function MainLayout() {
                       <p className="text-sm font-medium">{user?.first_name} {user?.last_name}</p>
                       <p className="text-xs text-text-secondary">{user?.email}</p>
                     </div>
-                    <button onClick={() => { setDropdownOpen(false); navigate('/change-password'); }} className="w-full flex items-center gap-2 px-3 py-2 text-sm text-text-secondary hover:bg-surface-alt">
-                      <HiOutlineLockClosed size={16} /> Change Password
+                    <button onClick={() => { setDropdownOpen(false); navigate('/profile'); }} className="w-full flex items-center gap-2 px-3 py-2 text-sm text-text-secondary hover:bg-surface-alt">
+                      <HiOutlineCog size={16} /> Profile Settings
                     </button>
                     <button onClick={handleLogout} className="w-full flex items-center gap-2 px-3 py-2 text-sm text-error-500 hover:bg-surface-alt">
                       <HiOutlineLogout size={16} /> Logout
