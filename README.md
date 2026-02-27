@@ -28,6 +28,10 @@ A comprehensive full-stack Material Management System built with **React 18 + Ty
 - **User Management** — Admin panel for managing users, roles, and account status
 - **API Documentation** — Auto-generated Swagger/OpenAPI docs at `/api-docs`
 - **Loading Skeletons** — Animated skeleton rows on all list pages while data loads
+- **Notification Bell** — Topbar bell icon with two-tab dropdown: Low Stock alerts (with progress bars and Critical/Low badges) and Recent Activity feed sourced from the audit log; unread tracking persisted to `localStorage`; mark-all-as-read; click any entry to navigate to its module; 5-minute polling
+- **Page Subtitles** — Each module page (Materials, Categories, Suppliers, Warehouses, Transactions, Purchase Orders) displays a descriptive subtitle under the page title for improved UX clarity
+- **PO Category Filter** — Per-row category selector in the Purchase Order form that filters the material dropdown to only show materials in the chosen category
+- **User Form Improvements** — Confirm-password field with mismatch validation, show/hide eye-icon toggle on both password fields, username auto-generated from email prefix on create, verbose per-field validation error messages
 
 ---
 
@@ -116,6 +120,7 @@ Material-Management-System/
         │       ├── StatCard.tsx
         │       ├── PageHeader.tsx
         │       ├── ConfirmDialog.tsx
+        │       ├── NotificationBell.tsx # Topbar notification bell (low-stock + activity)
         │       └── TableSkeleton.tsx # Reusable animated loading skeleton
         └── pages/
             ├── Login.tsx

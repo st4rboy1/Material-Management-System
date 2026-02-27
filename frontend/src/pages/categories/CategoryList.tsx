@@ -70,7 +70,7 @@ export default function CategoryList() {
 
   return (
     <div>
-      <PageHeader title="Categories" subtitle={`${categories.length} categories`}
+      <PageHeader title="Categories" subtitle="Organize materials into structured groups"
         action={hasRole('admin','manager') ? (
           <button onClick={() => openDialog()} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-500 text-white font-medium hover:bg-primary-600">
             <HiOutlinePlus size={18} /> Add Category

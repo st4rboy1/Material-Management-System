@@ -71,7 +71,7 @@ export default function TransactionList() {
 
   return (
     <div>
-      <PageHeader title="Transactions" subtitle={`${pagination.total} transactions`}
+      <PageHeader title="Transactions" subtitle="Record and track stock movements"
         action={
           <button onClick={() => { setFormEditId(null); setFormOpen(true); }}
             className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-500 text-white font-medium hover:bg-primary-600 text-sm">

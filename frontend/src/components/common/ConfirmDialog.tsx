@@ -18,7 +18,7 @@ const colorMap: Record<string, string> = {
 export default function ConfirmDialog({ open, title, message, onConfirm, onCancel, confirmText = 'Delete', confirmColor = 'error' }: ConfirmDialogProps) {
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
+    <div className="fixed inset-0 z-[60] flex items-center justify-center">
       <div className="absolute inset-0 bg-black/50" onClick={onCancel} />
       <div className="relative bg-surface rounded-xl border border-border shadow-xl w-full max-w-sm mx-4 p-6">
         <h3 className="text-lg font-semibold mb-2">{title || 'Confirm Action'}</h3>

@@ -83,7 +83,7 @@ export default function WarehouseList() {
 
   return (
     <div>
-      <PageHeader title="Warehouses" subtitle="Manage storage locations"
+      <PageHeader title="Warehouses" subtitle="Configure storage locations and capacity"
         action={canEdit ? <button onClick={() => handleOpen()} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-500 text-white font-medium hover:bg-primary-600 text-sm"><HiOutlinePlus size={18} /> Add Warehouse</button> : undefined} />
 
       <div className="mb-4">

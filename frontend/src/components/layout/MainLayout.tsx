@@ -3,6 +3,7 @@ import { Outlet, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useThemeContext } from '../../context/ThemeContext';
 import clsx from 'clsx';
+import NotificationBell from '../common/NotificationBell';
 import {
   HiOutlineViewGrid, HiOutlineCube, HiOutlineTag, HiOutlineTruck,
   HiOutlineSwitchHorizontal, HiOutlineShoppingCart, HiOutlineOfficeBuilding,
@@ -122,6 +123,7 @@ export default function MainLayout() {
           </button>
           <div className="flex-1" />
           <div className="flex items-center gap-2">
+            <NotificationBell />
             <button onClick={toggleTheme} className="p-2 rounded-lg hover:bg-surface-alt" title="Toggle theme">
               {mode === 'dark' ? <HiOutlineSun size={20} /> : <HiOutlineMoon size={20} />}
             </button>

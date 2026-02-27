@@ -104,12 +104,15 @@ exports.create = async (req, res, next) => {
     const material = await prisma.material.create({
       data: {
         name, description, sku, barcode,
-        categoryId: category_id || undefined,
-        supplierId: supplier_id || undefined,
-        warehouseId: warehouse_id || undefined,
-        quantity: quantity || 0, unit, unitPrice: unit_price || 0,
-        minimumStock: minimum_stock || 0, maximumStock: maximum_stock || undefined,
-        reorderPoint: reorder_point || undefined,
+        categoryId: category_id ? parseInt(category_id) : undefined,
+        supplierId: supplier_id ? parseInt(supplier_id) : undefined,
+        warehouseId: warehouse_id ? parseInt(warehouse_id) : undefined,
+        quantity: quantity !== undefined && quantity !== '' ? parseFloat(quantity) : 0,
+        unit,
+        unitPrice: unit_price !== undefined && unit_price !== '' ? parseFloat(unit_price) : 0,
+        minimumStock: minimum_stock !== undefined && minimum_stock !== '' ? parseFloat(minimum_stock) : 0,
+        maximumStock: maximum_stock !== undefined && maximum_stock !== '' ? parseFloat(maximum_stock) : undefined,
+        reorderPoint: reorder_point !== undefined && reorder_point !== '' ? parseFloat(reorder_point) : undefined,
         warehouseLocation: warehouse_location, imageUrl: image_url,
       },
     });
@@ -135,9 +138,16 @@ exports.update = async (req, res, next) => {
       image_url: 'imageUrl',
     };
 
+    const intFields = new Set(['categoryId', 'supplierId', 'warehouseId']);
+    const floatFields = new Set(['quantity', 'unitPrice', 'minimumStock', 'maximumStock', 'reorderPoint']);
+
     const data = {};
     for (const [bodyKey, prismaKey] of Object.entries(fieldMap)) {
-      if (req.body[bodyKey] !== undefined) data[prismaKey] = req.body[bodyKey];
+      if (req.body[bodyKey] === undefined) continue;
+      const val = req.body[bodyKey];
+      if (intFields.has(prismaKey)) data[prismaKey] = val !== null && val !== '' ? parseInt(val) : null;
+      else if (floatFields.has(prismaKey)) data[prismaKey] = val !== null && val !== '' ? parseFloat(val) : null;
+      else data[prismaKey] = val;
     }
 
     if (Object.keys(data).length === 0) {

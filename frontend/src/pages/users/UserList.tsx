@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useSnackbar } from 'notistack';
-import { HiOutlineUserAdd, HiOutlinePencil, HiOutlineBan, HiOutlineCheckCircle } from 'react-icons/hi';
+import { HiOutlineUserAdd, HiOutlinePencil, HiOutlineBan, HiOutlineCheckCircle, HiOutlineEye, HiOutlineEyeOff } from 'react-icons/hi';
 import api from '../../services/api';
 import PageHeader from '../../components/common/PageHeader';
 import TableSkeleton from '../../components/common/TableSkeleton';
@@ -12,9 +12,9 @@ const roleColors: Record<string, string> = {
   staff: 'bg-primary-100 text-primary-700 dark:bg-primary-500/20 dark:text-primary-400',
 };
 
-interface User { id: number; first_name: string; last_name: string; email: string; role_id?: number; role_name?: string; is_active: boolean; created_at: string }
+interface User { id: number; username: string; first_name: string; last_name: string; email: string; role_id?: number; role?: string; is_active: boolean; created_at: string }
 interface Role { id: number; name: string }
-interface UserForm { first_name: string; last_name: string; email: string; password: string; role_id: string | number }
+interface UserForm { first_name: string; last_name: string; email: string; password: string; confirm_password: string; role_id: string | number }
 
 export default function UserList() {
   const { enqueueSnackbar } = useSnackbar();
@@ -26,7 +26,9 @@ export default function UserList() {
   const [total, setTotal] = useState(0);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<User | null>(null);
-  const [form, setForm] = useState<UserForm>({ first_name: '', last_name: '', email: '', password: '', role_id: '' });
+  const [form, setForm] = useState<UserForm>({ first_name: '', last_name: '', email: '', password: '', confirm_password: '', role_id: '' });
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
 
   const loadUsers = useCallback(async () => {
     try { const res = await api.get('/users', { params: { page, limit } }); setUsers(res.data.data || res.data); setTotal(res.data.pagination?.total || res.data.length || 0); }
@@ -38,19 +40,35 @@ export default function UserList() {
   useEffect(() => { loadUsers(); }, [loadUsers]);
 
   const handleOpen = (user: User | null = null) => {
-    if (user) { setEditing(user); setForm({ first_name: user.first_name, last_name: user.last_name, email: user.email, password: '', role_id: user.role_id || '' }); }
-    else { setEditing(null); setForm({ first_name: '', last_name: '', email: '', password: '', role_id: '' }); }
+    if (user) { setEditing(user); setForm({ first_name: user.first_name, last_name: user.last_name, email: user.email, password: '', confirm_password: '', role_id: user.role_id || '' }); }
+    else { setEditing(null); setForm({ first_name: '', last_name: '', email: '', password: '', confirm_password: '', role_id: '' }); }
+    setShowPassword(false);
+    setShowConfirm(false);
     setDialogOpen(true);
   };
 
   const handleSave = async () => {
+    if (!editing && form.password !== form.confirm_password) {
+      enqueueSnackbar('Passwords do not match', { variant: 'error' });
+      return;
+    }
     try {
-      const payload: any = { ...form };
+      const { confirm_password, ...rest } = form;
+      const payload: any = { ...rest };
       if (!payload.password) delete payload.password;
+      // auto-generate username from email if creating
+      if (!editing) payload.username = payload.email.split('@')[0];
       if (editing) { await api.put(`/users/${editing.id}`, payload); enqueueSnackbar('User updated', { variant: 'success' }); }
       else { await api.post('/users', payload); enqueueSnackbar('User created', { variant: 'success' }); }
       setDialogOpen(false); loadUsers();
-    } catch (err: unknown) { const e = err as any; enqueueSnackbar(e.response?.data?.error || 'Operation failed', { variant: 'error' }); }
+    } catch (err: unknown) {
+      const e = err as any;
+      const data = e.response?.data;
+      const message = data?.details?.length
+        ? data.details.map((d: any) => d.message).join(' | ')
+        : (data?.error || 'Operation failed');
+      enqueueSnackbar(message, { variant: 'error' });
+    }
   };
 
   const toggleStatus = async (user: User) => {
@@ -89,7 +107,7 @@ export default function UserList() {
                   </div>
                 </td>
                 <td className="px-4 py-3">{user.email}</td>
-                <td className="px-4 py-3"><span className={clsx('px-2 py-0.5 rounded-full text-xs font-medium', roleColors[user.role_name || ''] || 'bg-gray-100 text-gray-600')}>{user.role_name || 'staff'}</span></td>
+                <td className="px-4 py-3"><span className={clsx('px-2 py-0.5 rounded-full text-xs font-medium', roleColors[user.role || ''] || 'bg-gray-100 text-gray-600')}>{user.role || 'staff'}</span></td>
                 <td className="px-4 py-3">
                   <span className={clsx('px-2 py-0.5 rounded-full text-xs font-medium border', user.is_active ? 'border-success-300 text-success-600 dark:border-success-500/40 dark:text-success-400' : 'border-gray-300 text-gray-500 dark:border-gray-600 dark:text-gray-400')}>{user.is_active ? 'Active' : 'Inactive'}</span>
                 </td>
@@ -126,8 +144,31 @@ export default function UserList() {
               <div><label className={labelClass}>First Name *</label><input required value={form.first_name} onChange={e => setForm({ ...form, first_name: e.target.value })} className={inputClass} /></div>
               <div><label className={labelClass}>Last Name *</label><input required value={form.last_name} onChange={e => setForm({ ...form, last_name: e.target.value })} className={inputClass} /></div>
               <div className="col-span-2"><label className={labelClass}>Email *</label><input type="email" required value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} className={inputClass} /></div>
-              <div><label className={labelClass}>{editing ? 'New Password (optional)' : 'Password *'}</label><input type="password" required={!editing} value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} className={inputClass} /></div>
-              <div><label className={labelClass}>Role *</label><select required value={form.role_id} onChange={e => setForm({ ...form, role_id: e.target.value })} className={inputClass}><option value="">Select role...</option>{roles.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}</select></div>
+              <div className="col-span-2">
+                <label className={labelClass}>{editing ? 'New Password (optional)' : 'Password *'}</label>
+                <div className="relative">
+                  <input type={showPassword ? 'text' : 'password'} required={!editing} value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} className={clsx(inputClass, 'pr-9')} />
+                  <button type="button" onClick={() => setShowPassword(v => !v)} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-text-secondary hover:text-text-primary">
+                    {showPassword ? <HiOutlineEyeOff size={16} /> : <HiOutlineEye size={16} />}
+                  </button>
+                </div>
+                {!editing && <p className="mt-1 text-[11px] text-text-secondary">Min 8 chars · uppercase · lowercase · number · symbol</p>}
+              </div>
+              {!editing && (
+                <div className="col-span-2">
+                  <label className={labelClass}>Confirm Password *</label>
+                  <div className="relative">
+                    <input type={showConfirm ? 'text' : 'password'} required value={form.confirm_password} onChange={e => setForm({ ...form, confirm_password: e.target.value })} className={clsx(inputClass, 'pr-9', form.confirm_password && form.password !== form.confirm_password ? 'border-error-400 focus:ring-error-400' : '')} />
+                    <button type="button" onClick={() => setShowConfirm(v => !v)} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-text-secondary hover:text-text-primary">
+                      {showConfirm ? <HiOutlineEyeOff size={16} /> : <HiOutlineEye size={16} />}
+                    </button>
+                  </div>
+                  {form.confirm_password && form.password !== form.confirm_password && (
+                    <p className="mt-1 text-[11px] text-error-500">Passwords do not match</p>
+                  )}
+                </div>
+              )}
+              <div className="col-span-2"><label className={labelClass}>Role *</label><select required value={form.role_id} onChange={e => setForm({ ...form, role_id: e.target.value })} className={inputClass}><option value="">Select role...</option>{roles.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}</select></div>
             </div>
             <div className="flex justify-end gap-3 mt-6">
               <button onClick={() => setDialogOpen(false)} className="px-4 py-2 rounded-lg border border-border hover:bg-surface-alt text-sm">Cancel</button>

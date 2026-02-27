@@ -86,7 +86,7 @@ export default function PurchaseOrderList() {
 
   return (
     <div>
-      <PageHeader title="Purchase Orders" subtitle={`${pagination.total} orders`}
+      <PageHeader title="Purchase Orders" subtitle="Create and track procurement orders"
         action={hasRole('admin','manager') ? (
           <button onClick={() => { setFormEditId(null); setFormOpen(true); }} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-500 text-white font-medium hover:bg-primary-600 text-sm">
             <HiOutlinePlus size={18} /> New Order
@@ -154,17 +154,6 @@ export default function PurchaseOrderList() {
           </div>
         )}
       </div>
-
-      <ConfirmDialog open={deleteId !== null}
-        title="Delete Purchase Order" message="Are you sure you want to delete this pending purchase order?"
-        onConfirm={() => deleteId && handleDelete(deleteId)}
-        onCancel={() => setDeleteId(null)} />
-
-      <ConfirmDialog open={!!actionDialog}
-        title={actionDialog === 'approve' ? 'Approve Order' : actionDialog === 'reject' ? 'Reject Order' : actionDialog === 'receive' ? 'Mark as Received' : 'Cancel Order'}
-        message={actionDialog === 'approve' ? 'Approving will add all items to inventory. Continue?' : actionDialog === 'reject' ? 'Are you sure you want to reject this order?' : actionDialog === 'receive' ? 'Mark this order as received?' : 'Are you sure you want to cancel this order?'}
-        confirmText={actionDialog === 'approve' ? 'Approve' : actionDialog === 'reject' ? 'Reject' : actionDialog === 'receive' ? 'Confirm' : 'Cancel Order'}
-        onConfirm={handleAction} onCancel={() => setActionDialog(null)} />
 
       {/* View Modal */}
       {viewId && viewOrder && (
@@ -257,6 +246,18 @@ export default function PurchaseOrderList() {
           onSaved={() => { setFormOpen(false); setFormEditId(null); fetchOrders(); }}
         />
       )}
+
+      <ConfirmDialog open={deleteId !== null}
+        title="Delete Purchase Order" message="Are you sure you want to delete this pending purchase order?"
+        onConfirm={() => deleteId && handleDelete(deleteId)}
+        onCancel={() => setDeleteId(null)} />
+
+      <ConfirmDialog open={!!actionDialog}
+        title={actionDialog === 'approve' ? 'Approve Order' : actionDialog === 'reject' ? 'Reject Order' : actionDialog === 'receive' ? 'Mark as Received' : 'Cancel Order'}
+        message={actionDialog === 'approve' ? 'Approving will add all items to inventory. Continue?' : actionDialog === 'reject' ? 'Are you sure you want to reject this order?' : actionDialog === 'receive' ? 'Mark this order as received?' : 'Are you sure you want to cancel this order?'}
+        confirmText={actionDialog === 'approve' ? 'Approve' : actionDialog === 'reject' ? 'Reject' : actionDialog === 'receive' ? 'Confirm' : 'Cancel Order'}
+        confirmColor={actionDialog === 'approve' ? 'success' : actionDialog === 'reject' ? 'error' : 'warning'}
+        onConfirm={handleAction} onCancel={() => setActionDialog(null)} />
     </div>
   );
 }

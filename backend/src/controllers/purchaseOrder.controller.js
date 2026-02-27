@@ -196,8 +196,8 @@ exports.approve = async (req, res, next) => {
     const { id } = req.params;
 
     await prisma.$transaction(async (tx) => {
-      // Lock PO row using raw query
-      const pos = await tx.$queryRaw`SELECT * FROM purchase_orders WHERE id = ${id} FOR UPDATE`;
+      // Lock PO row using raw query (::uuid cast required – Prisma passes strings as text)
+      const pos = await tx.$queryRaw`SELECT * FROM purchase_orders WHERE id = ${id}::uuid FOR UPDATE`;
       if (pos.length === 0) throw { status: 404, message: 'Purchase order not found.' };
       const po = pos[0];
       if (po.status !== 'pending')
