@@ -190,9 +190,9 @@ export default function UserList() {
                 <td className="px-4 py-3">{new Date(user.created_at).toLocaleDateString()}</td>
                 <td className="px-4 py-3 text-right">
                   <button onClick={() => handleOpen(user)} className="p-1.5 rounded hover:bg-surface-alt" title="Edit"><HiOutlinePencil size={16} /></button>
-                  <button onClick={() => toggleStatus(user)} className={clsx('p-1.5 rounded hover:bg-surface-alt', user.is_active ? 'text-error-500' : 'text-success-500')} title={user.is_active ? 'Deactivate' : 'Activate'}>
+                  {selectedIds.size === 0 && <button onClick={() => toggleStatus(user)} className={clsx('p-1.5 rounded hover:bg-surface-alt', user.is_active ? 'text-error-500' : 'text-success-500')} title={user.is_active ? 'Deactivate' : 'Activate'}>
                     {user.is_active ? <HiOutlineBan size={16} /> : <HiOutlineCheckCircle size={16} />}
-                  </button>
+                  </button>}
                 </td>
               </tr>
             ))}

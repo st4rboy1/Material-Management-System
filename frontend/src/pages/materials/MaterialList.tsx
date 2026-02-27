@@ -175,7 +175,7 @@ export default function MaterialList() {
                   <td className="px-4 py-3 text-right">
                     <div className="flex items-center justify-end gap-1">
                       <button onClick={() => setViewId(m.id)} className="p-1.5 rounded hover:bg-surface-alt" title="View"><HiOutlineEye size={16} /></button>
-                      {hasRole('admin', 'manager') && (
+                      {selectedIds.size === 0 && hasRole('admin', 'manager') && (
                         <>
                           <button onClick={() => { setFormEditId(m.id); setFormOpen(true); }} className="p-1.5 rounded hover:bg-surface-alt" title="Edit"><HiOutlinePencil size={16} /></button>
                           <button onClick={() => setDeleteId(m.id)} className="p-1.5 rounded hover:bg-surface-alt text-error-500" title="Delete"><HiOutlineTrash size={16} /></button>

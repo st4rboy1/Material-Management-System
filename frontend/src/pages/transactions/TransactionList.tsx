@@ -19,7 +19,7 @@ const typeColors: Record<string, string> = {
 };
 
 interface Transaction {
-  id: string | number; reference_number?: string; material_name: string; material_sku: string;
+  id: string; reference_number?: string; material_name: string; material_sku: string;
   type: string; quantity: number; previous_quantity: number; new_quantity: number;
   total_price?: number; performed_by_name: string; created_at: string;
   notes?: string; from_warehouse_name?: string; to_warehouse_name?: string; unit_price?: number;
@@ -40,10 +40,10 @@ export default function TransactionList() {
   const [dateTo, setDateTo] = useState('');
   const [sortBy, setSortBy] = useState('created_at');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
-  const [deleteId, setDeleteId] = useState<string|number|null>(null);
-  const [selectedIds, setSelectedIds] = useState<Set<string | number>>(new Set());
+  const [deleteId, setDeleteId] = useState<string|null>(null);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [bulkDeleteConfirm, setBulkDeleteConfirm] = useState(false);
-  const [viewId, setViewId] = useState<string|number|null>(null);
+  const [viewId, setViewId] = useState<string|null>(null);
   const [viewTxn, setViewTxn] = useState<Transaction|null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [formEditId, setFormEditId] = useState<string|null>(null);
@@ -83,7 +83,7 @@ export default function TransactionList() {
     api.get(`/transactions/${viewId}`).then(r => setViewTxn(r.data)).catch(() => setViewId(null));
   }, [viewId]);
 
-  const handleDelete = async (id: string|number) => {
+  const handleDelete = async (id: string) => {
     try {
       await api.delete(`/transactions/${id}`);
       enqueueSnackbar('Transaction deleted', { variant: 'success' });
@@ -100,7 +100,7 @@ export default function TransactionList() {
     if (selectedIds.size === transactions.length && transactions.length > 0) setSelectedIds(new Set());
     else setSelectedIds(new Set(transactions.map(t => t.id)));
   };
-  const toggleOne = (id: string | number) => setSelectedIds(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  const toggleOne = (id: string) => setSelectedIds(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const handleBulkDelete = async () => {
     const ids = [...selectedIds];
     const results = await Promise.allSettled(ids.map(id => api.delete(`/transactions/${id}`)));
@@ -207,7 +207,7 @@ export default function TransactionList() {
                   <td className="px-4 py-3 text-right flex gap-1 justify-end">
                     <button onClick={() => setViewId(txn.id)} className="p-1.5 rounded hover:bg-surface-alt" title="View"><HiOutlineEye size={16} /></button>
                     {hasRole('admin','manager') && <button onClick={() => { setFormEditId(String(txn.id)); setFormOpen(true); }} className="p-1.5 rounded hover:bg-surface-alt" title="Edit"><HiOutlinePencil size={16} /></button>}
-                    {hasRole('admin') && <button onClick={() => setDeleteId(txn.id)} className="p-1.5 rounded hover:bg-error-100 text-error-500" title="Delete"><HiOutlineTrash size={16} /></button>}
+                    {selectedIds.size === 0 && hasRole('admin') && <button onClick={() => setDeleteId(txn.id)} className="p-1.5 rounded hover:bg-error-100 text-error-500" title="Delete"><HiOutlineTrash size={16} /></button>}
                   </td>
                 </tr>
               ))}

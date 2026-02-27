@@ -337,13 +337,9 @@ exports.delete = async (req, res, next) => {
     if (po.status !== 'pending')
       return res.status(400).json({ error: 'Only pending orders can be deleted.' });
 
-    await prisma.purchaseOrder.update({
-      where: { id },
-      data: { isActive: false },
-    });
+    await prisma.purchaseOrder.delete({ where: { id } });
 
-    await auditLog(req.user.id, 'DELETE', 'purchase_order', id,
-      { isActive: true, status: 'pending' }, { isActive: false }, req);
+    await auditLog(req.user.id, 'DELETE', 'purchase_order', id, po, null, req);
     res.json({ message: 'Purchase order deleted.' });
   } catch (err) { next(err); }
 };

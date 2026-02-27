@@ -162,7 +162,7 @@ export default function WarehouseList() {
                   <div className="flex items-center justify-end gap-1">
                     <button onClick={() => setViewId(wh.id)} className="p-1.5 rounded hover:bg-surface-alt" title="View"><HiOutlineEye size={16} /></button>
                     {canEdit && <button onClick={() => handleOpen(wh)} className="p-1.5 rounded hover:bg-surface-alt" title="Edit"><HiOutlinePencil size={16} /></button>}
-                    {canEdit && <button onClick={() => setDeleteTarget(wh)} className="p-1.5 rounded hover:bg-surface-alt text-error-500" title="Delete"><HiOutlineTrash size={16} /></button>}
+                    {selectedIds.size === 0 && canEdit && <button onClick={() => setDeleteTarget(wh)} className="p-1.5 rounded hover:bg-surface-alt text-error-500" title="Delete"><HiOutlineTrash size={16} /></button>}
                   </div>
                 </td>
               </tr>

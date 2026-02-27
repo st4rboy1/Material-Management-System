@@ -140,6 +140,6 @@ router.put('/:id', auth, roleCheck('admin', 'manager'), validators.updateMateria
  *     responses:
  *       200: { description: Material deleted }
  */
-router.delete('/:id', auth, roleCheck('admin'), validators.idParam, validate, materialController.delete);
+router.delete('/:id', auth, roleCheck('admin', 'manager'), validators.idParam, validate, materialController.delete);
 
 module.exports = router;

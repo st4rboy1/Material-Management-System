@@ -213,7 +213,7 @@ export default function DepartmentList() {
                       <button onClick={() => openDialog(dept)} className="p-1.5 rounded hover:bg-surface-alt" title="Edit">
                         <HiOutlinePencil size={16} />
                       </button>
-                      {hasRole('admin') && (
+                      {selectedIds.size === 0 && hasRole('admin') && (
                         <button onClick={() => setDeleteId(dept.id)} className="p-1.5 rounded hover:bg-surface-alt text-error-500" title="Deactivate">
                           <HiOutlineTrash size={16} />
                         </button>

@@ -19,7 +19,7 @@ const statusColors: Record<string, string> = {
 };
 
 interface PurchaseOrder {
-  id: number; order_number: string; supplier_name?: string; warehouse_name?: string;
+  id: string; order_number: string; supplier_name?: string; warehouse_name?: string;
   item_count: number; total_amount: string; status: string; created_by_name: string; created_at: string;
   notes?: string; expected_delivery?: string; items?: OrderItem[];
   approved_by_name?: string; approved_at?: string;
@@ -36,10 +36,10 @@ export default function PurchaseOrderList() {
   const [suppliers, setSuppliers] = useState<{ id: number; name: string }[]>([]);
   const [sortBy, setSortBy] = useState('created_at');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
-  const [deleteId, setDeleteId] = useState<number | null>(null);
-  const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
+  const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [bulkDeleteConfirm, setBulkDeleteConfirm] = useState(false);
-  const [viewId, setViewId] = useState<number|null>(null);
+  const [viewId, setViewId] = useState<string|null>(null);
   const [viewOrder, setViewOrder] = useState<PurchaseOrder|null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [formEditId, setFormEditId] = useState<string|null>(null);
@@ -87,7 +87,7 @@ export default function PurchaseOrderList() {
     } catch (err: unknown) { const e = err as any; enqueueSnackbar(e.response?.data?.error || 'Action failed', { variant:'error' }); }
   };
 
-  const handleDelete = async (id: number) => {
+  const handleDelete = async (id: string) => {
     try {
       await api.delete(`/purchase-orders/${id}`);
       enqueueSnackbar('Purchase order deleted', { variant: 'success' });
@@ -103,7 +103,7 @@ export default function PurchaseOrderList() {
     if (selectedIds.size === pendingIds.length && pendingIds.length > 0) setSelectedIds(new Set());
     else setSelectedIds(new Set(pendingIds));
   };
-  const toggleOne = (id: number, status: string) => {
+  const toggleOne = (id: string, status: string) => {
     if (status !== 'pending') return;
     setSelectedIds(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
   };
@@ -191,7 +191,7 @@ export default function PurchaseOrderList() {
                   <td className="px-4 py-3 text-right">
                     <button onClick={() => setViewId(po.id)} className="p-1.5 rounded hover:bg-surface-alt" title="View"><HiOutlineEye size={16} /></button>
                     {po.status === 'pending' && hasRole('admin','manager') && <button onClick={() => { setFormEditId(String(po.id)); setFormOpen(true); }} className="p-1.5 rounded hover:bg-surface-alt" title="Edit"><HiOutlinePencil size={16} /></button>}
-                    {po.status === 'pending' && hasRole('admin') && <button onClick={() => setDeleteId(po.id)} className="p-1.5 rounded hover:bg-error-100 text-error-500" title="Delete"><HiOutlineTrash size={16} /></button>}
+                    {po.status === 'pending' && selectedIds.size === 0 && hasRole('admin') && <button onClick={() => setDeleteId(po.id)} className="p-1.5 rounded hover:bg-error-100 text-error-500" title="Delete"><HiOutlineTrash size={16} /></button>}
                   </td>
                 </tr>
               ))}
