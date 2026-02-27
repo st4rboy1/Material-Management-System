@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useSnackbar } from 'notistack';
 import { HiOutlinePlus, HiOutlinePencil, HiOutlineTrash, HiOutlineSearch, HiOutlineEye, HiOutlineX } from 'react-icons/hi';
+import SortableHeader from '../../components/common/SortableHeader';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import PageHeader from '../../components/common/PageHeader';
@@ -21,8 +22,17 @@ export default function CategoryList() {
   const [viewId, setViewId] = useState<number|null>(null);
   const [viewCat, setViewCat] = useState<Category|null>(null);
   const [search, setSearch] = useState('');
+  const [sortBy, setSortBy] = useState('name');
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
+  const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
+  const [bulkDeleteConfirm, setBulkDeleteConfirm] = useState(false);
   const { hasRole } = useAuth();
   const { enqueueSnackbar } = useSnackbar();
+
+  const handleSort = (field: string) => {
+    if (sortBy === field) setSortDir(d => d === 'asc' ? 'desc' : 'asc');
+    else { setSortBy(field); setSortDir('asc'); }
+  };
 
   const fetchCategories = async () => {
     setLoading(true);
@@ -38,10 +48,18 @@ export default function CategoryList() {
   }, [viewId]);
 
   const filtered = useMemo(() => {
-    if (!search) return categories;
-    const q = search.toLowerCase();
-    return categories.filter(c => c.name.toLowerCase().includes(q) || (c.description && c.description.toLowerCase().includes(q)));
-  }, [categories, search]);
+    let result = categories;
+    if (search) {
+      const q = search.toLowerCase();
+      result = result.filter(c => c.name.toLowerCase().includes(q) || (c.description && c.description.toLowerCase().includes(q)));
+    }
+    return [...result].sort((a, b) => {
+      const aVal = (a as any)[sortBy] ?? '';
+      const bVal = (b as any)[sortBy] ?? '';
+      const cmp = typeof aVal === 'number' ? aVal - bVal : String(aVal).localeCompare(String(bVal));
+      return sortDir === 'asc' ? cmp : -cmp;
+    });
+  }, [categories, search, sortBy, sortDir]);
 
   const openDialog = (item: Category|null = null) => {
     setEditItem(item);
@@ -68,6 +86,20 @@ export default function CategoryList() {
     }
   };
 
+  const toggleAll = () => {
+    if (selectedIds.size === filtered.length && filtered.length > 0) setSelectedIds(new Set());
+    else setSelectedIds(new Set(filtered.map(c => c.id)));
+  };
+  const toggleOne = (id: number) => setSelectedIds(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  const handleBulkDelete = async () => {
+    const ids = [...selectedIds];
+    const results = await Promise.allSettled(ids.map(id => api.delete(`/categories/${id}`)));
+    const failed = results.filter(r => r.status === 'rejected').length;
+    if (failed) enqueueSnackbar(`${ids.length - failed} deleted, ${failed} failed`, { variant: 'warning' });
+    else enqueueSnackbar(`${ids.length} categories deleted`, { variant: 'success' });
+    setSelectedIds(new Set()); setBulkDeleteConfirm(false); fetchCategories();
+  };
+
   return (
     <div>
       <PageHeader title="Categories" subtitle="Organize materials into structured groups"
@@ -84,21 +116,33 @@ export default function CategoryList() {
         </div>
       </div>
 
+      {selectedIds.size > 0 && hasRole('admin') && (
+        <div className="mb-3 flex items-center gap-3 px-4 py-2.5 bg-error-50 dark:bg-error-500/10 border border-error-200 dark:border-error-500/30 rounded-xl text-sm">
+          <span className="font-medium text-error-700 dark:text-error-400">{selectedIds.size} selected</span>
+          <button onClick={() => setBulkDeleteConfirm(true)} className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-error-500 text-white hover:bg-error-600 text-xs font-medium">
+            <HiOutlineTrash size={14} /> Delete Selected
+          </button>
+          <button onClick={() => setSelectedIds(new Set())} className="ml-auto text-xs text-error-600 dark:text-error-400 hover:underline">Clear</button>
+        </div>
+      )}
+
       <div className="bg-surface rounded-xl border border-border overflow-hidden">
         <table className="w-full text-sm">
           <thead className="bg-surface-alt">
             <tr className="border-b border-border">
-              <th className="text-left px-4 py-3 font-semibold">Name</th>
+              <th className="w-10 px-3 py-3"><input type="checkbox" className="rounded border-border cursor-pointer" checked={selectedIds.size === filtered.length && filtered.length > 0} onChange={toggleAll} /></th>
+              <SortableHeader label="Name" field="name" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} />
               <th className="text-left px-4 py-3 font-semibold">Description</th>
-              <th className="text-center px-4 py-3 font-semibold">Materials</th>
-              <th className="text-left px-4 py-3 font-semibold">Status</th>
+              <SortableHeader label="Materials" field="material_count" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} textAlign="center" />
+              <SortableHeader label="Status" field="is_active" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} />
               <th className="text-right px-4 py-3 font-semibold">Actions</th>
             </tr>
           </thead>
           <tbody>
-            {loading && <TableSkeleton columns={5} />}
+            {loading && <TableSkeleton columns={6} />}
             {!loading && filtered.map(cat => (
-              <tr key={cat.id} className="border-b border-border/50 hover:bg-surface-alt/50">
+              <tr key={cat.id} className={clsx('border-b border-border/50 hover:bg-surface-alt/50', selectedIds.has(cat.id) && 'bg-primary-50/50 dark:bg-primary-500/5')}>
+                <td className="px-3 py-3"><input type="checkbox" className="rounded border-border cursor-pointer" checked={selectedIds.has(cat.id)} onChange={() => toggleOne(cat.id)} /></td>
                 <td className="px-4 py-3 font-medium">{cat.name}</td>
                 <td className="px-4 py-3 text-text-secondary">{cat.description || '\u2014'}</td>
                 <td className="px-4 py-3 text-center"><span className="inline-block px-2 py-0.5 rounded-full bg-surface-alt text-xs font-medium">{cat.material_count || 0}</span></td>
@@ -111,12 +155,12 @@ export default function CategoryList() {
                   <div className="flex items-center justify-end gap-1">
                     <button onClick={() => setViewId(cat.id)} className="p-1.5 rounded hover:bg-surface-alt" title="View"><HiOutlineEye size={16} /></button>
                     {hasRole('admin','manager') && <button onClick={() => openDialog(cat)} className="p-1.5 rounded hover:bg-surface-alt" title="Edit"><HiOutlinePencil size={16} /></button>}
-                    {hasRole('admin') && <button onClick={() => setDeleteId(cat.id)} className="p-1.5 rounded hover:bg-surface-alt text-error-500" title="Delete"><HiOutlineTrash size={16} /></button>}
+                    {selectedIds.size === 0 && hasRole('admin') && <button onClick={() => setDeleteId(cat.id)} className="p-1.5 rounded hover:bg-surface-alt text-error-500" title="Delete"><HiOutlineTrash size={16} /></button>}
                   </div>
                 </td>
               </tr>
             ))}
-            {!loading && filtered.length === 0 && <tr><td colSpan={5} className="px-4 py-8 text-center text-text-secondary">No categories found</td></tr>}
+            {!loading && filtered.length === 0 && <tr><td colSpan={6} className="px-4 py-8 text-center text-text-secondary">No categories found</td></tr>}
           </tbody>
         </table>
       </div>
@@ -145,6 +189,9 @@ export default function CategoryList() {
 
       <ConfirmDialog open={!!deleteId} title="Delete Category" message="Are you sure? Categories with active materials cannot be deleted."
         onConfirm={handleDelete} onCancel={() => setDeleteId(null)} />
+      <ConfirmDialog open={bulkDeleteConfirm} title={`Delete ${selectedIds.size} Categories`}
+        message={`Delete ${selectedIds.size} selected categories? Categories with active materials cannot be deleted.`}
+        onConfirm={handleBulkDelete} onCancel={() => setBulkDeleteConfirm(false)} />
 
       {/* View Modal */}
       {viewId && viewCat && (

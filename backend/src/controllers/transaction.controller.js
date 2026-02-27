@@ -11,6 +11,8 @@ exports.getAll = async (req, res, next) => {
     const pg = parseInt(page);
     const lim = parseInt(limit);
     const skip = (pg - 1) * lim;
+    const txnSortMap = { reference_number: 'referenceNumber', type: 'type', quantity: 'quantity', total_price: 'totalPrice', created_at: 'createdAt' };
+    const txnSortField = txnSortMap[sort_by] || 'createdAt';
 
     const where = {};
     if (type) where.type = type;
@@ -32,7 +34,7 @@ exports.getAll = async (req, res, next) => {
           performer: { select: { firstName: true, lastName: true } },
           department: { select: { name: true, code: true } },
         },
-        orderBy: { createdAt: sort_order === 'asc' ? 'asc' : 'desc' },
+        orderBy: { [txnSortField]: sort_order === 'asc' ? 'asc' : 'desc' },
         skip,
         take: lim,
       }),
@@ -197,13 +199,9 @@ exports.delete = async (req, res, next) => {
     const txn = await prisma.transaction.findUnique({ where: { id: req.params.id } });
     if (!txn) return res.status(404).json({ error: 'Transaction not found.' });
 
-    // Soft delete
-    const deleted = await prisma.transaction.update({
-      where: { id: req.params.id },
-      data: { isActive: false },
-    });
+    await prisma.transaction.delete({ where: { id: req.params.id } });
 
-    await auditLog(req.user.id, 'DELETE', 'transaction', req.params.id, { isActive: txn.isActive }, { isActive: false }, req);
+    await auditLog(req.user.id, 'DELETE', 'transaction', req.params.id, txn, null, req);
     res.json({ message: 'Transaction deleted.' });
   } catch (err) { next(err); }
 };

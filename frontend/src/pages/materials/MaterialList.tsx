@@ -24,6 +24,8 @@ export default function MaterialList() {
   const [sortOrder, setSortOrder] = useState('desc');
   const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
   const [deleteId, setDeleteId] = useState<number | null>(null);
+  const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
+  const [bulkDeleteConfirm, setBulkDeleteConfirm] = useState(false);
   const [viewId, setViewId] = useState<number | null>(null);
   const [viewMaterial, setViewMaterial] = useState<MaterialDetail | null>(null);
   const [formOpen, setFormOpen] = useState(false);
@@ -57,6 +59,20 @@ export default function MaterialList() {
     try { await api.delete(`/materials/${deleteId}`); enqueueSnackbar('Material deleted', { variant: 'success' }); fetchMaterials(); }
     catch { enqueueSnackbar('Delete failed', { variant: 'error' }); }
     finally { setDeleteId(null); }
+  };
+
+  const toggleAll = () => {
+    if (selectedIds.size === materials.length && materials.length > 0) setSelectedIds(new Set());
+    else setSelectedIds(new Set(materials.map(m => m.id)));
+  };
+  const toggleOne = (id: number) => setSelectedIds(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  const handleBulkDelete = async () => {
+    const ids = [...selectedIds];
+    const results = await Promise.allSettled(ids.map(id => api.delete(`/materials/${id}`)));
+    const failed = results.filter(r => r.status === 'rejected').length;
+    if (failed) enqueueSnackbar(`${ids.length - failed} deleted, ${failed} failed`, { variant: 'warning' });
+    else enqueueSnackbar(`${ids.length} materials deleted`, { variant: 'success' });
+    setSelectedIds(new Set()); setBulkDeleteConfirm(false); fetchMaterials();
   };
 
   const handleExport = async (fmt: string) => {
@@ -116,12 +132,23 @@ export default function MaterialList() {
         </button>
       </div>
 
+      {selectedIds.size > 0 && hasRole('admin', 'manager') && (
+        <div className="mb-3 flex items-center gap-3 px-4 py-2.5 bg-error-50 dark:bg-error-500/10 border border-error-200 dark:border-error-500/30 rounded-xl text-sm">
+          <span className="font-medium text-error-700 dark:text-error-400">{selectedIds.size} selected</span>
+          <button onClick={() => setBulkDeleteConfirm(true)} className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-error-500 text-white hover:bg-error-600 text-xs font-medium">
+            <HiOutlineTrash size={14} /> Delete Selected
+          </button>
+          <button onClick={() => setSelectedIds(new Set())} className="ml-auto text-xs text-error-600 dark:text-error-400 hover:underline">Clear</button>
+        </div>
+      )}
+
       {/* Table */}
       <div className="bg-surface rounded-xl border border-border overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-surface-alt">
               <tr className="border-b border-border">
+                <th className="w-10 px-3 py-3"><input type="checkbox" className="rounded border-border cursor-pointer" checked={selectedIds.size === materials.length && materials.length > 0} onChange={toggleAll} /></th>
                 <th className="text-left px-4 py-3 font-semibold">Name</th>
                 <th className="text-left px-4 py-3 font-semibold">SKU</th>
                 <th className="text-left px-4 py-3 font-semibold">Category</th>
@@ -132,9 +159,10 @@ export default function MaterialList() {
               </tr>
             </thead>
             <tbody>
-              {loading && <TableSkeleton columns={7} />}
+              {loading && <TableSkeleton columns={8} />}
               {!loading && materials.map(m => (
-                <tr key={m.id} className="border-b border-border/50 hover:bg-surface-alt/50">
+                <tr key={m.id} className={clsx('border-b border-border/50 hover:bg-surface-alt/50', selectedIds.has(m.id) && 'bg-primary-50/50 dark:bg-primary-500/5')}>
+                  <td className="px-3 py-3"><input type="checkbox" className="rounded border-border cursor-pointer" checked={selectedIds.has(m.id)} onChange={() => toggleOne(m.id)} /></td>
                   <td className="px-4 py-3">
                     <span className="font-medium">{m.name}</span>
                     {m.is_low_stock && <HiOutlineExclamation className="inline ml-1 text-warning-500" size={16} />}
@@ -147,7 +175,7 @@ export default function MaterialList() {
                   <td className="px-4 py-3 text-right">
                     <div className="flex items-center justify-end gap-1">
                       <button onClick={() => setViewId(m.id)} className="p-1.5 rounded hover:bg-surface-alt" title="View"><HiOutlineEye size={16} /></button>
-                      {hasRole('admin', 'manager') && (
+                      {selectedIds.size === 0 && hasRole('admin', 'manager') && (
                         <>
                           <button onClick={() => { setFormEditId(m.id); setFormOpen(true); }} className="p-1.5 rounded hover:bg-surface-alt" title="Edit"><HiOutlinePencil size={16} /></button>
                           <button onClick={() => setDeleteId(m.id)} className="p-1.5 rounded hover:bg-surface-alt text-error-500" title="Delete"><HiOutlineTrash size={16} /></button>
@@ -158,7 +186,7 @@ export default function MaterialList() {
                 </tr>
               ))}
               {!loading && materials.length === 0 && (
-                <tr><td colSpan={7} className="px-4 py-8 text-center text-text-secondary">No materials found</td></tr>
+                <tr><td colSpan={8} className="px-4 py-8 text-center text-text-secondary">No materials found</td></tr>
               )}
             </tbody>
           </table>
@@ -177,6 +205,9 @@ export default function MaterialList() {
       </div>
       <ConfirmDialog open={!!deleteId} title="Delete Material" message="Are you sure? This action cannot be undone."
         onConfirm={handleDelete} onCancel={() => setDeleteId(null)} />
+      <ConfirmDialog open={bulkDeleteConfirm} title={`Delete ${selectedIds.size} Materials`}
+        message={`Delete ${selectedIds.size} selected materials? This cannot be undone.`}
+        onConfirm={handleBulkDelete} onCancel={() => setBulkDeleteConfirm(false)} />
 
       {/* View Modal */}
       {viewId && viewMaterial && (

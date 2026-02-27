@@ -1,12 +1,14 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useSnackbar } from 'notistack';
 import { HiOutlinePlus, HiOutlinePencil, HiOutlineTrash, HiOutlineEye, HiOutlineSearch, HiStar, HiOutlineX } from 'react-icons/hi';
+import SortableHeader from '../../components/common/SortableHeader';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import PageHeader from '../../components/common/PageHeader';
 import TableSkeleton from '../../components/common/TableSkeleton';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import SupplierForm from './SupplierForm';
+import clsx from 'clsx';
 
 interface Supplier { id:number; name:string; code:string; contact_person?:string; email?:string; phone?:string; city?:string; state?:string; country?:string; address?:string; website?:string; tax_id?:string; payment_terms?:string; rating:string; material_count?:number; is_active?:boolean; notes?:string; created_at?:string; updated_at?:string }
 interface Pagination { total:number; page:number; limit:number }
@@ -26,7 +28,11 @@ export default function SupplierList() {
   const [loading, setLoading] = useState(true);
   const [pagination, setPagination] = useState<Pagination>({ total:0, page:1, limit:20 });
   const [search, setSearch] = useState('');
+  const [sortBy, setSortBy] = useState('name');
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
   const [deleteId, setDeleteId] = useState<number|null>(null);
+  const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
+  const [bulkDeleteConfirm, setBulkDeleteConfirm] = useState(false);
   const [viewId, setViewId] = useState<number|null>(null);
   const [viewSupplier, setViewSupplier] = useState<Supplier|null>(null);
   const [formOpen, setFormOpen] = useState(false);
@@ -37,12 +43,18 @@ export default function SupplierList() {
   const fetchSuppliers = useCallback(async () => {
     setLoading(true);
     try {
-      const params: Record<string,any> = { page: pagination.page, limit: pagination.limit, ...(search && { search }) };
+      const params: Record<string,any> = { page: pagination.page, limit: pagination.limit, ...(search && { search }), sort_by: sortBy, sort_order: sortDir };
       const res = await api.get('/suppliers', { params });
       setSuppliers(res.data.data); setPagination(p => ({...p, total: res.data.pagination.total }));
     } catch { enqueueSnackbar('Failed to load suppliers', { variant:'error' }); }
     finally { setLoading(false); }
-  }, [pagination.page, pagination.limit, search, enqueueSnackbar]);
+  }, [pagination.page, pagination.limit, search, sortBy, sortDir, enqueueSnackbar]);
+
+  const handleSort = (field: string) => {
+    if (sortBy === field) setSortDir(d => d === 'asc' ? 'desc' : 'asc');
+    else { setSortBy(field); setSortDir('asc'); }
+    setPagination(p => ({...p, page: 1}));
+  };
 
   useEffect(() => { fetchSuppliers(); }, [fetchSuppliers]);
 
@@ -54,6 +66,20 @@ export default function SupplierList() {
   const handleDelete = async () => {
     try { await api.delete(`/suppliers/${deleteId}`); enqueueSnackbar('Supplier deleted', { variant:'success' }); setDeleteId(null); fetchSuppliers(); }
     catch (err: unknown) { const e = err as any; enqueueSnackbar(e.response?.data?.error || 'Delete failed', { variant:'error' }); }
+  };
+
+  const toggleAll = () => {
+    if (selectedIds.size === suppliers.length && suppliers.length > 0) setSelectedIds(new Set());
+    else setSelectedIds(new Set(suppliers.map(s => s.id)));
+  };
+  const toggleOne = (id: number) => setSelectedIds(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  const handleBulkDelete = async () => {
+    const ids = [...selectedIds];
+    const results = await Promise.allSettled(ids.map(id => api.delete(`/suppliers/${id}`)));
+    const failed = results.filter(r => r.status === 'rejected').length;
+    if (failed) enqueueSnackbar(`${ids.length - failed} deleted, ${failed} failed`, { variant: 'warning' });
+    else enqueueSnackbar(`${ids.length} suppliers deleted`, { variant: 'success' });
+    setSelectedIds(new Set()); setBulkDeleteConfirm(false); fetchSuppliers();
   };
 
   const totalPages = Math.ceil(pagination.total / pagination.limit);
@@ -75,22 +101,34 @@ export default function SupplierList() {
         </div>
       </div>
 
+      {selectedIds.size > 0 && hasRole('admin') && (
+        <div className="mb-3 flex items-center gap-3 px-4 py-2.5 bg-error-50 dark:bg-error-500/10 border border-error-200 dark:border-error-500/30 rounded-xl text-sm">
+          <span className="font-medium text-error-700 dark:text-error-400">{selectedIds.size} selected</span>
+          <button onClick={() => setBulkDeleteConfirm(true)} className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-error-500 text-white hover:bg-error-600 text-xs font-medium">
+            <HiOutlineTrash size={14} /> Delete Selected
+          </button>
+          <button onClick={() => setSelectedIds(new Set())} className="ml-auto text-xs text-error-600 dark:text-error-400 hover:underline">Clear</button>
+        </div>
+      )}
+
       <div className="bg-surface rounded-xl border border-border overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-surface-alt"><tr className="border-b border-border">
-              <th className="text-left px-4 py-3 font-semibold">Supplier</th>
-              <th className="text-left px-4 py-3 font-semibold">Code</th>
+              <th className="w-10 px-3 py-3"><input type="checkbox" className="rounded border-border cursor-pointer" checked={selectedIds.size === suppliers.length && suppliers.length > 0} onChange={toggleAll} /></th>
+              <SortableHeader label="Supplier" field="name" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} />
+              <SortableHeader label="Code" field="code" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} />
               <th className="text-left px-4 py-3 font-semibold">Contact</th>
               <th className="text-left px-4 py-3 font-semibold">Location</th>
-              <th className="text-left px-4 py-3 font-semibold">Rating</th>
+              <SortableHeader label="Rating" field="rating" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} />
               <th className="text-center px-4 py-3 font-semibold">Materials</th>
               <th className="text-right px-4 py-3 font-semibold">Actions</th>
             </tr></thead>
             <tbody>
-              {loading && <TableSkeleton columns={7} />}
+              {loading && <TableSkeleton columns={8} />}
               {!loading && suppliers.map(s => (
-                <tr key={s.id} className="border-b border-border/50 hover:bg-surface-alt/50">
+                <tr key={s.id} className={clsx('border-b border-border/50 hover:bg-surface-alt/50', selectedIds.has(s.id) && 'bg-primary-50/50 dark:bg-primary-500/5')}>
+                  <td className="px-3 py-3"><input type="checkbox" className="rounded border-border cursor-pointer" checked={selectedIds.has(s.id)} onChange={() => toggleOne(s.id)} /></td>
                   <td className="px-4 py-3 font-medium">{s.name}</td>
                   <td className="px-4 py-3"><span className="px-2 py-0.5 rounded border border-border text-xs">{s.code}</span></td>
                   <td className="px-4 py-3">
@@ -103,11 +141,11 @@ export default function SupplierList() {
                   <td className="px-4 py-3 text-right">
                     <button onClick={() => setViewId(s.id)} className="p-1.5 rounded hover:bg-surface-alt" title="View"><HiOutlineEye size={16} /></button>
                     {hasRole('admin','manager') && <button onClick={() => { setFormEditId(s.id); setFormOpen(true); }} className="p-1.5 rounded hover:bg-surface-alt" title="Edit"><HiOutlinePencil size={16} /></button>}
-                    {hasRole('admin') && <button onClick={() => setDeleteId(s.id)} className="p-1.5 rounded hover:bg-surface-alt text-error-500" title="Delete"><HiOutlineTrash size={16} /></button>}
+                    {selectedIds.size === 0 && hasRole('admin') && <button onClick={() => setDeleteId(s.id)} className="p-1.5 rounded hover:bg-surface-alt text-error-500" title="Delete"><HiOutlineTrash size={16} /></button>}
                   </td>
                 </tr>
               ))}
-              {!loading && suppliers.length === 0 && <tr><td colSpan={7} className="px-4 py-8 text-center text-text-secondary">No suppliers found</td></tr>}
+              {!loading && suppliers.length === 0 && <tr><td colSpan={8} className="px-4 py-8 text-center text-text-secondary">No suppliers found</td></tr>}
             </tbody>
           </table>
         </div>
@@ -123,6 +161,9 @@ export default function SupplierList() {
       </div>
       <ConfirmDialog open={!!deleteId} title="Delete Supplier" message="This will deactivate the supplier."
         onConfirm={handleDelete} onCancel={() => setDeleteId(null)} />
+      <ConfirmDialog open={bulkDeleteConfirm} title={`Delete ${selectedIds.size} Suppliers`}
+        message={`Delete ${selectedIds.size} selected suppliers? This will deactivate them.`}
+        onConfirm={handleBulkDelete} onCancel={() => setBulkDeleteConfirm(false)} />
 
       {/* View Modal */}
       {viewId && viewSupplier && (

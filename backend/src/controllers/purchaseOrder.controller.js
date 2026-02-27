@@ -5,10 +5,12 @@ const { formatPaginationResponse } = require('../utils/pagination');
 // GET /api/purchase-orders
 exports.getAll = async (req, res, next) => {
   try {
-    const { page = 1, limit = 20, status, supplier_id, sort_order = 'desc' } = req.query;
+    const { page = 1, limit = 20, status, supplier_id, sort_by = 'created_at', sort_order = 'desc' } = req.query;
     const pg = parseInt(page);
     const lim = parseInt(limit);
     const skip = (pg - 1) * lim;
+    const poSortMap = { order_number: 'orderNumber', total_amount: 'totalAmount', status: 'status', created_at: 'createdAt' };
+    const poSortField = poSortMap[sort_by] || 'createdAt';
 
     const where = {};
     if (status) where.status = status;
@@ -25,7 +27,7 @@ exports.getAll = async (req, res, next) => {
           approver: { select: { firstName: true, lastName: true } },
           _count: { select: { items: true } },
         },
-        orderBy: { createdAt: sort_order === 'asc' ? 'asc' : 'desc' },
+        orderBy: { [poSortField]: sort_order === 'asc' ? 'asc' : 'desc' },
         skip,
         take: lim,
       }),
@@ -335,13 +337,9 @@ exports.delete = async (req, res, next) => {
     if (po.status !== 'pending')
       return res.status(400).json({ error: 'Only pending orders can be deleted.' });
 
-    await prisma.purchaseOrder.update({
-      where: { id },
-      data: { isActive: false },
-    });
+    await prisma.purchaseOrder.delete({ where: { id } });
 
-    await auditLog(req.user.id, 'DELETE', 'purchase_order', id,
-      { isActive: true, status: 'pending' }, { isActive: false }, req);
+    await auditLog(req.user.id, 'DELETE', 'purchase_order', id, po, null, req);
     res.json({ message: 'Purchase order deleted.' });
   } catch (err) { next(err); }
 };

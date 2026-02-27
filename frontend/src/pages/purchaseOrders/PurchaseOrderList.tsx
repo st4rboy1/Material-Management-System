@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useSnackbar } from 'notistack';
 import { HiOutlinePlus, HiOutlineEye, HiOutlinePencil, HiOutlineTrash, HiOutlineX, HiOutlineCheck, HiOutlineTruck, HiOutlineBan } from 'react-icons/hi';
+import SortableHeader from '../../components/common/SortableHeader';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import PageHeader from '../../components/common/PageHeader';
@@ -18,7 +19,7 @@ const statusColors: Record<string, string> = {
 };
 
 interface PurchaseOrder {
-  id: number; order_number: string; supplier_name?: string; warehouse_name?: string;
+  id: string; order_number: string; supplier_name?: string; warehouse_name?: string;
   item_count: number; total_amount: string; status: string; created_by_name: string; created_at: string;
   notes?: string; expected_delivery?: string; items?: OrderItem[];
   approved_by_name?: string; approved_at?: string;
@@ -33,8 +34,12 @@ export default function PurchaseOrderList() {
   const [statusFilter, setStatusFilter] = useState('');
   const [supplierFilter, setSupplierFilter] = useState('');
   const [suppliers, setSuppliers] = useState<{ id: number; name: string }[]>([]);
-  const [deleteId, setDeleteId] = useState<number | null>(null);
-  const [viewId, setViewId] = useState<number|null>(null);
+  const [sortBy, setSortBy] = useState('created_at');
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
+  const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [bulkDeleteConfirm, setBulkDeleteConfirm] = useState(false);
+  const [viewId, setViewId] = useState<string|null>(null);
   const [viewOrder, setViewOrder] = useState<PurchaseOrder|null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [formEditId, setFormEditId] = useState<string|null>(null);
@@ -45,14 +50,20 @@ export default function PurchaseOrderList() {
   const fetchOrders = useCallback(async () => {
     setLoading(true);
     try {
-      const params: Record<string,any> = { page: pagination.page, limit: pagination.limit };
+      const params: Record<string,any> = { page: pagination.page, limit: pagination.limit, sort_by: sortBy, sort_order: sortDir };
       if (statusFilter) params.status = statusFilter;
       if (supplierFilter) params.supplier_id = supplierFilter;
       const res = await api.get('/purchase-orders', { params });
       setOrders(res.data.data); setPagination(p => ({...p, total: res.data.pagination.total }));
     } catch { enqueueSnackbar('Failed to load purchase orders', { variant:'error' }); }
     finally { setLoading(false); }
-  }, [pagination.page, pagination.limit, statusFilter, supplierFilter, enqueueSnackbar]);
+  }, [pagination.page, pagination.limit, statusFilter, supplierFilter, sortBy, sortDir, enqueueSnackbar]);
+
+  const handleSort = (field: string) => {
+    if (sortBy === field) setSortDir(d => d === 'asc' ? 'desc' : 'asc');
+    else { setSortBy(field); setSortDir('asc'); }
+    setPagination(p => ({...p, page: 1}));
+  };
 
   useEffect(() => { fetchOrders(); }, [fetchOrders]);
   useEffect(() => { api.get('/suppliers', { params: { limit: 200 } }).then(r => setSuppliers(r.data?.data || [])).catch(() => {}); }, []);
@@ -76,7 +87,7 @@ export default function PurchaseOrderList() {
     } catch (err: unknown) { const e = err as any; enqueueSnackbar(e.response?.data?.error || 'Action failed', { variant:'error' }); }
   };
 
-  const handleDelete = async (id: number) => {
+  const handleDelete = async (id: string) => {
     try {
       await api.delete(`/purchase-orders/${id}`);
       enqueueSnackbar('Purchase order deleted', { variant: 'success' });
@@ -85,6 +96,24 @@ export default function PurchaseOrderList() {
     } catch (err: any) {
       enqueueSnackbar(err.response?.data?.error || 'Delete failed', { variant: 'error' });
     }
+  };
+
+  const toggleAll = () => {
+    const pendingIds = orders.filter(o => o.status === 'pending').map(o => o.id);
+    if (selectedIds.size === pendingIds.length && pendingIds.length > 0) setSelectedIds(new Set());
+    else setSelectedIds(new Set(pendingIds));
+  };
+  const toggleOne = (id: string, status: string) => {
+    if (status !== 'pending') return;
+    setSelectedIds(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  };
+  const handleBulkDelete = async () => {
+    const ids = [...selectedIds];
+    const results = await Promise.allSettled(ids.map(id => api.delete(`/purchase-orders/${id}`)));
+    const failed = results.filter(r => r.status === 'rejected').length;
+    if (failed) enqueueSnackbar(`${ids.length - failed} deleted, ${failed} failed`, { variant: 'warning' });
+    else enqueueSnackbar(`${ids.length} orders deleted`, { variant: 'success' });
+    setSelectedIds(new Set()); setBulkDeleteConfirm(false); fetchOrders();
   };
 
   const totalPages = Math.ceil(pagination.total / pagination.limit);
@@ -115,24 +144,40 @@ export default function PurchaseOrderList() {
         </select>
       </div>
 
+      {selectedIds.size > 0 && hasRole('admin') && (
+        <div className="mb-3 flex items-center gap-3 px-4 py-2.5 bg-error-50 dark:bg-error-500/10 border border-error-200 dark:border-error-500/30 rounded-xl text-sm">
+          <span className="font-medium text-error-700 dark:text-error-400">{selectedIds.size} selected</span>
+          <button onClick={() => setBulkDeleteConfirm(true)} className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-error-500 text-white hover:bg-error-600 text-xs font-medium">
+            <HiOutlineTrash size={14} /> Delete Selected
+          </button>
+          <button onClick={() => setSelectedIds(new Set())} className="ml-auto text-xs text-error-600 dark:text-error-400 hover:underline">Clear</button>
+        </div>
+      )}
+
       <div className="bg-surface rounded-xl border border-border overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-surface-alt"><tr className="border-b border-border">
-              <th className="text-left px-4 py-3 font-semibold">Order #</th>
+              <th className="w-10 px-3 py-3"><input type="checkbox" className="rounded border-border cursor-pointer" title="Select all pending" checked={selectedIds.size > 0 && selectedIds.size === orders.filter(o => o.status === 'pending').length} onChange={toggleAll} /></th>
+              <SortableHeader label="Order #" field="order_number" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} />
               <th className="text-left px-4 py-3 font-semibold">Supplier</th>
               <th className="text-left px-4 py-3 font-semibold">Warehouse</th>
               <th className="text-center px-4 py-3 font-semibold">Items</th>
-              <th className="text-right px-4 py-3 font-semibold">Total</th>
-              <th className="text-left px-4 py-3 font-semibold">Status</th>
+              <SortableHeader label="Total" field="total_amount" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} textAlign="right" />
+              <SortableHeader label="Status" field="status" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} />
               <th className="text-left px-4 py-3 font-semibold">Created By</th>
-              <th className="text-left px-4 py-3 font-semibold">Date</th>
+              <SortableHeader label="Date" field="created_at" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} />
               <th className="text-right px-4 py-3 font-semibold">Actions</th>
             </tr></thead>
             <tbody>
-              {loading && <TableSkeleton columns={9} />}
+              {loading && <TableSkeleton columns={10} />}
               {!loading && orders.map(po => (
-                <tr key={po.id} className="border-b border-border/50 hover:bg-surface-alt/50">
+                <tr key={po.id} className={clsx('border-b border-border/50 hover:bg-surface-alt/50', selectedIds.has(po.id) && 'bg-primary-50/50 dark:bg-primary-500/5')}>
+                  <td className="px-3 py-3">
+                    {po.status === 'pending' && hasRole('admin') && (
+                      <input type="checkbox" className="rounded border-border cursor-pointer" checked={selectedIds.has(po.id)} onChange={() => toggleOne(po.id, po.status)} />
+                    )}
+                  </td>
                   <td className="px-4 py-3 font-semibold">{po.order_number}</td>
                   <td className="px-4 py-3">{po.supplier_name || '\u2014'}</td>
                   <td className="px-4 py-3">{po.warehouse_name || '\u2014'}</td>
@@ -146,11 +191,11 @@ export default function PurchaseOrderList() {
                   <td className="px-4 py-3 text-right">
                     <button onClick={() => setViewId(po.id)} className="p-1.5 rounded hover:bg-surface-alt" title="View"><HiOutlineEye size={16} /></button>
                     {po.status === 'pending' && hasRole('admin','manager') && <button onClick={() => { setFormEditId(String(po.id)); setFormOpen(true); }} className="p-1.5 rounded hover:bg-surface-alt" title="Edit"><HiOutlinePencil size={16} /></button>}
-                    {po.status === 'pending' && hasRole('admin') && <button onClick={() => setDeleteId(po.id)} className="p-1.5 rounded hover:bg-error-100 text-error-500" title="Delete"><HiOutlineTrash size={16} /></button>}
+                    {po.status === 'pending' && selectedIds.size === 0 && hasRole('admin') && <button onClick={() => setDeleteId(po.id)} className="p-1.5 rounded hover:bg-error-100 text-error-500" title="Delete"><HiOutlineTrash size={16} /></button>}
                   </td>
                 </tr>
               ))}
-              {!loading && orders.length === 0 && <tr><td colSpan={9} className="px-4 py-8 text-center text-text-secondary">No purchase orders found</td></tr>}
+              {!loading && orders.length === 0 && <tr><td colSpan={10} className="px-4 py-8 text-center text-text-secondary">No purchase orders found</td></tr>}
             </tbody>
           </table>
         </div>
@@ -261,6 +306,9 @@ export default function PurchaseOrderList() {
         title="Delete Purchase Order" message="Are you sure you want to delete this pending purchase order?"
         onConfirm={() => deleteId && handleDelete(deleteId)}
         onCancel={() => setDeleteId(null)} />
+      <ConfirmDialog open={bulkDeleteConfirm} title={`Delete ${selectedIds.size} Purchase Orders`}
+        message={`Delete ${selectedIds.size} selected pending orders? This cannot be undone.`}
+        onConfirm={handleBulkDelete} onCancel={() => setBulkDeleteConfirm(false)} />
 
       <ConfirmDialog open={!!actionDialog}
         title={actionDialog === 'approve' ? 'Approve Order' : actionDialog === 'reject' ? 'Reject Order' : actionDialog === 'receive' ? 'Mark as Received' : 'Cancel Order'}

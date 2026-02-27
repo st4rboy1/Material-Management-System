@@ -6,8 +6,10 @@ const { formatPaginationResponse } = require('../utils/pagination');
 // GET /api/users
 exports.getAll = async (req, res, next) => {
   try {
-    const { page = 1, limit = 20, search, role, is_active } = req.query;
+    const { page = 1, limit = 20, search, role, is_active, sort_by = 'created_at', sort_order = 'desc' } = req.query;
     const skip = (page - 1) * limit;
+    const userSortMap = { first_name: 'firstName', last_name: 'lastName', email: 'email', is_active: 'isActive', created_at: 'createdAt' };
+    const userSortField = userSortMap[sort_by] || 'createdAt';
     const where = {};
 
     if (search) {
@@ -29,7 +31,7 @@ exports.getAll = async (req, res, next) => {
       prisma.user.findMany({
         where,
         include: { role: true },
-        orderBy: { createdAt: 'desc' },
+        orderBy: { [userSortField]: sort_order === 'asc' ? 'asc' : 'desc' },
         skip,
         take: parseInt(limit),
       }),
