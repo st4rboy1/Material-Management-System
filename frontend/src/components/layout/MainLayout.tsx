@@ -130,8 +130,8 @@ export default function MainLayout() {
             {user && (
               <span className={clsx('px-2 py-0.5 rounded-full text-xs font-medium',
                 user.role === 'admin' ? 'bg-error-100 text-error-700 dark:bg-error-500/20 dark:text-error-400'
-                : user.role === 'manager' ? 'bg-warning-100 text-warning-700 dark:bg-warning-500/20 dark:text-warning-400'
-                : 'bg-primary-100 text-primary-700 dark:bg-primary-500/20 dark:text-primary-400'
+                  : user.role === 'manager' ? 'bg-warning-100 text-warning-700 dark:bg-warning-500/20 dark:text-warning-400'
+                    : 'bg-primary-100 text-primary-700 dark:bg-primary-500/20 dark:text-primary-400'
               )}>{user.role}</span>
             )}
             <div className="relative">

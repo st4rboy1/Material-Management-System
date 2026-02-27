@@ -48,8 +48,8 @@ export default function AppRoutes() {
           <Route path="suppliers" element={<SupplierList />} />
           <Route path="transactions" element={<TransactionList />} />
           <Route path="purchase-orders" element={<PurchaseOrderList />} />
-          <Route path="warehouses" element={<PrivateRoute roles={['admin','manager']}><WarehouseList /></PrivateRoute>} />
-          <Route path="users" element={<PrivateRoute roles={['admin','manager']}><UserList /></PrivateRoute>} />
+          <Route path="warehouses" element={<PrivateRoute roles={['admin', 'manager']}><WarehouseList /></PrivateRoute>} />
+          <Route path="users" element={<PrivateRoute roles={['admin', 'manager']}><UserList /></PrivateRoute>} />
           <Route path="audit" element={<PrivateRoute roles={['admin']}><AuditLog /></PrivateRoute>} />
           <Route path="profile" element={<Profile />} />
           <Route path="change-password" element={<Navigate to="/profile" replace />} />
