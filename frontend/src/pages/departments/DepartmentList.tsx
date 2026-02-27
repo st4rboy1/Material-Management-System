@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useSnackbar } from 'notistack';
 import { HiOutlinePlus, HiOutlinePencil, HiOutlineTrash, HiOutlineSearch, HiOutlineX } from 'react-icons/hi';
+import SortableHeader from '../../components/common/SortableHeader';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import PageHeader from '../../components/common/PageHeader';
@@ -28,8 +29,17 @@ export default function DepartmentList() {
   const [form, setForm] = useState<DeptForm>({ name: '', code: '', description: '' });
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const [search, setSearch] = useState('');
+  const [sortBy, setSortBy] = useState('name');
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
+  const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
+  const [bulkDeleteConfirm, setBulkDeleteConfirm] = useState(false);
   const { hasRole } = useAuth();
   const { enqueueSnackbar } = useSnackbar();
+
+  const handleSort = (field: string) => {
+    if (sortBy === field) setSortDir(d => d === 'asc' ? 'desc' : 'asc');
+    else { setSortBy(field); setSortDir('asc'); }
+  };
 
   const fetchDepartments = async () => {
     setLoading(true);
@@ -46,14 +56,22 @@ export default function DepartmentList() {
   useEffect(() => { fetchDepartments(); }, []);
 
   const filtered = useMemo(() => {
-    if (!search) return departments;
-    const q = search.toLowerCase();
-    return departments.filter(d =>
-      d.name.toLowerCase().includes(q) ||
-      d.code.toLowerCase().includes(q) ||
-      (d.description && d.description.toLowerCase().includes(q))
-    );
-  }, [departments, search]);
+    let result = departments;
+    if (search) {
+      const q = search.toLowerCase();
+      result = result.filter(d =>
+        d.name.toLowerCase().includes(q) ||
+        d.code.toLowerCase().includes(q) ||
+        (d.description && d.description.toLowerCase().includes(q))
+      );
+    }
+    return [...result].sort((a, b) => {
+      const aVal = (a as any)[sortBy] ?? '';
+      const bVal = (b as any)[sortBy] ?? '';
+      const cmp = typeof aVal === 'number' ? aVal - bVal : String(aVal).localeCompare(String(bVal));
+      return sortDir === 'asc' ? cmp : -cmp;
+    });
+  }, [departments, search, sortBy, sortDir]);
 
   const openDialog = (item: Department | null = null) => {
     setEditItem(item);
@@ -97,6 +115,20 @@ export default function DepartmentList() {
     }
   };
 
+  const toggleAll = () => {
+    if (selectedIds.size === filtered.length && filtered.length > 0) setSelectedIds(new Set());
+    else setSelectedIds(new Set(filtered.map(d => d.id)));
+  };
+  const toggleOne = (id: number) => setSelectedIds(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  const handleBulkDelete = async () => {
+    const ids = [...selectedIds];
+    const results = await Promise.allSettled(ids.map(id => api.delete(`/departments/${id}`)));
+    const failed = results.filter(r => r.status === 'rejected').length;
+    if (failed) enqueueSnackbar(`${ids.length - failed} deactivated, ${failed} failed`, { variant: 'warning' });
+    else enqueueSnackbar(`${ids.length} departments deactivated`, { variant: 'success' });
+    setSelectedIds(new Set()); setBulkDeleteConfirm(false); fetchDepartments();
+  };
+
   const inputClass = 'w-full px-3 py-2 rounded-lg border border-border bg-surface focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm';
   const labelClass = 'block text-xs font-medium text-text-secondary mb-1';
 
@@ -127,22 +159,34 @@ export default function DepartmentList() {
         </div>
       </div>
 
+      {selectedIds.size > 0 && hasRole('admin') && (
+        <div className="mb-3 flex items-center gap-3 px-4 py-2.5 bg-error-50 dark:bg-error-500/10 border border-error-200 dark:border-error-500/30 rounded-xl text-sm">
+          <span className="font-medium text-error-700 dark:text-error-400">{selectedIds.size} selected</span>
+          <button onClick={() => setBulkDeleteConfirm(true)} className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-error-500 text-white hover:bg-error-600 text-xs font-medium">
+            <HiOutlineTrash size={14} /> Deactivate Selected
+          </button>
+          <button onClick={() => setSelectedIds(new Set())} className="ml-auto text-xs text-error-600 dark:text-error-400 hover:underline">Clear</button>
+        </div>
+      )}
+
       <div className="bg-surface rounded-xl border border-border overflow-hidden">
         <table className="w-full text-sm">
           <thead className="bg-surface-alt">
             <tr className="border-b border-border">
-              <th className="text-left px-4 py-3 font-semibold">Name</th>
-              <th className="text-left px-4 py-3 font-semibold">Code</th>
+              <th className="w-10 px-3 py-3"><input type="checkbox" className="rounded border-border cursor-pointer" checked={selectedIds.size === filtered.length && filtered.length > 0} onChange={toggleAll} /></th>
+              <SortableHeader label="Name" field="name" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} />
+              <SortableHeader label="Code" field="code" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} />
               <th className="text-left px-4 py-3 font-semibold">Description</th>
-              <th className="text-center px-4 py-3 font-semibold">Issues</th>
-              <th className="text-left px-4 py-3 font-semibold">Status</th>
+              <SortableHeader label="Issues" field="transaction_count" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} textAlign="center" />
+              <SortableHeader label="Status" field="is_active" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} />
               {hasRole('admin', 'manager') && <th className="text-right px-4 py-3 font-semibold">Actions</th>}
             </tr>
           </thead>
           <tbody>
-            {loading && <TableSkeleton columns={hasRole('admin', 'manager') ? 6 : 5} />}
+            {loading && <TableSkeleton columns={hasRole('admin', 'manager') ? 7 : 6} />}
             {!loading && filtered.map(dept => (
-              <tr key={dept.id} className="border-b border-border/50 hover:bg-surface-alt/50">
+              <tr key={dept.id} className={clsx('border-b border-border/50 hover:bg-surface-alt/50', selectedIds.has(dept.id) && 'bg-primary-50/50 dark:bg-primary-500/5')}>
+                <td className="px-3 py-3"><input type="checkbox" className="rounded border-border cursor-pointer" checked={selectedIds.has(dept.id)} onChange={() => toggleOne(dept.id)} /></td>
                 <td className="px-4 py-3 font-medium">{dept.name}</td>
                 <td className="px-4 py-3">
                   <span className="font-mono text-xs bg-surface-alt px-2 py-0.5 rounded">{dept.code}</span>
@@ -180,7 +224,7 @@ export default function DepartmentList() {
               </tr>
             ))}
             {!loading && filtered.length === 0 && (
-              <tr><td colSpan={hasRole('admin', 'manager') ? 6 : 5} className="px-4 py-8 text-center text-text-secondary">No departments found</td></tr>
+              <tr><td colSpan={hasRole('admin', 'manager') ? 7 : 6} className="px-4 py-8 text-center text-text-secondary">No departments found</td></tr>
             )}
           </tbody>
         </table>
@@ -262,6 +306,13 @@ export default function DepartmentList() {
         message="Are you sure? Departments with linked transactions cannot be deleted — they will be deactivated instead."
         onConfirm={handleDelete}
         onCancel={() => setDeleteId(null)}
+      />
+      <ConfirmDialog
+        open={bulkDeleteConfirm}
+        title={`Deactivate ${selectedIds.size} Departments`}
+        message={`Deactivate ${selectedIds.size} selected departments? Departments with transactions will be deactivated instead of deleted.`}
+        onConfirm={handleBulkDelete}
+        onCancel={() => setBulkDeleteConfirm(false)}
       />
     </div>
   );

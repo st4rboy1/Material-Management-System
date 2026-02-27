@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useSnackbar } from 'notistack';
 import { HiOutlinePlus, HiOutlinePencil, HiOutlineTrash, HiOutlineEye, HiOutlineX, HiOutlineSearch } from 'react-icons/hi';
+import SortableHeader from '../../components/common/SortableHeader';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import PageHeader from '../../components/common/PageHeader';
@@ -37,7 +38,11 @@ export default function TransactionList() {
   const [search, setSearch] = useState('');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
+  const [sortBy, setSortBy] = useState('created_at');
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
   const [deleteId, setDeleteId] = useState<string|number|null>(null);
+  const [selectedIds, setSelectedIds] = useState<Set<string | number>>(new Set());
+  const [bulkDeleteConfirm, setBulkDeleteConfirm] = useState(false);
   const [viewId, setViewId] = useState<string|number|null>(null);
   const [viewTxn, setViewTxn] = useState<Transaction|null>(null);
   const [formOpen, setFormOpen] = useState(false);
@@ -48,7 +53,7 @@ export default function TransactionList() {
   const fetchTransactions = useCallback(async () => {
     setLoading(true);
     try {
-      const params: Record<string, any> = { page: pagination.page, limit: pagination.limit };
+      const params: Record<string, any> = { page: pagination.page, limit: pagination.limit, sort_by: sortBy, sort_order: sortDir };
       if (typeFilter) params.type = typeFilter;
       if (departmentFilter) params.department_id = departmentFilter;
       if (search) params.search = search;
@@ -59,7 +64,13 @@ export default function TransactionList() {
       setPagination(p => ({ ...p, total: res.data.pagination.total }));
     } catch { enqueueSnackbar('Failed to load transactions', { variant: 'error' }); }
     finally { setLoading(false); }
-  }, [pagination.page, pagination.limit, typeFilter, departmentFilter, search, dateFrom, dateTo, enqueueSnackbar]);
+  }, [pagination.page, pagination.limit, typeFilter, departmentFilter, search, dateFrom, dateTo, sortBy, sortDir, enqueueSnackbar]);
+
+  const handleSort = (field: string) => {
+    if (sortBy === field) setSortDir(d => d === 'asc' ? 'desc' : 'asc');
+    else { setSortBy(field); setSortDir('asc'); }
+    setPagination(p => ({ ...p, page: 1 }));
+  };
 
   useEffect(() => { fetchTransactions(); }, [fetchTransactions]);
 
@@ -84,6 +95,20 @@ export default function TransactionList() {
   };
 
   const totalPages = Math.ceil(pagination.total / pagination.limit);
+
+  const toggleAll = () => {
+    if (selectedIds.size === transactions.length && transactions.length > 0) setSelectedIds(new Set());
+    else setSelectedIds(new Set(transactions.map(t => t.id)));
+  };
+  const toggleOne = (id: string | number) => setSelectedIds(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  const handleBulkDelete = async () => {
+    const ids = [...selectedIds];
+    const results = await Promise.allSettled(ids.map(id => api.delete(`/transactions/${id}`)));
+    const failed = results.filter(r => r.status === 'rejected').length;
+    if (failed) enqueueSnackbar(`${ids.length - failed} deleted, ${failed} failed`, { variant: 'warning' });
+    else enqueueSnackbar(`${ids.length} transactions deleted`, { variant: 'success' });
+    setSelectedIds(new Set()); setBulkDeleteConfirm(false); fetchTransactions();
+  };
 
   return (
     <div>
@@ -128,26 +153,38 @@ export default function TransactionList() {
         )}
       </div>
 
+      {selectedIds.size > 0 && hasRole('admin', 'manager') && (
+        <div className="mb-3 flex items-center gap-3 px-4 py-2.5 bg-error-50 dark:bg-error-500/10 border border-error-200 dark:border-error-500/30 rounded-xl text-sm">
+          <span className="font-medium text-error-700 dark:text-error-400">{selectedIds.size} selected</span>
+          <button onClick={() => setBulkDeleteConfirm(true)} className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-error-500 text-white hover:bg-error-600 text-xs font-medium">
+            <HiOutlineTrash size={14} /> Delete Selected
+          </button>
+          <button onClick={() => setSelectedIds(new Set())} className="ml-auto text-xs text-error-600 dark:text-error-400 hover:underline">Clear</button>
+        </div>
+      )}
+
       <div className="bg-surface rounded-xl border border-border overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-surface-alt"><tr className="border-b border-border">
-              <th className="text-left px-4 py-3 font-semibold">Reference</th>
+              <th className="w-10 px-3 py-3"><input type="checkbox" className="rounded border-border cursor-pointer" checked={selectedIds.size === transactions.length && transactions.length > 0} onChange={toggleAll} /></th>
+              <SortableHeader label="Reference" field="reference_number" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} />
               <th className="text-left px-4 py-3 font-semibold">Material</th>
-              <th className="text-left px-4 py-3 font-semibold">Type</th>
+              <SortableHeader label="Type" field="type" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} />
               <th className="text-left px-4 py-3 font-semibold">Department</th>
-              <th className="text-right px-4 py-3 font-semibold">Qty</th>
+              <SortableHeader label="Qty" field="quantity" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} textAlign="right" />
               <th className="text-right px-4 py-3 font-semibold">Prev</th>
               <th className="text-right px-4 py-3 font-semibold">New</th>
-              <th className="text-right px-4 py-3 font-semibold">Total</th>
+              <SortableHeader label="Total" field="total_price" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} textAlign="right" />
               <th className="text-left px-4 py-3 font-semibold">By</th>
-              <th className="text-left px-4 py-3 font-semibold">Date</th>
+              <SortableHeader label="Date" field="created_at" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} />
               <th className="text-right px-4 py-3 font-semibold">Actions</th>
             </tr></thead>
             <tbody>
-              {loading && <TableSkeleton columns={11} />}
+              {loading && <TableSkeleton columns={12} />}
               {!loading && transactions.map(txn => (
-                <tr key={txn.id} className="border-b border-border/50 hover:bg-surface-alt/50">
+                <tr key={txn.id} className={clsx('border-b border-border/50 hover:bg-surface-alt/50', selectedIds.has(txn.id) && 'bg-primary-50/50 dark:bg-primary-500/5')}>
+                  <td className="px-3 py-3"><input type="checkbox" className="rounded border-border cursor-pointer" checked={selectedIds.has(txn.id)} onChange={() => toggleOne(txn.id)} /></td>
                   <td className="px-4 py-3"><span className="px-2 py-0.5 rounded border border-border text-xs">{txn.reference_number || '\u2014'}</span></td>
                   <td className="px-4 py-3">
                     <div className="font-medium">{txn.material_name}</div>
@@ -175,7 +212,7 @@ export default function TransactionList() {
                 </tr>
               ))}
               {!loading && transactions.length === 0 && (
-                <tr><td colSpan={11} className="px-4 py-8 text-center text-text-secondary">No transactions found</td></tr>
+                <tr><td colSpan={12} className="px-4 py-8 text-center text-text-secondary">No transactions found</td></tr>
               )}
             </tbody>
           </table>
@@ -257,6 +294,9 @@ export default function TransactionList() {
           onSaved={() => { setFormOpen(false); setFormEditId(null); fetchTransactions(); }}
         />
       )}
+      <ConfirmDialog open={bulkDeleteConfirm} title={`Delete ${selectedIds.size} Transactions`}
+        message={`Delete ${selectedIds.size} selected transactions? This will reverse stock quantities.`}
+        onConfirm={handleBulkDelete} onCancel={() => setBulkDeleteConfirm(false)} />
     </div>
   );
 }

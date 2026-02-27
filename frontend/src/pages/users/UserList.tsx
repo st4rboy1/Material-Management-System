@@ -1,9 +1,11 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useSnackbar } from 'notistack';
 import { HiOutlineUserAdd, HiOutlinePencil, HiOutlineBan, HiOutlineCheckCircle, HiOutlineEye, HiOutlineEyeOff, HiOutlineSearch, HiOutlineX } from 'react-icons/hi';
+import SortableHeader from '../../components/common/SortableHeader';
 import api from '../../services/api';
 import PageHeader from '../../components/common/PageHeader';
 import TableSkeleton from '../../components/common/TableSkeleton';
+import ConfirmDialog from '../../components/common/ConfirmDialog';
 import clsx from 'clsx';
 
 const roleColors: Record<string, string> = {
@@ -27,6 +29,10 @@ export default function UserList() {
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+  const [sortBy, setSortBy] = useState('created_at');
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [bulkDeactivateConfirm, setBulkDeactivateConfirm] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<User | null>(null);
   const [form, setForm] = useState<UserForm>({ first_name: '', last_name: '', email: '', password: '', confirm_password: '', role_id: '' });
@@ -35,7 +41,7 @@ export default function UserList() {
 
   const loadUsers = useCallback(async () => {
     try {
-      const params: Record<string, any> = { page, limit };
+      const params: Record<string, any> = { page, limit, sort_by: sortBy, sort_order: sortDir };
       if (search) params.search = search;
       if (roleFilter) params.role = roleFilter;
       if (statusFilter) params.is_active = statusFilter;
@@ -45,7 +51,13 @@ export default function UserList() {
     }
     catch { enqueueSnackbar('Failed to load users', { variant: 'error' }); }
     finally { setLoading(false); }
-  }, [page, limit, search, roleFilter, statusFilter, enqueueSnackbar]);
+  }, [page, limit, search, roleFilter, statusFilter, sortBy, sortDir, enqueueSnackbar]);
+
+  const handleSort = (field: string) => {
+    if (sortBy === field) setSortDir(d => d === 'asc' ? 'desc' : 'asc');
+    else { setSortBy(field); setSortDir('asc'); }
+    setPage(1);
+  };
 
   useEffect(() => { api.get('/users/roles').then(r => setRoles(r.data)).catch(() => { }); }, []);
   useEffect(() => { loadUsers(); }, [loadUsers]);
@@ -87,6 +99,20 @@ export default function UserList() {
     catch { enqueueSnackbar('Failed to update status', { variant: 'error' }); }
   };
 
+  const toggleAll = () => {
+    if (selectedIds.size === users.length && users.length > 0) setSelectedIds(new Set());
+    else setSelectedIds(new Set(users.map(u => String(u.id))));
+  };
+  const toggleOne = (id: string) => setSelectedIds(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  const handleBulkDeactivate = async () => {
+    const ids = [...selectedIds];
+    const results = await Promise.allSettled(ids.map(id => api.put(`/users/${id}`, { is_active: false })));
+    const failed = results.filter(r => r.status === 'rejected').length;
+    if (failed) enqueueSnackbar(`${ids.length - failed} deactivated, ${failed} failed`, { variant: 'warning' });
+    else enqueueSnackbar(`${ids.length} users deactivated`, { variant: 'success' });
+    setSelectedIds(new Set()); setBulkDeactivateConfirm(false); loadUsers();
+  };
+
   const getInitials = (u: User) => `${(u.first_name || '')[0] || ''}${(u.last_name || '')[0] || ''}`.toUpperCase();
   const totalPages = Math.ceil(total / limit);
   const inputClass = "w-full px-3 py-2 rounded-lg border border-border bg-surface focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm";
@@ -124,20 +150,32 @@ export default function UserList() {
         )}
       </div>
 
+      {selectedIds.size > 0 && (
+        <div className="mb-3 flex items-center gap-3 px-4 py-2.5 bg-error-50 dark:bg-error-500/10 border border-error-200 dark:border-error-500/30 rounded-xl text-sm">
+          <span className="font-medium text-error-700 dark:text-error-400">{selectedIds.size} selected</span>
+          <button onClick={() => setBulkDeactivateConfirm(true)} className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-error-500 text-white hover:bg-error-600 text-xs font-medium">
+            <HiOutlineBan size={14} /> Deactivate Selected
+          </button>
+          <button onClick={() => setSelectedIds(new Set())} className="ml-auto text-xs text-error-600 dark:text-error-400 hover:underline">Clear</button>
+        </div>
+      )}
+
       <div className="bg-surface rounded-xl border border-border overflow-hidden">
         <table className="w-full text-sm">
           <thead className="bg-surface-alt"><tr className="border-b border-border">
-            <th className="text-left px-4 py-3 font-semibold">User</th>
-            <th className="text-left px-4 py-3 font-semibold">Email</th>
+            <th className="w-10 px-3 py-3"><input type="checkbox" className="rounded border-border cursor-pointer" checked={selectedIds.size === users.length && users.length > 0} onChange={toggleAll} /></th>
+            <SortableHeader label="User" field="first_name" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} />
+            <SortableHeader label="Email" field="email" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} />
             <th className="text-left px-4 py-3 font-semibold">Role</th>
             <th className="text-left px-4 py-3 font-semibold">Status</th>
-            <th className="text-left px-4 py-3 font-semibold">Joined</th>
+            <SortableHeader label="Joined" field="created_at" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} />
             <th className="text-right px-4 py-3 font-semibold">Actions</th>
           </tr></thead>
           <tbody>
-            {loading && <TableSkeleton columns={6} />}
+            {loading && <TableSkeleton columns={7} />}
             {!loading && users.map(user => (
-              <tr key={user.id} className="border-b border-border/50 hover:bg-surface-alt/50">
+              <tr key={user.id} className={clsx('border-b border-border/50 hover:bg-surface-alt/50', selectedIds.has(String(user.id)) && 'bg-primary-50/50 dark:bg-primary-500/5')}>
+                <td className="px-3 py-3"><input type="checkbox" className="rounded border-border cursor-pointer" checked={selectedIds.has(String(user.id))} onChange={() => toggleOne(String(user.id))} /></td>
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-2.5">
                     <div className="w-8 h-8 rounded-full bg-primary-500 text-white flex items-center justify-center text-xs font-medium">{getInitials(user)}</div>
@@ -158,7 +196,7 @@ export default function UserList() {
                 </td>
               </tr>
             ))}
-            {!loading && users.length === 0 && <tr><td colSpan={6} className="px-4 py-8 text-center text-text-secondary">No users</td></tr>}
+            {!loading && users.length === 0 && <tr><td colSpan={7} className="px-4 py-8 text-center text-text-secondary">No users</td></tr>}
           </tbody>
         </table>
         {totalPages > 1 && (
@@ -215,6 +253,9 @@ export default function UserList() {
           </div>
         </div>
       )}
+      <ConfirmDialog open={bulkDeactivateConfirm} title={`Deactivate ${selectedIds.size} Users`}
+        message={`Deactivate ${selectedIds.size} selected users? They will lose system access.`}
+        onConfirm={handleBulkDeactivate} onCancel={() => setBulkDeactivateConfirm(false)} />
     </div>
   );
 }

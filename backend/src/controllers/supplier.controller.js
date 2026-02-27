@@ -5,8 +5,10 @@ const { formatPaginationResponse } = require('../utils/pagination');
 // GET /api/suppliers
 exports.getAll = async (req, res, next) => {
   try {
-    const { page = 1, limit = 20, search, is_active } = req.query;
+    const { page = 1, limit = 20, search, is_active, sort_by = 'name', sort_order = 'asc' } = req.query;
     const skip = (page - 1) * limit;
+    const supplierSortMap = { name: 'name', code: 'code', rating: 'rating', created_at: 'createdAt' };
+    const supplierSortField = supplierSortMap[sort_by] || 'name';
     const where = {};
     if (is_active !== 'false') where.isActive = true;
     if (search) {
@@ -21,7 +23,7 @@ exports.getAll = async (req, res, next) => {
       prisma.supplier.findMany({
         where,
         include: { _count: { select: { materials: { where: { isActive: true } } } } },
-        orderBy: { name: 'asc' },
+        orderBy: { [supplierSortField]: sort_order === 'desc' ? 'desc' : 'asc' },
         skip,
         take: parseInt(limit),
       }),

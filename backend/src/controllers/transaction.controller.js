@@ -11,6 +11,8 @@ exports.getAll = async (req, res, next) => {
     const pg = parseInt(page);
     const lim = parseInt(limit);
     const skip = (pg - 1) * lim;
+    const txnSortMap = { reference_number: 'referenceNumber', type: 'type', quantity: 'quantity', total_price: 'totalPrice', created_at: 'createdAt' };
+    const txnSortField = txnSortMap[sort_by] || 'createdAt';
 
     const where = {};
     if (type) where.type = type;
@@ -32,7 +34,7 @@ exports.getAll = async (req, res, next) => {
           performer: { select: { firstName: true, lastName: true } },
           department: { select: { name: true, code: true } },
         },
-        orderBy: { createdAt: sort_order === 'asc' ? 'asc' : 'desc' },
+        orderBy: { [txnSortField]: sort_order === 'asc' ? 'asc' : 'desc' },
         skip,
         take: lim,
       }),
