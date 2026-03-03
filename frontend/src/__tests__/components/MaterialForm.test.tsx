@@ -1,4 +1,3 @@
-import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import { SnackbarProvider } from 'notistack';
@@ -95,7 +94,7 @@ describe('MaterialForm', () => {
 
   it('calls api.post on form submit in create mode', async () => {
     (api.post as ReturnType<typeof vi.fn>).mockResolvedValueOnce({ data: { id: 1 } });
-    const { onSaved } = await renderForm();
+    await renderForm();
 
     // Get the name and SKU inputs (they have no placeholder, use container query by order)
     const allInputs = document.querySelectorAll('input[type="text"], input:not([type])');

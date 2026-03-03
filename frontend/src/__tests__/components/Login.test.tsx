@@ -1,4 +1,3 @@
-import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
@@ -60,8 +59,6 @@ describe('Login page', () => {
     fireEvent.change(screen.getByPlaceholderText('you@example.com'), {
       target: { value: 'admin@test.com' },
     });
-    // Password input is the one without a placeholder — second input
-    const inputs = screen.getAllByRole('textbox');
     // type="password" inputs don't appear in getByRole('textbox'), use container
     const passwordInput = document.querySelector('input[type="password"]') as HTMLInputElement;
     fireEvent.change(passwordInput, { target: { value: 'Password1!' } });
