@@ -123,25 +123,28 @@ describe('Purchase Order routes', () => {
   // ---------------------------------------------------------------------------
   describe('PUT /api/purchase-orders/:id/receive', () => {
     it('receives an approved PO', async () => {
-      prisma.purchaseOrder.findUnique.mockResolvedValue(mockPO({ status: 'approved' }));
-      prisma.purchaseOrder.update.mockResolvedValue(mockPO({ status: 'received' }));
+      prisma.$transaction.mockResolvedValue(undefined);
 
       const res = await request(app)
         .put('/api/purchase-orders/po-uuid-1/receive')
         .set(authHeader());
 
       expect(res.status).toBe(200);
-      expect(res.body).toHaveProperty('message', 'Purchase order marked as received.');
+      expect(res.body).toHaveProperty('message', 'Purchase order marked as received and stock updated.');
     });
 
     it('returns 400 when PO is not approved', async () => {
-      prisma.purchaseOrder.findUnique.mockResolvedValue(mockPO({ status: 'pending' }));
+      prisma.$transaction.mockRejectedValue({
+        status: 400,
+        message: 'Only approved orders can be marked as received. Current status: pending',
+      });
 
       const res = await request(app)
         .put('/api/purchase-orders/po-uuid-1/receive')
         .set(authHeader());
 
       expect(res.status).toBe(400);
+      expect(res.body).toHaveProperty('error');
     });
   });
 

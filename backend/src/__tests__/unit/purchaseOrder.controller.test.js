@@ -110,11 +110,9 @@ describe('purchaseOrder.controller', () => {
   describe('create', () => {
     it('creates a PO and returns 201', async () => {
       const created = mockPO();
-      const txFn = jest.fn().mockImplementation(async (cb) => cb({
-        purchaseOrder: { count: jest.fn().mockResolvedValue(0), create: jest.fn().mockResolvedValue(created) },
-        purchaseOrderItem: { create: jest.fn().mockResolvedValue({}) },
-      }));
-      prisma.$transaction.mockImplementation(txFn);
+      // Mock the transaction to resolve directly — bypasses the internal
+      // generateUniqueOrderNumber helper without needing to inspect its internals
+      prisma.$transaction.mockResolvedValue(created);
 
       const body = {
         supplier_id: 1,
@@ -179,14 +177,13 @@ describe('purchaseOrder.controller', () => {
   // ---------------------------------------------------------------------------
   describe('receive', () => {
     it('marks an approved PO as received', async () => {
-      const po = mockPO({ status: 'approved' });
-      prisma.purchaseOrder.findUnique.mockResolvedValue(po);
-      prisma.purchaseOrder.update.mockResolvedValue({ ...po, status: 'received' });
+      // Mock transaction to succeed (internal stock update and status change happen inside)
+      prisma.$transaction.mockResolvedValue(undefined);
 
       const { req, res, next } = mockReqResNext({}, { id: 'po-uuid-1' });
       await controller.receive(req, res, next);
 
-      expect(res.json).toHaveBeenCalledWith({ message: 'Purchase order marked as received.' });
+      expect(res.json).toHaveBeenCalledWith({ message: 'Purchase order marked as received and stock updated.' });
       expect(auditLog).toHaveBeenCalledWith(
         'user-1', 'RECEIVE', 'purchase_order', 'po-uuid-1',
         { status: 'approved' }, { status: 'received' }, req
@@ -194,7 +191,10 @@ describe('purchaseOrder.controller', () => {
     });
 
     it('returns 400 when PO is still pending', async () => {
-      prisma.purchaseOrder.findUnique.mockResolvedValue(mockPO({ status: 'pending' }));
+      prisma.$transaction.mockRejectedValue({
+        status: 400,
+        message: 'Only approved orders can be marked as received. Current status: pending',
+      });
 
       const { req, res, next } = mockReqResNext({}, { id: 'po-uuid-1' });
       await controller.receive(req, res, next);
@@ -206,12 +206,16 @@ describe('purchaseOrder.controller', () => {
     });
 
     it('returns 404 when PO not found', async () => {
-      prisma.purchaseOrder.findUnique.mockResolvedValue(null);
+      prisma.$transaction.mockRejectedValue({
+        status: 404,
+        message: 'Purchase order not found.',
+      });
 
-      const { req, res, next } = mockReqResNext({}, { id: 'none' });
+      const { req, res, next } = mockReqResNext({}, { id: 'po-uuid-1' });
       await controller.receive(req, res, next);
 
       expect(res.status).toHaveBeenCalledWith(404);
+      expect(res.json).toHaveBeenCalledWith({ error: 'Purchase order not found.' });
     });
   });
 

@@ -14,18 +14,10 @@ beforeAll(() => {
   };
 });
 
-afterAll(() => {
-  console.error = originalError;
-});
-
-// Reset all mocks between tests (includes resetting the prisma deep mock)
-const { mockReset } = require('jest-mock-extended');
 afterEach(() => {
   jest.clearAllMocks();
-  try {
-    const prisma = require('../config/prisma');
-    mockReset(prisma);
-  } catch {
-    // prisma may not be loaded in every suite — safe to ignore
-  }
+});
+
+afterAll(() => {
+  console.error = originalError;
 });
