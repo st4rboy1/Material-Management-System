@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useSnackbar } from 'notistack';
-import { HiOutlinePlus, HiOutlinePencil, HiOutlineTrash, HiOutlineSearch, HiOutlineX } from 'react-icons/hi';
+import { HiOutlinePlus, HiOutlinePencil, HiOutlineTrash, HiOutlineSearch, HiOutlineX, HiOutlineEye } from 'react-icons/hi';
 import SortableHeader from '../../components/common/SortableHeader';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
@@ -20,6 +20,21 @@ interface Department {
   updated_at?: string;
 }
 interface DeptForm { name: string; code: string; description: string; }
+interface IssuedMaterial {
+  material_id: number; material_name: string; material_sku: string;
+  unit: string; total_issued: number; transaction_count: number; last_issued: string;
+}
+interface DeptRecentTxn {
+  id: string; quantity: number; created_at: string;
+  material_name?: string; material_sku?: string; unit?: string;
+  performer_name?: string; performer_email?: string;
+}
+interface DeptDetails {
+  id: number; name: string; code: string; description?: string;
+  is_active: boolean; transaction_count: number;
+  issued_materials: IssuedMaterial[];
+  recent_transactions: DeptRecentTxn[];
+}
 
 export default function DepartmentList() {
   const [departments, setDepartments] = useState<Department[]>([]);
@@ -33,6 +48,9 @@ export default function DepartmentList() {
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   const [bulkDeleteConfirm, setBulkDeleteConfirm] = useState(false);
+  const [viewId, setViewId] = useState<number | null>(null);
+  const [viewDept, setViewDept] = useState<DeptDetails | null>(null);
+  const [viewLoading, setViewLoading] = useState(false);
   const { hasRole } = useAuth();
   const { enqueueSnackbar } = useSnackbar();
 
@@ -54,6 +72,15 @@ export default function DepartmentList() {
   };
 
   useEffect(() => { fetchDepartments(); }, []);
+
+  useEffect(() => {
+    if (!viewId) { setViewDept(null); return; }
+    setViewLoading(true);
+    api.get(`/departments/${viewId}/details`)
+      .then(r => setViewDept(r.data))
+      .catch(() => { enqueueSnackbar('Failed to load department details', { variant: 'error' }); setViewId(null); })
+      .finally(() => setViewLoading(false));
+  }, [viewId]);
 
   const filtered = useMemo(() => {
     let result = departments;
@@ -179,7 +206,7 @@ export default function DepartmentList() {
               <th className="text-left px-4 py-3 font-semibold">Description</th>
               <SortableHeader label="Issues" field="transaction_count" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} textAlign="center" />
               <SortableHeader label="Status" field="is_active" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} />
-              {hasRole('admin', 'manager') && <th className="text-right px-4 py-3 font-semibold">Actions</th>}
+              <th className="text-right px-4 py-3 font-semibold">Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -210,6 +237,9 @@ export default function DepartmentList() {
                 {hasRole('admin', 'manager') && (
                   <td className="px-4 py-3 text-right">
                     <div className="flex items-center justify-end gap-1">
+                      <button onClick={() => setViewId(dept.id)} className="p-1.5 rounded hover:bg-surface-alt" title="View details">
+                        <HiOutlineEye size={16} />
+                      </button>
                       <button onClick={() => openDialog(dept)} className="p-1.5 rounded hover:bg-surface-alt" title="Edit">
                         <HiOutlinePencil size={16} />
                       </button>
@@ -224,7 +254,7 @@ export default function DepartmentList() {
               </tr>
             ))}
             {!loading && filtered.length === 0 && (
-              <tr><td colSpan={hasRole('admin', 'manager') ? 7 : 6} className="px-4 py-8 text-center text-text-secondary">No departments found</td></tr>
+              <tr><td colSpan={7} className="px-4 py-8 text-center text-text-secondary">No departments found</td></tr>
             )}
           </tbody>
         </table>
@@ -314,6 +344,101 @@ export default function DepartmentList() {
         onConfirm={handleBulkDelete}
         onCancel={() => setBulkDeleteConfirm(false)}
       />
+
+      {/* Department View Modal */}
+      {viewId && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-black/50" onClick={() => setViewId(null)} />
+          <div className="relative bg-surface rounded-xl border border-border shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between p-5 border-b border-border">
+              <div>
+                <h2 className="text-base font-semibold">{viewDept?.name || 'Department Details'}</h2>
+                <p className="text-xs text-text-secondary">Code: {viewDept?.code}</p>
+              </div>
+              <button onClick={() => setViewId(null)} className="p-1 rounded hover:bg-surface-alt"><HiOutlineX size={20} /></button>
+            </div>
+
+            {viewLoading && (
+              <div className="p-8 text-center text-text-secondary text-sm">Loading details...</div>
+            )}
+
+            {!viewLoading && viewDept && (
+              <div className="p-5 space-y-5 text-sm">
+                {/* Header stats */}
+                <div className="flex items-center gap-3 flex-wrap">
+                  <span className={clsx('px-2 py-0.5 rounded-full text-xs font-medium', viewDept.is_active ? 'bg-success-100 text-success-700 dark:bg-success-500/20 dark:text-success-400' : 'bg-gray-100 text-gray-600')}>
+                    {viewDept.is_active ? 'Active' : 'Inactive'}
+                  </span>
+                  <span className="text-text-secondary">{viewDept.transaction_count} total issue(s)</span>
+                  {viewDept.description && <span className="text-text-secondary">{viewDept.description}</span>}
+                </div>
+
+                {/* Issued Materials */}
+                <div>
+                  <h3 className="font-semibold mb-2">Materials Issued to this Department</h3>
+                  {viewDept.issued_materials.length === 0 ? (
+                    <p className="text-text-secondary">No materials have been issued to this department yet.</p>
+                  ) : (
+                    <div className="rounded-lg border border-border overflow-hidden">
+                      <table className="w-full text-xs">
+                        <thead className="bg-surface-alt">
+                          <tr className="border-b border-border">
+                            <th className="text-left px-3 py-2 font-semibold">Material</th>
+                            <th className="text-left px-3 py-2 font-semibold">SKU</th>
+                            <th className="text-right px-3 py-2 font-semibold">Total Issued</th>
+                            <th className="text-right px-3 py-2 font-semibold">Transactions</th>
+                            <th className="text-right px-3 py-2 font-semibold">Last Issued</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {viewDept.issued_materials.map((m, i) => (
+                            <tr key={i} className="border-b border-border/50 hover:bg-surface-alt/50">
+                              <td className="px-3 py-2 font-medium">{m.material_name || '—'}</td>
+                              <td className="px-3 py-2 font-mono text-text-secondary">{m.material_sku}</td>
+                              <td className="px-3 py-2 text-right">{m.total_issued} {m.unit}</td>
+                              <td className="px-3 py-2 text-right">{m.transaction_count}</td>
+                              <td className="px-3 py-2 text-right text-text-secondary">{m.last_issued ? new Date(m.last_issued).toLocaleDateString() : '—'}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+
+                {/* Recent Transactions */}
+                {viewDept.recent_transactions.length > 0 && (
+                  <div>
+                    <h3 className="font-semibold mb-2">Recent Issue Transactions (last 20)</h3>
+                    <div className="rounded-lg border border-border overflow-hidden">
+                      <table className="w-full text-xs">
+                        <thead className="bg-surface-alt">
+                          <tr className="border-b border-border">
+                            <th className="text-left px-3 py-2 font-semibold">Material</th>
+                            <th className="text-right px-3 py-2 font-semibold">Qty</th>
+                            <th className="text-left px-3 py-2 font-semibold">Performed By</th>
+                            <th className="text-right px-3 py-2 font-semibold">Date</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {viewDept.recent_transactions.map(t => (
+                            <tr key={t.id} className="border-b border-border/50 hover:bg-surface-alt/50">
+                              <td className="px-3 py-2">{t.material_name || '—'}</td>
+                              <td className="px-3 py-2 text-right">{t.quantity} {t.unit}</td>
+                              <td className="px-3 py-2">{t.performer_name || t.performer_email || '—'}</td>
+                              <td className="px-3 py-2 text-right text-text-secondary">{new Date(t.created_at).toLocaleDateString()}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

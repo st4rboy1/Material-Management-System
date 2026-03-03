@@ -102,6 +102,76 @@ exports.update = async (req, res, next) => {
   } catch (err) { next(err); }
 };
 
+// GET /api/departments/:id/details
+exports.getDetails = async (req, res, next) => {
+  try {
+    const deptId = parseInt(req.params.id);
+    const dept = await prisma.department.findUnique({
+      where: { id: deptId },
+      include: { _count: { select: { transactions: true } } },
+    });
+    if (!dept) return res.status(404).json({ error: 'Department not found.' });
+
+    // Aggregate issued materials for this department
+    const issuedMaterials = await prisma.transaction.groupBy({
+      by: ['materialId'],
+      where: { departmentId: deptId, type: 'issue' },
+      _sum: { quantity: true },
+      _count: { id: true },
+      _max: { createdAt: true },
+    });
+
+    const materialIds = issuedMaterials.map(r => r.materialId).filter(Boolean);
+    const materials = await prisma.material.findMany({
+      where: { id: { in: materialIds } },
+      select: { id: true, name: true, sku: true, unit: true, unitPrice: true },
+    });
+    const matMap = {};
+    for (const m of materials) matMap[m.id] = m;
+
+    const materialRows = issuedMaterials.map(r => ({
+      material_id: r.materialId,
+      material_name: matMap[r.materialId]?.name || null,
+      material_sku: matMap[r.materialId]?.sku || null,
+      unit: matMap[r.materialId]?.unit || null,
+      total_issued: parseFloat(r._sum.quantity || 0),
+      transaction_count: r._count.id,
+      last_issued: r._max.createdAt,
+    })).sort((a, b) => b.total_issued - a.total_issued);
+
+    // Recent transactions (issues) to this department
+    const recentTxns = await prisma.transaction.findMany({
+      where: { departmentId: deptId, type: 'issue' },
+      select: {
+        id: true, quantity: true, createdAt: true,
+        material: { select: { name: true, sku: true, unit: true } },
+        performer: { select: { id: true, firstName: true, lastName: true, email: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 20,
+    });
+
+    const txnRows = recentTxns.map(t => ({
+      id: t.id,
+      quantity: parseFloat(t.quantity),
+      created_at: t.createdAt,
+      material_name: t.material?.name || null,
+      material_sku: t.material?.sku || null,
+      unit: t.material?.unit || null,
+      performer_name: t.performer ? t.performer.firstName + ' ' + t.performer.lastName : null,
+      performer_email: t.performer?.email || null,
+    }));
+
+    res.json({
+      id: dept.id, name: dept.name, code: dept.code,
+      description: dept.description, is_active: dept.isActive,
+      transaction_count: dept._count.transactions,
+      issued_materials: materialRows,
+      recent_transactions: txnRows,
+    });
+  } catch (err) { next(err); }
+};
+
 // DELETE /api/departments/:id  (soft-delete)
 exports.delete = async (req, res, next) => {
   try {

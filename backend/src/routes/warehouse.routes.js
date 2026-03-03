@@ -38,6 +38,8 @@ router.get('/', auth, warehouseController.getAll);
  */
 router.get('/:id', auth, validators.idParam, validate, warehouseController.getById);
 
+router.get('/:id/materials', auth, validators.idParam, validate, warehouseController.getMaterials);
+
 /**
  * @swagger
  * /api/warehouses:

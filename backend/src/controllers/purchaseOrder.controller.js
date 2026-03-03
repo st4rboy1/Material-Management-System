@@ -1,6 +1,40 @@
 const prisma = require('../config/prisma');
 const auditLog = require('../utils/auditLog');
 const { formatPaginationResponse } = require('../utils/pagination');
+const crypto = require('crypto');
+
+// Helper function to generate a unique order number
+const generateUniqueOrderNumber = async (tx) => {
+  const year = new Date().getFullYear();
+  const startOfYear = new Date(year + '-01-01');
+  const endOfYear = new Date((year + 1) + '-01-01');
+
+  let orderNum;
+  let attempts = 0;
+  const maxAttempts = 5;
+
+  while (attempts < maxAttempts) {
+    const count = await tx.purchaseOrder.count({
+      where: { createdAt: { gte: startOfYear, lt: endOfYear } },
+    });
+    const randomSuffix = crypto.randomBytes(2).toString('hex').toUpperCase();
+    orderNum = `PO-${year}-${String(count + 1).padStart(4, '0')}-${randomSuffix}`;
+
+    // Check if this order number already exists
+    const existing = await tx.purchaseOrder.findUnique({
+      where: { orderNumber: orderNum },
+    });
+
+    if (!existing) {
+      return orderNum;
+    }
+
+    attempts++;
+  }
+
+  // Fallback: generate completely unique number using timestamp + crypto
+  return `PO-${year}-${Date.now()}-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
+};
 
 // GET /api/purchase-orders
 exports.getAll = async (req, res, next) => {
@@ -98,13 +132,7 @@ exports.create = async (req, res, next) => {
     const { supplier_id, warehouse_id, items, expected_delivery, notes } = req.body;
 
     const result = await prisma.$transaction(async (tx) => {
-      const year = new Date().getFullYear();
-      const startOfYear = new Date(year + '-01-01');
-      const endOfYear = new Date((year + 1) + '-01-01');
-      const count = await tx.purchaseOrder.count({
-        where: { createdAt: { gte: startOfYear, lt: endOfYear } },
-      });
-      const orderNum = 'PO-' + year + '-' + String(count + 1).padStart(4, '0');
+      const orderNum = await generateUniqueOrderNumber(tx);
 
       let totalAmount = 0;
       for (const item of items) {
@@ -197,59 +225,20 @@ exports.approve = async (req, res, next) => {
   try {
     const { id } = req.params;
 
-    await prisma.$transaction(async (tx) => {
-      // Lock PO row using raw query (::uuid cast required – Prisma passes strings as text)
-      const pos = await tx.$queryRaw`SELECT * FROM purchase_orders WHERE id = ${id}::uuid FOR UPDATE`;
-      if (pos.length === 0) throw { status: 404, message: 'Purchase order not found.' };
-      const po = pos[0];
-      if (po.status !== 'pending')
-        throw { status: 400, message: 'Cannot approve order with status: ' + po.status };
+    const po = await prisma.purchaseOrder.findUnique({ where: { id } });
+    if (!po) return res.status(404).json({ error: 'Purchase order not found.' });
+    if (po.status !== 'pending')
+      return res.status(400).json({ error: 'Cannot approve order with status: ' + po.status });
 
-      // Update PO status
-      await tx.purchaseOrder.update({
-        where: { id },
-        data: { status: 'approved', approvedBy: req.user.id, approvedAt: new Date() },
-      });
-
-      // Get PO items
-      const items = await tx.purchaseOrderItem.findMany({ where: { purchaseOrderId: id } });
-
-      for (const item of items) {
-        if (!item.materialId) continue;
-        // Lock material row
-        const mats = await tx.$queryRaw`SELECT * FROM materials WHERE id = ${item.materialId} FOR UPDATE`;
-        if (mats.length === 0) continue;
-        const mat = mats[0];
-        const prevQty = parseFloat(mat.quantity);
-        const newQty = prevQty + parseFloat(item.quantity);
-
-        await tx.material.update({ where: { id: item.materialId }, data: { quantity: newQty } });
-        await tx.purchaseOrderItem.update({ where: { id: item.id }, data: { receivedQuantity: item.quantity } });
-
-        await tx.transaction.create({
-          data: {
-            materialId: item.materialId,
-            type: 'purchase',
-            quantity: parseFloat(item.quantity),
-            previousQuantity: prevQty,
-            newQuantity: newQty,
-            unitPrice: parseFloat(item.unitPrice),
-            totalPrice: parseFloat(item.totalPrice),
-            referenceNumber: po.order_number,
-            notes: 'Stock added from PO ' + po.order_number,
-            performedBy: req.user.id,
-          },
-        });
-      }
+    await prisma.purchaseOrder.update({
+      where: { id },
+      data: { status: 'approved', approvedBy: req.user.id, approvedAt: new Date() },
     });
 
     await auditLog(req.user.id, 'APPROVE', 'purchase_order', id,
       { status: 'pending' }, { status: 'approved' }, req);
-    res.json({ message: 'Purchase order approved and stock updated.' });
-  } catch (err) {
-    if (err.status) return res.status(err.status).json({ error: err.message });
-    next(err);
-  }
+    res.json({ message: 'Purchase order approved. Stock will be updated when marked as received.' });
+  } catch (err) { next(err); }
 };
 
 // PUT /api/purchase-orders/:id/reject
@@ -285,20 +274,59 @@ exports.receive = async (req, res, next) => {
   try {
     const { id } = req.params;
 
-    const po = await prisma.purchaseOrder.findUnique({ where: { id } });
-    if (!po) return res.status(404).json({ error: 'Purchase order not found.' });
-    if (po.status !== 'approved')
-      return res.status(400).json({ error: 'Only approved orders can be marked as received. Current status: ' + po.status });
+    await prisma.$transaction(async (tx) => {
+      // Lock PO row
+      const pos = await tx.$queryRaw`SELECT * FROM purchase_orders WHERE id = ${id}::uuid FOR UPDATE`;
+      if (pos.length === 0) throw { status: 404, message: 'Purchase order not found.' };
+      const po = pos[0];
+      if (po.status !== 'approved')
+        throw { status: 400, message: 'Only approved orders can be marked as received. Current status: ' + po.status };
 
-    await prisma.purchaseOrder.update({
-      where: { id },
-      data: { status: 'received', actualDelivery: new Date() },
+      // Update PO status
+      await tx.purchaseOrder.update({
+        where: { id },
+        data: { status: 'received', actualDelivery: new Date() },
+      });
+
+      // Get PO items and update stock
+      const items = await tx.purchaseOrderItem.findMany({ where: { purchaseOrderId: id } });
+
+      for (const item of items) {
+        if (!item.materialId) continue;
+        // Lock material row
+        const mats = await tx.$queryRaw`SELECT * FROM materials WHERE id = ${item.materialId} FOR UPDATE`;
+        if (mats.length === 0) continue;
+        const mat = mats[0];
+        const prevQty = parseFloat(mat.quantity);
+        const newQty = prevQty + parseFloat(item.quantity);
+
+        await tx.material.update({ where: { id: item.materialId }, data: { quantity: newQty } });
+        await tx.purchaseOrderItem.update({ where: { id: item.id }, data: { receivedQuantity: item.quantity } });
+
+        await tx.transaction.create({
+          data: {
+            materialId: item.materialId,
+            type: 'purchase',
+            quantity: parseFloat(item.quantity),
+            previousQuantity: prevQty,
+            newQuantity: newQty,
+            unitPrice: parseFloat(item.unitPrice),
+            totalPrice: parseFloat(item.totalPrice),
+            referenceNumber: po.order_number,
+            notes: 'Stock received from PO ' + po.order_number,
+            performedBy: req.user.id,
+          },
+        });
+      }
     });
 
     await auditLog(req.user.id, 'RECEIVE', 'purchase_order', id,
       { status: 'approved' }, { status: 'received' }, req);
-    res.json({ message: 'Purchase order marked as received.' });
-  } catch (err) { next(err); }
+    res.json({ message: 'Purchase order marked as received and stock updated.' });
+  } catch (err) {
+    if (err.status) return res.status(err.status).json({ error: err.message });
+    next(err);
+  }
 };
 
 // PUT /api/purchase-orders/:id/cancel

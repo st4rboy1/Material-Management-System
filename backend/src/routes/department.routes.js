@@ -53,6 +53,8 @@ router.get('/', auth, validators.pagination, validate, deptController.getAll);
  */
 router.get('/:id', auth, validators.idParam, validate, deptController.getById);
 
+router.get('/:id/details', auth, validators.idParam, validate, deptController.getDetails);
+
 /**
  * @swagger
  * /departments:
