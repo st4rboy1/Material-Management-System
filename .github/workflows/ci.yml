@@ -28,6 +28,18 @@ jobs:
         env:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
 
+      - name: Run backend tests
+        working-directory: backend
+        run: npm test
+        env:
+          NODE_ENV: test
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+          JWT_SECRET: test-secret-key-do-not-use-in-production
+
+      - name: Run frontend tests
+        working-directory: frontend
+        run: npm test
+
       - name: Frontend type-check & build
         working-directory: frontend
         run: npm run build

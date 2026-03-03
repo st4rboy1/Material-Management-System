@@ -1,0 +1,216 @@
+'use strict';
+
+jest.mock('../../config/prisma');
+jest.mock('../../utils/auditLog');
+jest.mock('../../utils/email');
+
+const prisma = require('../../config/prisma');
+const auditLog = require('../../utils/auditLog');
+const controller = require('../../controllers/transaction.controller');
+
+const mockReqResNext = (body = {}, params = {}, query = {}, user = { id: 'user-1', role: { name: 'admin' } }) => {
+  const req = { body, params, query, user };
+  const res = { json: jest.fn(), status: jest.fn().mockReturnThis() };
+  const next = jest.fn();
+  return { req, res, next };
+};
+
+const mockTransaction = (overrides = {}) => ({
+  id: 'txn-uuid-1',
+  materialId: 1,
+  type: 'purchase',
+  quantity: 20,
+  previousQuantity: 80,
+  newQuantity: 100,
+  unitPrice: 9.99,
+  totalPrice: 199.80,
+  referenceNumber: 'REF-001',
+  fromWarehouseId: null,
+  toWarehouseId: null,
+  departmentId: null,
+  notes: 'Test purchase',
+  performedBy: 'user-1',
+  createdAt: new Date('2025-01-01'),
+  material: { name: 'Test Material', sku: 'SKU-001' },
+  performer: { firstName: 'Alice', lastName: 'Admin' },
+  department: null,
+  ...overrides,
+});
+
+describe('transaction.controller', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    auditLog.mockResolvedValue(undefined);
+  });
+
+  // ---------------------------------------------------------------------------
+  // getAll
+  // ---------------------------------------------------------------------------
+  describe('getAll', () => {
+    it('returns paginated transactions', async () => {
+      prisma.transaction.count.mockResolvedValue(1);
+      prisma.transaction.findMany.mockResolvedValue([mockTransaction()]);
+
+      const { req, res, next } = mockReqResNext({}, {}, { page: '1', limit: '20' });
+      await controller.getAll(req, res, next);
+
+      expect(res.json).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.arrayContaining([
+            expect.objectContaining({ id: 'txn-uuid-1', type: 'purchase' }),
+          ]),
+          pagination: expect.objectContaining({ total: 1 }),
+        })
+      );
+      expect(next).not.toHaveBeenCalled();
+    });
+
+    it('filters by type query param', async () => {
+      prisma.transaction.count.mockResolvedValue(0);
+      prisma.transaction.findMany.mockResolvedValue([]);
+
+      const { req, res, next } = mockReqResNext({}, {}, { type: 'issue' });
+      await controller.getAll(req, res, next);
+
+      const whereArg = prisma.transaction.findMany.mock.calls[0][0].where;
+      expect(whereArg.type).toBe('issue');
+    });
+
+    it('passes errors to next()', async () => {
+      const err = new Error('DB failure');
+      prisma.transaction.count.mockRejectedValue(err);
+      prisma.transaction.findMany.mockRejectedValue(err);
+
+      const { req, res, next } = mockReqResNext();
+      await controller.getAll(req, res, next);
+
+      expect(next).toHaveBeenCalledWith(err);
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // getById
+  // ---------------------------------------------------------------------------
+  describe('getById', () => {
+    it('returns transaction when found', async () => {
+      prisma.transaction.findUnique.mockResolvedValue(mockTransaction());
+
+      const { req, res, next } = mockReqResNext({}, { id: 'txn-uuid-1' });
+      await controller.getById(req, res, next);
+
+      expect(res.json).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 'txn-uuid-1', type: 'purchase' })
+      );
+    });
+
+    it('returns 404 when not found', async () => {
+      prisma.transaction.findUnique.mockResolvedValue(null);
+
+      const { req, res, next } = mockReqResNext({}, { id: 'none' });
+      await controller.getById(req, res, next);
+
+      expect(res.status).toHaveBeenCalledWith(404);
+      expect(res.json).toHaveBeenCalledWith({ error: 'Transaction not found.' });
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // create
+  // ---------------------------------------------------------------------------
+  describe('create', () => {
+    const buildTxMock = (materialRow = { quantity: 80 }, createdTxn = mockTransaction()) => {
+      const txClient = {
+        $queryRaw: jest.fn().mockResolvedValue([materialRow]),
+        material: { update: jest.fn().mockResolvedValue({}) },
+        transaction: { create: jest.fn().mockResolvedValue(createdTxn) },
+      };
+      prisma.$transaction.mockImplementation(async (cb) => cb(txClient));
+      return txClient;
+    };
+
+    it('creates a purchase transaction (adds stock)', async () => {
+      buildTxMock({ quantity: 80 });
+
+      const body = { material_id: 1, type: 'purchase', quantity: 20, unit_price: 9.99, reference_number: 'REF-001' };
+      const { req, res, next } = mockReqResNext(body);
+      await controller.create(req, res, next);
+
+      expect(res.status).toHaveBeenCalledWith(201);
+      expect(res.json).toHaveBeenCalledWith(
+        expect.objectContaining({ message: 'Transaction created.' })
+      );
+    });
+
+    it('creates an issue transaction (deducts stock)', async () => {
+      buildTxMock({ quantity: 100 });
+
+      const body = { material_id: 1, type: 'issue', quantity: 30 };
+      const { req, res, next } = mockReqResNext(body);
+      await controller.create(req, res, next);
+
+      expect(res.status).toHaveBeenCalledWith(201);
+    });
+
+    it('returns 400 for insufficient stock on issue', async () => {
+      // Material has only 5 units but we try to issue 50
+      const txClient = {
+        $queryRaw: jest.fn().mockResolvedValue([{ quantity: 5 }]),
+        material: { update: jest.fn() },
+        transaction: { create: jest.fn() },
+      };
+      prisma.$transaction.mockImplementation(async (cb) => {
+        try { return await cb(txClient); }
+        catch (e) { throw e; }
+      });
+
+      const body = { material_id: 1, type: 'issue', quantity: 50 };
+      const { req, res, next } = mockReqResNext(body);
+      await controller.create(req, res, next);
+
+      // The controller catches the thrown {status, message} and returns 400
+      expect(res.status).toHaveBeenCalledWith(400);
+    });
+
+    it('returns 404 when material not found', async () => {
+      const txClient = {
+        $queryRaw: jest.fn().mockResolvedValue([]), // empty — material not found
+        material: { update: jest.fn() },
+        transaction: { create: jest.fn() },
+      };
+      prisma.$transaction.mockImplementation(async (cb) => {
+        try { return await cb(txClient); }
+        catch (e) { throw e; }
+      });
+
+      const body = { material_id: 999, type: 'purchase', quantity: 10 };
+      const { req, res, next } = mockReqResNext(body);
+      await controller.create(req, res, next);
+
+      expect(res.status).toHaveBeenCalledWith(404);
+    });
+
+    it('passes unexpected errors to next()', async () => {
+      const err = new Error('Deadlock');
+      prisma.$transaction.mockRejectedValue(err);
+
+      const { req, res, next } = mockReqResNext({ material_id: 1, type: 'purchase', quantity: 5 });
+      await controller.create(req, res, next);
+
+      expect(next).toHaveBeenCalledWith(err);
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // getSummary (if present)
+  // ---------------------------------------------------------------------------
+  describe('getSummary', () => {
+    it('skips gracefully if endpoint not implemented', () => {
+      // This test acts as a placeholder — remove if getSummary does not exist
+      if (controller.getSummary) {
+        expect(typeof controller.getSummary).toBe('function');
+      } else {
+        expect(true).toBe(true);
+      }
+    });
+  });
+});

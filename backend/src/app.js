@@ -36,18 +36,20 @@ app.use(cors({
   allowedHeaders: ['Content-Type', 'Authorization'],
 }));
 
-// Rate limiting — general
+// Rate limiting — general (disabled in test environment)
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: process.env.NODE_ENV === 'development' ? 1000 : 100,
+  max: process.env.NODE_ENV === 'test' ? 0 : process.env.NODE_ENV === 'development' ? 1000 : 100,
+  skip: () => process.env.NODE_ENV === 'test',
   message: { error: 'Too many requests, please try again later.' }
 });
 app.use('/api/', limiter);
 
-// Rate limiting — strict for auth endpoints (brute-force protection)
+// Rate limiting — strict for auth endpoints (brute-force protection, disabled in test)
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: process.env.NODE_ENV === 'development' ? 50 : 10,
+  max: process.env.NODE_ENV === 'test' ? 0 : process.env.NODE_ENV === 'development' ? 50 : 10,
+  skip: () => process.env.NODE_ENV === 'test',
   message: { error: 'Too many authentication attempts, please try again later.' }
 });
 app.use('/api/auth/login', authLimiter);

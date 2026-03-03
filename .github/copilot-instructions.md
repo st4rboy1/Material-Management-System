@@ -62,10 +62,97 @@ Frontend (`frontend/.env`):
 
 ## Testing
 
-No test suite exists yet. Backend has `jest` in devDependencies and a `test` script (`jest --coverage`) but no test files have been written. When adding tests:
-- Place backend tests alongside source files or in a `__tests__/` directory
-- The Jest config comes from defaults — no custom `jest.config.js` exists
-- Frontend has no test runner configured
+The project has a full test infrastructure in place across all layers.
+
+### Backend (Jest + Supertest)
+
+- **Test runner:** Jest 29 with `cross-env NODE_ENV=test`
+- **File locations:** `backend/src/__tests__/unit/` and `backend/src/__tests__/integration/`
+- **Run:** `cd backend && npm test` (or `npm run test:watch` / `npm run test:coverage`)
+- **Prisma mock:** `jest.mock('../../config/prisma')` resolves to `src/config/__mocks__/prisma.js` which uses `mockDeep()` from `jest-mock-extended`. **Never** try to auto-mock PrismaClient directly — use this file. Mock is reset via `mockReset(prisma)` in `afterEach` (configured in `src/__tests__/setup.js`)
+- **Auth helper:** `src/__tests__/helpers/auth.js` exports `generateToken(userId, role)`, `authHeader(userId, role)`, and `mockUser(overrides)`. Default test user UUID: `'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee'`
+- **Key behaviours to remember when writing tests:**
+  - JWT payload is `{ userId }` — NOT `{ id }`
+  - Login endpoint uses `email` field — NOT `username`
+  - Inactive user returns **403** — NOT 401
+  - `mockUser` has `passwordHash` field — NOT `password`
+  - Rate limiters are skipped in `NODE_ENV=test`
+  - `app.js` is exported without `listen()` — fully supertest-compatible
+
+**Unit test pattern:**
+```js
+jest.mock('../../config/prisma');
+const prisma = require('../../config/prisma');
+const { mockReq, mockRes, mockNext } = require('../helpers/express');
+
+beforeEach(() => { mockRes.status.mockReturnValue(mockRes); });
+
+it('returns 200 with data', async () => {
+  prisma.material.findMany.mockResolvedValue([...]);
+  await getAll(mockReq(), mockRes, mockNext);
+  expect(mockRes.json).toHaveBeenCalledWith(expect.objectContaining({ data: [...] }));
+});
+```
+
+**Integration test pattern:**
+```js
+const request = require('supertest');
+const app = require('../../app');
+const { authHeader, mockUser } = require('../helpers/auth');
+jest.mock('../../config/prisma');
+const prisma = require('../../config/prisma');
+
+it('GET /api/materials returns 200', async () => {
+  prisma.user.findUnique.mockResolvedValue(mockUser());
+  prisma.material.findMany.mockResolvedValue([]);
+  prisma.material.count.mockResolvedValue(0);
+  const res = await request(app).get('/api/materials').set(authHeader());
+  expect(res.status).toBe(200);
+});
+```
+
+### Frontend (Vitest + React Testing Library)
+
+- **Test runner:** Vitest 4 with jsdom environment
+- **File locations:** `frontend/src/__tests__/components/` (and other subdirs as needed)
+- **Run:** `cd frontend && npm test` (or `npm run test:watch` / `npm run test:ui`)
+- **Setup file:** `frontend/src/__tests__/setup.ts` — imports `@testing-library/jest-dom`
+- **Mock the API:** `vi.mock('../../services/api')` — mock `api.get`, `api.post`, etc. as needed
+- **Key DOM quirks to remember:**
+  - Login form labels are NOT linked to inputs with `htmlFor` — use `document.querySelector('input[type="password"]')` instead of `getByLabelText`
+  - MaterialForm inputs have no `placeholder` text — use `getByRole` or `getByText` queries
+  - Wrap renders in `await act(async () => { render(...) })` when the component fires async effects on mount
+
+**Component test pattern:**
+```tsx
+import { render, screen, fireEvent, act } from '@testing-library/react';
+import { vi } from 'vitest';
+import api from '../../services/api';
+
+vi.mock('../../services/api', () => ({ default: { get: vi.fn(), post: vi.fn() } }));
+
+it('renders the form', async () => {
+  (api.get as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
+  await act(async () => { render(<MyForm />); });
+  expect(screen.getByRole('button', { name: /create/i })).toBeInTheDocument();
+});
+```
+
+### E2E (Playwright)
+
+- **Config:** `playwright.config.ts` at workspace root
+- **Spec files:** `e2e/*.spec.ts`
+- **Install (once, when network available):** `npm install --save-dev @playwright/test && npx playwright install chromium`
+- **Run:** `npx playwright test` (requires both frontend + backend running, or use `webServer` config)
+- Specs cover: auth flow (login/logout/redirect), materials list/search/form, purchase orders list/filter
+
+### Load Tests (k6)
+
+- **Scripts:** `k6/config.js` (shared options), `k6/auth.js`, `k6/materials.js`, `k6/purchaseOrders.js`
+- **Not run in CI** — manual only against a staging/local environment
+- **Run:** `k6 run k6/auth.js` (requires k6 binary: https://k6.io/docs/get-started/installation/)
+- Three preset option sets: `smokeOptions` (1 VU), `loadOptions` (50 VU), `stressOptions` (200 VU)
+- Use env vars `BASE_URL`, `TEST_EMAIL`, `TEST_PASS` to point at target environment
 
 ## Development Commands
 
@@ -105,7 +192,7 @@ npm run seed                   # Seed sample data
 
 - **All changes go through pull requests** — never push directly to `main` or `develop`
 - CI runs automatically on PRs targeting `main`/`develop` via `.github/workflows/ci.yml`
-- **CI checks:** install dependencies → Prisma schema validation → frontend type-check + build
+- **CI checks:** install dependencies → Prisma schema validation → backend Jest tests → frontend Vitest tests → frontend type-check + build
 - Ensure the PR passes all CI checks before merging
 - Keep commits focused: one logical change per PR when possible
 - **README.md must be updated with every PR** — reflect any new features, changed commands, new environment variables, new pages/routes, or architectural changes introduced by the PR before committing

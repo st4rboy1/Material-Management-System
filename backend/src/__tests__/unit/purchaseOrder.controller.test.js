@@ -1,0 +1,268 @@
+'use strict';
+
+jest.mock('../../config/prisma');
+jest.mock('../../utils/auditLog');
+
+const prisma = require('../../config/prisma');
+const auditLog = require('../../utils/auditLog');
+const controller = require('../../controllers/purchaseOrder.controller');
+
+const mockReqResNext = (body = {}, params = {}, query = {}, user = { id: 'user-1', role: { name: 'admin' } }) => {
+  const req = { body, params, query, user };
+  const res = { json: jest.fn(), status: jest.fn().mockReturnThis() };
+  const next = jest.fn();
+  return { req, res, next };
+};
+
+const mockPO = (overrides = {}) => ({
+  id: 'po-uuid-1',
+  orderNumber: 'PO-2025-0001',
+  supplierId: 1,
+  warehouseId: 1,
+  status: 'pending',
+  totalAmount: 500.00,
+  expectedDelivery: null,
+  actualDelivery: null,
+  notes: null,
+  createdBy: 'user-1',
+  approvedBy: null,
+  approvedAt: null,
+  createdAt: new Date('2025-01-01'),
+  updatedAt: new Date('2025-01-01'),
+  supplier: { name: 'Acme Corp' },
+  warehouse: { name: 'Main Warehouse' },
+  creator: { firstName: 'Alice', lastName: 'Admin' },
+  approver: null,
+  _count: { items: 2 },
+  ...overrides,
+});
+
+describe('purchaseOrder.controller', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    auditLog.mockResolvedValue(undefined);
+  });
+
+  // ---------------------------------------------------------------------------
+  // getAll
+  // ---------------------------------------------------------------------------
+  describe('getAll', () => {
+    it('returns paginated purchase orders', async () => {
+      prisma.purchaseOrder.count.mockResolvedValue(1);
+      prisma.purchaseOrder.findMany.mockResolvedValue([mockPO()]);
+
+      const { req, res, next } = mockReqResNext({}, {}, { page: '1', limit: '20' });
+      await controller.getAll(req, res, next);
+
+      expect(res.json).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.arrayContaining([
+            expect.objectContaining({ order_number: 'PO-2025-0001', status: 'pending' }),
+          ]),
+          pagination: expect.objectContaining({ total: 1 }),
+        })
+      );
+      expect(next).not.toHaveBeenCalled();
+    });
+
+    it('passes errors to next()', async () => {
+      const err = new Error('DB failure');
+      prisma.purchaseOrder.count.mockRejectedValue(err);
+      prisma.purchaseOrder.findMany.mockRejectedValue(err);
+
+      const { req, res, next } = mockReqResNext({}, {}, {});
+      await controller.getAll(req, res, next);
+
+      expect(next).toHaveBeenCalledWith(err);
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // getById
+  // ---------------------------------------------------------------------------
+  describe('getById', () => {
+    it('returns a purchase order by ID', async () => {
+      const po = mockPO({ items: [] });
+      prisma.purchaseOrder.findUnique.mockResolvedValue(po);
+
+      const { req, res, next } = mockReqResNext({}, { id: 'po-uuid-1' });
+      await controller.getById(req, res, next);
+
+      expect(res.json).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 'po-uuid-1', order_number: 'PO-2025-0001' })
+      );
+    });
+
+    it('returns 404 when not found', async () => {
+      prisma.purchaseOrder.findUnique.mockResolvedValue(null);
+
+      const { req, res, next } = mockReqResNext({}, { id: 'nonexistent' });
+      await controller.getById(req, res, next);
+
+      expect(res.status).toHaveBeenCalledWith(404);
+      expect(res.json).toHaveBeenCalledWith({ error: 'Purchase order not found.' });
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // create
+  // ---------------------------------------------------------------------------
+  describe('create', () => {
+    it('creates a PO and returns 201', async () => {
+      const created = mockPO();
+      const txFn = jest.fn().mockImplementation(async (cb) => cb({
+        purchaseOrder: { count: jest.fn().mockResolvedValue(0), create: jest.fn().mockResolvedValue(created) },
+        purchaseOrderItem: { create: jest.fn().mockResolvedValue({}) },
+      }));
+      prisma.$transaction.mockImplementation(txFn);
+
+      const body = {
+        supplier_id: 1,
+        items: [{ material_id: 1, quantity: 10, unit_price: 50 }],
+      };
+      const { req, res, next } = mockReqResNext(body);
+      await controller.create(req, res, next);
+
+      expect(res.status).toHaveBeenCalledWith(201);
+      expect(res.json).toHaveBeenCalledWith(
+        expect.objectContaining({ message: 'Purchase order created.' })
+      );
+    });
+
+    it('passes DB errors to next()', async () => {
+      const err = new Error('Transaction failed');
+      prisma.$transaction.mockRejectedValue(err);
+
+      const { req, res, next } = mockReqResNext({ supplier_id: 1, items: [] });
+      await controller.create(req, res, next);
+
+      expect(next).toHaveBeenCalledWith(err);
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // reject
+  // ---------------------------------------------------------------------------
+  describe('reject', () => {
+    it('rejects a pending PO', async () => {
+      const po = mockPO();
+      prisma.purchaseOrder.findUnique.mockResolvedValue(po);
+      prisma.purchaseOrder.update.mockResolvedValue({ ...po, status: 'rejected' });
+
+      const { req, res, next } = mockReqResNext({ reason: 'Wrong items' }, { id: 'po-uuid-1' });
+      await controller.reject(req, res, next);
+
+      expect(res.json).toHaveBeenCalledWith({ message: 'Purchase order rejected.' });
+    });
+
+    it('returns 404 when PO not found', async () => {
+      prisma.purchaseOrder.findUnique.mockResolvedValue(null);
+
+      const { req, res, next } = mockReqResNext({}, { id: 'bad-id' });
+      await controller.reject(req, res, next);
+
+      expect(res.status).toHaveBeenCalledWith(404);
+    });
+
+    it('returns 400 when PO is already approved', async () => {
+      prisma.purchaseOrder.findUnique.mockResolvedValue(mockPO({ status: 'approved' }));
+
+      const { req, res, next } = mockReqResNext({}, { id: 'po-uuid-1' });
+      await controller.reject(req, res, next);
+
+      expect(res.status).toHaveBeenCalledWith(400);
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // receive
+  // ---------------------------------------------------------------------------
+  describe('receive', () => {
+    it('marks an approved PO as received', async () => {
+      const po = mockPO({ status: 'approved' });
+      prisma.purchaseOrder.findUnique.mockResolvedValue(po);
+      prisma.purchaseOrder.update.mockResolvedValue({ ...po, status: 'received' });
+
+      const { req, res, next } = mockReqResNext({}, { id: 'po-uuid-1' });
+      await controller.receive(req, res, next);
+
+      expect(res.json).toHaveBeenCalledWith({ message: 'Purchase order marked as received.' });
+      expect(auditLog).toHaveBeenCalledWith(
+        'user-1', 'RECEIVE', 'purchase_order', 'po-uuid-1',
+        { status: 'approved' }, { status: 'received' }, req
+      );
+    });
+
+    it('returns 400 when PO is still pending', async () => {
+      prisma.purchaseOrder.findUnique.mockResolvedValue(mockPO({ status: 'pending' }));
+
+      const { req, res, next } = mockReqResNext({}, { id: 'po-uuid-1' });
+      await controller.receive(req, res, next);
+
+      expect(res.status).toHaveBeenCalledWith(400);
+      expect(res.json).toHaveBeenCalledWith(
+        expect.objectContaining({ error: expect.stringContaining('approved') })
+      );
+    });
+
+    it('returns 404 when PO not found', async () => {
+      prisma.purchaseOrder.findUnique.mockResolvedValue(null);
+
+      const { req, res, next } = mockReqResNext({}, { id: 'none' });
+      await controller.receive(req, res, next);
+
+      expect(res.status).toHaveBeenCalledWith(404);
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // cancel
+  // ---------------------------------------------------------------------------
+  describe('cancel', () => {
+    it('cancels a pending PO', async () => {
+      const po = mockPO();
+      prisma.purchaseOrder.findUnique.mockResolvedValue(po);
+      prisma.purchaseOrder.update.mockResolvedValue({ ...po, status: 'cancelled' });
+
+      const { req, res, next } = mockReqResNext({ reason: 'Not needed' }, { id: 'po-uuid-1' });
+      await controller.cancel(req, res, next);
+
+      expect(res.json).toHaveBeenCalledWith({ message: 'Purchase order cancelled.' });
+    });
+
+    it('returns 400 when PO is approved', async () => {
+      prisma.purchaseOrder.findUnique.mockResolvedValue(mockPO({ status: 'approved' }));
+
+      const { req, res, next } = mockReqResNext({}, { id: 'po-uuid-1' });
+      await controller.cancel(req, res, next);
+
+      expect(res.status).toHaveBeenCalledWith(400);
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // delete
+  // ---------------------------------------------------------------------------
+  describe('delete', () => {
+    it('deletes a pending PO', async () => {
+      const po = mockPO();
+      prisma.purchaseOrder.findUnique.mockResolvedValue(po);
+      prisma.purchaseOrder.delete.mockResolvedValue(po);
+
+      const { req, res, next } = mockReqResNext({}, { id: 'po-uuid-1' });
+      await controller.delete(req, res, next);
+
+      expect(res.json).toHaveBeenCalledWith({ message: 'Purchase order deleted.' });
+    });
+
+    it('returns 400 when PO is not pending', async () => {
+      prisma.purchaseOrder.findUnique.mockResolvedValue(mockPO({ status: 'approved' }));
+
+      const { req, res, next } = mockReqResNext({}, { id: 'po-uuid-1' });
+      await controller.delete(req, res, next);
+
+      expect(res.status).toHaveBeenCalledWith(400);
+      expect(res.json).toHaveBeenCalledWith({ error: 'Only pending orders can be deleted.' });
+    });
+  });
+});

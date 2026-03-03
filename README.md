@@ -228,6 +228,21 @@ npm run seed           # Re-seed sample data
 | `npx prisma studio` | Visual database browser | Inspecting/editing data via GUI |
 | `npm run build` | Build frontend for production | Pre-deployment or pre-commit check |
 
+### Testing Commands
+
+| Command | Purpose |
+|---------|---------|
+| `cd backend && npm test` | Run all backend unit + integration tests (Jest) |
+| `cd backend && npm run test:watch` | Backend tests in watch mode |
+| `cd backend && npm run test:coverage` | Backend tests with coverage report |
+| `cd frontend && npm test` | Run all frontend component tests (Vitest) |
+| `cd frontend && npm run test:watch` | Frontend tests in watch mode |
+| `cd frontend && npm run test:ui` | Frontend tests with browser UI |
+| `npx playwright test` | Run E2E tests (requires both servers running) |
+| `k6 run k6/auth.js` | Auth load test (requires k6 binary) |
+| `k6 run k6/materials.js` | Materials load test |
+| `k6 run k6/purchaseOrders.js` | Purchase orders load test |
+
 **→ For detailed explanations, examples, and troubleshooting, see [Development Guide](./docs/development-guide.md)**
 
 ---
@@ -240,6 +255,28 @@ npm run seed           # Re-seed sample data
 | Manager | manager@mms.com   | Password123! |
 | Staff   | staff1@mms.com    | Password123! |
 | Staff   | staff2@mms.com    | Password123! |
+
+---
+
+## Testing
+
+The project has comprehensive automated testing across all layers:
+
+| Layer | Framework | Location | Tests |
+|-------|-----------|----------|-------|
+| Backend unit | Jest 29 + jest-mock-extended | `backend/src/__tests__/unit/` | ~55 tests |
+| Backend integration | Jest 29 + Supertest | `backend/src/__tests__/integration/` | ~37 tests |
+| Frontend components | Vitest 4 + React Testing Library | `frontend/src/__tests__/components/` | 14 tests |
+| E2E | Playwright | `e2e/` | 3 spec files |
+| Load | k6 | `k6/` | 3 scripts |
+
+**E2E setup (once, when network available):**
+```bash
+npm install --save-dev @playwright/test
+npx playwright install chromium
+```
+
+**Load test setup (requires k6 binary):** See [k6/README.md](./k6/README.md)
 
 ---
 
