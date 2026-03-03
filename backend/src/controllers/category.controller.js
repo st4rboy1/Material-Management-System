@@ -48,6 +48,45 @@ exports.getById = async (req, res, next) => {
   } catch (err) { next(err); }
 };
 
+// GET /api/categories/:id/materials
+exports.getMaterials = async (req, res, next) => {
+  try {
+    const catId = parseInt(req.params.id);
+    const cat = await prisma.category.findUnique({
+      where: { id: catId },
+      include: { parent: { select: { name: true } } },
+    });
+    if (!cat) return res.status(404).json({ error: 'Category not found.' });
+
+    const materials = await prisma.material.findMany({
+      where: { categoryId: catId, isActive: true },
+      include: {
+        supplier: { select: { name: true } },
+        warehouse: { select: { name: true } },
+      },
+      orderBy: { name: 'asc' },
+    });
+
+    const rows = materials.map(m => ({
+      id: m.id, name: m.name, sku: m.sku, barcode: m.barcode,
+      quantity: parseFloat(m.quantity),
+      minimum_stock: parseFloat(m.minimumStock),
+      unit: m.unit, unit_price: parseFloat(m.unitPrice),
+      is_low_stock: parseFloat(m.quantity) <= parseFloat(m.minimumStock),
+      supplier_name: m.supplier?.name || null,
+      warehouse_name: m.warehouse?.name || null,
+    }));
+
+    res.json({
+      id: cat.id, name: cat.name, description: cat.description,
+      parent_name: cat.parent?.name || null,
+      materials: rows,
+      total_items: rows.length,
+      low_stock_count: rows.filter(r => r.is_low_stock).length,
+    });
+  } catch (err) { next(err); }
+};
+
 // POST /api/categories
 exports.create = async (req, res, next) => {
   try {

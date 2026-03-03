@@ -66,6 +66,47 @@ exports.getById = async (req, res, next) => {
   } catch (err) { next(err); }
 };
 
+// GET /api/warehouses/:id/materials
+exports.getMaterials = async (req, res, next) => {
+  try {
+    const whId = parseInt(req.params.id);
+    const wh = await prisma.warehouse.findUnique({
+      where: { id: whId },
+      include: { manager: { select: { firstName: true, lastName: true } } },
+    });
+    if (!wh) return res.status(404).json({ error: 'Warehouse not found.' });
+
+    const materials = await prisma.material.findMany({
+      where: { warehouseId: whId, isActive: true },
+      include: {
+        category: { select: { name: true } },
+        supplier: { select: { name: true } },
+      },
+      orderBy: { name: 'asc' },
+    });
+
+    const rows = materials.map(m => ({
+      id: m.id, name: m.name, sku: m.sku, barcode: m.barcode,
+      quantity: parseFloat(m.quantity),
+      minimum_stock: parseFloat(m.minimumStock),
+      unit: m.unit, unit_price: parseFloat(m.unitPrice),
+      warehouse_location: m.warehouseLocation,
+      is_low_stock: parseFloat(m.quantity) <= parseFloat(m.minimumStock),
+      category_name: m.category?.name || null,
+      supplier_name: m.supplier?.name || null,
+    }));
+
+    res.json({
+      id: wh.id, name: wh.name, code: wh.code,
+      city: wh.city, capacity: wh.capacity,
+      manager_name: wh.manager ? wh.manager.firstName + ' ' + wh.manager.lastName : null,
+      materials: rows,
+      total_items: rows.length,
+      low_stock_count: rows.filter(r => r.is_low_stock).length,
+    });
+  } catch (err) { next(err); }
+};
+
 // POST /api/warehouses
 exports.create = async (req, res, next) => {
   try {

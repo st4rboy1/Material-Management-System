@@ -26,6 +26,8 @@ router.get('/', auth, categoryController.getAll);
  */
 router.get('/:id', auth, validators.idParam, validate, categoryController.getById);
 
+router.get('/:id/materials', auth, validators.idParam, validate, categoryController.getMaterials);
+
 /**
  * @swagger
  * /api/categories:

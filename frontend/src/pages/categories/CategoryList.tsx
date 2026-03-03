@@ -11,16 +11,25 @@ import clsx from 'clsx';
 
 interface Category { id: number; name: string; description?: string; material_count?: number; is_active: boolean; created_at?: string; updated_at?: string; parent_name?: string }
 interface CategoryForm { name: string; description: string }
+interface CategoryMaterial {
+  id: number; name: string; sku: string; barcode?: string;
+  quantity: number; minimum_stock: number; unit: string; unit_price: number;
+  is_low_stock: boolean; supplier_name?: string; warehouse_name?: string;
+}
+interface CategoryDetails {
+  id: number; name: string; description?: string; parent_name?: string;
+  materials: CategoryMaterial[]; total_items: number; low_stock_count: number;
+}
 
 export default function CategoryList() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [editItem, setEditItem] = useState<Category|null>(null);
+  const [editItem, setEditItem] = useState<Category | null>(null);
   const [form, setForm] = useState<CategoryForm>({ name: '', description: '' });
-  const [deleteId, setDeleteId] = useState<number|null>(null);
-  const [viewId, setViewId] = useState<number|null>(null);
-  const [viewCat, setViewCat] = useState<Category|null>(null);
+  const [deleteId, setDeleteId] = useState<number | null>(null);
+  const [viewId, setViewId] = useState<number | null>(null);
+  const [viewCat, setViewCat] = useState<CategoryDetails | null>(null);
   const [search, setSearch] = useState('');
   const [sortBy, setSortBy] = useState('name');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
@@ -44,7 +53,7 @@ export default function CategoryList() {
 
   useEffect(() => {
     if (!viewId) { setViewCat(null); return; }
-    api.get(`/categories/${viewId}`).then(r => setViewCat(r.data.data || r.data)).catch(() => setViewId(null));
+    api.get(`/categories/${viewId}/materials`).then(r => setViewCat(r.data)).catch(() => setViewId(null));
   }, [viewId]);
 
   const filtered = useMemo(() => {
@@ -61,7 +70,7 @@ export default function CategoryList() {
     });
   }, [categories, search, sortBy, sortDir]);
 
-  const openDialog = (item: Category|null = null) => {
+  const openDialog = (item: Category | null = null) => {
     setEditItem(item);
     setForm(item ? { name: item.name, description: item.description || '' } : { name: '', description: '' });
     setDialogOpen(true);
@@ -103,7 +112,7 @@ export default function CategoryList() {
   return (
     <div>
       <PageHeader title="Categories" subtitle="Organize materials into structured groups"
-        action={hasRole('admin','manager') ? (
+        action={hasRole('admin', 'manager') ? (
           <button onClick={() => openDialog()} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-500 text-white font-medium hover:bg-primary-600">
             <HiOutlinePlus size={18} /> Add Category
           </button>
@@ -154,7 +163,7 @@ export default function CategoryList() {
                 <td className="px-4 py-3 text-right">
                   <div className="flex items-center justify-end gap-1">
                     <button onClick={() => setViewId(cat.id)} className="p-1.5 rounded hover:bg-surface-alt" title="View"><HiOutlineEye size={16} /></button>
-                    {hasRole('admin','manager') && <button onClick={() => openDialog(cat)} className="p-1.5 rounded hover:bg-surface-alt" title="Edit"><HiOutlinePencil size={16} /></button>}
+                    {hasRole('admin', 'manager') && <button onClick={() => openDialog(cat)} className="p-1.5 rounded hover:bg-surface-alt" title="Edit"><HiOutlinePencil size={16} /></button>}
                     {selectedIds.size === 0 && hasRole('admin') && <button onClick={() => setDeleteId(cat.id)} className="p-1.5 rounded hover:bg-surface-alt text-error-500" title="Delete"><HiOutlineTrash size={16} /></button>}
                   </div>
                 </td>
@@ -173,10 +182,10 @@ export default function CategoryList() {
             <h2 className="text-lg font-semibold mb-4">{editItem ? 'Edit Category' : 'New Category'}</h2>
             <div className="space-y-4">
               <div><label className="block text-xs font-medium text-text-secondary mb-1">Name *</label>
-                <input value={form.name} onChange={e => setForm({...form, name: e.target.value})}
+                <input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })}
                   className="w-full px-3 py-2 rounded-lg border border-border bg-surface focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm" /></div>
               <div><label className="block text-xs font-medium text-text-secondary mb-1">Description</label>
-                <textarea rows={3} value={form.description} onChange={e => setForm({...form, description: e.target.value})}
+                <textarea rows={3} value={form.description} onChange={e => setForm({ ...form, description: e.target.value })}
                   className="w-full px-3 py-2 rounded-lg border border-border bg-surface focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm resize-none" /></div>
             </div>
             <div className="flex justify-end gap-3 mt-6">
@@ -197,29 +206,76 @@ export default function CategoryList() {
       {viewId && viewCat && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/50" onClick={() => setViewId(null)} />
-          <div className="relative bg-surface rounded-xl border border-border shadow-xl w-full max-w-md max-h-[90vh] overflow-y-auto">
+          <div className="relative bg-surface rounded-xl border border-border shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between p-5 border-b border-border">
-              <h2 className="text-base font-semibold">{viewCat.name}</h2>
+              <div>
+                <h2 className="text-base font-semibold">{viewCat.name}</h2>
+                {viewCat.parent_name && <p className="text-xs text-text-secondary">Parent: {viewCat.parent_name}</p>}
+              </div>
               <div className="flex items-center gap-2">
-                {hasRole('admin','manager') && (
-                  <button onClick={() => { setViewId(null); openDialog(viewCat); }}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary-500 text-white text-sm font-medium hover:bg-primary-600">
+                {hasRole('admin', 'manager') && (
+                  <button onClick={() => {
+                    const cat = categories.find(c => c.id === viewId);
+                    if (cat) { setViewId(null); openDialog(cat); }
+                  }} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary-500 text-white text-sm font-medium hover:bg-primary-600">
                     <HiOutlinePencil size={14} /> Edit
                   </button>
                 )}
                 <button onClick={() => setViewId(null)} className="p-1 rounded hover:bg-surface-alt"><HiOutlineX size={20} /></button>
               </div>
             </div>
-            <div className="p-5 space-y-4 text-sm">
-              <div className="flex items-center gap-2">
-                <span className={clsx('px-2 py-0.5 rounded-full text-xs font-medium', viewCat.is_active ? 'bg-success-100 text-success-700 dark:bg-success-500/20 dark:text-success-400' : 'bg-gray-100 text-gray-600')}>{viewCat.is_active ? 'Active' : 'Inactive'}</span>
-                {viewCat.material_count !== undefined && <span className="text-text-secondary">{viewCat.material_count} material{viewCat.material_count !== 1 ? 's' : ''}</span>}
+            <div className="p-5 space-y-5 text-sm">
+              {/* Stats */}
+              <div className="grid grid-cols-2 gap-3">
+                <div className="rounded-lg bg-surface-alt p-3 text-center">
+                  <p className="text-2xl font-bold">{viewCat.total_items}</p>
+                  <p className="text-xs text-text-secondary mt-1">Total Materials</p>
+                </div>
+                <div className="rounded-lg bg-surface-alt p-3 text-center">
+                  <p className={`text-2xl font-bold ${viewCat.low_stock_count > 0 ? 'text-warning-500' : ''}`}>{viewCat.low_stock_count}</p>
+                  <p className="text-xs text-text-secondary mt-1">Low Stock</p>
+                </div>
               </div>
-              {viewCat.description && <div><p className="text-xs text-text-secondary mb-1">Description</p><p>{viewCat.description}</p></div>}
-              {viewCat.parent_name && <div><p className="text-xs text-text-secondary mb-1">Parent Category</p><p className="font-medium">{viewCat.parent_name}</p></div>}
-              <div className="grid grid-cols-2 gap-3 text-xs text-text-secondary">
-                {viewCat.created_at && <div>Created: {new Date(viewCat.created_at).toLocaleString()}</div>}
-                {viewCat.updated_at && <div>Updated: {new Date(viewCat.updated_at).toLocaleString()}</div>}
+              {viewCat.description && <p className="text-text-secondary">{viewCat.description}</p>}
+
+              {/* Materials Table */}
+              <div>
+                <h3 className="font-semibold mb-2">Materials in this Category</h3>
+                {viewCat.materials.length === 0 ? (
+                  <p className="text-text-secondary">No materials in this category yet.</p>
+                ) : (
+                  <div className="rounded-lg border border-border overflow-hidden">
+                    <table className="w-full text-xs">
+                      <thead className="bg-surface-alt">
+                        <tr className="border-b border-border">
+                          <th className="text-left px-3 py-2 font-semibold">Material</th>
+                          <th className="text-left px-3 py-2 font-semibold">SKU</th>
+                          <th className="text-left px-3 py-2 font-semibold">Warehouse</th>
+                          <th className="text-right px-3 py-2 font-semibold">Stock</th>
+                          <th className="text-right px-3 py-2 font-semibold">Unit Price</th>
+                          <th className="text-right px-3 py-2 font-semibold">Status</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {viewCat.materials.map(m => (
+                          <tr key={m.id} className="border-b border-border/50 hover:bg-surface-alt/50">
+                            <td className="px-3 py-2 font-medium">{m.name}</td>
+                            <td className="px-3 py-2 font-mono text-text-secondary">{m.sku}</td>
+                            <td className="px-3 py-2 text-text-secondary">{m.warehouse_name || '—'}</td>
+                            <td className="px-3 py-2 text-right">{m.quantity} {m.unit}</td>
+                            <td className="px-3 py-2 text-right">₱{Number(m.unit_price).toLocaleString()}</td>
+                            <td className="px-3 py-2 text-right">
+                              {m.is_low_stock
+                                ? <span className="px-1.5 py-0.5 rounded-full bg-warning-100 text-warning-700 dark:bg-warning-500/20 dark:text-warning-400">Low Stock</span>
+                                : <span className="px-1.5 py-0.5 rounded-full bg-success-100 text-success-700 dark:bg-success-500/20 dark:text-success-400">OK</span>
+                              }
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
               </div>
             </div>
           </div>

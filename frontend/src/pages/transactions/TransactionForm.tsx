@@ -16,7 +16,7 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
   const [materials, setMaterials] = useState<Material[]>([]);
   const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
-  const [selectedMaterial, setSelectedMaterial] = useState<Material|null>(null);
+  const [selectedMaterial, setSelectedMaterial] = useState<Material | null>(null);
   const isEdit = !!id;
   const [form, setForm] = useState<TransactionFormState>({ material_id: '', type: 'purchase', quantity: '', notes: '', from_warehouse_id: '', to_warehouse_id: '', department_id: '', reference_number: '', unit_price: '' });
 
@@ -56,7 +56,7 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
     load();
   }, [isEdit, id, enqueueSnackbar]);
 
-  const handleChange = (field: keyof TransactionFormState) => (e: React.ChangeEvent<HTMLInputElement|HTMLSelectElement|HTMLTextAreaElement>) => {
+  const handleChange = (field: keyof TransactionFormState) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const value = e.target.value;
     setForm(prev => ({ ...prev, [field]: value }));
     if (field === 'material_id') { setSelectedMaterial(materials.find(m => m.id === parseInt(value)) || null); }
@@ -110,99 +110,99 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
           <button onClick={onClose} className="p-1 rounded hover:bg-surface-alt"><HiOutlineX size={20} /></button>
         </div>
         <div className="p-5">
-        {selectedMaterial && (
-          <div className="flex items-start gap-3 p-4 rounded-lg bg-info-50 dark:bg-info-500/10 border border-info-200 dark:border-info-500/30 mb-6">
-            <HiOutlineInformationCircle className="text-info-500 shrink-0 mt-0.5" size={20} />
-            <div>
-              <span className="font-medium">{selectedMaterial.name}</span> \u2014 Current Stock: {selectedMaterial.quantity} {selectedMaterial.unit}
-              {selectedMaterial.is_low_stock && <span className="ml-2 text-warning-500 font-medium">\u26A0\uFE0F LOW STOCK</span>}
+          {selectedMaterial && (
+            <div className="flex items-start gap-3 p-4 rounded-lg bg-info-50 dark:bg-info-500/10 border border-info-200 dark:border-info-500/30 mb-6">
+              <HiOutlineInformationCircle className="text-info-500 shrink-0 mt-0.5" size={20} />
+              <div>
+                <span className="font-medium">{selectedMaterial.name}</span> — Current Stock: {selectedMaterial.quantity} {selectedMaterial.unit}
+                {selectedMaterial.is_low_stock && <span className="ml-2 text-warning-500 font-medium">⚠️ LOW STOCK</span>}
+              </div>
             </div>
-          </div>
-        )}
+          )}
 
-        <form onSubmit={handleSubmit}>
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
-            <div className="md:col-span-6">
-              <label className={labelClass}>Material *</label>
-              <select required value={form.material_id} onChange={handleChange('material_id')} className={inputClass}>
-                <option value="">Select material...</option>
-                {materials.map(m => <option key={m.id} value={m.id}>{m.name} ({m.sku}) \u2014 Stock: {m.quantity} {m.unit}</option>)}
-              </select>
-            </div>
-            <div className="md:col-span-3">
-              <label className={labelClass}>Type *</label>
-              <select required value={form.type} onChange={handleChange('type')} className={inputClass}>
-                <option value="purchase">Purchase (Stock In)</option>
-                <option value="issue">Issue (Stock Out)</option>
-                <option value="return">Return (Stock In)</option>
-                <option value="adjustment">Adjustment</option>
-                <option value="transfer">Transfer</option>
-              </select>
-            </div>
-            <div className="md:col-span-3">
-              <label className={labelClass}>Quantity *</label>
-              <input type="number" required min={0.001} step="0.001" value={form.quantity} onChange={handleChange('quantity')} className={inputClass} />
-              <p className="text-xs text-text-secondary mt-1">{form.type === 'adjustment' ? 'Sets absolute quantity' : 'Amount to add/remove'}</p>
-            </div>
-
-            {form.type === 'transfer' && (
-              <>
-                <div className="md:col-span-6">
-                  <label className={labelClass}>From Warehouse *</label>
-                  <select required value={form.from_warehouse_id} onChange={handleChange('from_warehouse_id')} className={inputClass}>
-                    <option value="">Select source warehouse...</option>
-                    {warehouses.map(w => <option key={w.id} value={w.id}>{w.name} ({w.code})</option>)}
-                  </select>
-                </div>
-                <div className="md:col-span-6">
-                  <label className={labelClass}>To Warehouse *</label>
-                  <select required value={form.to_warehouse_id} onChange={handleChange('to_warehouse_id')} className={inputClass}>
-                    <option value="">Select destination warehouse...</option>
-                    {warehouses.filter(w => String(w.id) !== form.from_warehouse_id).map(w => <option key={w.id} value={w.id}>{w.name} ({w.code})</option>)}
-                  </select>
-                </div>
-              </>
-            )}
-
-            {form.type === 'issue' && (
-              <div className="md:col-span-12">
-                <label className={labelClass}>Department * <span className="text-text-secondary font-normal">(required for issues)</span></label>
-                <select
-                  required
-                  value={form.department_id}
-                  onChange={handleChange('department_id')}
-                  className={inputClass}
-                >
-                  <option value="">Select department receiving materials...</option>
-                  {departments.map(d => (
-                    <option key={d.id} value={d.id}>{d.name} ({d.code})</option>
-                  ))}
+          <form onSubmit={handleSubmit}>
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+              <div className="md:col-span-6">
+                <label className={labelClass}>Material *</label>
+                <select required value={form.material_id} onChange={handleChange('material_id')} className={inputClass}>
+                  <option value="">Select material...</option>
+                  {materials.map(m => <option key={m.id} value={m.id}>{m.name} ({m.sku}) — Stock: {m.quantity} {m.unit}</option>)}
                 </select>
               </div>
-            )}
+              <div className="md:col-span-3">
+                <label className={labelClass}>Type *</label>
+                <select required value={form.type} onChange={handleChange('type')} className={inputClass}>
+                  <option value="purchase">Purchase (Stock In)</option>
+                  <option value="issue">Issue (Stock Out)</option>
+                  <option value="return">Return (Stock In)</option>
+                  <option value="adjustment">Adjustment</option>
+                  <option value="transfer">Transfer</option>
+                </select>
+              </div>
+              <div className="md:col-span-3">
+                <label className={labelClass}>Quantity *</label>
+                <input type="number" required min={0.001} step="0.001" value={form.quantity} onChange={handleChange('quantity')} className={inputClass} />
+                <p className="text-xs text-text-secondary mt-1">{form.type === 'adjustment' ? 'Sets absolute quantity' : 'Amount to add/remove'}</p>
+              </div>
 
-            <div className="md:col-span-6">
-              <label className={labelClass}>Reference Number</label>
-              <input type="text" value={form.reference_number} onChange={handleChange('reference_number')} placeholder="Auto-generated if empty" className={inputClass} />
-            </div>
-            <div className="md:col-span-6">
-              <label className={labelClass}>Unit Price</label>
-              <input type="number" min={0} step="0.01" value={form.unit_price} onChange={handleChange('unit_price')} placeholder="Uses material price if empty" className={inputClass} />
+              {form.type === 'transfer' && (
+                <>
+                  <div className="md:col-span-6">
+                    <label className={labelClass}>From Warehouse *</label>
+                    <select required value={form.from_warehouse_id} onChange={handleChange('from_warehouse_id')} className={inputClass}>
+                      <option value="">Select source warehouse...</option>
+                      {warehouses.map(w => <option key={w.id} value={w.id}>{w.name} ({w.code})</option>)}
+                    </select>
+                  </div>
+                  <div className="md:col-span-6">
+                    <label className={labelClass}>To Warehouse *</label>
+                    <select required value={form.to_warehouse_id} onChange={handleChange('to_warehouse_id')} className={inputClass}>
+                      <option value="">Select destination warehouse...</option>
+                      {warehouses.filter(w => String(w.id) !== form.from_warehouse_id).map(w => <option key={w.id} value={w.id}>{w.name} ({w.code})</option>)}
+                    </select>
+                  </div>
+                </>
+              )}
+
+              {form.type === 'issue' && (
+                <div className="md:col-span-12">
+                  <label className={labelClass}>Department * <span className="text-text-secondary font-normal">(required for issues)</span></label>
+                  <select
+                    required
+                    value={form.department_id}
+                    onChange={handleChange('department_id')}
+                    className={inputClass}
+                  >
+                    <option value="">Select department receiving materials...</option>
+                    {departments.map(d => (
+                      <option key={d.id} value={d.id}>{d.name} ({d.code})</option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              <div className="md:col-span-6">
+                <label className={labelClass}>Reference Number</label>
+                <input type="text" value={form.reference_number} onChange={handleChange('reference_number')} placeholder="Auto-generated if empty" className={inputClass} />
+              </div>
+              <div className="md:col-span-6">
+                <label className={labelClass}>Unit Price</label>
+                <input type="number" min={0} step="0.01" value={form.unit_price} onChange={handleChange('unit_price')} placeholder="Uses material price if empty" className={inputClass} />
+              </div>
+
+              <div className="md:col-span-12">
+                <label className={labelClass}>Notes</label>
+                <textarea rows={3} value={form.notes} onChange={handleChange('notes')} className={inputClass + ' resize-none'} />
+              </div>
             </div>
 
-            <div className="md:col-span-12">
-              <label className={labelClass}>Notes</label>
-              <textarea rows={3} value={form.notes} onChange={handleChange('notes')} className={inputClass + ' resize-none'} />
+            <div className="flex justify-end gap-3 mt-6">
+              <button type="button" onClick={onClose} className="px-4 py-2 rounded-lg border border-border hover:bg-surface-alt text-sm">Cancel</button>
+              <button type="submit" disabled={loading} className="inline-flex items-center gap-2 px-5 py-2 rounded-lg bg-primary-500 text-white font-medium hover:bg-primary-600 disabled:opacity-50 text-sm">
+                <HiOutlineSave size={16} /> {loading ? 'Processing...' : (isEdit ? 'Update Transaction' : 'Create Transaction')}
+              </button>
             </div>
-          </div>
-
-          <div className="flex justify-end gap-3 mt-6">
-            <button type="button" onClick={onClose} className="px-4 py-2 rounded-lg border border-border hover:bg-surface-alt text-sm">Cancel</button>
-            <button type="submit" disabled={loading} className="inline-flex items-center gap-2 px-5 py-2 rounded-lg bg-primary-500 text-white font-medium hover:bg-primary-600 disabled:opacity-50 text-sm">
-              <HiOutlineSave size={16} /> {loading ? 'Processing...' : (isEdit ? 'Update Transaction' : 'Create Transaction')}
-            </button>
-          </div>
-        </form>
+          </form>
         </div>
       </div>
     </div>
