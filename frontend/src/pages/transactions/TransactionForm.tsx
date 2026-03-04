@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useSnackbar } from 'notistack';
 import { HiOutlineSave, HiOutlineInformationCircle, HiOutlineX } from 'react-icons/hi';
+import clsx from 'clsx';
 import api from '../../services/api';
 
 interface Props { id?: string | null; onClose: () => void; onSaved: () => void }
@@ -18,6 +19,8 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
   const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
   const [selectedMaterial, setSelectedMaterial] = useState<Material | null>(null);
+  const [fromWarehouseStock, setFromWarehouseStock] = useState<number | null>(null);
+  const [toWarehouseStock, setToWarehouseStock] = useState<number | null>(null);
   const isEdit = !!id;
   const [form, setForm] = useState<TransactionFormState>({ material_id: '', type: 'purchase', quantity: '', notes: '', from_warehouse_id: '', to_warehouse_id: '', department_id: '', reference_number: '', unit_price: '' });
 
@@ -79,6 +82,34 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
       setAvailableMaterials(materials);
     }
   }, [form.type, form.from_warehouse_id, materials]);
+
+  // Fetch stock levels for the selected material in both warehouses
+  React.useEffect(() => {
+    if (form.type === 'transfer' && form.material_id) {
+      const materialId = parseInt(form.material_id);
+      const fromWhId = parseInt(form.from_warehouse_id || '0');
+      const toWhId = parseInt(form.to_warehouse_id || '0');
+
+      // Find stock in from warehouse
+      if (fromWhId > 0) {
+        const fromStock = materials.find(m => m.id === materialId && m.warehouse_id === fromWhId);
+        setFromWarehouseStock(fromStock ? fromStock.quantity : 0);
+      } else {
+        setFromWarehouseStock(null);
+      }
+
+      // Find stock in to warehouse
+      if (toWhId > 0) {
+        const toStock = materials.find(m => m.id === materialId && m.warehouse_id === toWhId);
+        setToWarehouseStock(toStock ? toStock.quantity : 0);
+      } else {
+        setToWarehouseStock(null);
+      }
+    } else {
+      setFromWarehouseStock(null);
+      setToWarehouseStock(null);
+    }
+  }, [form.material_id, form.from_warehouse_id, form.to_warehouse_id, form.type, materials]);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -188,13 +219,23 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
                       <option value="">Select source warehouse...</option>
                       {warehouses.map(w => <option key={w.id} value={w.id}>{w.name} ({w.code})</option>)}
                     </select>
+                    {form.from_warehouse_id && form.material_id && fromWarehouseStock !== null && (
+                      <p className="text-xs mt-2 p-2 bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/30 rounded text-blue-700 dark:text-blue-300">
+                        📦 Stock in source: <span className="font-semibold">{fromWarehouseStock} {selectedMaterial?.unit || 'units'}</span>
+                      </p>
+                    )}
                   </div>
                   <div className="md:col-span-6">
                     <label className={labelClass}>To Warehouse *</label>
-                    <select required value={form.to_warehouse_id} onChange={handleChange('to_warehouse_id')} className={inputClass}>
-                      <option value="">Select destination warehouse...</option>
+                    <select required disabled={!form.material_id} value={form.to_warehouse_id} onChange={handleChange('to_warehouse_id')} className={clsx(inputClass, !form.material_id && 'opacity-50 cursor-not-allowed')}>
+                      <option value="">{!form.material_id ? 'Select material first...' : 'Select destination warehouse...'}</option>
                       {warehouses.filter(w => String(w.id) !== form.from_warehouse_id).map(w => <option key={w.id} value={w.id}>{w.name} ({w.code})</option>)}
                     </select>
+                    {form.to_warehouse_id && form.material_id && toWarehouseStock !== null && (
+                      <p className="text-xs mt-2 p-2 bg-green-50 dark:bg-green-500/10 border border-green-200 dark:border-green-500/30 rounded text-green-700 dark:text-green-300">
+                        📦 Current stock: <span className="font-semibold">{toWarehouseStock} {selectedMaterial?.unit || 'units'}</span>
+                      </p>
+                    )}
                   </div>
                 </>
               )}

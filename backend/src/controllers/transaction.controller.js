@@ -135,27 +135,31 @@ exports.create = async (req, res, next) => {
           data: { quantity: newSourceQuantity },
         });
 
-        // Find or create destination material record
-        let destinationMaterial = await tx.material.findFirst({
-          where: {
-            sku: sourceMaterial.sku,
-            warehouseId: parseInt(to_warehouse_id),
-          },
-        });
+        // Lock and find destination material using raw query to ensure proper locking
+        const destMaterials = await tx.$queryRaw`
+          SELECT * FROM materials 
+          WHERE sku = ${sourceMaterial.sku} AND warehouse_id = ${parseInt(to_warehouse_id)} 
+          FOR UPDATE
+        `;
 
         let newDestinationQuantity;
-        if (destinationMaterial) {
+        let destMaterialId;
+        
+        if (destMaterials && destMaterials.length > 0) {
           // Update existing destination material
-          const prevDestQuantity = parseFloat(destinationMaterial.quantity);
+          const destMat = destMaterials[0];
+          destMaterialId = destMat.id;
+          const prevDestQuantity = parseFloat(destMat.quantity);
           newDestinationQuantity = prevDestQuantity + transferQty;
+          
           await tx.material.update({
-            where: { id: destinationMaterial.id },
+            where: { id: destMaterialId },
             data: { quantity: newDestinationQuantity },
           });
         } else {
           // Create new destination material record
           newDestinationQuantity = transferQty;
-          destinationMaterial = await tx.material.create({
+          const newDestMat = await tx.material.create({
             data: {
               name: sourceMaterial.name,
               description: sourceMaterial.description,
@@ -175,6 +179,7 @@ exports.create = async (req, res, next) => {
               isActive: sourceMaterial.is_active,
             },
           });
+          destMaterialId = newDestMat.id;
         }
 
         // Create transfer transaction
