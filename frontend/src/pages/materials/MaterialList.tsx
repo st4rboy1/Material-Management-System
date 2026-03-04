@@ -100,9 +100,16 @@ export default function MaterialList() {
 
   const handleDelete = async () => {
     if (!deleteId) return;
-    try { await api.delete(`/materials/${deleteId}`); enqueueSnackbar('Material deleted', { variant: 'success' }); fetchMaterials(); }
-    catch { enqueueSnackbar('Delete failed', { variant: 'error' }); }
-    finally { setDeleteId(null); }
+    try {
+      await api.delete(`/materials/${deleteId}`);
+      enqueueSnackbar('Material deleted', { variant: 'success' });
+      fetchMaterials();
+    } catch (err: any) {
+      const errorMsg = err?.response?.data?.error || err?.message || 'Delete failed';
+      enqueueSnackbar(errorMsg, { variant: 'error' });
+    } finally {
+      setDeleteId(null);
+    }
   };
 
   const toggleGroupExpanded = (sku: string) => {
