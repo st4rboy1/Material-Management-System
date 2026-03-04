@@ -66,8 +66,8 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
     if (field === 'material_id') { 
       setSelectedMaterial(availableMaterials.find(m => m.id === parseInt(value)) || null); 
     }
-    // Reset material selection when changing warehouses in transfer mode
-    if (field === 'from_warehouse_id' || (field === 'type' && value !== 'transfer')) {
+    // Reset material selection only when changing transaction type away from transfer
+    if (field === 'type' && value !== 'transfer') {
       setForm(prev => ({ ...prev, material_id: '' }));
       setSelectedMaterial(null);
     }
@@ -76,8 +76,20 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
   // Filter materials based on transaction type and warehouse
   React.useEffect(() => {
     if (form.type === 'transfer' && form.from_warehouse_id) {
+      // For transfer: only show materials in selected source warehouse
       const warehouseId = parseInt(form.from_warehouse_id);
       setAvailableMaterials(materials.filter(m => m.warehouse_id === warehouseId));
+    } else if (form.type !== 'transfer') {
+      // For non-transfer modes: consolidate by SKU, show first occurrence to reduce duplicates
+      const seenSkus = new Set<string>();
+      const consolidated: Material[] = [];
+      for (const mat of materials) {
+        if (!seenSkus.has(mat.sku)) {
+          seenSkus.add(mat.sku);
+          consolidated.push(mat);
+        }
+      }
+      setAvailableMaterials(consolidated);
     } else {
       setAvailableMaterials(materials);
     }
@@ -85,22 +97,21 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
 
   // Fetch stock levels for the selected material in both warehouses
   React.useEffect(() => {
-    if (form.type === 'transfer' && form.material_id) {
-      const materialId = parseInt(form.material_id);
+    if (form.type === 'transfer' && form.material_id && selectedMaterial) {
       const fromWhId = parseInt(form.from_warehouse_id || '0');
       const toWhId = parseInt(form.to_warehouse_id || '0');
 
-      // Find stock in from warehouse
+      // Find stock in from warehouse by ID (selected warehouse's copy)
       if (fromWhId > 0) {
-        const fromStock = materials.find(m => m.id === materialId && m.warehouse_id === fromWhId);
+        const fromStock = materials.find(m => m.id === parseInt(form.material_id) && m.warehouse_id === fromWhId);
         setFromWarehouseStock(fromStock ? fromStock.quantity : 0);
       } else {
         setFromWarehouseStock(null);
       }
 
-      // Find stock in to warehouse
+      // Find stock in to warehouse by SKU + warehouse (may be different material ID)
       if (toWhId > 0) {
-        const toStock = materials.find(m => m.id === materialId && m.warehouse_id === toWhId);
+        const toStock = materials.find(m => m.sku === selectedMaterial.sku && m.warehouse_id === toWhId);
         setToWarehouseStock(toStock ? toStock.quantity : 0);
       } else {
         setToWarehouseStock(null);
@@ -109,7 +120,7 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
       setFromWarehouseStock(null);
       setToWarehouseStock(null);
     }
-  }, [form.material_id, form.from_warehouse_id, form.to_warehouse_id, form.type, materials]);
+  }, [form.material_id, form.from_warehouse_id, form.to_warehouse_id, form.type, materials, selectedMaterial]);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();

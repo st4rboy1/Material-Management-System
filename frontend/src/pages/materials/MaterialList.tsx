@@ -302,8 +302,8 @@ export default function MaterialList() {
                       <td className="px-4 py-2 pl-12">
                         <div className="text-sm text-text-secondary">📍 {location.warehouse_name}</div>
                       </td>
-                      <td className="px-4 py-2 text-sm text-text-secondary">—</td>
-                      <td className="px-4 py-2 text-sm text-text-secondary">—</td>
+                      <td className="px-4 py-2 text-sm text-text-secondary">{location.sku}</td>
+                      <td className="px-4 py-2 text-sm text-text-secondary">{location.category_name}</td>
                       <td className="px-4 py-2 text-sm">{location.warehouse_name}</td>
                       <td className="px-4 py-2 text-right text-sm">{location.quantity} {location.unit}</td>
                       <td className="px-4 py-2 text-right text-sm">₱{(location.quantity * parseFloat(location.unit_price)).toFixed(2)}</td>
