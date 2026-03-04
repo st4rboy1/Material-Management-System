@@ -6,7 +6,7 @@ import api from '../../services/api';
 
 interface Props { id?: string | null; onClose: () => void; onSaved: () => void }
 
-interface Material { id: number; name: string; sku: string; quantity: number; unit: string; is_low_stock: boolean; warehouse_id: number; warehouse_name: string }
+interface Material { id: number; name: string; sku: string; quantity: number | string; unit: string; is_low_stock: boolean; warehouse_id: number; warehouse_name: string }
 interface Warehouse { id: number; name: string; code: string }
 interface Department { id: number; name: string; code: string }
 interface TransactionFormState { material_id: string; type: string; quantity: string; notes: string; from_warehouse_id: string; to_warehouse_id: string; department_id: string; reference_number: string; unit_price: string }
@@ -75,25 +75,30 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
 
   // Filter materials based on transaction type and warehouse
   React.useEffect(() => {
-    if (form.type === 'transfer' && form.from_warehouse_id) {
-      // For transfer: only show materials in selected source warehouse
-      const warehouseId = parseInt(form.from_warehouse_id);
-      setAvailableMaterials(materials.filter(m => m.warehouse_id === warehouseId));
-    } else if (form.type !== 'transfer') {
-      // For non-transfer modes: consolidate by SKU, show first occurrence to reduce duplicates
-      const seenSkus = new Set<string>();
-      const consolidated: Material[] = [];
+    if (form.type !== 'transfer') {
+      // For non-transfer modes: consolidate by SKU, show total quantity across all warehouses
+      const seenSkus = new Map<string, Material>();
       for (const mat of materials) {
-        if (!seenSkus.has(mat.sku)) {
-          seenSkus.add(mat.sku);
-          consolidated.push(mat);
+        const qty = parseFloat(String(mat.quantity));
+        if (seenSkus.has(mat.sku)) {
+          // SKU already seen, add this warehouse's quantity to the total
+          const existing = seenSkus.get(mat.sku)!;
+          const existingQty = parseFloat(String(existing.quantity));
+          existing.quantity = existingQty + qty;
+        } else {
+          // First time seeing this SKU, store it with its quantity
+          seenSkus.set(mat.sku, {
+            ...mat,
+            quantity: qty
+          });
         }
       }
-      setAvailableMaterials(consolidated);
+      setAvailableMaterials(Array.from(seenSkus.values()));
     } else {
+      // For transfer mode: show all materials (user picks material first, then warehouse)
       setAvailableMaterials(materials);
     }
-  }, [form.type, form.from_warehouse_id, materials]);
+  }, [form.type, materials]);
 
   // Fetch stock levels for the selected material in both warehouses
   React.useEffect(() => {
@@ -104,7 +109,7 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
       // Find stock in from warehouse by ID (selected warehouse's copy)
       if (fromWhId > 0) {
         const fromStock = materials.find(m => m.id === parseInt(form.material_id) && m.warehouse_id === fromWhId);
-        setFromWarehouseStock(fromStock ? fromStock.quantity : 0);
+        setFromWarehouseStock(fromStock ? parseFloat(String(fromStock.quantity)) : 0);
       } else {
         setFromWarehouseStock(null);
       }
@@ -112,7 +117,7 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
       // Find stock in to warehouse by SKU + warehouse (may be different material ID)
       if (toWhId > 0) {
         const toStock = materials.find(m => m.sku === selectedMaterial.sku && m.warehouse_id === toWhId);
-        setToWarehouseStock(toStock ? toStock.quantity : 0);
+        setToWarehouseStock(toStock ? parseFloat(String(toStock.quantity)) : 0);
       } else {
         setToWarehouseStock(null);
       }
@@ -185,11 +190,7 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
               <div className="md:col-span-6">
                 <label className={labelClass}>Material *</label>
                 <select required value={form.material_id} onChange={handleChange('material_id')} className={inputClass}>
-                  <option value="">
-                    {form.type === 'transfer' && !form.from_warehouse_id 
-                      ? 'Select source warehouse first...' 
-                      : 'Select material...'}
-                  </option>
+                  <option value="">Select material...</option>
                   {availableMaterials.map(m => (
                     <option key={m.id} value={m.id}>
                       {m.name} ({m.sku}) 
@@ -199,12 +200,6 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
                     </option>
                   ))}
                 </select>
-                {form.type === 'transfer' && !form.from_warehouse_id && (
-                  <p className="text-xs text-warning-600 mt-1">Select source warehouse to see available materials</p>
-                )}
-                {availableMaterials.length === 0 && form.from_warehouse_id && (
-                  <p className="text-xs text-text-secondary mt-1">No materials found in selected warehouse</p>
-                )}
               </div>
               <div className="md:col-span-3">
                 <label className={labelClass}>Type *</label>
