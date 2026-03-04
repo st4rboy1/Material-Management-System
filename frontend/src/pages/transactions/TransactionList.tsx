@@ -171,6 +171,7 @@ export default function TransactionList() {
               <SortableHeader label="Reference" field="reference_number" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} />
               <th className="text-left px-4 py-3 font-semibold">Material</th>
               <SortableHeader label="Type" field="type" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} />
+              <th className="text-left px-4 py-3 font-semibold">Warehouse</th>
               <th className="text-left px-4 py-3 font-semibold">Department</th>
               <SortableHeader label="Qty" field="quantity" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} textAlign="right" />
               <th className="text-right px-4 py-3 font-semibold">Prev</th>
@@ -194,6 +195,11 @@ export default function TransactionList() {
                     <span className={clsx('px-2 py-0.5 rounded-full text-xs font-medium', typeColors[txn.type] || 'bg-gray-100 text-gray-600')}>{txn.type}</span>
                   </td>
                   <td className="px-4 py-3">
+                    {txn.type === 'transfer' 
+                      ? <span className="text-xs font-medium">{txn.from_warehouse_name} <span className="text-text-secondary">→</span> {txn.to_warehouse_name}</span>
+                      : <span className="text-text-secondary text-xs">—</span>}
+                  </td>
+                  <td className="px-4 py-3">
                     {txn.department_name
                       ? <span className="text-xs"><span className="font-mono bg-surface-alt px-1.5 py-0.5 rounded text-xs">{txn.department_code}</span> {txn.department_name}</span>
                       : <span className="text-text-secondary text-xs">—</span>}
@@ -212,7 +218,7 @@ export default function TransactionList() {
                 </tr>
               ))}
               {!loading && transactions.length === 0 && (
-                <tr><td colSpan={12} className="px-4 py-8 text-center text-text-secondary">No transactions found</td></tr>
+                <tr><td colSpan={13} className="px-4 py-8 text-center text-text-secondary">No transactions found</td></tr>
               )}
             </tbody>
           </table>
