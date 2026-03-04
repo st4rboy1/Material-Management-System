@@ -66,8 +66,8 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
     if (field === 'material_id') { 
       setSelectedMaterial(availableMaterials.find(m => m.id === parseInt(value)) || null); 
     }
-    // Reset material selection only when changing transaction type away from transfer
-    if (field === 'type' && value !== 'transfer') {
+    // Reset material selection when changing transaction type (consolidation changes between modes)
+    if (field === 'type') {
       setForm(prev => ({ ...prev, material_id: '' }));
       setSelectedMaterial(null);
     }
