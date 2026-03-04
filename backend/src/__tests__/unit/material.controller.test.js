@@ -204,7 +204,7 @@ describe('material.controller', () => {
   // ---------------------------------------------------------------------------
   describe('delete', () => {
     it('soft-deletes a material', async () => {
-      prisma.material.updateMany.mockResolvedValue({ count: 1 });
+      prisma.material.update.mockResolvedValue({ id: 1, isActive: false });
 
       const { req, res, next } = mockReqResNext({}, { id: '1' });
       await controller.delete(req, res, next);
@@ -214,7 +214,7 @@ describe('material.controller', () => {
     });
 
     it('returns 404 when not found', async () => {
-      prisma.material.updateMany.mockResolvedValue({ count: 0 });
+      prisma.material.update.mockRejectedValue({ code: 'P2025' });
 
       const { req, res, next } = mockReqResNext({}, { id: '999' });
       await controller.delete(req, res, next);
