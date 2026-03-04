@@ -143,23 +143,22 @@ exports.create = async (req, res, next) => {
         `;
 
         let newDestinationQuantity;
-        let destMaterialId;
+        let destinationMaterial;
         
         if (destMaterials && destMaterials.length > 0) {
           // Update existing destination material
-          const destMat = destMaterials[0];
-          destMaterialId = destMat.id;
-          const prevDestQuantity = parseFloat(destMat.quantity);
+          destinationMaterial = destMaterials[0];
+          const prevDestQuantity = parseFloat(destinationMaterial.quantity);
           newDestinationQuantity = prevDestQuantity + transferQty;
           
           await tx.material.update({
-            where: { id: destMaterialId },
+            where: { id: destinationMaterial.id },
             data: { quantity: newDestinationQuantity },
           });
         } else {
           // Create new destination material record
           newDestinationQuantity = transferQty;
-          const newDestMat = await tx.material.create({
+          destinationMaterial = await tx.material.create({
             data: {
               name: sourceMaterial.name,
               description: sourceMaterial.description,
@@ -179,7 +178,6 @@ exports.create = async (req, res, next) => {
               isActive: sourceMaterial.is_active,
             },
           });
-          destMaterialId = newDestMat.id;
         }
 
         // Create transfer transaction

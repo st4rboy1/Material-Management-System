@@ -212,10 +212,11 @@ describe('transaction.controller', () => {
         };
         
         const txClient = {
-          $queryRaw: jest.fn().mockResolvedValue([sourceMaterial]),
+          $queryRaw: jest.fn()
+            .mockResolvedValueOnce([sourceMaterial]) // First call: find source material
+            .mockResolvedValueOnce([destinationMaterial]), // Second call: find existing destination material
           material: { 
             update: jest.fn().mockResolvedValue({}),
-            findFirst: jest.fn().mockResolvedValue(destinationMaterial),
             create: jest.fn()
           },
           transaction: { 
@@ -254,10 +255,11 @@ describe('transaction.controller', () => {
         };
         
         const txClient = {
-          $queryRaw: jest.fn().mockResolvedValue([sourceMaterial]),
+          $queryRaw: jest.fn()
+            .mockResolvedValueOnce([sourceMaterial]) // First call: find source material
+            .mockResolvedValueOnce([]), // Second call: destination material doesn't exist
           material: { 
             update: jest.fn().mockResolvedValue({}),
-            findFirst: jest.fn().mockResolvedValue(null), // destination doesn't exist
             create: jest.fn().mockResolvedValue({ id: 3, sku: 'MAT-001', warehouseId: 2, quantity: 30 })
           },
           transaction: { 
