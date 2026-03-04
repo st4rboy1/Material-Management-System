@@ -9,7 +9,7 @@ import ConfirmDialog from '../../components/common/ConfirmDialog';
 import MaterialForm from './MaterialForm';
 import clsx from 'clsx';
 
-interface Material { id: number; name: string; sku: string; category_name?: string; supplier_name?: string; warehouse_name?: string; quantity: number; unit: string; unit_price: string; is_low_stock: boolean }
+interface Material { id: number; name: string; sku: string; category_name?: string; supplier_name?: string; warehouse_name?: string; quantity: number | string; unit: string; unit_price: string | number; is_low_stock: boolean }
 interface MaterialDetail extends Material { description?: string; barcode?: string; minimum_stock?: number; maximum_stock?: number; reorder_point?: number; warehouse_location?: string; category_id?: number; supplier_id?: number; warehouse_id?: number; created_at?: string; updated_at?: string }
 interface Pagination { total: number; page: number; limit: number }
 interface MaterialGroup { 
@@ -18,7 +18,7 @@ interface MaterialGroup {
   category_name?: string; 
   supplier_name?: string; 
   unit: string; 
-  unit_price: string; 
+  unit_price: string | number; 
   total_quantity: number; 
   total_value: number; 
   locations: Material[]; 
@@ -79,8 +79,8 @@ export default function MaterialList() {
             };
           }
           acc[key].locations.push(material);
-          acc[key].total_quantity += material.quantity;
-          acc[key].total_value += material.quantity * parseFloat(material.unit_price);
+          acc[key].total_quantity += parseFloat(String(material.quantity));
+          acc[key].total_value += parseFloat(String(material.quantity)) * parseFloat(String(material.unit_price));
           if (material.is_low_stock) acc[key].is_low_stock = true;
           return acc;
         }, {})
@@ -100,9 +100,16 @@ export default function MaterialList() {
 
   const handleDelete = async () => {
     if (!deleteId) return;
-    try { await api.delete(`/materials/${deleteId}`); enqueueSnackbar('Material deleted', { variant: 'success' }); fetchMaterials(); }
-    catch { enqueueSnackbar('Delete failed', { variant: 'error' }); }
-    finally { setDeleteId(null); }
+    try {
+      await api.delete(`/materials/${deleteId}`);
+      enqueueSnackbar('Material deleted', { variant: 'success' });
+      fetchMaterials();
+    } catch (err: any) {
+      const errorMsg = err?.response?.data?.error || err?.message || 'Delete failed';
+      enqueueSnackbar(errorMsg, { variant: 'error' });
+    } finally {
+      setDeleteId(null);
+    }
   };
 
   const toggleGroupExpanded = (sku: string) => {
@@ -116,7 +123,17 @@ export default function MaterialList() {
   const toggleAll = () => {
     const currentItems = viewMode === 'grouped' ? groupedMaterials : materials;
     if (selectedIds.size === currentItems.length && currentItems.length > 0) setSelectedIds(new Set());
-    else setSelectedIds(new Set(currentItems.map((item: any) => viewMode === 'grouped' ? item.sku : item.id)));
+    else {
+      const ids = new Set<number>();
+      currentItems.forEach((item: any) => {
+        if (viewMode === 'grouped') {
+          item.locations.forEach((loc: Material) => ids.add(loc.id));
+        } else {
+          ids.add(item.id);
+        }
+      });
+      setSelectedIds(ids);
+    }
   };
   const toggleOne = (id: number | string) => setSelectedIds(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const handleBulkDelete = async () => {
@@ -225,8 +242,16 @@ export default function MaterialList() {
               {/* Grouped View */}
               {!loading && viewMode === 'grouped' && groupedMaterials.map(group => (
                 <React.Fragment key={group.sku}>
-                  <tr className={clsx('border-b border-border/50 hover:bg-surface-alt/50', selectedIds.has(group.sku) && 'bg-primary-50/50 dark:bg-primary-500/5')}>
-                    <td className="px-3 py-3"><input type="checkbox" className="rounded border-border cursor-pointer" checked={selectedIds.has(group.sku)} onChange={() => toggleOne(group.sku)} /></td>
+                  <tr className={clsx('border-b border-border/50 hover:bg-surface-alt/50', group.locations.every(loc => selectedIds.has(loc.id)) && 'bg-primary-50/50 dark:bg-primary-500/5')}>
+                    <td className="px-3 py-3"><input type="checkbox" className="rounded border-border cursor-pointer" checked={group.locations.every(loc => selectedIds.has(loc.id))} onChange={() => {
+                      const allSelected = group.locations.every(loc => selectedIds.has(loc.id));
+                      const newSet = new Set(selectedIds);
+                      group.locations.forEach(loc => {
+                        if (allSelected) newSet.delete(loc.id);
+                        else newSet.add(loc.id);
+                      });
+                      setSelectedIds(newSet);
+                    }} /></td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2">
                         <button
@@ -277,11 +302,11 @@ export default function MaterialList() {
                       <td className="px-4 py-2 pl-12">
                         <div className="text-sm text-text-secondary">📍 {location.warehouse_name}</div>
                       </td>
-                      <td className="px-4 py-2 text-sm text-text-secondary">—</td>
-                      <td className="px-4 py-2 text-sm text-text-secondary">—</td>
+                      <td className="px-4 py-2 text-sm text-text-secondary">{location.sku}</td>
+                      <td className="px-4 py-2 text-sm text-text-secondary">{location.category_name}</td>
                       <td className="px-4 py-2 text-sm">{location.warehouse_name}</td>
                       <td className="px-4 py-2 text-right text-sm">{location.quantity} {location.unit}</td>
-                      <td className="px-4 py-2 text-right text-sm">₱{(location.quantity * parseFloat(location.unit_price)).toFixed(2)}</td>
+                      <td className="px-4 py-2 text-right text-sm">₱{(parseFloat(String(location.quantity)) * parseFloat(String(location.unit_price))).toFixed(2)}</td>
                       <td className="px-4 py-2 text-right">
                         <div className="flex items-center justify-end gap-1">
                           <button onClick={() => setViewId(location.id)} className="p-1 rounded hover:bg-surface-alt" title="View">
@@ -316,7 +341,7 @@ export default function MaterialList() {
                   <td className="px-4 py-3">{m.category_name || '—'}</td>
                   <td className="px-4 py-3">{m.warehouse_name || '—'}</td>
                   <td className="px-4 py-3 text-right">{m.quantity} {m.unit}</td>
-                  <td className="px-4 py-3 text-right">₱{parseFloat(m.unit_price).toFixed(2)}</td>
+                  <td className="px-4 py-3 text-right">₱{parseFloat(String(m.unit_price)).toFixed(2)}</td>
                   <td className="px-4 py-3 text-right">
                     <div className="flex items-center justify-end gap-1">
                       <button onClick={() => setViewId(m.id)} className="p-1.5 rounded hover:bg-surface-alt" title="View"><HiOutlineEye size={16} /></button>
@@ -389,8 +414,8 @@ export default function MaterialList() {
               <hr className="border-border" />
               <div className="grid grid-cols-3 gap-3 text-sm">
                 <div><p className="text-xs text-text-secondary">Quantity</p><p className="font-semibold text-lg">{viewMaterial.quantity} {viewMaterial.unit}</p></div>
-                <div><p className="text-xs text-text-secondary">Unit Price</p><p className="font-semibold text-lg">₱{parseFloat(viewMaterial.unit_price).toFixed(2)}</p></div>
-                <div><p className="text-xs text-text-secondary">Total Value</p><p className="font-semibold text-lg">₱{(viewMaterial.quantity * parseFloat(viewMaterial.unit_price)).toFixed(2)}</p></div>
+                <div><p className="text-xs text-text-secondary">Unit Price</p><p className="font-semibold text-lg">₱{parseFloat(String(viewMaterial.unit_price)).toFixed(2)}</p></div>
+                <div><p className="text-xs text-text-secondary">Total Value</p><p className="font-semibold text-lg">₱{(parseFloat(String(viewMaterial.quantity)) * parseFloat(String(viewMaterial.unit_price))).toFixed(2)}</p></div>
               </div>
               {(viewMaterial.minimum_stock != null || viewMaterial.maximum_stock != null) && (
                 <div className="grid grid-cols-3 gap-3 text-sm">

@@ -169,11 +169,22 @@ exports.update = async (req, res, next) => {
 exports.delete = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const result = await prisma.material.updateMany({
-      where: { id: parseInt(id) },
-      data: { isActive: false },
-    });
-    if (result.count === 0) return res.status(404).json({ error: 'Material not found.' });
+    const parsedId = parseInt(id);
+    if (isNaN(parsedId)) {
+      return res.status(400).json({ error: 'Invalid material ID. Must be a number.' });
+    }
+
+    try {
+      await prisma.material.update({
+        where: { id: parsedId },
+        data: { isActive: false },
+      });
+    } catch (err) {
+      if (err.code === 'P2025') {
+        return res.status(404).json({ error: 'Material not found.' });
+      }
+      throw err;
+    }
 
     await auditLog(req.user.id, 'DELETE', 'material', id, null, null, req);
     res.json({ message: 'Material deleted.' });

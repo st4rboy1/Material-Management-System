@@ -167,7 +167,7 @@ describe('Material routes', () => {
   // ---------------------------------------------------------------------------
   describe('DELETE /api/materials/:id', () => {
     it('returns 200 on soft delete', async () => {
-      prisma.material.updateMany.mockResolvedValue({ count: 1 });
+      prisma.material.update.mockResolvedValue({ id: 1, isActive: false });
 
       const res = await request(app)
         .delete('/api/materials/1')
@@ -178,7 +178,7 @@ describe('Material routes', () => {
     });
 
     it('returns 404 when material not found', async () => {
-      prisma.material.updateMany.mockResolvedValue({ count: 0 });
+      prisma.material.update.mockRejectedValue({ code: 'P2025' });
 
       const res = await request(app)
         .delete('/api/materials/9999')

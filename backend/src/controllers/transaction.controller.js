@@ -135,19 +135,22 @@ exports.create = async (req, res, next) => {
           data: { quantity: newSourceQuantity },
         });
 
-        // Find or create destination material record
-        let destinationMaterial = await tx.material.findFirst({
-          where: {
-            sku: sourceMaterial.sku,
-            warehouseId: parseInt(to_warehouse_id),
-          },
-        });
+        // Lock and find destination material using raw query to ensure proper locking
+        const destMaterials = await tx.$queryRaw`
+          SELECT * FROM materials 
+          WHERE sku = ${sourceMaterial.sku} AND warehouse_id = ${parseInt(to_warehouse_id)} 
+          FOR UPDATE
+        `;
 
         let newDestinationQuantity;
-        if (destinationMaterial) {
+        let destinationMaterial;
+        
+        if (destMaterials && destMaterials.length > 0) {
           // Update existing destination material
+          destinationMaterial = destMaterials[0];
           const prevDestQuantity = parseFloat(destinationMaterial.quantity);
           newDestinationQuantity = prevDestQuantity + transferQty;
+          
           await tx.material.update({
             where: { id: destinationMaterial.id },
             data: { quantity: newDestinationQuantity },
