@@ -127,11 +127,11 @@ model Material {
   id                Int      @id @default(autoincrement())
   name              String   @db.VarChar(200)
   description       String?
-  sku               String   @unique @db.VarChar(100)
-  barcode           String?  @unique @db.VarChar(100)
+  sku               String   @db.VarChar(100)
+  barcode           String?  @db.VarChar(100)
   categoryId        Int?     @map("category_id")
   supplierId        Int?     @map("supplier_id")
-  warehouseId       Int?     @map("warehouse_id")
+  warehouseId       Int      @map("warehouse_id")
   quantity          Decimal  @default(0) @db.Decimal(15, 3)
   unit              String   @default("pcs") @db.VarChar(50)
   unitPrice         Decimal  @default(0) @map("unit_price") @db.Decimal(15, 2)
@@ -144,13 +144,15 @@ model Material {
   createdAt         DateTime @default(now()) @map("created_at")
   updatedAt         DateTime @updatedAt @map("updated_at")
 
-  category  Category?  @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-  supplier  Supplier?  @relation(fields: [supplierId], references: [id], onDelete: SetNull)
-  warehouse Warehouse? @relation(fields: [warehouseId], references: [id], onDelete: SetNull)
+  category  Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  supplier  Supplier? @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+  warehouse Warehouse @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
 
   transactions       Transaction[]
   purchaseOrderItems PurchaseOrderItem[]
 
+  @@unique([sku, warehouseId], name: "unique_material_per_warehouse")
+  @@unique([barcode, warehouseId], name: "unique_barcode_per_warehouse")
   @@index([sku], map: "idx_materials_sku")
   @@index([barcode], map: "idx_materials_barcode")
   @@index([categoryId], map: "idx_materials_category")

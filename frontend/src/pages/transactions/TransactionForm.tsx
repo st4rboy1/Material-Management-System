@@ -5,7 +5,7 @@ import api from '../../services/api';
 
 interface Props { id?: string | null; onClose: () => void; onSaved: () => void }
 
-interface Material { id: number; name: string; sku: string; quantity: number; unit: string; is_low_stock: boolean }
+interface Material { id: number; name: string; sku: string; quantity: number; unit: string; is_low_stock: boolean; warehouse_id: number; warehouse_name: string }
 interface Warehouse { id: number; name: string; code: string }
 interface Department { id: number; name: string; code: string }
 interface TransactionFormState { material_id: string; type: string; quantity: string; notes: string; from_warehouse_id: string; to_warehouse_id: string; department_id: string; reference_number: string; unit_price: string }
@@ -14,6 +14,7 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
   const { enqueueSnackbar } = useSnackbar();
   const [loading, setLoading] = useState(false);
   const [materials, setMaterials] = useState<Material[]>([]);
+  const [availableMaterials, setAvailableMaterials] = useState<Material[]>([]);
   const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
   const [selectedMaterial, setSelectedMaterial] = useState<Material | null>(null);
@@ -59,8 +60,25 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
   const handleChange = (field: keyof TransactionFormState) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const value = e.target.value;
     setForm(prev => ({ ...prev, [field]: value }));
-    if (field === 'material_id') { setSelectedMaterial(materials.find(m => m.id === parseInt(value)) || null); }
+    if (field === 'material_id') { 
+      setSelectedMaterial(availableMaterials.find(m => m.id === parseInt(value)) || null); 
+    }
+    // Reset material selection when changing warehouses in transfer mode
+    if (field === 'from_warehouse_id' || (field === 'type' && value !== 'transfer')) {
+      setForm(prev => ({ ...prev, material_id: '' }));
+      setSelectedMaterial(null);
+    }
   };
+
+  // Filter materials based on transaction type and warehouse
+  React.useEffect(() => {
+    if (form.type === 'transfer' && form.from_warehouse_id) {
+      const warehouseId = parseInt(form.from_warehouse_id);
+      setAvailableMaterials(materials.filter(m => m.warehouse_id === warehouseId));
+    } else {
+      setAvailableMaterials(materials);
+    }
+  }, [form.type, form.from_warehouse_id, materials]);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -125,9 +143,26 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
               <div className="md:col-span-6">
                 <label className={labelClass}>Material *</label>
                 <select required value={form.material_id} onChange={handleChange('material_id')} className={inputClass}>
-                  <option value="">Select material...</option>
-                  {materials.map(m => <option key={m.id} value={m.id}>{m.name} ({m.sku}) — Stock: {m.quantity} {m.unit}</option>)}
+                  <option value="">
+                    {form.type === 'transfer' && !form.from_warehouse_id 
+                      ? 'Select source warehouse first...' 
+                      : 'Select material...'}
+                  </option>
+                  {availableMaterials.map(m => (
+                    <option key={m.id} value={m.id}>
+                      {m.name} ({m.sku}) 
+                      {form.type === 'transfer' ? ` — ${m.warehouse_name}: ` : ' — Stock: '}
+                      {m.quantity} {m.unit}
+                      {m.is_low_stock ? ' ⚠️' : ''}
+                    </option>
+                  ))}
                 </select>
+                {form.type === 'transfer' && !form.from_warehouse_id && (
+                  <p className="text-xs text-warning-600 mt-1">Select source warehouse to see available materials</p>
+                )}
+                {availableMaterials.length === 0 && form.from_warehouse_id && (
+                  <p className="text-xs text-text-secondary mt-1">No materials found in selected warehouse</p>
+                )}
               </div>
               <div className="md:col-span-3">
                 <label className={labelClass}>Type *</label>

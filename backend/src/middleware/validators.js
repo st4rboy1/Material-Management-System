@@ -84,6 +84,33 @@ const validators = {
     body('type').isIn(['issue', 'return', 'purchase', 'adjustment', 'transfer']).withMessage('Valid transaction type required'),
     body('quantity').isFloat({ gt: 0 }).withMessage('Quantity must be greater than 0'),
     body('notes').optional().trim(),
+    body('department_id').custom((value, { req }) => {
+      if (req.body.type === 'issue' && !value) {
+        throw new Error('Department ID is required for issue transactions');
+      }
+      if (value && !Number.isInteger(parseInt(value))) {
+        throw new Error('Department ID must be a valid integer');
+      }
+      return true;
+    }),
+    body('from_warehouse_id').custom((value, { req }) => {
+      if (req.body.type === 'transfer' && !value) {
+        throw new Error('From warehouse ID is required for transfer transactions');
+      }
+      if (value && !Number.isInteger(parseInt(value))) {
+        throw new Error('From warehouse ID must be a valid integer');
+      }
+      return true;
+    }),
+    body('to_warehouse_id').custom((value, { req }) => {
+      if (req.body.type === 'transfer' && !value) {
+        throw new Error('To warehouse ID is required for transfer transactions');
+      }
+      if (value && !Number.isInteger(parseInt(value))) {
+        throw new Error('To warehouse ID must be a valid integer');
+      }
+      return true;
+    }),
   ],
 
   // Purchase Order validators

@@ -11,7 +11,7 @@ A comprehensive full-stack Material Management System built with **React 18 + Ty
 - **Materials CRUD** — Full inventory management with SKU, barcode/QR code generation, category/warehouse assignment, low-stock thresholds
 - **Categories CRUD** — Hierarchical category management with parent-child support; client-side search/filter
 - **Suppliers CRUD** — Supplier profiles with contact info, rating, and payment terms
-- **Inventory Transactions** — Stock-in, stock-out, transfer, adjustment, return tracking with automatic quantity updates; **Issue transactions require a Department** to track where materials are deployed
+- **Inventory Transactions** — Stock-in, stock-out, transfer, adjustment, return tracking with automatic quantity updates; **Issue transactions require a Department** to track where materials are deployed; **Multi-warehouse material support** with atomic transfers preventing inventory loss
 - **Departments CRUD** — Track which department received issued materials; searchable by name/code; linked to transactions for full traceability (Admin/Manager only)
 - **Purchase Orders** — Create, approve/reject/receive/cancel workflow with line items and automatic stock update on approval
 - **Warehouses** — Multi-warehouse support with user-linked manager assignment; client-side search/filter

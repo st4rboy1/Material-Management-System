@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useSnackbar } from 'notistack';
 import { HiOutlinePlus, HiOutlinePencil, HiOutlineTrash, HiOutlineEye, HiOutlineExclamation, HiOutlineDownload, HiOutlineSearch, HiOutlineX } from 'react-icons/hi';
 import api from '../../services/api';
@@ -12,9 +12,25 @@ import clsx from 'clsx';
 interface Material { id: number; name: string; sku: string; category_name?: string; supplier_name?: string; warehouse_name?: string; quantity: number; unit: string; unit_price: string; is_low_stock: boolean }
 interface MaterialDetail extends Material { description?: string; barcode?: string; minimum_stock?: number; maximum_stock?: number; reorder_point?: number; warehouse_location?: string; category_id?: number; supplier_id?: number; warehouse_id?: number; created_at?: string; updated_at?: string }
 interface Pagination { total: number; page: number; limit: number }
+interface MaterialGroup { 
+  sku: string; 
+  name: string; 
+  category_name?: string; 
+  supplier_name?: string; 
+  unit: string; 
+  unit_price: string; 
+  total_quantity: number; 
+  total_value: number; 
+  locations: Material[]; 
+  is_low_stock: boolean; 
+  expanded?: boolean; 
+}
 
 export default function MaterialList() {
   const [materials, setMaterials] = useState<Material[]>([]);
+  const [groupedMaterials, setGroupedMaterials] = useState<MaterialGroup[]>([]);
+  const [viewMode, setViewMode] = useState<'grouped' | 'detailed'>('grouped');
+  const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
   const [pagination, setPagination] = useState<Pagination>({ total: 0, page: 1, limit: 20 });
   const [search, setSearch] = useState('');
@@ -24,7 +40,7 @@ export default function MaterialList() {
   const [sortOrder, setSortOrder] = useState('desc');
   const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
   const [deleteId, setDeleteId] = useState<number | null>(null);
-  const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
+  const [selectedIds, setSelectedIds] = useState<Set<number | string>>(new Set());
   const [bulkDeleteConfirm, setBulkDeleteConfirm] = useState(false);
   const [viewId, setViewId] = useState<number | null>(null);
   const [viewMaterial, setViewMaterial] = useState<MaterialDetail | null>(null);
@@ -41,7 +57,35 @@ export default function MaterialList() {
       if (categoryFilter) params.category_id = categoryFilter;
       if (lowStockFilter) params.low_stock = 'true';
       const res = await api.get('/materials', { params });
-      setMaterials(res.data.data);
+      const materialData = res.data.data;
+      setMaterials(materialData);
+      
+      // Group materials by SKU for the grouped view
+      const grouped: MaterialGroup[] = Object.values(
+        materialData.reduce((acc: Record<string, MaterialGroup>, material: Material) => {
+          const key = material.sku;
+          if (!acc[key]) {
+            acc[key] = {
+              sku: material.sku,
+              name: material.name,
+              category_name: material.category_name,
+              supplier_name: material.supplier_name,
+              unit: material.unit,
+              unit_price: material.unit_price,
+              total_quantity: 0,
+              total_value: 0,
+              locations: [],
+              is_low_stock: false,
+            };
+          }
+          acc[key].locations.push(material);
+          acc[key].total_quantity += material.quantity;
+          acc[key].total_value += material.quantity * parseFloat(material.unit_price);
+          if (material.is_low_stock) acc[key].is_low_stock = true;
+          return acc;
+        }, {})
+      );
+      setGroupedMaterials(grouped);
       setPagination(p => ({ ...p, total: res.data.pagination.total }));
     } catch { enqueueSnackbar('Failed to load materials', { variant: 'error' }); }
     finally { setLoading(false); }
@@ -61,11 +105,20 @@ export default function MaterialList() {
     finally { setDeleteId(null); }
   };
 
-  const toggleAll = () => {
-    if (selectedIds.size === materials.length && materials.length > 0) setSelectedIds(new Set());
-    else setSelectedIds(new Set(materials.map(m => m.id)));
+  const toggleGroupExpanded = (sku: string) => {
+    setExpandedGroups(prev => {
+      const newSet = new Set(prev);
+      newSet.has(sku) ? newSet.delete(sku) : newSet.add(sku);
+      return newSet;
+    });
   };
-  const toggleOne = (id: number) => setSelectedIds(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
+
+  const toggleAll = () => {
+    const currentItems = viewMode === 'grouped' ? groupedMaterials : materials;
+    if (selectedIds.size === currentItems.length && currentItems.length > 0) setSelectedIds(new Set());
+    else setSelectedIds(new Set(currentItems.map((item: any) => viewMode === 'grouped' ? item.sku : item.id)));
+  };
+  const toggleOne = (id: number | string) => setSelectedIds(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const handleBulkDelete = async () => {
     const ids = [...selectedIds];
     const results = await Promise.allSettled(ids.map(id => api.delete(`/materials/${id}`)));
@@ -114,6 +167,14 @@ export default function MaterialList() {
             lowStockFilter ? 'bg-warning-500 text-white border-warning-500' : 'border-border text-text-secondary hover:bg-surface-alt')}>
           ⚠️ Low Stock
         </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setViewMode(viewMode === 'grouped' ? 'detailed' : 'grouped')}
+            className="px-3 py-1.5 rounded-lg border border-border text-sm font-medium hover:bg-surface-alt transition"
+          >
+            {viewMode === 'grouped' ? '📋 Detailed View' : '📦 Grouped View'}
+          </button>
+        </div>
         <select value={sortBy} onChange={e => { setSortBy(e.target.value); setPagination(p => ({ ...p, page: 1 })); }}
           className="px-3 py-2 rounded-lg border border-border bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
           <option value="created_at">Date Added</option>
@@ -148,19 +209,103 @@ export default function MaterialList() {
           <table className="w-full text-sm">
             <thead className="bg-surface-alt">
               <tr className="border-b border-border">
-                <th className="w-10 px-3 py-3"><input type="checkbox" className="rounded border-border cursor-pointer" checked={selectedIds.size === materials.length && materials.length > 0} onChange={toggleAll} /></th>
+                <th className="w-10 px-3 py-3"><input type="checkbox" className="rounded border-border cursor-pointer" checked={selectedIds.size === (viewMode === 'grouped' ? groupedMaterials.length : materials.length) && (viewMode === 'grouped' ? groupedMaterials.length : materials.length) > 0} onChange={toggleAll} /></th>
                 <th className="text-left px-4 py-3 font-semibold">Name</th>
                 <th className="text-left px-4 py-3 font-semibold">SKU</th>
                 <th className="text-left px-4 py-3 font-semibold">Category</th>
-                <th className="text-left px-4 py-3 font-semibold">Warehouse</th>
+                <th className="text-left px-4 py-3 font-semibold">{viewMode === 'grouped' ? 'Warehouses' : 'Warehouse'}</th>
                 <th className="text-right px-4 py-3 font-semibold">Qty</th>
-                <th className="text-right px-4 py-3 font-semibold">Price</th>
+                <th className="text-right px-4 py-3 font-semibold">{viewMode === 'grouped' ? 'Total Value' : 'Price'}</th>
                 <th className="text-right px-4 py-3 font-semibold">Actions</th>
               </tr>
             </thead>
             <tbody>
               {loading && <TableSkeleton columns={8} />}
-              {!loading && materials.map(m => (
+              
+              {/* Grouped View */}
+              {!loading && viewMode === 'grouped' && groupedMaterials.map(group => (
+                <React.Fragment key={group.sku}>
+                  <tr className={clsx('border-b border-border/50 hover:bg-surface-alt/50', selectedIds.has(group.sku) && 'bg-primary-50/50 dark:bg-primary-500/5')}>
+                    <td className="px-3 py-3"><input type="checkbox" className="rounded border-border cursor-pointer" checked={selectedIds.has(group.sku)} onChange={() => toggleOne(group.sku)} /></td>
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => toggleGroupExpanded(group.sku)}
+                          className="text-text-secondary hover:text-text-primary"
+                        >
+                          {expandedGroups.has(group.sku) ? '📂' : '📁'}
+                        </button>
+                        <span className="font-medium">{group.name}</span>
+                        {group.is_low_stock && <HiOutlineExclamation className="inline ml-1 text-warning-500" size={16} />}
+                      </div>
+                      <div className="text-xs text-text-secondary mt-1">
+                        {group.locations.length} location{group.locations.length !== 1 ? 's' : ''}
+                      </div>
+                    </td>
+                    <td className="px-4 py-3 text-text-secondary">{group.sku}</td>
+                    <td className="px-4 py-3">{group.category_name || '—'}</td>
+                    <td className="px-4 py-3">
+                      <div className="text-sm">
+                        {group.locations.slice(0, 2).map(loc => loc.warehouse_name).join(', ')}
+                        {group.locations.length > 2 && (
+                          <span className="text-text-secondary"> +{group.locations.length - 2} more</span>
+                        )}
+                      </div>
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <span className="font-medium">{group.total_quantity} {group.unit}</span>
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <span className="font-medium">₱{group.total_value.toFixed(2)}</span>
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <div className="flex items-center justify-end gap-1">
+                        <button onClick={() => toggleGroupExpanded(group.sku)} className="p-1.5 rounded hover:bg-surface-alt text-text-secondary" title="Expand">
+                          {expandedGroups.has(group.sku) ? '🔽' : '▶️'}
+                        </button>
+                        <button onClick={() => { setFormEditId(group.locations[0].id); setFormOpen(true); }} className="p-1.5 rounded hover:bg-surface-alt" title="Quick Edit">
+                          <HiOutlinePencil size={16} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                  
+                  {/* Expanded warehouse details */}
+                  {expandedGroups.has(group.sku) && group.locations.map(location => (
+                    <tr key={`${group.sku}-${location.id}`} className="bg-surface-alt/30 border-b border-border/30">
+                      <td className="px-3 py-2"></td>
+                      <td className="px-4 py-2 pl-12">
+                        <div className="text-sm text-text-secondary">📍 {location.warehouse_name}</div>
+                      </td>
+                      <td className="px-4 py-2 text-sm text-text-secondary">—</td>
+                      <td className="px-4 py-2 text-sm text-text-secondary">—</td>
+                      <td className="px-4 py-2 text-sm">{location.warehouse_name}</td>
+                      <td className="px-4 py-2 text-right text-sm">{location.quantity} {location.unit}</td>
+                      <td className="px-4 py-2 text-right text-sm">₱{(location.quantity * parseFloat(location.unit_price)).toFixed(2)}</td>
+                      <td className="px-4 py-2 text-right">
+                        <div className="flex items-center justify-end gap-1">
+                          <button onClick={() => setViewId(location.id)} className="p-1 rounded hover:bg-surface-alt" title="View">
+                            <HiOutlineEye size={14} />
+                          </button>
+                          {hasRole('admin', 'manager') && (
+                            <>
+                              <button onClick={() => { setFormEditId(location.id); setFormOpen(true); }} className="p-1 rounded hover:bg-surface-alt" title="Edit">
+                                <HiOutlinePencil size={14} />
+                              </button>
+                              <button onClick={() => setDeleteId(location.id)} className="p-1 rounded hover:bg-surface-alt text-error-500" title="Delete">
+                                <HiOutlineTrash size={14} />
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </React.Fragment>
+              ))}
+
+              {/* Detailed View */}
+              {!loading && viewMode === 'detailed' && materials.map(m => (
                 <tr key={m.id} className={clsx('border-b border-border/50 hover:bg-surface-alt/50', selectedIds.has(m.id) && 'bg-primary-50/50 dark:bg-primary-500/5')}>
                   <td className="px-3 py-3"><input type="checkbox" className="rounded border-border cursor-pointer" checked={selectedIds.has(m.id)} onChange={() => toggleOne(m.id)} /></td>
                   <td className="px-4 py-3">
@@ -168,8 +313,8 @@ export default function MaterialList() {
                     {m.is_low_stock && <HiOutlineExclamation className="inline ml-1 text-warning-500" size={16} />}
                   </td>
                   <td className="px-4 py-3 text-text-secondary">{m.sku}</td>
-                  <td className="px-4 py-3">{m.category_name || '\u2014'}</td>
-                  <td className="px-4 py-3">{m.warehouse_name || '\u2014'}</td>
+                  <td className="px-4 py-3">{m.category_name || '—'}</td>
+                  <td className="px-4 py-3">{m.warehouse_name || '—'}</td>
                   <td className="px-4 py-3 text-right">{m.quantity} {m.unit}</td>
                   <td className="px-4 py-3 text-right">₱{parseFloat(m.unit_price).toFixed(2)}</td>
                   <td className="px-4 py-3 text-right">
@@ -185,7 +330,8 @@ export default function MaterialList() {
                   </td>
                 </tr>
               ))}
-              {!loading && materials.length === 0 && (
+              
+              {!loading && ((viewMode === 'grouped' && groupedMaterials.length === 0) || (viewMode === 'detailed' && materials.length === 0)) && (
                 <tr><td colSpan={8} className="px-4 py-8 text-center text-text-secondary">No materials found</td></tr>
               )}
             </tbody>

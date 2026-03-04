@@ -98,68 +98,173 @@ exports.create = async (req, res, next) => {
       from_warehouse_id, to_warehouse_id, department_id } = req.body;
 
     const result = await prisma.$transaction(async (tx) => {
-      // Lock material row via raw query
-      const mats = await tx.$queryRaw`SELECT * FROM materials WHERE id = ${parseInt(material_id)} FOR UPDATE`;
-      if (mats.length === 0) throw { status: 404, message: 'Material not found.' };
+      if (type === 'transfer') {
+        // Special handling for transfers with multi-warehouse materials
+        if (!from_warehouse_id || !to_warehouse_id) {
+          throw { status: 400, message: 'Both from_warehouse_id and to_warehouse_id are required for transfers.' };
+        }
+        if (from_warehouse_id === to_warehouse_id) {
+          throw { status: 400, message: 'Source and destination warehouses cannot be the same.' };
+        }
 
-      const material = mats[0];
-      const previousQuantity = parseFloat(material.quantity);
-      let newQuantity;
+        // Lock and find source material
+        const sourceMaterials = await tx.$queryRaw`
+          SELECT * FROM materials WHERE id = ${parseInt(material_id)} AND warehouse_id = ${parseInt(from_warehouse_id)} FOR UPDATE
+        `;
+        if (sourceMaterials.length === 0) {
+          throw { status: 404, message: 'Material not found in source warehouse.' };
+        }
 
-      switch (type) {
-        case 'purchase': case 'return':
-          newQuantity = previousQuantity + parseFloat(quantity);
-          break;
-        case 'issue':
-          if (previousQuantity < parseFloat(quantity))
-            throw { status: 400, message: 'Insufficient stock. Available: ' + previousQuantity };
-          newQuantity = previousQuantity - parseFloat(quantity);
-          break;
-        case 'adjustment':
-          newQuantity = parseFloat(quantity);
-          break;
-        case 'transfer':
-          if (previousQuantity < parseFloat(quantity))
-            throw { status: 400, message: 'Insufficient stock for transfer. Available: ' + previousQuantity };
-          newQuantity = previousQuantity - parseFloat(quantity);
-          break;
-        default:
-          throw { status: 400, message: 'Invalid transaction type.' };
+        const sourceMaterial = sourceMaterials[0];
+        const previousQuantity = parseFloat(sourceMaterial.quantity);
+        const transferQty = parseFloat(quantity);
+
+        if (previousQuantity < transferQty) {
+          throw { status: 400, message: `Insufficient stock for transfer. Available: ${previousQuantity}` };
+        }
+
+        const newSourceQuantity = previousQuantity - transferQty;
+        const price = unit_price || parseFloat(sourceMaterial.unit_price);
+        const totalPrice = transferQty * price;
+        const refNum = reference_number ||
+          'TXN-' + new Date().toISOString().slice(0, 10).replace(/-/g, '') + '-' + Date.now().toString(36).toUpperCase();
+
+        // Update source material quantity
+        await tx.material.update({
+          where: { id: parseInt(material_id) },
+          data: { quantity: newSourceQuantity },
+        });
+
+        // Find or create destination material record
+        let destinationMaterial = await tx.material.findFirst({
+          where: {
+            sku: sourceMaterial.sku,
+            warehouseId: parseInt(to_warehouse_id),
+          },
+        });
+
+        let newDestinationQuantity;
+        if (destinationMaterial) {
+          // Update existing destination material
+          const prevDestQuantity = parseFloat(destinationMaterial.quantity);
+          newDestinationQuantity = prevDestQuantity + transferQty;
+          await tx.material.update({
+            where: { id: destinationMaterial.id },
+            data: { quantity: newDestinationQuantity },
+          });
+        } else {
+          // Create new destination material record
+          newDestinationQuantity = transferQty;
+          destinationMaterial = await tx.material.create({
+            data: {
+              name: sourceMaterial.name,
+              description: sourceMaterial.description,
+              sku: sourceMaterial.sku,
+              barcode: sourceMaterial.barcode,
+              categoryId: sourceMaterial.category_id,
+              supplierId: sourceMaterial.supplier_id,
+              warehouseId: parseInt(to_warehouse_id),
+              quantity: newDestinationQuantity,
+              unit: sourceMaterial.unit,
+              unitPrice: parseFloat(sourceMaterial.unit_price),
+              minimumStock: parseFloat(sourceMaterial.minimum_stock || 0),
+              maximumStock: sourceMaterial.maximum_stock ? parseFloat(sourceMaterial.maximum_stock) : null,
+              reorderPoint: sourceMaterial.reorder_point ? parseFloat(sourceMaterial.reorder_point) : null,
+              warehouseLocation: sourceMaterial.warehouse_location,
+              imageUrl: sourceMaterial.image_url,
+              isActive: sourceMaterial.is_active,
+            },
+          });
+        }
+
+        // Create transfer transaction
+        const txn = await tx.transaction.create({
+          data: {
+            materialId: parseInt(material_id),
+            type: 'transfer',
+            quantity: transferQty,
+            previousQuantity,
+            newQuantity: newSourceQuantity,
+            unitPrice: price,
+            totalPrice,
+            referenceNumber: refNum,
+            fromWarehouseId: parseInt(from_warehouse_id),
+            toWarehouseId: parseInt(to_warehouse_id),
+            departmentId: department_id ? parseInt(department_id) : undefined,
+            notes,
+            performedBy: req.user.id,
+          },
+        });
+
+        return { 
+          txn, 
+          sourceMaterial, 
+          destinationMaterial, 
+          newQuantity: newSourceQuantity, 
+          previousQuantity,
+          transferQuantity: transferQty,
+        };
+      } else {
+        // Original logic for non-transfer transactions
+        // Lock material row via raw query
+        const mats = await tx.$queryRaw`SELECT * FROM materials WHERE id = ${parseInt(material_id)} FOR UPDATE`;
+        if (mats.length === 0) throw { status: 404, message: 'Material not found.' };
+
+        const material = mats[0];
+        const previousQuantity = parseFloat(material.quantity);
+        let newQuantity;
+
+        switch (type) {
+          case 'purchase': case 'return':
+            newQuantity = previousQuantity + parseFloat(quantity);
+            break;
+          case 'issue':
+            if (previousQuantity < parseFloat(quantity))
+              throw { status: 400, message: 'Insufficient stock. Available: ' + previousQuantity };
+            newQuantity = previousQuantity - parseFloat(quantity);
+            break;
+          case 'adjustment':
+            newQuantity = parseFloat(quantity);
+            break;
+          default:
+            throw { status: 400, message: 'Invalid transaction type.' };
+        }
+
+        const price = unit_price || parseFloat(material.unit_price);
+        const totalPrice = parseFloat(quantity) * parseFloat(price);
+        const refNum = reference_number ||
+          'TXN-' + new Date().toISOString().slice(0, 10).replace(/-/g, '') + '-' + Date.now().toString(36).toUpperCase();
+
+        const txn = await tx.transaction.create({
+          data: {
+            materialId: parseInt(material_id), type, quantity: parseFloat(quantity),
+            previousQuantity, newQuantity, unitPrice: parseFloat(price), totalPrice,
+            referenceNumber: refNum, fromWarehouseId: from_warehouse_id ? parseInt(from_warehouse_id) : undefined,
+            toWarehouseId: to_warehouse_id ? parseInt(to_warehouse_id) : undefined,
+            departmentId: department_id ? parseInt(department_id) : undefined,
+            notes, performedBy: req.user.id,
+          },
+        });
+
+        await tx.material.update({
+          where: { id: parseInt(material_id) },
+          data: { quantity: newQuantity },
+        });
+
+        return { txn, material, newQuantity, previousQuantity };
       }
-
-      const price = unit_price || parseFloat(material.unit_price);
-      const totalPrice = parseFloat(quantity) * parseFloat(price);
-      const refNum = reference_number ||
-        'TXN-' + new Date().toISOString().slice(0, 10).replace(/-/g, '') + '-' + Date.now().toString(36).toUpperCase();
-
-      const txn = await tx.transaction.create({
-        data: {
-          materialId: parseInt(material_id), type, quantity: parseFloat(quantity),
-          previousQuantity, newQuantity, unitPrice: parseFloat(price), totalPrice,
-          referenceNumber: refNum, fromWarehouseId: from_warehouse_id ? parseInt(from_warehouse_id) : undefined,
-          toWarehouseId: to_warehouse_id ? parseInt(to_warehouse_id) : undefined,
-          departmentId: department_id ? parseInt(department_id) : undefined,
-          notes, performedBy: req.user.id,
-        },
-      });
-
-      await tx.material.update({
-        where: { id: parseInt(material_id) },
-        data: {
-          quantity: newQuantity,
-          ...(type === 'transfer' && to_warehouse_id ? { warehouseId: parseInt(to_warehouse_id) } : {}),
-        },
-      });
-
-      return { txn, material, newQuantity, previousQuantity };
     });
 
     await auditLog(req.user.id, 'CREATE', 'transaction', result.txn.id,
       { quantity: result.previousQuantity },
-      { quantity: result.newQuantity, type }, req);
+      { 
+        quantity: result.newQuantity, 
+        type, 
+        ...(type === 'transfer' ? { destination_quantity: result.transferQuantity } : {})
+      }, req);
 
-    if (result.newQuantity <= parseFloat(result.material.minimum_stock)) {
-      sendLowStockAlert([{ ...result.material, quantity: result.newQuantity }]).catch(console.error);
+    if (result.newQuantity <= parseFloat((result.sourceMaterial || result.material).minimum_stock)) {
+      sendLowStockAlert([{ ...(result.sourceMaterial || result.material), quantity: result.newQuantity }]).catch(console.error);
     }
 
     res.status(201).json({ message: 'Transaction created.', transaction: result.txn });

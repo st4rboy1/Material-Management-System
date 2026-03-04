@@ -94,43 +94,63 @@ async function seed() {
     // ===== Materials =====
     const materials = [
       { name: 'Steel Sheet 4x8', description: 'Hot rolled steel sheet, 4ft x 8ft, 16 gauge', sku: 'MAT-0001', barcode: '1000000001', categoryId: cat['Raw Materials'], supplierId: sup['SUP-001'], warehouseId: wh['WH-001'], quantity: 250, unit: 'pcs', unitPrice: 45.00, minimumStock: 50, maximumStock: 500, reorderPoint: 100, warehouseLocation: 'A-01-01' },
+      { name: 'Steel Sheet 4x8', description: 'Hot rolled steel sheet, 4ft x 8ft, 16 gauge', sku: 'MAT-0001', barcode: '1000000001', categoryId: cat['Raw Materials'], supplierId: sup['SUP-001'], warehouseId: wh['WH-002'], quantity: 150, unit: 'pcs', unitPrice: 45.00, minimumStock: 30, maximumStock: 300, reorderPoint: 60, warehouseLocation: 'B-03-01' },
       { name: 'Aluminum Rod 1"', description: 'Aluminum rod, 1 inch diameter, 6ft length', sku: 'MAT-0002', barcode: '1000000002', categoryId: cat['Raw Materials'], supplierId: sup['SUP-001'], warehouseId: wh['WH-001'], quantity: 180, unit: 'pcs', unitPrice: 12.50, minimumStock: 30, maximumStock: 300, reorderPoint: 60, warehouseLocation: 'A-01-02' },
+      { name: 'Aluminum Rod 1"', description: 'Aluminum rod, 1 inch diameter, 6ft length', sku: 'MAT-0002', barcode: '1000000002', categoryId: cat['Raw Materials'], supplierId: sup['SUP-001'], warehouseId: wh['WH-004'], quantity: 75, unit: 'pcs', unitPrice: 12.50, minimumStock: 20, maximumStock: 200, reorderPoint: 40, warehouseLocation: 'D-03-01' },
       { name: 'Copper Wire 12AWG', description: 'Solid copper wire, 12AWG, 500ft spool', sku: 'MAT-0003', barcode: '1000000003', categoryId: cat['Raw Materials'], supplierId: sup['SUP-003'], warehouseId: wh['WH-001'], quantity: 45, unit: 'rolls', unitPrice: 89.00, minimumStock: 20, maximumStock: 100, reorderPoint: 30, warehouseLocation: 'A-02-01' },
       { name: 'Hydrochloric Acid 37%', description: 'Lab grade HCl, 2.5L bottle', sku: 'MAT-0004', barcode: '1000000004', categoryId: cat['Chemicals'], supplierId: sup['SUP-002'], warehouseId: wh['WH-003'], quantity: 30, unit: 'bottles', unitPrice: 28.00, minimumStock: 10, maximumStock: 50, reorderPoint: 15, warehouseLocation: 'C-01-01' },
       { name: 'Isopropyl Alcohol 99%', description: 'High purity IPA, 1 gallon', sku: 'MAT-0005', barcode: '1000000005', categoryId: cat['Chemicals'], supplierId: sup['SUP-002'], warehouseId: wh['WH-003'], quantity: 65, unit: 'gallons', unitPrice: 15.00, minimumStock: 20, maximumStock: 100, reorderPoint: 30, warehouseLocation: 'C-01-02' },
       { name: 'Arduino Uno R3', description: 'Microcontroller development board', sku: 'MAT-0006', barcode: '1000000006', categoryId: cat['Electronics'], supplierId: sup['SUP-003'], warehouseId: wh['WH-004'], quantity: 120, unit: 'pcs', unitPrice: 23.00, minimumStock: 25, maximumStock: 200, reorderPoint: 50, warehouseLocation: 'D-01-01' },
+      { name: 'Arduino Uno R3', description: 'Microcontroller development board', sku: 'MAT-0006', barcode: '1000000006', categoryId: cat['Electronics'], supplierId: sup['SUP-003'], warehouseId: wh['WH-001'], quantity: 80, unit: 'pcs', unitPrice: 23.00, minimumStock: 15, maximumStock: 150, reorderPoint: 30, warehouseLocation: 'A-05-01' },
       { name: 'Resistor Kit 1/4W', description: 'Assorted resistor kit, 1000pcs', sku: 'MAT-0007', barcode: '1000000007', categoryId: cat['Electronics'], supplierId: sup['SUP-003'], warehouseId: wh['WH-004'], quantity: 85, unit: 'kits', unitPrice: 8.50, minimumStock: 20, maximumStock: 150, reorderPoint: 40, warehouseLocation: 'D-01-02' },
       { name: 'Cardboard Box 12x12x12', description: 'Corrugated shipping box', sku: 'MAT-0008', barcode: '1000000008', categoryId: cat['Packaging'], supplierId: sup['SUP-004'], warehouseId: wh['WH-002'], quantity: 500, unit: 'pcs', unitPrice: 1.25, minimumStock: 100, maximumStock: 2000, reorderPoint: 200, warehouseLocation: 'B-01-01' },
+      { name: 'Cardboard Box 12x12x12', description: 'Corrugated shipping box', sku: 'MAT-0008', barcode: '1000000008', categoryId: cat['Packaging'], supplierId: sup['SUP-004'], warehouseId: wh['WH-001'], quantity: 300, unit: 'pcs', unitPrice: 1.25, minimumStock: 50, maximumStock: 1000, reorderPoint: 150, warehouseLocation: 'A-06-01' },
       { name: 'Bubble Wrap 12\"x100ft', description: 'Protective bubble wrap roll', sku: 'MAT-0009', barcode: '1000000009', categoryId: cat['Packaging'], supplierId: sup['SUP-004'], warehouseId: wh['WH-002'], quantity: 75, unit: 'rolls', unitPrice: 18.00, minimumStock: 15, maximumStock: 100, reorderPoint: 25, warehouseLocation: 'B-01-02' },
       { name: 'Safety Goggles ANSI Z87+', description: 'Impact resistant safety goggles', sku: 'MAT-0010', barcode: '1000000010', categoryId: cat['Safety Equipment'], supplierId: sup['SUP-005'], warehouseId: wh['WH-001'], quantity: 200, unit: 'pcs', unitPrice: 7.50, minimumStock: 50, maximumStock: 500, reorderPoint: 80, warehouseLocation: 'A-03-01' },
+      { name: 'Safety Goggles ANSI Z87+', description: 'Impact resistant safety goggles', sku: 'MAT-0010', barcode: '1000000010', categoryId: cat['Safety Equipment'], supplierId: sup['SUP-005'], warehouseId: wh['WH-002'], quantity: 120, unit: 'pcs', unitPrice: 7.50, minimumStock: 30, maximumStock: 300, reorderPoint: 50, warehouseLocation: 'B-04-01' },
+      { name: 'Safety Goggles ANSI Z87+', description: 'Impact resistant safety goggles', sku: 'MAT-0010', barcode: '1000000010', categoryId: cat['Safety Equipment'], supplierId: sup['SUP-005'], warehouseId: wh['WH-004'], quantity: 90, unit: 'pcs', unitPrice: 7.50, minimumStock: 20, maximumStock: 200, reorderPoint: 35, warehouseLocation: 'D-04-01' },
       { name: 'Nitrile Gloves Large', description: 'Disposable nitrile gloves, box of 100', sku: 'MAT-0011', barcode: '1000000011', categoryId: cat['Safety Equipment'], supplierId: sup['SUP-005'], warehouseId: wh['WH-001'], quantity: 8, unit: 'boxes', unitPrice: 12.00, minimumStock: 20, maximumStock: 200, reorderPoint: 30, warehouseLocation: 'A-03-02' },
       { name: 'Hex Key Set Metric', description: 'Ball-end hex key set, 9pc metric', sku: 'MAT-0012', barcode: '1000000012', categoryId: cat['Tools'], supplierId: sup['SUP-001'], warehouseId: wh['WH-001'], quantity: 35, unit: 'sets', unitPrice: 14.00, minimumStock: 10, maximumStock: 50, reorderPoint: 15, warehouseLocation: 'A-04-01' },
       { name: 'WD-40 11oz', description: 'Multi-use product spray', sku: 'MAT-0013', barcode: '1000000013', categoryId: cat['Maintenance'], supplierId: sup['SUP-001'], warehouseId: wh['WH-002'], quantity: 48, unit: 'cans', unitPrice: 5.50, minimumStock: 12, maximumStock: 100, reorderPoint: 20, warehouseLocation: 'B-02-01' },
       { name: 'LED Strip 5m RGB', description: '5 meter RGB LED strip, 12V', sku: 'MAT-0014', barcode: '1000000014', categoryId: cat['Electronics'], supplierId: sup['SUP-003'], warehouseId: wh['WH-004'], quantity: 60, unit: 'pcs', unitPrice: 16.00, minimumStock: 15, maximumStock: 100, reorderPoint: 25, warehouseLocation: 'D-02-01' },
       { name: 'Thermal Paste 3g', description: 'High performance CPU thermal compound', sku: 'MAT-0015', barcode: '1000000015', categoryId: cat['Electronics'], supplierId: sup['SUP-003'], warehouseId: wh['WH-004'], quantity: 5, unit: 'tubes', unitPrice: 9.00, minimumStock: 20, maximumStock: 150, reorderPoint: 30, warehouseLocation: 'D-02-02' },
     ];
-    for (const m of materials) {
-      await prisma.material.upsert({ where: { sku: m.sku }, update: {}, create: m });
-    }
+    
+    // Create materials using createMany since we now have non-unique SKUs
+    await prisma.material.deleteMany({ where: {} }); // Clear existing materials first
+    await prisma.material.createMany({ data: materials });
 
     // ===== Sample Transactions =====
     const adminUser = await prisma.user.findUnique({ where: { username: 'admin' } });
     if (adminUser) {
       const txnCount = await prisma.transaction.count();
       if (txnCount === 0) {
-        const matIds = {};
-        for (const m of await prisma.material.findMany({ select: { id: true, sku: true } })) {
-          matIds[m.sku] = m.id;
-        }
+        // Get specific material IDs by SKU and warehouse for transactions
+        const steelWH1 = await prisma.material.findFirst({ where: { sku: 'MAT-0001', warehouseId: wh['WH-001'] } });
+        const steelWH2 = await prisma.material.findFirst({ where: { sku: 'MAT-0001', warehouseId: wh['WH-002'] } });
+        const aluminumWH1 = await prisma.material.findFirst({ where: { sku: 'MAT-0002', warehouseId: wh['WH-001'] } });
+        const aluminumWH4 = await prisma.material.findFirst({ where: { sku: 'MAT-0002', warehouseId: wh['WH-004'] } });
+        const boxWH2 = await prisma.material.findFirst({ where: { sku: 'MAT-0008', warehouseId: wh['WH-002'] } });
+        const boxWH1 = await prisma.material.findFirst({ where: { sku: 'MAT-0008', warehouseId: wh['WH-001'] } });
+        const arduinoWH4 = await prisma.material.findFirst({ where: { sku: 'MAT-0006', warehouseId: wh['WH-004'] } });
+        const arduinoWH1 = await prisma.material.findFirst({ where: { sku: 'MAT-0006', warehouseId: wh['WH-001'] } });
+        const glovesWH1 = await prisma.material.findFirst({ where: { sku: 'MAT-0011', warehouseId: wh['WH-001'] } });
+        const copperWH1 = await prisma.material.findFirst({ where: { sku: 'MAT-0003', warehouseId: wh['WH-001'] } });
+        const gogglesWH1 = await prisma.material.findFirst({ where: { sku: 'MAT-0010', warehouseId: wh['WH-001'] } });
+        
         const txns = [
-          { materialId: matIds['MAT-0001'], type: 'purchase', quantity: 100, previousQuantity: 150, newQuantity: 250, unitPrice: 45.00, totalPrice: 4500.00, referenceNumber: 'TXN-20260101-001', notes: 'Initial stock purchase', performedBy: adminUser.id },
-          { materialId: matIds['MAT-0002'], type: 'purchase', quantity: 80, previousQuantity: 100, newQuantity: 180, unitPrice: 12.50, totalPrice: 1000.00, referenceNumber: 'TXN-20260105-001', notes: 'Restocking', performedBy: adminUser.id },
-          { materialId: matIds['MAT-0008'], type: 'purchase', quantity: 200, previousQuantity: 300, newQuantity: 500, unitPrice: 1.25, totalPrice: 250.00, referenceNumber: 'TXN-20260110-001', notes: 'Bulk purchase', performedBy: adminUser.id },
-          { materialId: matIds['MAT-0001'], type: 'issue', quantity: 25, previousQuantity: 275, newQuantity: 250, unitPrice: 45.00, totalPrice: 1125.00, referenceNumber: 'TXN-20260112-001', notes: 'Issued to production floor A', departmentId: dept['PROD'], performedBy: adminUser.id },
-          { materialId: matIds['MAT-0006'], type: 'issue', quantity: 10, previousQuantity: 130, newQuantity: 120, unitPrice: 23.00, totalPrice: 230.00, referenceNumber: 'TXN-20260115-001', notes: 'Issued for R&D project', departmentId: dept['RD'], performedBy: adminUser.id },
-          { materialId: matIds['MAT-0011'], type: 'issue', quantity: 5, previousQuantity: 13, newQuantity: 8, unitPrice: 12.00, totalPrice: 60.00, referenceNumber: 'TXN-20260118-001', notes: 'Issued to lab', departmentId: dept['RD'], performedBy: adminUser.id },
-          { materialId: matIds['MAT-0003'], type: 'return', quantity: 5, previousQuantity: 40, newQuantity: 45, unitPrice: 89.00, totalPrice: 445.00, referenceNumber: 'TXN-20260120-001', notes: 'Returned unused from project', performedBy: adminUser.id },
-          { materialId: matIds['MAT-0010'], type: 'purchase', quantity: 50, previousQuantity: 150, newQuantity: 200, unitPrice: 7.50, totalPrice: 375.00, referenceNumber: 'TXN-20260122-001', notes: 'Safety equipment restock', performedBy: adminUser.id },
+          { materialId: steelWH1.id, type: 'purchase', quantity: 100, previousQuantity: 150, newQuantity: 250, unitPrice: 45.00, totalPrice: 4500.00, referenceNumber: 'TXN-20260101-001', notes: 'Initial stock purchase - Main Warehouse', performedBy: adminUser.id },
+          { materialId: aluminumWH1.id, type: 'purchase', quantity: 80, previousQuantity: 100, newQuantity: 180, unitPrice: 12.50, totalPrice: 1000.00, referenceNumber: 'TXN-20260105-001', notes: 'Restocking aluminum - Main Warehouse', performedBy: adminUser.id },
+          { materialId: boxWH2.id, type: 'purchase', quantity: 200, previousQuantity: 300, newQuantity: 500, unitPrice: 1.25, totalPrice: 250.00, referenceNumber: 'TXN-20260110-001', notes: 'Bulk purchase - Secondary Storage', performedBy: adminUser.id },
+          { materialId: steelWH1.id, type: 'issue', quantity: 25, previousQuantity: 275, newQuantity: 250, unitPrice: 45.00, totalPrice: 1125.00, referenceNumber: 'TXN-20260112-001', notes: 'Issued to production floor A', departmentId: dept['PROD'], performedBy: adminUser.id },
+          { materialId: arduinoWH4.id, type: 'issue', quantity: 10, previousQuantity: 130, newQuantity: 120, unitPrice: 23.00, totalPrice: 230.00, referenceNumber: 'TXN-20260115-001', notes: 'Issued for R&D project - Electronics Vault', departmentId: dept['RD'], performedBy: adminUser.id },
+          { materialId: glovesWH1.id, type: 'issue', quantity: 5, previousQuantity: 13, newQuantity: 8, unitPrice: 12.00, totalPrice: 60.00, referenceNumber: 'TXN-20260118-001', notes: 'Issued to lab - Main Warehouse', departmentId: dept['RD'], performedBy: adminUser.id },
+          { materialId: copperWH1.id, type: 'return', quantity: 5, previousQuantity: 40, newQuantity: 45, unitPrice: 89.00, totalPrice: 445.00, referenceNumber: 'TXN-20260120-001', notes: 'Returned unused from project', performedBy: adminUser.id },
+          { materialId: gogglesWH1.id, type: 'purchase', quantity: 50, previousQuantity: 150, newQuantity: 200, unitPrice: 7.50, totalPrice: 375.00, referenceNumber: 'TXN-20260122-001', notes: 'Safety equipment restock', performedBy: adminUser.id },
+          // Sample transfer transaction from aluminum WH-001 to WH-004
+          { materialId: aluminumWH1.id, type: 'transfer', quantity: 30, previousQuantity: 180, newQuantity: 150, unitPrice: 12.50, totalPrice: 375.00, referenceNumber: 'TXN-20260125-001', notes: 'Transfer from Main to Electronics Vault', fromWarehouseId: wh['WH-001'], toWarehouseId: wh['WH-004'], performedBy: adminUser.id },
+          // Sample transfer transaction from boxes WH-002 to WH-001  
+          { materialId: boxWH2.id, type: 'transfer', quantity: 100, previousQuantity: 500, newQuantity: 400, unitPrice: 1.25, totalPrice: 125.00, referenceNumber: 'TXN-20260128-001', notes: 'Transfer packaging materials', fromWarehouseId: wh['WH-002'], toWarehouseId: wh['WH-001'], performedBy: adminUser.id },
         ];
         await prisma.transaction.createMany({ data: txns });
       }
