@@ -169,9 +169,14 @@ exports.update = async (req, res, next) => {
 exports.delete = async (req, res, next) => {
   try {
     const { id } = req.params;
+    const parsedId = parseInt(id);
+    if (isNaN(parsedId)) {
+      return res.status(400).json({ error: 'Invalid material ID. Must be a number.' });
+    }
+
     try {
       await prisma.material.update({
-        where: { id: parseInt(id) },
+        where: { id: parsedId },
         data: { isActive: false },
       });
     } catch (err) {

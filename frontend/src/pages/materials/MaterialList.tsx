@@ -123,7 +123,17 @@ export default function MaterialList() {
   const toggleAll = () => {
     const currentItems = viewMode === 'grouped' ? groupedMaterials : materials;
     if (selectedIds.size === currentItems.length && currentItems.length > 0) setSelectedIds(new Set());
-    else setSelectedIds(new Set(currentItems.map((item: any) => viewMode === 'grouped' ? item.sku : item.id)));
+    else {
+      const ids = new Set<number>();
+      currentItems.forEach((item: any) => {
+        if (viewMode === 'grouped') {
+          item.locations.forEach((loc: Material) => ids.add(loc.id));
+        } else {
+          ids.add(item.id);
+        }
+      });
+      setSelectedIds(ids);
+    }
   };
   const toggleOne = (id: number | string) => setSelectedIds(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const handleBulkDelete = async () => {
@@ -232,8 +242,16 @@ export default function MaterialList() {
               {/* Grouped View */}
               {!loading && viewMode === 'grouped' && groupedMaterials.map(group => (
                 <React.Fragment key={group.sku}>
-                  <tr className={clsx('border-b border-border/50 hover:bg-surface-alt/50', selectedIds.has(group.sku) && 'bg-primary-50/50 dark:bg-primary-500/5')}>
-                    <td className="px-3 py-3"><input type="checkbox" className="rounded border-border cursor-pointer" checked={selectedIds.has(group.sku)} onChange={() => toggleOne(group.sku)} /></td>
+                  <tr className={clsx('border-b border-border/50 hover:bg-surface-alt/50', group.locations.every(loc => selectedIds.has(loc.id)) && 'bg-primary-50/50 dark:bg-primary-500/5')}>
+                    <td className="px-3 py-3"><input type="checkbox" className="rounded border-border cursor-pointer" checked={group.locations.every(loc => selectedIds.has(loc.id))} onChange={() => {
+                      const allSelected = group.locations.every(loc => selectedIds.has(loc.id));
+                      const newSet = new Set(selectedIds);
+                      group.locations.forEach(loc => {
+                        if (allSelected) newSet.delete(loc.id);
+                        else newSet.add(loc.id);
+                      });
+                      setSelectedIds(newSet);
+                    }} /></td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2">
                         <button
