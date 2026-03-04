@@ -22,7 +22,7 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
   const [fromWarehouseStock, setFromWarehouseStock] = useState<number | null>(null);
   const [toWarehouseStock, setToWarehouseStock] = useState<number | null>(null);
   const isEdit = !!id;
-  const [form, setForm] = useState<TransactionFormState>({ material_id: '', type: 'purchase', quantity: '', notes: '', from_warehouse_id: '', to_warehouse_id: '', department_id: '', reference_number: '', unit_price: '' });
+  const [form, setForm] = useState<TransactionFormState>({ material_id: '', type: '', quantity: '', notes: '', from_warehouse_id: '', to_warehouse_id: '', department_id: '', reference_number: '', unit_price: '' });
 
   useEffect(() => {
     const load = async () => {
@@ -65,11 +65,6 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
     setForm(prev => ({ ...prev, [field]: value }));
     if (field === 'material_id') { 
       setSelectedMaterial(availableMaterials.find(m => m.id === parseInt(value)) || null); 
-    }
-    // Reset material selection when changing transaction type (consolidation changes between modes)
-    if (field === 'type') {
-      setForm(prev => ({ ...prev, material_id: '' }));
-      setSelectedMaterial(null);
     }
   };
 
@@ -197,6 +192,7 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
               <div className="md:col-span-3">
                 <label className={labelClass}>Type *</label>
                 <select required value={form.type} onChange={handleChange('type')} className={inputClass}>
+                  <option value="">Select type...</option>
                   <option value="purchase">Purchase (Stock In)</option>
                   <option value="issue">Issue (Stock Out)</option>
                   <option value="return">Return (Stock In)</option>
