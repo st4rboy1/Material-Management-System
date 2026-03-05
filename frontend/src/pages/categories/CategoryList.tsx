@@ -9,8 +9,8 @@ import ConfirmDialog from '../../components/common/ConfirmDialog';
 import TableSkeleton from '../../components/common/TableSkeleton';
 import clsx from 'clsx';
 
-interface Category { id: number; name: string; description?: string; material_count?: number; is_active: boolean; created_at?: string; updated_at?: string; parent_name?: string }
-interface CategoryForm { name: string; description: string }
+interface Category { id: number; name: string; description?: string; color?: string; material_count?: number; is_active: boolean; created_at?: string; updated_at?: string; parent_name?: string }
+interface CategoryForm { name: string; description: string; color: string }
 interface CategoryMaterial {
   id: number; name: string; sku: string; barcode?: string;
   quantity: number; minimum_stock: number; unit: string; unit_price: number;
@@ -72,7 +72,7 @@ export default function CategoryList() {
 
   const openDialog = (item: Category | null = null) => {
     setEditItem(item);
-    setForm(item ? { name: item.name, description: item.description || '' } : { name: '', description: '' });
+    setForm(item ? { name: item.name, description: item.description || '', color: item.color || '' } : { name: '', description: '', color: '' });
     setDialogOpen(true);
   };
 
@@ -152,7 +152,12 @@ export default function CategoryList() {
             {!loading && filtered.map(cat => (
               <tr key={cat.id} className={clsx('border-b border-border/50 hover:bg-surface-alt/50', selectedIds.has(cat.id) && 'bg-primary-50/50 dark:bg-primary-500/5')}>
                 <td className="px-3 py-3"><input type="checkbox" className="rounded border-border cursor-pointer" checked={selectedIds.has(cat.id)} onChange={() => toggleOne(cat.id)} /></td>
-                <td className="px-4 py-3 font-medium">{cat.name}</td>
+                <td className="px-4 py-3 font-medium">
+                  <span className="inline-flex items-center gap-2">
+                    {cat.color && <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: cat.color }} />}
+                    {cat.name}
+                  </span>
+                </td>
                 <td className="px-4 py-3 text-text-secondary">{cat.description || '\u2014'}</td>
                 <td className="px-4 py-3 text-center"><span className="inline-block px-2 py-0.5 rounded-full bg-surface-alt text-xs font-medium">{cat.material_count || 0}</span></td>
                 <td className="px-4 py-3">
@@ -179,7 +184,10 @@ export default function CategoryList() {
         <div className="fixed inset-0 z-50 flex items-center justify-center">
           <div className="absolute inset-0 bg-black/50" onClick={() => setDialogOpen(false)} />
           <div className="relative bg-surface rounded-xl border border-border shadow-xl w-full max-w-md mx-4 p-6">
-            <h2 className="text-lg font-semibold mb-4">{editItem ? 'Edit Category' : 'New Category'}</h2>
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-lg font-semibold">{editItem ? 'Edit Category' : 'New Category'}</h2>
+              <button onClick={() => setDialogOpen(false)} className="p-1 rounded hover:bg-surface-alt"><HiOutlineX size={20} /></button>
+            </div>
             <div className="space-y-4">
               <div><label className="block text-xs font-medium text-text-secondary mb-1">Name *</label>
                 <input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })}
@@ -187,10 +195,26 @@ export default function CategoryList() {
               <div><label className="block text-xs font-medium text-text-secondary mb-1">Description</label>
                 <textarea rows={3} value={form.description} onChange={e => setForm({ ...form, description: e.target.value })}
                   className="w-full px-3 py-2 rounded-lg border border-border bg-surface focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm resize-none" /></div>
+              <div>
+                <label className="block text-xs font-medium text-text-secondary mb-2">Color Badge</label>
+                <div className="flex flex-wrap gap-2">
+                  {['#ef4444','#f97316','#eab308','#22c55e','#14b8a6','#3b82f6','#6366f1','#a855f7','#ec4899','#64748b'].map(c => (
+                    <button key={c} type="button" onClick={() => setForm({ ...form, color: form.color === c ? '' : c })}
+                      className={clsx('w-7 h-7 rounded-full border-2 transition-transform hover:scale-110', form.color === c ? 'border-gray-800 dark:border-white scale-110' : 'border-transparent')}
+                      style={{ backgroundColor: c }} title={c} />
+                  ))}
+                  <button type="button" onClick={() => setForm({ ...form, color: '' })}
+                    className={clsx('w-7 h-7 rounded-full border-2 border-dashed border-border flex items-center justify-center text-text-secondary text-xs hover:border-gray-400', !form.color && 'border-gray-800 dark:border-white')}
+                    title="No color">✕</button>
+                </div>
+                {form.color && (
+                  <p className="text-xs text-text-secondary mt-1.5">Preview: <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: form.color }} />{form.name || 'Category'}</span></p>
+                )}
+              </div>
             </div>
             <div className="flex justify-end gap-3 mt-6">
               <button onClick={() => setDialogOpen(false)} className="px-4 py-2 rounded-lg border border-border hover:bg-surface-alt text-sm">Cancel</button>
-              <button onClick={handleSave} disabled={!form.name} className="px-4 py-2 rounded-lg bg-primary-500 text-white font-medium hover:bg-primary-600 disabled:opacity-50 text-sm">Save</button>
+              <button onClick={handleSave} disabled={!form.name} className="px-4 py-2 rounded-lg bg-primary-500 text-white font-medium hover:bg-primary-600 disabled:opacity-50 text-sm">{editItem ? 'Update' : 'Create'}</button>
             </div>
           </div>
         </div>

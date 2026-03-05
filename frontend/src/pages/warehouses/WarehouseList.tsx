@@ -27,9 +27,9 @@ interface WarehouseDetails extends Warehouse {
 interface UserOption { id: string; first_name: string; last_name: string; }
 interface WarehouseForm {
   name: string; code: string; address: string; city: string; state: string; country: string;
-  manager_id: string;
+  manager_id: string; capacity: string;
 }
-const emptyForm: WarehouseForm = { name: '', code: '', address: '', city: '', state: '', country: '', manager_id: '' };
+const emptyForm: WarehouseForm = { name: '', code: '', address: '', city: '', state: '', country: 'Philippines', manager_id: '', capacity: '' };
 
 export default function WarehouseList() {
   const { hasRole } = useAuth();
@@ -87,14 +87,14 @@ export default function WarehouseList() {
   }, [viewId]);
 
   const handleOpen = (wh: Warehouse | null = null) => {
-    if (wh) { setEditing(wh); setForm({ name: wh.name, code: wh.code || '', address: wh.address || '', city: wh.city || '', state: wh.state || '', country: wh.country || '', manager_id: wh.manager_id ? String(wh.manager_id) : '' }); }
+    if (wh) { setEditing(wh); setForm({ name: wh.name, code: wh.code || '', address: wh.address || '', city: wh.city || '', state: wh.state || '', country: wh.country || 'Philippines', manager_id: wh.manager_id ? String(wh.manager_id) : '', capacity: wh.capacity ? String(wh.capacity) : '' }); }
     else { setEditing(null); setForm(emptyForm); }
     setDialogOpen(true);
   };
 
   const handleSave = async () => {
     try {
-      const payload = { ...form, manager_id: form.manager_id || undefined };
+      const payload = { ...form, manager_id: form.manager_id || undefined, capacity: form.capacity ? parseInt(form.capacity) : undefined };
       if (editing) { await api.put(`/warehouses/${editing.id}`, payload); enqueueSnackbar('Warehouse updated', { variant: 'success' }); }
       else { await api.post('/warehouses', payload); enqueueSnackbar('Warehouse created', { variant: 'success' }); }
       setDialogOpen(false); loadWarehouses();
@@ -188,20 +188,28 @@ export default function WarehouseList() {
         <div className="fixed inset-0 z-50 flex items-center justify-center">
           <div className="absolute inset-0 bg-black/50" onClick={() => setDialogOpen(false)} />
           <div className="relative bg-surface rounded-xl border border-border shadow-xl w-full max-w-lg mx-4 p-6 max-h-[90vh] overflow-y-auto">
-            <h2 className="text-lg font-semibold mb-4">{editing ? 'Edit Warehouse' : 'Add Warehouse'}</h2>
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-lg font-semibold">{editing ? 'Edit Warehouse' : 'Add Warehouse'}</h2>
+              <button onClick={() => setDialogOpen(false)} className="p-1 rounded hover:bg-surface-alt"><HiOutlineX size={20} /></button>
+            </div>
             <div className="grid grid-cols-12 gap-3">
               <div className="col-span-8"><label className={labelClass}>Name *</label><input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} className={inputClass} /></div>
               <div className="col-span-4"><label className={labelClass}>Code *</label><input value={form.code} onChange={e => setForm({ ...form, code: e.target.value })} className={inputClass} /></div>
               <div className="col-span-12"><label className={labelClass}>Address</label><input value={form.address} onChange={e => setForm({ ...form, address: e.target.value })} className={inputClass} /></div>
               <div className="col-span-4"><label className={labelClass}>City</label><input value={form.city} onChange={e => setForm({ ...form, city: e.target.value })} className={inputClass} /></div>
-              <div className="col-span-4"><label className={labelClass}>State</label><input value={form.state} onChange={e => setForm({ ...form, state: e.target.value })} className={inputClass} /></div>
+              <div className="col-span-4"><label className={labelClass}>State / Region</label><input value={form.state} onChange={e => setForm({ ...form, state: e.target.value })} className={inputClass} /></div>
               <div className="col-span-4"><label className={labelClass}>Country</label><input value={form.country} onChange={e => setForm({ ...form, country: e.target.value })} className={inputClass} /></div>
+              <div className="col-span-6">
+                <label className={labelClass}>Capacity <span className="text-text-secondary font-normal">(max items)</span></label>
+                <input type="number" min={0} value={form.capacity} onChange={e => setForm({ ...form, capacity: e.target.value })} placeholder="e.g. 500" className={inputClass} />
+              </div>
+              <div className="col-span-6"></div>
               <div className="col-span-12"><p className="text-xs font-medium text-text-secondary mt-2">Manager</p></div>
               <div className="col-span-12"><label className={labelClass}>Assign Manager</label><select value={form.manager_id} onChange={e => setForm({ ...form, manager_id: e.target.value })} className={inputClass}><option value="">— None —</option>{users.map(u => <option key={u.id} value={u.id}>{u.first_name} {u.last_name}</option>)}</select></div>
             </div>
             <div className="flex justify-end gap-3 mt-6">
               <button onClick={() => setDialogOpen(false)} className="px-4 py-2 rounded-lg border border-border hover:bg-surface-alt text-sm">Cancel</button>
-              <button onClick={handleSave} className="px-4 py-2 rounded-lg bg-primary-500 text-white font-medium hover:bg-primary-600 text-sm">{editing ? 'Update' : 'Create'}</button>
+              <button onClick={handleSave} disabled={!form.name || !form.code} className="px-4 py-2 rounded-lg bg-primary-500 text-white font-medium hover:bg-primary-600 disabled:opacity-50 text-sm">{editing ? 'Update' : 'Create'}</button>
             </div>
           </div>
         </div>

@@ -323,7 +323,7 @@ export default function DepartmentList() {
                 disabled={!form.name || !form.code}
                 className="px-4 py-2 rounded-lg bg-primary-500 text-white font-medium hover:bg-primary-600 disabled:opacity-50 text-sm"
               >
-                {editItem ? 'Save Changes' : 'Create Department'}
+                {editItem ? 'Update Department' : 'Create Department'}
               </button>
             </div>
           </div>

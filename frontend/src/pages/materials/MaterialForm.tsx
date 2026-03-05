@@ -10,7 +10,7 @@ const UNITS = ['pcs', 'kg', 'g', 'liters', 'ml', 'meters', 'feet', 'rolls', 'box
 interface MaterialFormState {
   name: string; description: string; sku: string; barcode: string;
   category_id: string | number; supplier_id: string | number; warehouse_id: string | number;
-  quantity: number; unit: string; unit_price: number; minimum_stock: number;
+  unit: string; unit_price: number; minimum_stock: number;
   maximum_stock: string | number; reorder_point: string | number; warehouse_location: string; image_url: string;
 }
 interface LookupItem { id: number; name: string }
@@ -20,7 +20,7 @@ export default function MaterialForm({ id, onClose, onSaved }: Props) {
   const { enqueueSnackbar } = useSnackbar();
   const [form, setForm] = useState<MaterialFormState>({
     name: '', description: '', sku: '', barcode: '', category_id: '',
-    supplier_id: '', warehouse_id: '', quantity: 0, unit: 'pcs',
+    supplier_id: '', warehouse_id: '', unit: 'pcs',
     unit_price: 0, minimum_stock: 0, maximum_stock: '', reorder_point: '',
     warehouse_location: '', image_url: ''
   });
@@ -44,7 +44,7 @@ export default function MaterialForm({ id, onClose, onSaved }: Props) {
         setForm({
           name: m.name || '', description: m.description || '', sku: m.sku || '', barcode: m.barcode || '',
           category_id: m.category_id || '', supplier_id: m.supplier_id || '', warehouse_id: m.warehouse_id || '',
-          quantity: m.quantity || 0, unit: m.unit || 'pcs', unit_price: m.unit_price || 0,
+          unit: m.unit || 'pcs', unit_price: m.unit_price || 0,
           minimum_stock: m.minimum_stock || 0, maximum_stock: m.maximum_stock || '',
           reorder_point: m.reorder_point || '', warehouse_location: m.warehouse_location || '', image_url: m.image_url || ''
         });
@@ -140,14 +140,14 @@ export default function MaterialForm({ id, onClose, onSaved }: Props) {
             {/* Stock & Pricing */}
             <div>
               <h3 className="text-base font-semibold mb-3">Stock & Pricing</h3>
-              <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
-                <div><label className={labelClass}>Quantity</label><input type="number" min={0} step="0.001" value={form.quantity} onChange={handleChange('quantity')} className={inputClass} /></div>
+              <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
                 <div><label className={labelClass}>Unit</label><select value={form.unit} onChange={handleChange('unit')} className={inputClass}>{UNITS.map(u => <option key={u} value={u}>{u}</option>)}</select></div>
                 <div><label className={labelClass}>Unit Price (₱)</label><input type="number" min={0} step="0.01" value={form.unit_price} onChange={handleChange('unit_price')} className={inputClass} /></div>
                 <div><label className={labelClass}>Min Stock</label><input type="number" min={0} value={form.minimum_stock} onChange={handleChange('minimum_stock')} className={inputClass} /></div>
                 <div><label className={labelClass}>Max Stock</label><input type="number" min={0} value={form.maximum_stock} onChange={handleChange('maximum_stock')} className={inputClass} /></div>
                 <div><label className={labelClass}>Reorder Point</label><input type="number" min={0} value={form.reorder_point} onChange={handleChange('reorder_point')} className={inputClass} /></div>
               </div>
+              <p className="text-xs text-text-secondary mt-2">💡 To adjust stock quantity, use Transactions (Purchase, Issue, Return, Adjustment, or Transfer).</p>
             </div>
 
             <hr className="border-border" />
