@@ -118,10 +118,14 @@ describe('transaction.controller', () => {
   // create
   // ---------------------------------------------------------------------------
   describe('create', () => {
-    const buildTxMock = (materialRow = { quantity: 80 }, createdTxn = mockTransaction()) => {
+    const buildTxMock = (materialRow = { id: 1, quantity: 80, sku: 'SKU-001', name: 'Test Material', unit_price: 9.99 }, createdTxn = mockTransaction()) => {
       const txClient = {
         $queryRaw: jest.fn().mockResolvedValue([materialRow]),
-        material: { update: jest.fn().mockResolvedValue({}) },
+        material: { 
+          findUnique: jest.fn().mockResolvedValue(materialRow),
+          findFirst: jest.fn().mockResolvedValue(null),
+          update: jest.fn().mockResolvedValue({}) 
+        },
         transaction: { create: jest.fn().mockResolvedValue(createdTxn) },
       };
       prisma.$transaction.mockImplementation(async (cb) => cb(txClient));
@@ -154,8 +158,12 @@ describe('transaction.controller', () => {
     it('returns 400 for insufficient stock on issue', async () => {
       // Material has only 5 units but we try to issue 50
       const txClient = {
-        $queryRaw: jest.fn().mockResolvedValue([{ quantity: 5 }]),
-        material: { update: jest.fn() },
+        $queryRaw: jest.fn().mockResolvedValue([{ id: 1, quantity: 5, sku: 'SKU-001', unit_price: 10 }]),
+        material: { 
+          findUnique: jest.fn().mockResolvedValue({ id: 1, quantity: 5, sku: 'SKU-001', unit_price: 10 }),
+          findFirst: jest.fn().mockResolvedValue(null),
+          update: jest.fn() 
+        },
         transaction: { create: jest.fn() },
       };
       prisma.$transaction.mockImplementation(async (cb) => {
@@ -174,7 +182,11 @@ describe('transaction.controller', () => {
     it('returns 404 when material not found', async () => {
       const txClient = {
         $queryRaw: jest.fn().mockResolvedValue([]), // empty — material not found
-        material: { update: jest.fn() },
+        material: { 
+          findUnique: jest.fn().mockResolvedValue(null),
+          findFirst: jest.fn().mockResolvedValue(null),
+          update: jest.fn() 
+        },
         transaction: { create: jest.fn() },
       };
       prisma.$transaction.mockImplementation(async (cb) => {

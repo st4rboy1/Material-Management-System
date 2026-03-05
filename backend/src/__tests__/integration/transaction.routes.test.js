@@ -40,7 +40,11 @@ describe('POST /api/transactions', () => {
       // Mock the transaction creation flow
       const txClient = {
         $queryRaw: jest.fn().mockResolvedValue([{ quantity: 100 }]),
-        material: { update: jest.fn().mockResolvedValue({}) },
+        material: { 
+          findUnique: jest.fn().mockResolvedValue({ id: 1, quantity: 100, sku: 'SKU-001', unit_price: 10 }),
+          findFirst: jest.fn().mockResolvedValue(null),
+          update: jest.fn().mockResolvedValue({}) 
+        },
         transaction: { 
           create: jest.fn().mockResolvedValue({ 
             id: 'txn-1', 
@@ -68,7 +72,11 @@ describe('POST /api/transactions', () => {
     it('allows purchase transactions without department_id', async () => {
       const txClient = {
         $queryRaw: jest.fn().mockResolvedValue([{ quantity: 100 }]),
-        material: { update: jest.fn().mockResolvedValue({}) },
+        material: { 
+          findUnique: jest.fn().mockResolvedValue({ id: 1, quantity: 100, sku: 'SKU-001', unit_price: 10 }),
+          findFirst: jest.fn().mockResolvedValue(null),
+          update: jest.fn().mockResolvedValue({}) 
+        },
         transaction: { 
           create: jest.fn().mockResolvedValue({ 
             id: 'txn-1', 

@@ -195,8 +195,14 @@ export default function TransactionList() {
                     <span className={clsx('px-2 py-0.5 rounded-full text-xs font-medium', typeColors[txn.type] || 'bg-gray-100 text-gray-600')}>{txn.type}</span>
                   </td>
                   <td className="px-4 py-3">
-                    {txn.type === 'transfer' 
-                      ? <span className="text-xs font-medium">{txn.from_warehouse_name} <span className="text-text-secondary">→</span> {txn.to_warehouse_name}</span>
+                    {txn.type === 'transfer'
+                      ? <span className="text-xs font-medium">{txn.from_warehouse_name || '?'} <span className="text-text-secondary">→</span> {txn.to_warehouse_name || '?'}</span>
+                      : txn.type === 'issue' && txn.from_warehouse_name
+                      ? <span className="text-xs font-medium">From: {txn.from_warehouse_name}</span>
+                      : txn.type === 'return' && txn.to_warehouse_name
+                      ? <span className="text-xs font-medium">To: {txn.to_warehouse_name}</span>
+                      : txn.type === 'purchase' && txn.to_warehouse_name
+                      ? <span className="text-xs font-medium">{txn.to_warehouse_name}</span>
                       : <span className="text-text-secondary text-xs">—</span>}
                   </td>
                   <td className="px-4 py-3">

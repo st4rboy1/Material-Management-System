@@ -342,6 +342,7 @@ exports.receive = async (req, res, next) => {
             unitPrice: parseFloat(item.unitPrice),
             totalPrice: receivedQty * parseFloat(item.unitPrice),
             referenceNumber: po.order_number,
+            toWarehouseId: po.warehouse_id ? parseInt(po.warehouse_id) : undefined,
             notes: 'Stock received from PO ' + po.order_number,
             performedBy: req.user.id,
           },
