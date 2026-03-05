@@ -26,7 +26,7 @@ export default function CategoryList() {
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editItem, setEditItem] = useState<Category | null>(null);
-  const [form, setForm] = useState<CategoryForm>({ name: '', description: '' });
+  const [form, setForm] = useState<CategoryForm>({ name: '', description: '', color: '' });
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const [viewId, setViewId] = useState<number | null>(null);
   const [viewCat, setViewCat] = useState<CategoryDetails | null>(null);
