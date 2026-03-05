@@ -7,14 +7,14 @@ A comprehensive full-stack Material Management System built with **React 18 + Ty
 ## Features
 
 ### Core
-- **Dashboard** — Real-time stats, stock trends (LineChart), category distribution (PieChart), monthly usage (BarChart), low-stock alerts, recent transactions
-- **Materials CRUD** — Full inventory management with SKU, barcode/QR code generation, category/warehouse assignment, low-stock thresholds
+- **Dashboard** — Real-time stats (total materials, low stock, reorder alerts, overstock, suppliers, pending POs), stock trends (LineChart), category distribution (PieChart), monthly usage (BarChart), low-stock alerts table, reorder alerts table with pending-PO indicator, overstock alerts, recent transactions; 3-column bottom grid layout
+- **Materials CRUD** — Full inventory management with SKU, barcode/QR code generation, category/warehouse assignment, low-stock/reorder/max-stock thresholds
 - **Categories CRUD** — Hierarchical category management with parent-child support; client-side search/filter
-- **Suppliers CRUD** — Supplier profiles with contact info, rating, and payment terms
+- **Suppliers CRUD** — Supplier profiles with contact info, rating, payment terms, and **performance analytics** (on-time rate, avg lead time, total received value, recent orders history)
 - **Inventory Transactions** — Stock-in, stock-out, transfer, adjustment, return tracking with automatic quantity updates; **Issue transactions require a Department** to track where materials are deployed; **Multi-warehouse material support** with atomic transfers preventing inventory loss
 - **Departments CRUD** — Track which department received issued materials; searchable by name/code; linked to transactions for full traceability (Admin/Manager only)
-- **Purchase Orders** — Create, approve/reject/receive/cancel workflow with line items and automatic stock update on approval
-- **Warehouses** — Multi-warehouse support with user-linked manager assignment; client-side search/filter
+- **Purchase Orders** — Create, approve/reject/receive/cancel workflow with line items and automatic stock update on receive; **per-item partial receive** (each line item has an editable received quantity); Purchase Order form locks the Order Items section until Supplier and Warehouse are both selected; material dropdown automatically filters by selected warehouse
+- **Warehouses** — Multi-warehouse support with user-linked manager assignment; view modal shows **capacity utilization progress bar** (color-coded: green/amber/red) alongside material drilldown table
 - **Centered Dialog Modals** — All view (Eye) and edit (Pencil) actions across every entity open as centered overlay modals instead of navigating to separate pages; forms are reusable modal components embedded directly in list pages
 - **Grouped Sidebar Navigation** — Sidebar items organized into enterprise-style labeled sections: Overview, Inventory Management, Supply Chain, Administration
 - **Internal-Only Access** — Public registration removed from the UI and disabled at the API level; only admins can create new user accounts via the Users panel
@@ -29,7 +29,7 @@ A comprehensive full-stack Material Management System built with **React 18 + Ty
 - **User Management** — Admin panel for managing users, roles, and account status
 - **API Documentation** — Auto-generated Swagger/OpenAPI docs at `/api-docs`
 - **Loading Skeletons** — Animated skeleton rows on all list pages while data loads
-- **Notification Bell** — Topbar bell icon with two-tab dropdown: Low Stock alerts (with progress bars and Critical/Low badges) and Recent Activity feed sourced from the audit log; unread tracking persisted to `localStorage`; mark-all-as-read; click any entry to navigate to its module; 5-minute polling
+- **Notification Bell** — Topbar bell icon with three-tab dropdown: **Low Stock** alerts (progress bars + Critical/Low badges), **Activity** feed from the audit log (unread tracking via `localStorage`), and **Inbox** (DB-backed notifications via `GET /notifications`). Inbox supports per-item dismiss, mark-read, and mark-all-read backed by the database. Bell badge counts all three sources. 5-minute polling interval. Auto-notifications sent on PO approve/reject/receive/cancel and when stock drops below minimum.
 - **Page Subtitles** — Each module page (Materials, Categories, Suppliers, Warehouses, Transactions, Purchase Orders) displays a descriptive subtitle under the page title for improved UX clarity
 - **PO Category Filter** — Per-row category selector in the Purchase Order form that filters the material dropdown to only show materials in the chosen category
 - **User Form Improvements** — Confirm-password field with mismatch validation, show/hide eye-icon toggle on both password fields, username auto-generated from email prefix on create, verbose per-field validation error messages
@@ -76,6 +76,7 @@ Material-Management-System/
 │       │   ├── warehouse.controller.js
 │       │   ├── dashboard.controller.js
 │       │   ├── audit.controller.js
+│       │   ├── notification.controller.js
 │       │   └── export.controller.js
 │       ├── routes/
 │       │   ├── auth.routes.js
@@ -88,6 +89,7 @@ Material-Management-System/
 │       │   ├── warehouse.routes.js
 │       │   ├── dashboard.routes.js
 │       │   ├── audit.routes.js
+│       │   ├── notification.routes.js
 │       │   └── export.routes.js
 │       ├── middleware/
 │       │   ├── auth.js             # JWT verification
@@ -97,6 +99,7 @@ Material-Management-System/
 │       │   └── validate.js         # Validation runner
 │       ├── utils/
 │       │   ├── auditLog.js         # Audit logger
+│       │   ├── createNotification.js # Notification helpers
 │       │   ├── pagination.js       # Pagination helpers
 │       │   └── email.js            # Email sender
 │       └── database/
@@ -315,6 +318,7 @@ npx playwright install chromium
 |--------|----------|-------------|
 | GET    | `/api/suppliers` | List all |
 | GET    | `/api/suppliers/:id` | Get by ID |
+| GET    | `/api/suppliers/:id/performance` | Supplier performance analytics (on-time rate, lead time, totals, recent orders) |
 | POST   | `/api/suppliers` | Create (Admin/Manager) |
 | PUT    | `/api/suppliers/:id` | Update (Admin/Manager) |
 | DELETE | `/api/suppliers/:id` | Delete (Admin) |
@@ -337,7 +341,7 @@ npx playwright install chromium
 | PUT    | `/api/purchase-orders/:id` | Update pending order (Admin/Manager) |
 | PUT    | `/api/purchase-orders/:id/approve` | Approve & update stock (Admin/Manager) |
 | PUT    | `/api/purchase-orders/:id/reject` | Reject order (Admin/Manager) |
-| PUT    | `/api/purchase-orders/:id/receive` | Mark approved order as received (Admin/Manager) |
+| PUT    | `/api/purchase-orders/:id/receive` | Mark approved order as received with optional per-item quantities (Admin/Manager) |
 | PUT    | `/api/purchase-orders/:id/cancel` | Cancel pending order (Admin/Manager) |
 | DELETE | `/api/purchase-orders/:id` | Delete pending order (Admin only, soft delete) |
 
@@ -362,11 +366,13 @@ npx playwright install chromium
 ### Dashboard
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| GET    | `/api/dashboard/stats` | Summary statistics |
+| GET    | `/api/dashboard/stats` | Summary statistics (includes `reorder_alert_count`, `overstock_count`) |
 | GET    | `/api/dashboard/monthly-usage` | Monthly usage chart data |
 | GET    | `/api/dashboard/stock-by-category` | Category distribution |
 | GET    | `/api/dashboard/recent-transactions` | Latest 10 transactions |
-| GET    | `/api/dashboard/low-stock-alerts` | Low stock items |
+| GET    | `/api/dashboard/low-stock-alerts` | Items below minimum stock |
+| GET    | `/api/dashboard/reorder-alerts` | Items at or below reorder point (with pending PO count) |
+| GET    | `/api/dashboard/overstock-alerts` | Items above maximum stock level |
 | GET    | `/api/dashboard/stock-trends` | Stock trends over time |
 
 ### Users (Admin)
@@ -383,6 +389,15 @@ npx playwright install chromium
 |--------|----------|-------------|
 | GET    | `/api/export/materials/excel` | Export materials as Excel (only Excel format supported) |
 | GET    | `/api/export/qrcode/:materialId` | Generate QR code for material |
+
+### Notifications
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET    | `/api/notifications` | List notifications for current user (paginated) |
+| GET    | `/api/notifications/unread-count` | Unread count for current user |
+| PATCH  | `/api/notifications/:id/read` | Mark one as read |
+| PATCH  | `/api/notifications/mark-all-read` | Mark all as read |
+| DELETE | `/api/notifications/:id` | Delete a notification |
 
 ### Audit Log
 | Method | Endpoint | Description |

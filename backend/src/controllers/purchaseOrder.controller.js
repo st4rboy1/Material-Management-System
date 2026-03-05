@@ -2,6 +2,7 @@ const prisma = require('../config/prisma');
 const auditLog = require('../utils/auditLog');
 const { formatPaginationResponse } = require('../utils/pagination');
 const crypto = require('crypto');
+const { createNotification, notifyAdminsAndManagers } = require('../utils/createNotification');
 
 // Helper function to generate a unique order number
 const generateUniqueOrderNumber = async (tx) => {
@@ -237,6 +238,15 @@ exports.approve = async (req, res, next) => {
 
     await auditLog(req.user.id, 'APPROVE', 'purchase_order', id,
       { status: 'pending' }, { status: 'approved' }, req);
+
+    if (po.createdBy && po.createdBy !== req.user.id) {
+      createNotification(po.createdBy, {
+        title: 'Purchase Order Approved',
+        message: `Your purchase order has been approved and is ready to receive.`,
+        type: 'success', link: '/purchase-orders',
+      }).catch(() => {});
+    }
+
     res.json({ message: 'Purchase order approved. Stock will be updated when marked as received.' });
   } catch (err) { next(err); }
 };
@@ -265,6 +275,15 @@ exports.reject = async (req, res, next) => {
 
     await auditLog(req.user.id, 'REJECT', 'purchase_order', id,
       { status: 'pending' }, { status: 'rejected', reason }, req);
+
+    if (po.createdBy && po.createdBy !== req.user.id) {
+      createNotification(po.createdBy, {
+        title: 'Purchase Order Rejected',
+        message: `Your purchase order was rejected. Reason: ${reason || 'No reason provided'}.`,
+        type: 'error', link: '/purchase-orders',
+      }).catch(() => {});
+    }
+
     res.json({ message: 'Purchase order rejected.' });
   } catch (err) { next(err); }
 };
@@ -273,6 +292,7 @@ exports.reject = async (req, res, next) => {
 exports.receive = async (req, res, next) => {
   try {
     const { id } = req.params;
+    const { received_items } = req.body; // optional: [{ item_id, received_quantity }]
 
     await prisma.$transaction(async (tx) => {
       // Lock PO row
@@ -290,28 +310,37 @@ exports.receive = async (req, res, next) => {
 
       // Get PO items and update stock
       const items = await tx.purchaseOrderItem.findMany({ where: { purchaseOrderId: id } });
+      // Build a map of per-item received quantities if provided
+      const receivedMap = {};
+      if (received_items && Array.isArray(received_items)) {
+        for (const r of received_items) {
+          receivedMap[r.item_id] = parseFloat(r.received_quantity);
+        }
+      }
 
       for (const item of items) {
         if (!item.materialId) continue;
+        const receivedQty = receivedMap[item.id] !== undefined ? receivedMap[item.id] : parseFloat(item.quantity);
+        if (receivedQty <= 0) continue;
         // Lock material row
         const mats = await tx.$queryRaw`SELECT * FROM materials WHERE id = ${item.materialId} FOR UPDATE`;
         if (mats.length === 0) continue;
         const mat = mats[0];
         const prevQty = parseFloat(mat.quantity);
-        const newQty = prevQty + parseFloat(item.quantity);
+        const newQty = prevQty + receivedQty;
 
         await tx.material.update({ where: { id: item.materialId }, data: { quantity: newQty } });
-        await tx.purchaseOrderItem.update({ where: { id: item.id }, data: { receivedQuantity: item.quantity } });
+        await tx.purchaseOrderItem.update({ where: { id: item.id }, data: { receivedQuantity: receivedQty } });
 
         await tx.transaction.create({
           data: {
             materialId: item.materialId,
             type: 'purchase',
-            quantity: parseFloat(item.quantity),
+            quantity: receivedQty,
             previousQuantity: prevQty,
             newQuantity: newQty,
             unitPrice: parseFloat(item.unitPrice),
-            totalPrice: parseFloat(item.totalPrice),
+            totalPrice: receivedQty * parseFloat(item.unitPrice),
             referenceNumber: po.order_number,
             notes: 'Stock received from PO ' + po.order_number,
             performedBy: req.user.id,
@@ -322,6 +351,13 @@ exports.receive = async (req, res, next) => {
 
     await auditLog(req.user.id, 'RECEIVE', 'purchase_order', id,
       { status: 'approved' }, { status: 'received' }, req);
+
+    notifyAdminsAndManagers({
+      title: 'Stock Received',
+      message: `A purchase order has been marked as received and inventory has been updated.`,
+      type: 'success', link: '/purchase-orders',
+    }).catch(() => {});
+
     res.json({ message: 'Purchase order marked as received and stock updated.' });
   } catch (err) {
     if (err.status) return res.status(err.status).json({ error: err.message });
@@ -351,6 +387,15 @@ exports.cancel = async (req, res, next) => {
 
     await auditLog(req.user.id, 'CANCEL', 'purchase_order', id,
       { status: 'pending' }, { status: 'cancelled', reason }, req);
+
+    if (po.createdBy && po.createdBy !== req.user.id) {
+      createNotification(po.createdBy, {
+        title: 'Purchase Order Cancelled',
+        message: `Your purchase order has been cancelled. Reason: ${reason || 'No reason provided'}.`,
+        type: 'warning', link: '/purchase-orders',
+      }).catch(() => {});
+    }
+
     res.json({ message: 'Purchase order cancelled.' });
   } catch (err) { next(err); }
 };

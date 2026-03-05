@@ -1,13 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { useSnackbar } from 'notistack';
 import { HiOutlineSave, HiOutlinePlus, HiOutlineTrash, HiOutlineX } from 'react-icons/hi';
+import clsx from 'clsx';
 import api from '../../services/api';
 
 interface Props { id?: string | null; onClose: () => void; onSaved: () => void }
 
 interface LookupItem { id: number; name: string; code?: string }
 interface Category { id: number; name: string }
-interface Material extends LookupItem { sku: string; unit_price: string; category_id?: number }
+interface Material extends LookupItem { sku: string; unit_price: string; category_id?: number; warehouse_id?: number }
 interface OrderItem { material_id: string; quantity: string; unit_price: string; category_id: string }
 interface OrderFormState { supplier_id: string; warehouse_id: string; expected_delivery: string; notes: string }
 
@@ -96,6 +97,7 @@ export default function PurchaseOrderForm({ id, onClose, onSaved }: Props) {
 
   const inputClass = "w-full px-3 py-2 rounded-lg border border-border bg-surface focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm";
   const labelClass = "block text-xs font-medium text-text-secondary mb-1";
+  const detailsComplete = !!(form.supplier_id && form.warehouse_id);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
@@ -113,13 +115,15 @@ export default function PurchaseOrderForm({ id, onClose, onSaved }: Props) {
             <h3 className="text-base font-semibold mb-3">Order Details</h3>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div><label className={labelClass}>Supplier *</label><select required value={form.supplier_id} onChange={e => setForm({...form, supplier_id: e.target.value})} className={inputClass}><option value="">Select supplier...</option>{suppliers.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></div>
-              <div><label className={labelClass}>Warehouse *</label><select required value={form.warehouse_id} onChange={e => setForm({...form, warehouse_id: e.target.value})} className={inputClass}><option value="">Select warehouse...</option>{warehouses.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select></div>
+              <div><label className={labelClass}>Warehouse *</label><select required value={form.warehouse_id} onChange={e => { setForm({...form, warehouse_id: e.target.value}); setItems(items.map(i => ({ ...i, material_id: '', unit_price: '' }))); }} className={inputClass}><option value="">Select warehouse...</option>{warehouses.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select></div>
               <div><label className={labelClass}>Expected Delivery</label><input type="date" value={form.expected_delivery} onChange={e => setForm({...form, expected_delivery: e.target.value})} className={inputClass} /></div>
             </div>
           </div>
 
           <div>
             <h3 className="text-base font-semibold mb-3">Order Items</h3>
+            {!detailsComplete && <p className="text-xs text-text-secondary mb-2">Select a supplier and warehouse above first.</p>}
+            <div className={clsx(!detailsComplete && 'opacity-50 pointer-events-none select-none')}>
             <div className="border border-border rounded-lg overflow-hidden mb-3">
               <table className="w-full text-sm">
                 <thead className="bg-surface-alt"><tr className="border-b border-border">
@@ -143,7 +147,10 @@ export default function PurchaseOrderForm({ id, onClose, onSaved }: Props) {
                         <select value={item.material_id} onChange={e => updateItem(idx,'material_id',e.target.value)} className={inputClass}>
                           <option value="">Select...</option>
                           {materials
-                            .filter(m => !item.category_id || m.category_id === parseInt(item.category_id))
+                            .filter(m => 
+                              (!item.category_id || m.category_id === parseInt(item.category_id)) &&
+                              (!form.warehouse_id || m.warehouse_id === parseInt(form.warehouse_id))
+                            )
                             .map(m => <option key={m.id} value={m.id}>{m.name} ({m.sku})</option>)}
                         </select>
                       </td>
@@ -159,6 +166,7 @@ export default function PurchaseOrderForm({ id, onClose, onSaved }: Props) {
             <div className="flex items-center justify-between">
               <button type="button" onClick={addItem} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm text-primary-500 hover:bg-primary-50 dark:hover:bg-primary-500/10 rounded-lg"><HiOutlinePlus size={16} /> Add Item</button>
               <span className="text-lg font-semibold">Total: ₱{total.toFixed(2)}</span>
+            </div>
             </div>
           </div>
 

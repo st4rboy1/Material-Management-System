@@ -29,7 +29,7 @@ export default function SupplierForm({ id, onClose, onSaved }: Props) {
   const [loading, setLoading] = useState(false);
   const [form, setForm] = useState<SupplierFormState>({
     name:'', code:'', contact_person:'', email:'', phone:'',
-    address:'', city:'', state:'', country:'USA',
+    address:'', city:'', state:'', country:'Philippines',
     website:'', tax_id:'', payment_terms:'NET30', rating:0, notes:''
   });
 
@@ -40,7 +40,7 @@ export default function SupplierForm({ id, onClose, onSaved }: Props) {
         setForm({
           name:s.name||'', code:s.code||'', contact_person:s.contact_person||'',
           email:s.email||'', phone:s.phone||'', address:s.address||'',
-          city:s.city||'', state:s.state||'', country:s.country||'USA',
+          city:s.city||'', state:s.state||'', country:s.country||'Philippines',
           website:s.website||'', tax_id:s.tax_id||'', payment_terms:s.payment_terms||'',
           rating:parseFloat(s.rating)||0, notes:s.notes||''
         });
@@ -79,7 +79,19 @@ export default function SupplierForm({ id, onClose, onSaved }: Props) {
             <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
               <div className="md:col-span-6"><label className={labelClass}>Name *</label><input required value={form.name} onChange={handleChange('name')} className={inputClass} /></div>
               <div className="md:col-span-3"><label className={labelClass}>Code *</label><input required value={form.code} onChange={handleChange('code')} disabled={isEdit} className={inputClass + (isEdit?' opacity-60':'')} /></div>
-              <div className="md:col-span-3"><label className={labelClass}>Payment Terms</label><input value={form.payment_terms} onChange={handleChange('payment_terms')} className={inputClass} /></div>
+              <div className="md:col-span-3"><label className={labelClass}>Payment Terms</label>
+                <select value={form.payment_terms} onChange={e => setForm({...form, payment_terms: e.target.value})} className={inputClass}>
+                  <option value="">— Select —</option>
+                  <option value="NET7">NET7 — Due in 7 days</option>
+                  <option value="NET14">NET14 — Due in 14 days</option>
+                  <option value="NET30">NET30 — Due in 30 days</option>
+                  <option value="NET60">NET60 — Due in 60 days</option>
+                  <option value="NET90">NET90 — Due in 90 days</option>
+                  <option value="COD">COD — Cash on Delivery</option>
+                  <option value="Prepaid">Prepaid — Pay before delivery</option>
+                  <option value="EOM">EOM — End of Month</option>
+                </select>
+              </div>
             </div>
           </div>
           <hr className="border-border" />

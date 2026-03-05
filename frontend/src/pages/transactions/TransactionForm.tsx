@@ -70,25 +70,32 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
 
   // Filter materials based on transaction type and warehouse
   React.useEffect(() => {
-    // Always consolidate by SKU for all transaction types
-    const seenSkus = new Map<string, Material>();
-    for (const mat of materials) {
-      const qty = parseFloat(String(mat.quantity));
-      if (seenSkus.has(mat.sku)) {
-        // SKU already seen, add this warehouse's quantity to the total
-        const existing = seenSkus.get(mat.sku)!;
-        const existingQty = parseFloat(String(existing.quantity));
-        existing.quantity = existingQty + qty;
-      } else {
-        // First time seeing this SKU, store it with its quantity
-        seenSkus.set(mat.sku, {
-          ...mat,
-          quantity: qty
-        });
+    const fromWhId = parseInt(form.from_warehouse_id || '0');
+    
+    // For transfer with from_warehouse selected: only show materials from that warehouse
+    // Otherwise: consolidate by SKU across all warehouses
+    if (form.type === 'transfer' && fromWhId > 0) {
+      const filteredByWarehouse = materials.filter(m => m.warehouse_id === fromWhId);
+      setAvailableMaterials(filteredByWarehouse);
+    } else {
+      // Consolidate by SKU across all warehouses
+      const seenSkus = new Map<string, Material>();
+      for (const mat of materials) {
+        const qty = parseFloat(String(mat.quantity));
+        if (seenSkus.has(mat.sku)) {
+          const existing = seenSkus.get(mat.sku)!;
+          const existingQty = parseFloat(String(existing.quantity));
+          existing.quantity = existingQty + qty;
+        } else {
+          seenSkus.set(mat.sku, {
+            ...mat,
+            quantity: qty
+          });
+        }
       }
+      setAvailableMaterials(Array.from(seenSkus.values()));
     }
-    setAvailableMaterials(Array.from(seenSkus.values()));
-  }, [materials]);
+  }, [materials, form.type, form.from_warehouse_id]);
 
   // Fetch stock levels for the selected material in both warehouses
   React.useEffect(() => {
@@ -177,19 +184,8 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
 
           <form onSubmit={handleSubmit}>
             <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
-              <div className="md:col-span-6">
-                <label className={labelClass}>Material *</label>
-                <select required value={form.material_id} onChange={handleChange('material_id')} className={inputClass}>
-                  <option value="">Select material...</option>
-                  {availableMaterials.map(m => (
-                    <option key={m.id} value={m.id}>
-                      {m.name} ({m.sku}) — Stock: {m.quantity} {m.unit}
-                      {m.is_low_stock ? ' ⚠️' : ''}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="md:col-span-3">
+              {/* Type selector - always first */}
+              <div className="md:col-span-4">
                 <label className={labelClass}>Type *</label>
                 <select required value={form.type} onChange={handleChange('type')} className={inputClass}>
                   <option value="">Select type...</option>
@@ -200,26 +196,42 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
                   <option value="transfer">Transfer</option>
                 </select>
               </div>
-              <div className="md:col-span-3">
-                <label className={labelClass}>Quantity *</label>
-                <input type="number" required min={0.001} step="0.001" value={form.quantity} onChange={handleChange('quantity')} className={inputClass} />
-                <p className="text-xs text-text-secondary mt-1">{form.type === 'adjustment' ? 'Sets absolute quantity' : 'Amount to add/remove'}</p>
-              </div>
 
+              {/* For transfers: warehouse-first flow */}
               {form.type === 'transfer' && (
                 <>
-                  <div className="md:col-span-6">
+                  <div className="md:col-span-4">
                     <label className={labelClass}>From Warehouse *</label>
                     <select required value={form.from_warehouse_id} onChange={handleChange('from_warehouse_id')} className={inputClass}>
                       <option value="">Select source warehouse...</option>
                       {warehouses.map(w => <option key={w.id} value={w.id}>{w.name} ({w.code})</option>)}
                     </select>
+                  </div>
+
+                  <div className="md:col-span-4">
+                    <label className={labelClass}>Quantity *</label>
+                    <input type="number" required min={0.001} step="0.001" value={form.quantity} disabled={!form.from_warehouse_id} onChange={handleChange('quantity')} className={clsx(inputClass, !form.from_warehouse_id && 'opacity-50 cursor-not-allowed')} />
+                    <p className="text-xs text-text-secondary mt-1">Amount to transfer</p>
+                  </div>
+
+                  <div className="md:col-span-6">
+                    <label className={labelClass}>Material *</label>
+                    <select required disabled={!form.from_warehouse_id} value={form.material_id} onChange={handleChange('material_id')} className={clsx(inputClass, !form.from_warehouse_id && 'opacity-50 cursor-not-allowed')}>
+                      <option value="">{!form.from_warehouse_id ? 'Select source warehouse first...' : 'Select material...'}</option>
+                      {availableMaterials.map(m => (
+                        <option key={m.id} value={m.id}>
+                          {m.name} ({m.sku}) — Stock: {m.quantity} {m.unit}
+                          {m.is_low_stock ? ' ⚠️' : ''}
+                        </option>
+                      ))}
+                    </select>
                     {form.from_warehouse_id && form.material_id && fromWarehouseStock !== null && (
                       <p className="text-xs mt-2 p-2 bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/30 rounded text-blue-700 dark:text-blue-300">
-                        📦 Stock in source: <span className="font-semibold">{fromWarehouseStock} {selectedMaterial?.unit || 'units'}</span>
+                        📦 Available: <span className="font-semibold">{fromWarehouseStock} {selectedMaterial?.unit || 'units'}</span>
                       </p>
                     )}
                   </div>
+
                   <div className="md:col-span-6">
                     <label className={labelClass}>To Warehouse *</label>
                     <select required disabled={!form.material_id} value={form.to_warehouse_id} onChange={handleChange('to_warehouse_id')} className={clsx(inputClass, !form.material_id && 'opacity-50 cursor-not-allowed')}>
@@ -231,6 +243,30 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
                         📦 Current stock: <span className="font-semibold">{toWarehouseStock} {selectedMaterial?.unit || 'units'}</span>
                       </p>
                     )}
+                  </div>
+                </>
+              )}
+
+              {/* For non-transfer types: standard flow */}
+              {form.type !== 'transfer' && form.type && (
+                <>
+                  <div className="md:col-span-6">
+                    <label className={labelClass}>Material *</label>
+                    <select required value={form.material_id} onChange={handleChange('material_id')} className={inputClass}>
+                      <option value="">Select material...</option>
+                      {availableMaterials.map(m => (
+                        <option key={m.id} value={m.id}>
+                          {m.name} ({m.sku}) — Stock: {m.quantity} {m.unit}
+                          {m.is_low_stock ? ' ⚠️' : ''}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="md:col-span-6">
+                    <label className={labelClass}>Quantity *</label>
+                    <input type="number" required min={0.001} step="0.001" value={form.quantity} onChange={handleChange('quantity')} className={inputClass} />
+                    <p className="text-xs text-text-secondary mt-1">{form.type === 'adjustment' ? 'Sets absolute quantity' : 'Amount to add/remove'}</p>
                   </div>
                 </>
               )}

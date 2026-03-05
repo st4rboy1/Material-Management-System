@@ -44,6 +44,7 @@ export default function PurchaseOrderList() {
   const [formOpen, setFormOpen] = useState(false);
   const [formEditId, setFormEditId] = useState<string|null>(null);
   const [actionDialog, setActionDialog] = useState<'approve'|'reject'|'receive'|'cancel'|null>(null);
+  const [receiveQtys, setReceiveQtys] = useState<Record<number, string>>({});
   const { hasRole } = useAuth();
   const { enqueueSnackbar } = useSnackbar();
 
@@ -65,6 +66,15 @@ export default function PurchaseOrderList() {
     setPagination(p => ({...p, page: 1}));
   };
 
+  // Pre-fill receive quantities when dialog opens
+  useEffect(() => {
+    if (actionDialog === 'receive' && viewOrder) {
+      const initial: Record<number, string> = {};
+      viewOrder.items?.forEach(item => { initial[item.id] = String(item.quantity); });
+      setReceiveQtys(initial);
+    }
+  }, [actionDialog, viewOrder]);
+
   useEffect(() => { fetchOrders(); }, [fetchOrders]);
   useEffect(() => { api.get('/suppliers', { params: { limit: 200 } }).then(r => setSuppliers(r.data?.data || [])).catch(() => {}); }, []);
 
@@ -78,7 +88,13 @@ export default function PurchaseOrderList() {
     try {
       if (actionDialog === 'approve') { await api.put(`/purchase-orders/${viewId}/approve`); enqueueSnackbar('Order approved & stock updated!', { variant:'success' }); }
       else if (actionDialog === 'reject') { await api.put(`/purchase-orders/${viewId}/reject`, { reason: 'Rejected by manager' }); enqueueSnackbar('Order rejected', { variant:'info' }); }
-      else if (actionDialog === 'receive') { await api.put(`/purchase-orders/${viewId}/receive`); enqueueSnackbar('Order marked as received', { variant:'success' }); }
+      else if (actionDialog === 'receive') {
+        const received_items = Object.entries(receiveQtys)
+          .map(([item_id, qty]) => ({ item_id: parseInt(item_id), received_quantity: parseFloat(qty) || 0 }))
+          .filter(i => i.received_quantity > 0);
+        await api.put(`/purchase-orders/${viewId}/receive`, { received_items });
+        enqueueSnackbar('Order marked as received', { variant:'success' });
+      }
       else if (actionDialog === 'cancel') { await api.put(`/purchase-orders/${viewId}/cancel`, { reason: 'Cancelled by manager' }); enqueueSnackbar('Order cancelled', { variant:'info' }); }
       setActionDialog(null);
       const res = await api.get(`/purchase-orders/${viewId}`);
@@ -310,12 +326,62 @@ export default function PurchaseOrderList() {
         message={`Delete ${selectedIds.size} selected pending orders? This cannot be undone.`}
         onConfirm={handleBulkDelete} onCancel={() => setBulkDeleteConfirm(false)} />
 
-      <ConfirmDialog open={!!actionDialog}
-        title={actionDialog === 'approve' ? 'Approve Order' : actionDialog === 'reject' ? 'Reject Order' : actionDialog === 'receive' ? 'Mark as Received' : 'Cancel Order'}
-        message={actionDialog === 'approve' ? 'Approving will add all items to inventory. Continue?' : actionDialog === 'reject' ? 'Are you sure you want to reject this order?' : actionDialog === 'receive' ? 'Mark this order as received?' : 'Are you sure you want to cancel this order?'}
-        confirmText={actionDialog === 'approve' ? 'Approve' : actionDialog === 'reject' ? 'Reject' : actionDialog === 'receive' ? 'Confirm' : 'Cancel Order'}
+      <ConfirmDialog open={!!actionDialog && actionDialog !== 'receive'}
+        title={actionDialog === 'approve' ? 'Approve Order' : actionDialog === 'reject' ? 'Reject Order' : 'Cancel Order'}
+        message={actionDialog === 'approve' ? 'Approving will add all items to inventory. Continue?' : actionDialog === 'reject' ? 'Are you sure you want to reject this order?' : 'Are you sure you want to cancel this order?'}
+        confirmText={actionDialog === 'approve' ? 'Approve' : actionDialog === 'reject' ? 'Reject' : 'Cancel Order'}
         confirmColor={actionDialog === 'approve' ? 'success' : actionDialog === 'reject' ? 'error' : 'warning'}
         onConfirm={handleAction} onCancel={() => setActionDialog(null)} />
+
+      {/* Per-item receive dialog */}
+      {actionDialog === 'receive' && viewOrder && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-black/50" onClick={() => setActionDialog(null)} />
+          <div className="relative bg-surface rounded-xl border border-border shadow-xl w-full max-w-lg">
+            <div className="flex items-center justify-between p-4 border-b border-border">
+              <h2 className="font-semibold">Confirm Received Items</h2>
+              <button onClick={() => setActionDialog(null)} className="p-1 rounded hover:bg-surface-alt"><HiOutlineX size={18} /></button>
+            </div>
+            <div className="p-4 space-y-3 max-h-[60vh] overflow-y-auto">
+              <p className="text-sm text-text-secondary">Adjust quantities if partial delivery. Items with 0 will be skipped.</p>
+              <table className="w-full text-sm">
+                <thead className="bg-surface-alt">
+                  <tr className="border-b border-border">
+                    <th className="text-left px-3 py-2 font-semibold">Material</th>
+                    <th className="text-right px-3 py-2 font-semibold">Ordered</th>
+                    <th className="text-right px-3 py-2 font-semibold">Received</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(viewOrder.items ?? []).map(item => (
+                    <tr key={item.id} className="border-b border-border/50">
+                      <td className="px-3 py-2">
+                        <div className="font-medium">{item.material_name}</div>
+                        <div className="text-xs text-text-secondary">{item.material_sku}</div>
+                      </td>
+                      <td className="px-3 py-2 text-right">{item.quantity}</td>
+                      <td className="px-3 py-2">
+                        <input
+                          type="number" min="0" max={item.quantity} step="any"
+                          value={receiveQtys[item.id] ?? item.quantity}
+                          onChange={e => setReceiveQtys(prev => ({ ...prev, [item.id]: e.target.value }))}
+                          className="w-24 ml-auto block rounded-lg border border-border bg-surface-alt px-2 py-1 text-right text-sm focus:ring-1 focus:ring-primary-500 focus:border-primary-500"
+                        />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="flex justify-end gap-2 p-4 border-t border-border">
+              <button onClick={() => setActionDialog(null)} className="px-4 py-2 rounded-lg border border-border text-sm hover:bg-surface-alt">Cancel</button>
+              <button onClick={handleAction} className="px-4 py-2 rounded-lg bg-success-500 text-white text-sm font-medium hover:bg-success-600 inline-flex items-center gap-1.5">
+                <HiOutlineTruck size={16} /> Mark as Received
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

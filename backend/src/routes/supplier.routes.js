@@ -26,6 +26,15 @@ router.get('/:id', auth, validators.idParam, validate, supplierController.getByI
 
 /**
  * @swagger
+ * /api/suppliers/{id}/performance:
+ *   get:
+ *     tags: [Suppliers]
+ *     summary: Get supplier order performance analytics
+ */
+router.get('/:id/performance', auth, validators.idParam, validate, supplierController.getPerformance);
+
+/**
+ * @swagger
  * /api/suppliers:
  *   post:
  *     tags: [Suppliers]

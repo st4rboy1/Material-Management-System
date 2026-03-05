@@ -8,7 +8,7 @@ exports.getStats = async (req, res, next) => {
 
     const [materials, lowStockAll, suppliers, recentTxns, pendingPOs, warehouses] = await Promise.all([
       prisma.material.count({ where: { isActive: true } }),
-      prisma.material.findMany({ where: { isActive: true }, select: { quantity: true, minimumStock: true } }),
+      prisma.material.findMany({ where: { isActive: true }, select: { quantity: true, minimumStock: true, reorderPoint: true, maximumStock: true } }),
       prisma.supplier.count({ where: { isActive: true } }),
       prisma.transaction.count({ where: { createdAt: { gte: thirtyDaysAgo } } }),
       prisma.purchaseOrder.count({ where: { status: 'pending' } }),
@@ -16,6 +16,8 @@ exports.getStats = async (req, res, next) => {
     ]);
 
     const lowStock = lowStockAll.filter(m => parseFloat(m.quantity) <= parseFloat(m.minimumStock)).length;
+    const reorderCount = lowStockAll.filter(m => m.reorderPoint && parseFloat(m.quantity) <= parseFloat(m.reorderPoint) && parseFloat(m.quantity) > parseFloat(m.minimumStock)).length;
+    const overstockCount = lowStockAll.filter(m => m.maximumStock && parseFloat(m.quantity) > parseFloat(m.maximumStock)).length;
 
     const valueRes = await prisma.material.findMany({
       where: { isActive: true },
@@ -26,6 +28,8 @@ exports.getStats = async (req, res, next) => {
     res.json({
       total_materials: materials,
       low_stock_count: lowStock,
+      reorder_alert_count: reorderCount,
+      overstock_count: overstockCount,
       total_suppliers: suppliers,
       recent_transactions: recentTxns,
       pending_purchase_orders: pendingPOs,
@@ -125,6 +129,51 @@ exports.getLowStockAlerts = async (req, res, next) => {
       category_name: r.category_name,
       warehouse_name: r.warehouse_name,
       stock_percentage: Number(r.stock_percentage),
+    })));
+  } catch (err) { next(err); }
+};
+
+// GET /api/dashboard/reorder-alerts
+exports.getReorderAlerts = async (req, res, next) => {
+  try {
+    const result = await prisma.$queryRaw`
+      SELECT m.id, m.name, m.sku, m.quantity, m.reorder_point, m.minimum_stock, m.unit,
+      s.name as supplier_name, w.name as warehouse_name,
+      ROUND((m.quantity / NULLIF(m.reorder_point, 0) * 100)::numeric, 1) as stock_percentage,
+      (SELECT COUNT(*)::int FROM purchase_orders po
+        WHERE po.supplier_id = m.supplier_id AND po.status IN ('pending', 'approved')) as pending_pos
+      FROM materials m
+      LEFT JOIN suppliers s ON m.supplier_id = s.id
+      LEFT JOIN warehouses w ON m.warehouse_id = w.id
+      WHERE m.is_active = true AND m.reorder_point IS NOT NULL AND m.reorder_point > 0
+        AND m.quantity <= m.reorder_point AND m.quantity > m.minimum_stock
+      ORDER BY stock_percentage ASC LIMIT 20
+    `;
+    res.json(result.map(r => ({
+      id: r.id, name: r.name, sku: r.sku, quantity: Number(r.quantity),
+      reorder_point: Number(r.reorder_point), minimum_stock: Number(r.minimum_stock),
+      unit: r.unit, supplier_name: r.supplier_name, warehouse_name: r.warehouse_name,
+      stock_percentage: Number(r.stock_percentage), pending_pos: Number(r.pending_pos),
+    })));
+  } catch (err) { next(err); }
+};
+
+// GET /api/dashboard/overstock-alerts
+exports.getOverstockAlerts = async (req, res, next) => {
+  try {
+    const result = await prisma.$queryRaw`
+      SELECT m.id, m.name, m.sku, m.quantity, m.maximum_stock, m.unit,
+      w.name as warehouse_name, (m.quantity - m.maximum_stock) as excess
+      FROM materials m
+      LEFT JOIN warehouses w ON m.warehouse_id = w.id
+      WHERE m.is_active = true AND m.maximum_stock IS NOT NULL AND m.maximum_stock > 0
+        AND m.quantity > m.maximum_stock
+      ORDER BY excess DESC LIMIT 10
+    `;
+    res.json(result.map(r => ({
+      id: r.id, name: r.name, sku: r.sku, quantity: Number(r.quantity),
+      maximum_stock: Number(r.maximum_stock), unit: r.unit,
+      warehouse_name: r.warehouse_name, excess: Number(r.excess),
     })));
   } catch (err) { next(err); }
 };
