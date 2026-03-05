@@ -3,6 +3,7 @@ import { useSnackbar } from 'notistack';
 import { HiOutlineSave, HiOutlineX } from 'react-icons/hi';
 import clsx from 'clsx';
 import api from '../../services/api';
+import { usePasswordConfirm } from '../../hooks/usePasswordConfirm';
 
 interface Props { id?: string | null; onClose: () => void; onSaved: () => void }
 
@@ -15,6 +16,7 @@ interface TransactionFormState { material_id: string; type: string; quantity: st
 
 export default function TransactionForm({ id, onClose, onSaved }: Props) {
   const { enqueueSnackbar } = useSnackbar();
+  const { confirm, PasswordConfirmGate } = usePasswordConfirm();
   const [loading, setLoading] = useState(false);
   const [materials, setMaterials] = useState<Material[]>([]);
   const [availableMaterials, setAvailableMaterials] = useState<Material[]>([]);
@@ -212,6 +214,7 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (!await confirm()) return;
     if (form.type === 'transfer' && (!form.from_warehouse_id || !form.to_warehouse_id)) {
       enqueueSnackbar('Both warehouses are required for transfers', { variant: 'warning' });
       return;
@@ -668,6 +671,7 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
           </form>
         </div>
       </div>
+      <PasswordConfirmGate />
     </div>
   );
 }

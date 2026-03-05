@@ -9,6 +9,7 @@ import TableSkeleton from '../../components/common/TableSkeleton';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import SupplierForm from './SupplierForm';
 import clsx from 'clsx';
+import { usePasswordConfirm } from '../../hooks/usePasswordConfirm';
 
 interface Supplier { id:number; name:string; code:string; contact_person?:string; email?:string; phone?:string; city?:string; state?:string; country?:string; address?:string; website?:string; tax_id?:string; payment_terms?:string; rating:string; material_count?:number; is_active?:boolean; notes?:string; created_at?:string; updated_at?:string }
 interface Pagination { total:number; page:number; limit:number }
@@ -41,6 +42,7 @@ export default function SupplierList() {
   const [formEditId, setFormEditId] = useState<number|null>(null);
   const { hasRole } = useAuth();
   const { enqueueSnackbar } = useSnackbar();
+  const { confirm, PasswordConfirmGate } = usePasswordConfirm();
 
   const fetchSuppliers = useCallback(async () => {
     setLoading(true);
@@ -67,6 +69,7 @@ export default function SupplierList() {
   }, [viewId]);
 
   const handleDelete = async () => {
+    if (!await confirm()) return;
     try { await api.delete(`/suppliers/${deleteId}`); enqueueSnackbar('Supplier deleted', { variant:'success' }); setDeleteId(null); fetchSuppliers(); }
     catch (err: unknown) { const e = err as any; enqueueSnackbar(e.response?.data?.error || 'Delete failed', { variant:'error' }); }
   };
@@ -77,6 +80,7 @@ export default function SupplierList() {
   };
   const toggleOne = (id: number) => setSelectedIds(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const handleBulkDelete = async () => {
+    if (!await confirm()) return;
     const ids = [...selectedIds];
     const results = await Promise.allSettled(ids.map(id => api.delete(`/suppliers/${id}`)));
     const failed = results.filter(r => r.status === 'rejected').length;
@@ -286,6 +290,7 @@ export default function SupplierList() {
           onSaved={() => { setFormOpen(false); setFormEditId(null); fetchSuppliers(); }}
         />
       )}
+      <PasswordConfirmGate />
     </div>
   );
 }

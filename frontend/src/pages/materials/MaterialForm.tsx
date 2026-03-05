@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useSnackbar } from 'notistack';
 import { HiOutlineSave, HiOutlineX, HiOutlineRefresh } from 'react-icons/hi';
 import api from '../../services/api';
+import { usePasswordConfirm } from '../../hooks/usePasswordConfirm';
 
 interface Props { id?: number | null; onClose: () => void; onSaved: () => void }
 
@@ -18,6 +19,7 @@ interface LookupItem { id: number; name: string }
 export default function MaterialForm({ id, onClose, onSaved }: Props) {
   const isEdit = id != null;
   const { enqueueSnackbar } = useSnackbar();
+  const { confirm, PasswordConfirmGate } = usePasswordConfirm();
   const [form, setForm] = useState<MaterialFormState>({
     name: '', description: '', sku: '', barcode: '', category_id: '',
     supplier_id: '', warehouse_id: '', unit: 'pcs',
@@ -63,6 +65,7 @@ export default function MaterialForm({ id, onClose, onSaved }: Props) {
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (!await confirm()) return;
     setLoading(true);
     try {
       const data: Record<string, unknown> = { ...form };
@@ -170,6 +173,7 @@ export default function MaterialForm({ id, onClose, onSaved }: Props) {
           </form>
         </div>
       </div>
+      <PasswordConfirmGate />
     </div>
   );
 }

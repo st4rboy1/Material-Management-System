@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useSnackbar } from 'notistack';
 import { HiOutlineSave, HiOutlineX, HiStar } from 'react-icons/hi';
 import api from '../../services/api';
+import { usePasswordConfirm } from '../../hooks/usePasswordConfirm';
 
 interface Props { id?: number | null; onClose: () => void; onSaved: () => void }
 
@@ -26,6 +27,7 @@ function StarInput({ value, onChange }: { value: number; onChange: (v:number) =>
 export default function SupplierForm({ id, onClose, onSaved }: Props) {
   const isEdit = id != null;
   const { enqueueSnackbar } = useSnackbar();
+  const { confirm, PasswordConfirmGate } = usePasswordConfirm();
   const [loading, setLoading] = useState(false);
   const [form, setForm] = useState<SupplierFormState>({
     name:'', code:'', contact_person:'', email:'', phone:'',
@@ -52,7 +54,9 @@ export default function SupplierForm({ id, onClose, onSaved }: Props) {
     setForm({ ...form, [field]: e.target.value });
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault(); setLoading(true);
+    e.preventDefault();
+    if (!await confirm()) return;
+    setLoading(true);
     try {
       if (isEdit) { await api.put(`/suppliers/${id}`, form); enqueueSnackbar('Supplier updated', { variant:'success' }); }
       else { await api.post('/suppliers', form); enqueueSnackbar('Supplier created', { variant:'success' }); }
@@ -130,6 +134,7 @@ export default function SupplierForm({ id, onClose, onSaved }: Props) {
         </form>
         </div>
       </div>
+      <PasswordConfirmGate />
     </div>
   );
 }

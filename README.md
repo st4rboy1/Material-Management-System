@@ -20,7 +20,7 @@ A comprehensive full-stack Material Management System built with **React 18 + Ty
 - **Internal-Only Access** — Public registration removed from the UI and disabled at the API level; only admins can create new user accounts via the Users panel
 
 ### Advanced
-- **Authentication & Authorization** — JWT tokens, bcrypt password hashing, role-based access (Admin / Manager / Staff); rate-limited login and register routes; change-password page for all users
+- **Authentication & Authorization** — JWT tokens, bcrypt password hashing, role-based access (Admin / Manager / Staff); rate-limited login and register routes; change-password page for all users; **password re-confirmation dialog before every create, update, and delete mutation**
 - **Dark/Light Mode & Color Themes** — Persistent dark/light mode + 4 color palettes (Default Blue, Slate, Ocean, Warm) selectable via Profile Settings; theme preference saved to localStorage
 - **CSV & Excel Export** — Export materials (CSV + Excel), transactions, and purchase orders
 - **QR Code/Barcode** — Generate QR codes for materials
@@ -348,6 +348,7 @@ npx playwright install chromium
 | POST | `/api/auth/login` | Login & get JWT |
 | GET  | `/api/auth/me` | Get current user |
 | PUT  | `/api/auth/change-password` | Change password |
+| POST | `/api/auth/verify-password` | Verify current user password before sensitive actions |
 
 ### Materials
 | Method | Endpoint | Description |

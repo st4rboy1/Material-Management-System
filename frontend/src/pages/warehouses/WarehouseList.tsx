@@ -8,6 +8,7 @@ import PageHeader from '../../components/common/PageHeader';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import TableSkeleton from '../../components/common/TableSkeleton';
 import clsx from 'clsx';
+import { usePasswordConfirm } from '../../hooks/usePasswordConfirm';
 
 interface Warehouse {
   id: number; name: string; code: string; address?: string; city?: string; state?: string; country?: string;
@@ -34,6 +35,7 @@ const emptyForm: WarehouseForm = { name: '', code: '', address: '', city: '', st
 export default function WarehouseList() {
   const { hasRole } = useAuth();
   const { enqueueSnackbar } = useSnackbar();
+  const { confirm, PasswordConfirmGate } = usePasswordConfirm();
   const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
   const [users, setUsers] = useState<UserOption[]>([]);
   const [loading, setLoading] = useState(true);
@@ -93,6 +95,7 @@ export default function WarehouseList() {
   };
 
   const handleSave = async () => {
+    if (!await confirm()) return;
     try {
       const payload = { ...form, manager_id: form.manager_id || undefined, capacity: form.capacity ? parseInt(form.capacity) : undefined };
       if (editing) { await api.put(`/warehouses/${editing.id}`, payload); enqueueSnackbar('Warehouse updated', { variant: 'success' }); }
@@ -102,6 +105,7 @@ export default function WarehouseList() {
   };
 
   const handleDelete = async () => {
+    if (!await confirm()) return;
     try { await api.delete(`/warehouses/${deleteTarget!.id}`); enqueueSnackbar('Warehouse deleted', { variant: 'success' }); setDeleteTarget(null); loadWarehouses(); }
     catch (err: unknown) { const e = err as any; enqueueSnackbar(e.response?.data?.error || 'Delete failed', { variant: 'error' }); }
   };
@@ -112,6 +116,7 @@ export default function WarehouseList() {
   };
   const toggleOne = (id: number) => setSelectedIds(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const handleBulkDelete = async () => {
+    if (!await confirm()) return;
     const ids = [...selectedIds];
     const results = await Promise.allSettled(ids.map(id => api.delete(`/warehouses/${id}`)));
     const failed = results.filter(r => r.status === 'rejected').length;
@@ -321,6 +326,7 @@ export default function WarehouseList() {
           </div>
         </div>
       )}
+      <PasswordConfirmGate />
     </div>
   );
 }

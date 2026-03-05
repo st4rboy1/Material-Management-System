@@ -87,4 +87,27 @@ router.get('/me', auth, authController.getMe);
  */
 router.put('/change-password', auth, validators.changePassword, validate, authController.changePassword);
 
+/**
+ * @swagger
+ * /api/auth/verify-password:
+ *   post:
+ *     tags: [Authentication]
+ *     summary: Verify current user password before sensitive actions
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [password]
+ *             properties:
+ *               password: { type: string }
+ *     responses:
+ *       200: { description: Password is valid }
+ *       401: { description: Incorrect password }
+ */
+router.post('/verify-password', auth, authController.verifyPassword);
+
 module.exports = router;
