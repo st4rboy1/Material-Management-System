@@ -18,6 +18,7 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
   const [availableMaterials, setAvailableMaterials] = useState<Material[]>([]);
   const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
+  const [departmentsWithIssues, setDepartmentsWithIssues] = useState<number[]>([]);
   const [selectedMaterial, setSelectedMaterial] = useState<Material | null>(null);
   const [fromWarehouseStock, setFromWarehouseStock] = useState<number | null>(null);
   const [toWarehouseStock, setToWarehouseStock] = useState<number | null>(null);
@@ -35,6 +36,19 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
         setMaterials(matRes.data.data || []);
         setWarehouses(whRes.data || []);
         setDepartments(deptRes.data.data || []);
+
+        // Fetch departments that have received issued materials (for Return type)
+        try {
+          const txnRes = await api.get('/transactions', { params: { type: 'issue', limit: 1000 } });
+          const issuedDeptIds = new Set(
+            (txnRes.data.data || [])
+              .filter((t: any) => t.department_id)
+              .map((t: any) => t.department_id)
+          );
+          setDepartmentsWithIssues(Array.from(issuedDeptIds) as number[]);
+        } catch {
+          // If fetch fails, allow all departments
+        }
 
         if (isEdit && id) {
           const txnRes = await api.get(`/transactions/${id}`);
@@ -134,6 +148,10 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
       enqueueSnackbar('Department is required when issuing materials', { variant: 'warning' });
       return;
     }
+    if (form.type === 'return' && !form.department_id) {
+      enqueueSnackbar('Department is required when returning materials', { variant: 'warning' });
+      return;
+    }
     setLoading(true);
     try {
       if (isEdit && id) {
@@ -156,7 +174,21 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
         enqueueSnackbar('Transaction created successfully', { variant: 'success' });
       }
       onSaved();
-    } catch (err: unknown) { const e = err as any; enqueueSnackbar(e.response?.data?.error || 'Transaction failed', { variant: 'error' }); }
+    } catch (err: unknown) {
+      const e = err as any;
+      const errorData = e.response?.data;
+      
+      // Handle double-entry conflict (409)
+      if (e.response?.status === 409 && errorData?.po_number) {
+        enqueueSnackbar(
+          `⚠️ Open PO: ${errorData.po_number} already pending for this material. Receiving from that PO is recommended to avoid double-counting.`,
+          { variant: 'warning', persist: true }
+        );
+        return;
+      }
+      
+      enqueueSnackbar(errorData?.error || 'Transaction failed', { variant: 'error' });
+    }
     finally { setLoading(false); }
   };
 
@@ -196,6 +228,25 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
                   <option value="transfer">Transfer</option>
                 </select>
               </div>
+
+              {/* Guidance for Purchase type */}
+              {form.type === 'purchase' && (
+                <div className="md:col-span-8">
+                  <div className="flex items-start gap-3 p-3 rounded-lg bg-warning-50 dark:bg-warning-500/10 border border-warning-200 dark:border-warning-500/30">
+                    <HiOutlineInformationCircle className="text-warning-500 shrink-0 mt-0.5" size={18} />
+                    <div className="text-xs leading-relaxed">
+                      <p className="font-semibold text-warning-700 dark:text-warning-300 mb-1">📋 Tip: When to use Purchase Transactions</p>
+                      <p className="text-warning-600 dark:text-warning-300">
+                        <span className="font-medium">Use POs</span> for formal supplier orders (planned stock). 
+                        <span className="font-medium block mt-1">Use Transactions</span> for ad-hoc purchases or manual adjustments only.
+                      </p>
+                      <p className="text-warning-600 dark:text-warning-300 mt-1">
+                        ⚠️ <span className="font-medium">Check for POs first:</span> If you have a pending/planned PO for this material, you'll get a warning. Either receive that PO or cancel it first.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
 
               {/* For transfers: warehouse-first flow */}
               {form.type === 'transfer' && (
@@ -285,6 +336,28 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
                       <option key={d.id} value={d.id}>{d.name} ({d.code})</option>
                     ))}
                   </select>
+                </div>
+              )}
+
+              {form.type === 'return' && (
+                <div className="md:col-span-12">
+                  <label className={labelClass}>Department * <span className="text-text-secondary font-normal">(departments that received issued materials)</span></label>
+                  <select
+                    required
+                    value={form.department_id}
+                    onChange={handleChange('department_id')}
+                    className={inputClass}
+                  >
+                    <option value="">Select department returning materials...</option>
+                    {departments
+                      .filter(d => departmentsWithIssues.includes(d.id))
+                      .map(d => (
+                        <option key={d.id} value={d.id}>{d.name} ({d.code})</option>
+                      ))}
+                  </select>
+                  {departmentsWithIssues.length === 0 && (
+                    <p className="text-xs text-text-secondary mt-1">⚠️ No departments have received issued materials yet.</p>
+                  )}
                 </div>
               )}
 

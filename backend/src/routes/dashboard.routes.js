@@ -50,6 +50,15 @@ router.get('/low-stock-alerts', auth, dashboardController.getLowStockAlerts);
 
 /**
  * @swagger
+ * /api/dashboard/status-summary:
+ *   get:
+ *     tags: [Dashboard]
+ *     summary: Get status counts for POs, Materials, and Transactions
+ */
+router.get('/status-summary', auth, dashboardController.getStatusSummary);
+
+/**
+ * @swagger
  * /api/dashboard/stock-trends:
  *   get:
  *     tags: [Dashboard]

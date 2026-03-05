@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useSnackbar } from 'notistack';
-import { HiOutlineSave, HiOutlinePlus, HiOutlineTrash, HiOutlineX } from 'react-icons/hi';
+import { HiOutlineSave, HiOutlinePlus, HiOutlineTrash, HiOutlineX, HiOutlineInformationCircle } from 'react-icons/hi';
 import clsx from 'clsx';
 import api from '../../services/api';
 
@@ -110,6 +110,19 @@ export default function PurchaseOrderForm({ id, onClose, onSaved }: Props) {
         <div className="p-5">
       {loadingData ? <div className="py-8 text-center text-text-secondary">Loading...</div> : (
       <div className="space-y-5">
+        <div className="flex items-start gap-3 p-4 rounded-lg bg-success-50 dark:bg-success-500/10 border border-success-200 dark:border-success-500/30">
+          <HiOutlineInformationCircle className="text-success-500 shrink-0 mt-0.5" size={20} />
+          <div className="text-xs leading-relaxed">
+            <p className="font-semibold text-success-700 dark:text-success-300 mb-1">📦 When to use Purchase Orders</p>
+            <p className="text-success-600 dark:text-success-300">
+              Use POs for <span className="font-medium">formal supplier orders</span> that require approval and tracked receipting. 
+              Record the full order, approve it, then receive items at delivery.
+            </p>
+            <p className="text-success-600 dark:text-success-300 mt-1">
+              ⚠️ <span className="font-medium">Never double-record:</span> Once you receive a PO, don't create a Purchase Transaction for the same items.
+            </p>
+          </div>
+        </div>
         <form onSubmit={handleSubmit} className="space-y-5">
           <div>
             <h3 className="text-base font-semibold mb-3">Order Details</h3>

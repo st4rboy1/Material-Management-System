@@ -63,7 +63,7 @@ const validators = {
   createSupplier: [
     body('name').trim().isLength({ min: 1, max: 200 }).withMessage('Supplier name required'),
     body('code').trim().isLength({ min: 1, max: 50 }).withMessage('Supplier code required'),
-    body('email').optional().isEmail().normalizeEmail(),
+    body('email').optional({ checkFalsy: true }).isEmail().normalizeEmail(),
     body('phone').optional().trim(),
     body('rating').optional().isFloat({ min: 0, max: 5 }),
   ],
@@ -72,7 +72,7 @@ const validators = {
     param('id').isInt().withMessage('Valid supplier ID required'),
     body('name').optional().trim().isLength({ min: 1, max: 200 }),
     body('code').optional().trim().isLength({ min: 1, max: 50 }),
-    body('email').optional().isEmail().normalizeEmail(),
+    body('email').optional({ checkFalsy: true }).isEmail().normalizeEmail(),
     body('phone').optional().trim(),
     body('rating').optional().isFloat({ min: 0, max: 5 }),
     body('is_active').optional().isBoolean(),
