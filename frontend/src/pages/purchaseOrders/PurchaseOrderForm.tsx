@@ -3,6 +3,7 @@ import { useSnackbar } from 'notistack';
 import { HiOutlineSave, HiOutlinePlus, HiOutlineTrash, HiOutlineX, HiOutlineInformationCircle } from 'react-icons/hi';
 import clsx from 'clsx';
 import api from '../../services/api';
+import { usePasswordConfirm } from '../../hooks/usePasswordConfirm';
 
 interface Props { id?: string | null; onClose: () => void; onSaved: () => void }
 
@@ -15,6 +16,7 @@ interface OrderFormState { supplier_id: string; warehouse_id: string; expected_d
 export default function PurchaseOrderForm({ id, onClose, onSaved }: Props) {
   const isEdit = !!id;
   const { enqueueSnackbar } = useSnackbar();
+  const { confirm, PasswordConfirmGate } = usePasswordConfirm();
   const [loading, setLoading] = useState(false);
   const [loadingData, setLoadingData] = useState(isEdit);
   const [suppliers, setSuppliers] = useState<LookupItem[]>([]);
@@ -76,6 +78,7 @@ export default function PurchaseOrderForm({ id, onClose, onSaved }: Props) {
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (!await confirm()) return;
     if (items.some(i => !i.material_id || !i.quantity || !i.unit_price)) { enqueueSnackbar('All item fields are required', { variant:'warning' }); return; }
     setLoading(true);
     try {
@@ -196,6 +199,7 @@ export default function PurchaseOrderForm({ id, onClose, onSaved }: Props) {
       )}
         </div>
       </div>
+      <PasswordConfirmGate />
     </div>
   );
 }

@@ -9,6 +9,7 @@ import TableSkeleton from '../../components/common/TableSkeleton';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import TransactionForm from './TransactionForm';
 import clsx from 'clsx';
+import { usePasswordConfirm } from '../../hooks/usePasswordConfirm';
 
 const typeColors: Record<string, string> = {
   purchase: 'bg-success-100 text-success-700 dark:bg-success-500/20 dark:text-success-400',
@@ -49,6 +50,7 @@ export default function TransactionList() {
   const [formEditId, setFormEditId] = useState<string|null>(null);
   const { hasRole } = useAuth();
   const { enqueueSnackbar } = useSnackbar();
+  const { confirm, PasswordConfirmGate } = usePasswordConfirm();
 
   const fetchTransactions = useCallback(async () => {
     setLoading(true);
@@ -84,6 +86,7 @@ export default function TransactionList() {
   }, [viewId]);
 
   const handleDelete = async (id: string) => {
+    if (!await confirm()) return;
     try {
       await api.delete(`/transactions/${id}`);
       enqueueSnackbar('Transaction deleted', { variant: 'success' });
@@ -102,6 +105,7 @@ export default function TransactionList() {
   };
   const toggleOne = (id: string) => setSelectedIds(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const handleBulkDelete = async () => {
+    if (!await confirm()) return;
     const ids = [...selectedIds];
     const results = await Promise.allSettled(ids.map(id => api.delete(`/transactions/${id}`)));
     const failed = results.filter(r => r.status === 'rejected').length;
@@ -309,6 +313,7 @@ export default function TransactionList() {
       <ConfirmDialog open={bulkDeleteConfirm} title={`Delete ${selectedIds.size} Transactions`}
         message={`Delete ${selectedIds.size} selected transactions? This will reverse stock quantities.`}
         onConfirm={handleBulkDelete} onCancel={() => setBulkDeleteConfirm(false)} />
+      <PasswordConfirmGate />
     </div>
   );
 }

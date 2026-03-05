@@ -7,6 +7,7 @@ import PageHeader from '../../components/common/PageHeader';
 import TableSkeleton from '../../components/common/TableSkeleton';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import clsx from 'clsx';
+import { usePasswordConfirm } from '../../hooks/usePasswordConfirm';
 
 const roleColors: Record<string, string> = {
   admin: 'bg-error-100 text-error-700 dark:bg-error-500/20 dark:text-error-400',
@@ -20,6 +21,7 @@ interface UserForm { first_name: string; last_name: string; email: string; passw
 
 export default function UserList() {
   const { enqueueSnackbar } = useSnackbar();
+  const { confirm, PasswordConfirmGate } = usePasswordConfirm();
   const [users, setUsers] = useState<User[]>([]);
   const [roles, setRoles] = useState<Role[]>([]);
   const [loading, setLoading] = useState(true);
@@ -75,6 +77,7 @@ export default function UserList() {
       enqueueSnackbar('Passwords do not match', { variant: 'error' });
       return;
     }
+    if (!await confirm()) return;
     try {
       const { confirm_password, ...rest } = form;
       const payload: any = { ...rest };
@@ -95,6 +98,7 @@ export default function UserList() {
   };
 
   const toggleStatus = async (user: User) => {
+    if (!await confirm()) return;
     try { await api.put(`/users/${user.id}`, { is_active: !user.is_active }); enqueueSnackbar(`User ${user.is_active ? 'deactivated' : 'activated'}`, { variant: 'success' }); loadUsers(); }
     catch { enqueueSnackbar('Failed to update status', { variant: 'error' }); }
   };
@@ -105,6 +109,7 @@ export default function UserList() {
   };
   const toggleOne = (id: string) => setSelectedIds(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const handleBulkDeactivate = async () => {
+    if (!await confirm()) return;
     const ids = [...selectedIds];
     const results = await Promise.allSettled(ids.map(id => api.put(`/users/${id}`, { is_active: false })));
     const failed = results.filter(r => r.status === 'rejected').length;
@@ -256,6 +261,7 @@ export default function UserList() {
       <ConfirmDialog open={bulkDeactivateConfirm} title={`Deactivate ${selectedIds.size} Users`}
         message={`Deactivate ${selectedIds.size} selected users? They will lose system access.`}
         onConfirm={handleBulkDeactivate} onCancel={() => setBulkDeactivateConfirm(false)} />
+      <PasswordConfirmGate />
     </div>
   );
 }

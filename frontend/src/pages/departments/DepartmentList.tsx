@@ -8,6 +8,7 @@ import PageHeader from '../../components/common/PageHeader';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import TableSkeleton from '../../components/common/TableSkeleton';
 import clsx from 'clsx';
+import { usePasswordConfirm } from '../../hooks/usePasswordConfirm';
 
 interface Department {
   id: number;
@@ -53,6 +54,7 @@ export default function DepartmentList() {
   const [viewLoading, setViewLoading] = useState(false);
   const { hasRole } = useAuth();
   const { enqueueSnackbar } = useSnackbar();
+  const { confirm, PasswordConfirmGate } = usePasswordConfirm();
 
   const handleSort = (field: string) => {
     if (sortBy === field) setSortDir(d => d === 'asc' ? 'desc' : 'asc');
@@ -114,6 +116,7 @@ export default function DepartmentList() {
       enqueueSnackbar('Name and code are required', { variant: 'warning' });
       return;
     }
+    if (!await confirm()) return;
     try {
       if (editItem) {
         await api.put(`/departments/${editItem.id}`, form);
@@ -131,6 +134,7 @@ export default function DepartmentList() {
   };
 
   const handleDelete = async () => {
+    if (!await confirm()) return;
     try {
       await api.delete(`/departments/${deleteId}`);
       enqueueSnackbar('Department deactivated', { variant: 'success' });
@@ -148,6 +152,7 @@ export default function DepartmentList() {
   };
   const toggleOne = (id: number) => setSelectedIds(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const handleBulkDelete = async () => {
+    if (!await confirm()) return;
     const ids = [...selectedIds];
     const results = await Promise.allSettled(ids.map(id => api.delete(`/departments/${id}`)));
     const failed = results.filter(r => r.status === 'rejected').length;
@@ -439,6 +444,7 @@ export default function DepartmentList() {
           </div>
         </div>
       )}
+      <PasswordConfirmGate />
     </div>
   );
 }

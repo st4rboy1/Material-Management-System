@@ -158,3 +158,19 @@ exports.changePassword = async (req, res, next) => {
     next(err);
   }
 };
+
+exports.verifyPassword = async (req, res, next) => {
+  try {
+    const { password } = req.body;
+    if (!password) return res.status(400).json({ error: 'Password is required.' });
+    const user = await prisma.user.findUnique({
+      where: { id: req.user.id },
+      select: { passwordHash: true },
+    });
+    const isValid = await bcrypt.compare(password, user.passwordHash);
+    if (!isValid) return res.status(401).json({ error: 'Incorrect password.' });
+    res.json({ valid: true });
+  } catch (err) {
+    next(err);
+  }
+};

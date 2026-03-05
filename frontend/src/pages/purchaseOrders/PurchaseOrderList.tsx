@@ -9,6 +9,7 @@ import TableSkeleton from '../../components/common/TableSkeleton';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import PurchaseOrderForm from './PurchaseOrderForm';
 import clsx from 'clsx';
+import { usePasswordConfirm } from '../../hooks/usePasswordConfirm';
 
 const statusColors: Record<string, string> = {
   pending: 'bg-warning-100 text-warning-700 dark:bg-warning-500/20 dark:text-warning-400',
@@ -48,6 +49,7 @@ export default function PurchaseOrderList() {
   const [materialStocks, setMaterialStocks] = useState<Record<number, number>>({});
   const { hasRole } = useAuth();
   const { enqueueSnackbar } = useSnackbar();
+  const { confirm, PasswordConfirmGate } = usePasswordConfirm();
 
   const fetchOrders = useCallback(async () => {
     setLoading(true);
@@ -103,6 +105,7 @@ export default function PurchaseOrderList() {
 
   const handleAction = async () => {
     if (!viewId || !actionDialog) return;
+    if (!await confirm()) return;
     try {
       if (actionDialog === 'approve') { await api.put(`/purchase-orders/${viewId}/approve`); enqueueSnackbar('Order approved & stock updated!', { variant:'success' }); }
       else if (actionDialog === 'reject') { await api.put(`/purchase-orders/${viewId}/reject`, { reason: 'Rejected by manager' }); enqueueSnackbar('Order rejected', { variant:'info' }); }
@@ -122,6 +125,7 @@ export default function PurchaseOrderList() {
   };
 
   const handleDelete = async (id: string) => {
+    if (!await confirm()) return;
     try {
       await api.delete(`/purchase-orders/${id}`);
       enqueueSnackbar('Purchase order deleted', { variant: 'success' });
@@ -142,6 +146,7 @@ export default function PurchaseOrderList() {
     setSelectedIds(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
   };
   const handleBulkDelete = async () => {
+    if (!await confirm()) return;
     const ids = [...selectedIds];
     const results = await Promise.allSettled(ids.map(id => api.delete(`/purchase-orders/${id}`)));
     const failed = results.filter(r => r.status === 'rejected').length;
@@ -411,6 +416,7 @@ export default function PurchaseOrderList() {
           </div>
         </div>
       )}
+      <PasswordConfirmGate />
     </div>
   );
 }

@@ -11,6 +11,14 @@ vi.mock('../../services/api', () => ({
   },
 }));
 
+// Mock usePasswordConfirm so confirm() resolves true immediately in tests
+vi.mock('../../hooks/usePasswordConfirm', () => ({
+  usePasswordConfirm: () => ({
+    confirm: vi.fn().mockResolvedValue(true),
+    PasswordConfirmGate: () => null,
+  }),
+}));
+
 import api from '../../services/api';
 import MaterialForm from '../../pages/materials/MaterialForm';
 

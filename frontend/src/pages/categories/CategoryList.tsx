@@ -8,6 +8,7 @@ import PageHeader from '../../components/common/PageHeader';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import TableSkeleton from '../../components/common/TableSkeleton';
 import clsx from 'clsx';
+import { usePasswordConfirm } from '../../hooks/usePasswordConfirm';
 
 interface Category { id: number; name: string; description?: string; color?: string; material_count?: number; is_active: boolean; created_at?: string; updated_at?: string; parent_name?: string }
 interface CategoryForm { name: string; description: string; color: string }
@@ -37,6 +38,7 @@ export default function CategoryList() {
   const [bulkDeleteConfirm, setBulkDeleteConfirm] = useState(false);
   const { hasRole } = useAuth();
   const { enqueueSnackbar } = useSnackbar();
+  const { confirm, PasswordConfirmGate } = usePasswordConfirm();
 
   const handleSort = (field: string) => {
     if (sortBy === field) setSortDir(d => d === 'asc' ? 'desc' : 'asc');
@@ -77,6 +79,7 @@ export default function CategoryList() {
   };
 
   const handleSave = async () => {
+    if (!await confirm()) return;
     try {
       if (editItem) { await api.put(`/categories/${editItem.id}`, form); enqueueSnackbar('Category updated', { variant: 'success' }); }
       else { await api.post('/categories', form); enqueueSnackbar('Category created', { variant: 'success' }); }
@@ -88,6 +91,7 @@ export default function CategoryList() {
   };
 
   const handleDelete = async () => {
+    if (!await confirm()) return;
     try { await api.delete(`/categories/${deleteId}`); enqueueSnackbar('Category deleted', { variant: 'success' }); setDeleteId(null); fetchCategories(); }
     catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { error?: string } } };
@@ -101,6 +105,7 @@ export default function CategoryList() {
   };
   const toggleOne = (id: number) => setSelectedIds(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const handleBulkDelete = async () => {
+    if (!await confirm()) return;
     const ids = [...selectedIds];
     const results = await Promise.allSettled(ids.map(id => api.delete(`/categories/${id}`)));
     const failed = results.filter(r => r.status === 'rejected').length;
@@ -305,6 +310,7 @@ export default function CategoryList() {
           </div>
         </div>
       )}
+      <PasswordConfirmGate />
     </div>
   );
 }

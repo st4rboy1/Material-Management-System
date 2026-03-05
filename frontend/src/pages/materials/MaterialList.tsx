@@ -8,6 +8,7 @@ import TableSkeleton from '../../components/common/TableSkeleton';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import MaterialForm from './MaterialForm';
 import clsx from 'clsx';
+import { usePasswordConfirm } from '../../hooks/usePasswordConfirm';
 
 interface Material { id: number; name: string; sku: string; category_name?: string; supplier_name?: string; warehouse_name?: string; quantity: number | string; unit: string; unit_price: string | number; is_low_stock: boolean }
 interface MaterialDetail extends Material { description?: string; barcode?: string; minimum_stock?: number; maximum_stock?: number; reorder_point?: number; warehouse_location?: string; category_id?: number; supplier_id?: number; warehouse_id?: number; created_at?: string; updated_at?: string }
@@ -48,6 +49,7 @@ export default function MaterialList() {
   const [formEditId, setFormEditId] = useState<number | null>(null);
   const { hasRole } = useAuth();
   const { enqueueSnackbar } = useSnackbar();
+  const { confirm, PasswordConfirmGate } = usePasswordConfirm();
 
   const fetchMaterials = useCallback(async () => {
     setLoading(true);
@@ -100,6 +102,7 @@ export default function MaterialList() {
 
   const handleDelete = async () => {
     if (!deleteId) return;
+    if (!await confirm()) return;
     try {
       await api.delete(`/materials/${deleteId}`);
       enqueueSnackbar('Material deleted', { variant: 'success' });
@@ -137,6 +140,7 @@ export default function MaterialList() {
   };
   const toggleOne = (id: number | string) => setSelectedIds(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const handleBulkDelete = async () => {
+    if (!await confirm()) return;
     const ids = [...selectedIds];
     const results = await Promise.allSettled(ids.map(id => api.delete(`/materials/${id}`)));
     const failed = results.filter(r => r.status === 'rejected').length;
@@ -442,6 +446,7 @@ export default function MaterialList() {
           onSaved={() => { setFormOpen(false); setFormEditId(null); fetchMaterials(); }}
         />
       )}
+      <PasswordConfirmGate />
     </div>
   );
 }
