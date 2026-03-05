@@ -4,8 +4,10 @@ import clsx from 'clsx';
 import {
     HiOutlineLockClosed, HiOutlineSave, HiOutlineEye, HiOutlineEyeOff,
     HiOutlineUser, HiOutlineMail, HiOutlineShieldCheck, HiOutlineCalendar,
+    HiOutlineSparkles,
 } from 'react-icons/hi';
 import { useAuth } from '../context/AuthContext';
+import { useThemeContext } from '../context/ThemeContext';
 import api from '../services/api';
 import PageHeader from '../components/common/PageHeader';
 
@@ -48,6 +50,7 @@ function PasswordInput({
 /* ─── Main page ───────────────────────────────────────────────── */
 export default function Profile() {
     const { user } = useAuth();
+    const { palette, setPalette } = useThemeContext();
     const { enqueueSnackbar } = useSnackbar();
     const [loading, setLoading] = useState(false);
     const [form, setForm] = useState({ current_password: '', new_password: '', confirm_password: '' });
@@ -188,6 +191,47 @@ export default function Profile() {
                             {loading ? 'Saving…' : 'Update Password'}
                         </button>
                     </form>
+                </div>
+
+                {/* ── Theme Selection ── */}
+                <div className="bg-surface rounded-xl border border-border p-6">
+                    <h2 className="text-sm font-semibold mb-5 flex items-center gap-2">
+                        <HiOutlineSparkles size={18} className="text-primary-500" />
+                        Color Theme
+                    </h2>
+
+                    <div className="space-y-3">
+                        <div>
+                            <label className="block text-xs font-medium text-text-secondary mb-2">Choose your preferred color theme</label>
+                            <div className="grid grid-cols-2 gap-3">
+                                {[
+                                    { id: 'default', name: 'Default', color: '#1976d2' },
+                                    { id: 'slate', name: 'Slate', color: '#475569' },
+                                    { id: 'ocean', name: 'Ocean', color: '#0369a1' },
+                                    { id: 'warm', name: 'Warm', color: '#d97706' },
+                                ].map(theme => (
+                                    <button
+                                        key={theme.id}
+                                        onClick={() => setPalette(theme.id as any)}
+                                        className={clsx(
+                                            'p-3 rounded-lg border-2 transition-all text-sm font-medium',
+                                            palette === theme.id
+                                                ? 'border-primary-500 bg-primary-50 dark:bg-primary-500/20'
+                                                : 'border-border hover:border-primary-300'
+                                        )}
+                                    >
+                                        <div className="flex items-center gap-2">
+                                            <div
+                                                className="w-4 h-4 rounded-full border-2 border-white shadow-sm"
+                                                style={{ backgroundColor: theme.color }}
+                                            />
+                                            {theme.name}
+                                        </div>
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
             </div>

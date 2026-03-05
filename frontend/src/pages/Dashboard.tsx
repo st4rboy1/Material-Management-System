@@ -35,9 +35,15 @@ interface LowStockAlert { id: number; name: string; sku: string; quantity: strin
 interface ReorderAlert { id: number; name: string; sku: string; quantity: number; reorder_point: number; minimum_stock: number; unit: string; supplier_name?: string; warehouse_name?: string; stock_percentage: number; pending_pos: number }
 interface OverstockAlert { id: number; name: string; sku: string; quantity: number; maximum_stock: number; unit: string; warehouse_name?: string; excess: number }
 interface StockTrend { date: string; stock_in: number; stock_out: number }
+interface StatusSummary {
+  purchase_orders: { pending: number; approved: number; partial_received: number; received: number };
+  materials: { low_stock: number; out_of_stock: number; overstock: number };
+  transactions: { issued: number; returned: number };
+}
 
 export default function Dashboard() {
   const [stats, setStats] = useState<DashboardStats | null>(null);
+  const [statusSummary, setStatusSummary] = useState<StatusSummary | null>(null);
   const [monthlyUsage, setMonthlyUsage] = useState<MonthlyUsageChart[]>([]);
   const [stockByCategory, setStockByCategory] = useState<StockByCategory[]>([]);
   const [recentTransactions, setRecentTransactions] = useState<Transaction[]>([]);
@@ -50,13 +56,19 @@ export default function Dashboard() {
   useEffect(() => {
     const fetchDashboard = async () => {
       try {
-        const [statsRes, usageRes, categoryRes, txnRes, alertRes, trendsRes, reorderRes, overstockRes] = await Promise.all([
-          api.get('/dashboard/stats'), api.get('/dashboard/monthly-usage'),
-          api.get('/dashboard/stock-by-category'), api.get('/dashboard/recent-transactions'),
-          api.get('/dashboard/low-stock-alerts'), api.get('/dashboard/stock-trends'),
-          api.get('/dashboard/reorder-alerts'), api.get('/dashboard/overstock-alerts'),
+        const [statsRes, summaryRes, usageRes, categoryRes, txnRes, alertRes, trendsRes, reorderRes, overstockRes] = await Promise.all([
+          api.get('/dashboard/stats'),
+          api.get('/dashboard/status-summary'),
+          api.get('/dashboard/monthly-usage'),
+          api.get('/dashboard/stock-by-category'),
+          api.get('/dashboard/recent-transactions'),
+          api.get('/dashboard/low-stock-alerts'),
+          api.get('/dashboard/stock-trends'),
+          api.get('/dashboard/reorder-alerts'),
+          api.get('/dashboard/overstock-alerts'),
         ]);
         setStats(statsRes.data);
+        setStatusSummary(summaryRes.data);
         const monthMap: Record<string, MonthlyUsageChart> = {};
         (usageRes.data as MonthlyUsageItem[]).forEach(item => {
           if (!monthMap[item.month]) monthMap[item.month] = { month: item.month };
@@ -108,6 +120,68 @@ export default function Dashboard() {
         <p className="text-sm opacity-80">Total Inventory Value</p>
         <p className="text-3xl font-bold">₱{stats?.total_inventory_value?.toLocaleString('en-US', { minimumFractionDigits: 2 }) || '0.00'}</p>
       </div>
+
+      {/* System Status Overview */}
+      {statusSummary && (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+          {/* Purchase Orders Status */}
+          <div className="bg-surface rounded-xl border border-border p-5">
+            <h3 className="text-sm font-semibold mb-4 text-blue-600 dark:text-blue-400">📋 Purchase Orders</h3>
+            <div className="space-y-3">
+              <div className="flex justify-between items-center">
+                <span className="text-sm text-text-secondary">Pending</span>
+                <span className="inline-flex px-3 py-1 rounded-full bg-warning-100 text-warning-700 dark:bg-warning-500/20 dark:text-warning-400 font-semibold text-sm">{statusSummary.purchase_orders.pending}</span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-sm text-text-secondary">Approved</span>
+                <span className="inline-flex px-3 py-1 rounded-full bg-info-100 text-info-700 dark:bg-info-500/20 dark:text-info-400 font-semibold text-sm">{statusSummary.purchase_orders.approved}</span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-sm text-text-secondary">Partial Received</span>
+                <span className="inline-flex px-3 py-1 rounded-full bg-primary-100 text-primary-700 dark:bg-primary-500/20 dark:text-primary-400 font-semibold text-sm">{statusSummary.purchase_orders.partial_received}</span>
+              </div>
+              <div className="flex justify-between items-center border-t border-border pt-2 mt-2">
+                <span className="text-sm font-medium">Received</span>
+                <span className="inline-flex px-3 py-1 rounded-full bg-success-100 text-success-700 dark:bg-success-500/20 dark:text-success-400 font-semibold text-sm">{statusSummary.purchase_orders.received}</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Materials Status */}
+          <div className="bg-surface rounded-xl border border-border p-5">
+            <h3 className="text-sm font-semibold mb-4 text-green-600 dark:text-green-400">📦 Materials</h3>
+            <div className="space-y-3">
+              <div className="flex justify-between items-center">
+                <span className="text-sm text-text-secondary">Low Stock</span>
+                <span className="inline-flex px-3 py-1 rounded-full bg-warning-100 text-warning-700 dark:bg-warning-500/20 dark:text-warning-400 font-semibold text-sm">{statusSummary.materials.low_stock}</span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-sm text-text-secondary">Out of Stock</span>
+                <span className="inline-flex px-3 py-1 rounded-full bg-error-100 text-error-700 dark:bg-error-500/20 dark:text-error-400 font-semibold text-sm">{statusSummary.materials.out_of_stock}</span>
+              </div>
+              <div className="flex justify-between items-center border-t border-border pt-2 mt-2">
+                <span className="text-sm font-medium">Overstock</span>
+                <span className="inline-flex px-3 py-1 rounded-full bg-purple-100 text-purple-700 dark:bg-purple-500/20 dark:text-purple-400 font-semibold text-sm">{statusSummary.materials.overstock}</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Transactions Status */}
+          <div className="bg-surface rounded-xl border border-border p-5">
+            <h3 className="text-sm font-semibold mb-4 text-purple-600 dark:text-purple-400">🔄 Transactions</h3>
+            <div className="space-y-3">
+              <div className="flex justify-between items-center">
+                <span className="text-sm text-text-secondary">Issued (Deployed)</span>
+                <span className="inline-flex px-3 py-1 rounded-full bg-error-100 text-error-700 dark:bg-error-500/20 dark:text-error-400 font-semibold text-sm">{statusSummary.transactions.issued}</span>
+              </div>
+              <div className="flex justify-between items-center border-t border-border pt-2 mt-2">
+                <span className="text-sm font-medium">Returned</span>
+                <span className="inline-flex px-3 py-1 rounded-full bg-success-100 text-success-700 dark:bg-success-500/20 dark:text-success-400 font-semibold text-sm">{statusSummary.transactions.returned}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Charts Row */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-4">

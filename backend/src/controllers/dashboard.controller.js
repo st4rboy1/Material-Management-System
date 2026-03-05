@@ -178,6 +178,50 @@ exports.getOverstockAlerts = async (req, res, next) => {
   } catch (err) { next(err); }
 };
 
+// GET /api/dashboard/status-summary
+exports.getStatusSummary = async (req, res, next) => {
+  try {
+    const [
+      pendingPOs, approvedPOs, partialReceivedPOs, receivedPOs,
+      issuedTransactions, returnedTransactions,
+      materialCounts
+    ] = await Promise.all([
+      prisma.purchaseOrder.count({ where: { status: 'pending' } }),
+      prisma.purchaseOrder.count({ where: { status: 'approved' } }),
+      prisma.purchaseOrder.count({ where: { status: 'partial_received' } }),
+      prisma.purchaseOrder.count({ where: { status: 'received' } }),
+      prisma.transaction.count({ where: { type: 'issue' } }),
+      prisma.transaction.count({ where: { type: 'return' } }),
+      prisma.$queryRaw`
+        SELECT 
+          SUM(CASE WHEN m.quantity <= m.minimum_stock THEN 1 ELSE 0 END) as low_stock,
+          SUM(CASE WHEN m.quantity = 0 THEN 1 ELSE 0 END) as out_of_stock,
+          SUM(CASE WHEN m.maximum_stock IS NOT NULL AND m.quantity > m.maximum_stock THEN 1 ELSE 0 END) as overstock
+        FROM materials m
+        WHERE m.is_active = true
+      `,
+    ]);
+
+    res.json({
+      purchase_orders: {
+        pending: pendingPOs,
+        approved: approvedPOs,
+        partial_received: partialReceivedPOs,
+        received: receivedPOs,
+      },
+      materials: {
+        low_stock: Number(materialCounts[0].low_stock) || 0,
+        out_of_stock: Number(materialCounts[0].out_of_stock) || 0,
+        overstock: Number(materialCounts[0].overstock) || 0,
+      },
+      transactions: {
+        issued: issuedTransactions,
+        returned: returnedTransactions,
+      },
+    });
+  } catch (err) { next(err); }
+};
+
 // GET /api/dashboard/stock-trends
 exports.getStockTrends = async (req, res, next) => {
   try {

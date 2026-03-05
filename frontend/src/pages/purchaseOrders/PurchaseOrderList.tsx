@@ -24,7 +24,7 @@ interface PurchaseOrder {
   notes?: string; expected_delivery?: string; items?: OrderItem[];
   approved_by_name?: string; approved_at?: string;
 }
-interface OrderItem { id: number; material_name: string; material_sku: string; quantity: number; unit_price: string; total_price: string; received_quantity?: number }
+interface OrderItem { id: number; material_id: number; material_name: string; material_sku: string; quantity: number; unit_price: string; total_price: string; received_quantity?: number }
 interface Pagination { total: number; page: number; limit: number }
 
 export default function PurchaseOrderList() {
@@ -45,6 +45,7 @@ export default function PurchaseOrderList() {
   const [formEditId, setFormEditId] = useState<string|null>(null);
   const [actionDialog, setActionDialog] = useState<'approve'|'reject'|'receive'|'cancel'|null>(null);
   const [receiveQtys, setReceiveQtys] = useState<Record<number, string>>({});
+  const [materialStocks, setMaterialStocks] = useState<Record<number, number>>({});
   const { hasRole } = useAuth();
   const { enqueueSnackbar } = useSnackbar();
 
@@ -66,12 +67,29 @@ export default function PurchaseOrderList() {
     setPagination(p => ({...p, page: 1}));
   };
 
-  // Pre-fill receive quantities when dialog opens
+  // Pre-fill receive quantities and fetch material stocks when dialog opens
   useEffect(() => {
-    if (actionDialog === 'receive' && viewOrder) {
+    if (actionDialog === 'receive' && viewOrder?.items) {
       const initial: Record<number, string> = {};
-      viewOrder.items?.forEach(item => { initial[item.id] = String(item.quantity); });
+      const stocks: Record<number, number> = {};
+      
+      viewOrder.items.forEach(item => { 
+        initial[item.id] = String(item.quantity); 
+      });
       setReceiveQtys(initial);
+      
+      // Fetch materials to get current stock levels
+      api.get('/materials', { params: { limit: 1000 } })
+        .then(res => {
+          const materials = res.data.data || [];
+          // Build a map of material_id -> current stock
+          viewOrder.items?.forEach(item => {
+            const mat = materials.find((m: any) => m.id === item.material_id);
+            if (mat) stocks[item.id] = parseFloat(mat.quantity);
+          });
+          setMaterialStocks(stocks);
+        })
+        .catch(() => {});
     }
   }, [actionDialog, viewOrder]);
 
@@ -342,34 +360,45 @@ export default function PurchaseOrderList() {
               <h2 className="font-semibold">Confirm Received Items</h2>
               <button onClick={() => setActionDialog(null)} className="p-1 rounded hover:bg-surface-alt"><HiOutlineX size={18} /></button>
             </div>
+            <div className="flex items-start gap-2 p-3 rounded-lg bg-info-50 dark:bg-info-500/10 border border-info-200 dark:border-info-500/30 text-xs text-info-700 dark:text-info-300 mb-3">
+              <span className="shrink-0 font-semibold">ℹ️</span>
+              <span>Clicking "Mark as Received" will add the received quantities to material stock. Stock = Current + Received.</span>
+            </div>
+            <p className="text-sm text-text-secondary px-4">Adjust quantities if partial delivery. Items with 0 will be skipped.</p>
             <div className="p-4 space-y-3 max-h-[60vh] overflow-y-auto">
-              <p className="text-sm text-text-secondary">Adjust quantities if partial delivery. Items with 0 will be skipped.</p>
               <table className="w-full text-sm">
                 <thead className="bg-surface-alt">
                   <tr className="border-b border-border">
                     <th className="text-left px-3 py-2 font-semibold">Material</th>
-                    <th className="text-right px-3 py-2 font-semibold">Ordered</th>
+                    <th className="text-right px-3 py-2 font-semibold">Current</th>
                     <th className="text-right px-3 py-2 font-semibold">Received</th>
+                    <th className="text-right px-3 py-2 font-semibold text-success-600 dark:text-success-400">New Total</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {(viewOrder.items ?? []).map(item => (
-                    <tr key={item.id} className="border-b border-border/50">
-                      <td className="px-3 py-2">
-                        <div className="font-medium">{item.material_name}</div>
-                        <div className="text-xs text-text-secondary">{item.material_sku}</div>
-                      </td>
-                      <td className="px-3 py-2 text-right">{item.quantity}</td>
-                      <td className="px-3 py-2">
-                        <input
-                          type="number" min="0" max={item.quantity} step="any"
-                          value={receiveQtys[item.id] ?? item.quantity}
-                          onChange={e => setReceiveQtys(prev => ({ ...prev, [item.id]: e.target.value }))}
-                          className="w-24 ml-auto block rounded-lg border border-border bg-surface-alt px-2 py-1 text-right text-sm focus:ring-1 focus:ring-primary-500 focus:border-primary-500"
-                        />
-                      </td>
-                    </tr>
-                  ))}
+                  {(viewOrder.items ?? []).map(item => {
+                    const currentStock = materialStocks[item.id] ?? 0;
+                    const receivedQty = parseFloat(receiveQtys[item.id] ?? String(item.quantity)) || 0;
+                    const newTotal = currentStock + receivedQty;
+                    return (
+                      <tr key={item.id} className="border-b border-border/50">
+                        <td className="px-3 py-2">
+                          <div className="font-medium">{item.material_name}</div>
+                          <div className="text-xs text-text-secondary">{item.material_sku}</div>
+                        </td>
+                        <td className="px-3 py-2 text-right text-text-secondary">{currentStock}</td>
+                        <td className="px-3 py-2">
+                          <input
+                            type="number" min="0" max={item.quantity} step="any"
+                            value={receiveQtys[item.id] ?? item.quantity}
+                            onChange={e => setReceiveQtys(prev => ({ ...prev, [item.id]: e.target.value }))}
+                            className="w-20 ml-auto block rounded-lg border border-border bg-surface-alt px-2 py-1 text-right text-sm focus:ring-1 focus:ring-primary-500 focus:border-primary-500"
+                          />
+                        </td>
+                        <td className="px-3 py-2 text-right font-semibold text-success-600 dark:text-success-400">{newTotal}</td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

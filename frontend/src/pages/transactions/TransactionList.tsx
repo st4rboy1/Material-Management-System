@@ -173,10 +173,10 @@ export default function TransactionList() {
               <SortableHeader label="Type" field="type" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} />
               <th className="text-left px-4 py-3 font-semibold">Warehouse</th>
               <th className="text-left px-4 py-3 font-semibold">Department</th>
-              <SortableHeader label="Qty" field="quantity" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} textAlign="right" />
-              <th className="text-right px-4 py-3 font-semibold">Prev</th>
-              <th className="text-right px-4 py-3 font-semibold">New</th>
-              <SortableHeader label="Total" field="total_price" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} textAlign="right" />
+              <SortableHeader label="Amount" field="quantity" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} textAlign="right" />
+              <th className="text-right px-4 py-3 font-semibold">Before</th>
+              <th className="text-right px-4 py-3 font-semibold">After</th>
+              <SortableHeader label="Value" field="total_price" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} textAlign="right" />
               <th className="text-left px-4 py-3 font-semibold">By</th>
               <SortableHeader label="Date" field="created_at" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} />
               <th className="text-right px-4 py-3 font-semibold">Actions</th>

@@ -106,6 +106,53 @@ exports.create = async (req, res, next) => {
     const { material_id, type, quantity, unit_price, reference_number, notes,
       from_warehouse_id, to_warehouse_id, department_id } = req.body;
 
+    // Validation: Check for potential double-entry with Purchase Transactions vs POs
+    // Block purchase transactions if ANY open/pending PO exists for the same material
+    if (type === 'purchase') {
+      const mat = await prisma.material.findUnique({ where: { id: parseInt(material_id) } });
+      if (mat) {
+        // Find ANY pending/planned PO for this material (regardless of approval status)
+        const openPO = await prisma.purchaseOrderItem.findFirst({
+          where: {
+            material: {
+              sku: mat.sku
+            },
+            purchaseOrder: {
+              status: {
+                in: ['pending', 'approved', 'partial_received'] // ALL open statuses
+              }
+            }
+          },
+          include: {
+            purchaseOrder: {
+              select: {
+                id: true,
+                orderNumber: true,
+                status: true
+              }
+            },
+            material: {
+              select: {
+                id: true,
+                sku: true,
+                name: true
+              }
+            }
+          }
+        });
+
+        if (openPO) {
+          return res.status(409).json({
+            error: 'Purchase order already planned for this material',
+            warning: `Purchase order ${openPO.purchaseOrder.orderNumber} (status: ${openPO.purchaseOrder.status}) is planned for ${openPO.material?.name} (${openPO.material?.sku}). Complete or cancel that PO first to avoid double-counting.`,
+            po_id: openPO.purchaseOrder.id,
+            po_number: openPO.purchaseOrder.orderNumber,
+            po_status: openPO.purchaseOrder.status,
+          });
+        }
+      }
+    }
+
     const result = await prisma.$transaction(async (tx) => {
       if (type === 'transfer') {
         // Special handling for transfers with multi-warehouse materials

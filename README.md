@@ -7,11 +7,11 @@ A comprehensive full-stack Material Management System built with **React 18 + Ty
 ## Features
 
 ### Core
-- **Dashboard** — Real-time stats (total materials, low stock, reorder alerts, overstock, suppliers, pending POs), stock trends (LineChart), category distribution (PieChart), monthly usage (BarChart), low-stock alerts table, reorder alerts table with pending-PO indicator, overstock alerts, recent transactions; 3-column bottom grid layout
+- **Dashboard** — Real-time stats (total materials, low stock, reorder alerts, overstock, suppliers, pending POs), system status overview (PO statuses, material statuses, transaction counts), stock trends (LineChart), category distribution (PieChart), monthly usage (BarChart), low-stock alerts table, reorder alerts table with pending-PO indicator, overstock alerts, recent transactions; 3-column bottom grid layout
 - **Materials CRUD** — Full inventory management with SKU, barcode/QR code generation, category/warehouse assignment, low-stock/reorder/max-stock thresholds
 - **Categories CRUD** — Hierarchical category management with parent-child support; client-side search/filter
 - **Suppliers CRUD** — Supplier profiles with contact info, rating, payment terms, and **performance analytics** (on-time rate, avg lead time, total received value, recent orders history)
-- **Inventory Transactions** — Stock-in, stock-out, transfer, adjustment, return tracking with automatic quantity updates; **Issue transactions require a Department** to track where materials are deployed; **Multi-warehouse material support** with atomic transfers preventing inventory loss
+- **Inventory Transactions** — Stock-in, stock-out, transfer, adjustment, return tracking with automatic quantity updates; **Issue transactions require a Department** to track where materials are deployed; **Return transactions require a Department selector** (filtered to departments that previously received issued materials); **Multi-warehouse material support** with atomic transfers preventing inventory loss
 - **Departments CRUD** — Track which department received issued materials; searchable by name/code; linked to transactions for full traceability (Admin/Manager only)
 - **Purchase Orders** — Create, approve/reject/receive/cancel workflow with line items and automatic stock update on receive; **per-item partial receive** (each line item has an editable received quantity); Purchase Order form locks the Order Items section until Supplier and Warehouse are both selected; material dropdown automatically filters by selected warehouse
 - **Warehouses** — Multi-warehouse support with user-linked manager assignment; view modal shows **capacity utilization progress bar** (color-coded: green/amber/red) alongside material drilldown table
@@ -21,7 +21,7 @@ A comprehensive full-stack Material Management System built with **React 18 + Ty
 
 ### Advanced
 - **Authentication & Authorization** — JWT tokens, bcrypt password hashing, role-based access (Admin / Manager / Staff); rate-limited login and register routes; change-password page for all users
-- **Dark/Light Mode** — Persistent theme toggle via `ThemeContext` + localStorage
+- **Dark/Light Mode & Color Themes** — Persistent dark/light mode + 4 color palettes (Default Blue, Slate, Ocean, Warm) selectable via Profile Settings; theme preference saved to localStorage
 - **CSV & Excel Export** — Export materials (CSV + Excel), transactions, and purchase orders
 - **QR Code/Barcode** — Generate QR codes for materials
 - **Email Notifications** — Low-stock alert emails via Nodemailer
@@ -47,6 +47,62 @@ A comprehensive full-stack Material Management System built with **React 18 + Ty
 | Security   | Helmet, CORS, express-rate-limit, xss-clean, hpp, input validation, env var startup check |
 | Export     | xlsx, csv-writer, qrcode |
 | Email      | Nodemailer |
+
+---
+
+## Stock Management Workflows
+
+### Overview
+Stock quantity changes occur through two independent workflows: **Purchase Orders** and **Inventory Transactions**. Understanding when to use each is critical to prevent double-counting and maintain accurate inventory levels.
+
+### When to Use Purchase Orders (POs)
+
+**Use Purchase Orders for:**
+- ✅ **Formal supplier orders** that require approval workflow (create → approve → receive)
+- ✅ **Tracked receipting** with per-item received quantities and delivery confirmation
+- ✅ **Budget/approval records** when orders need manager sign-off before procurement
+- ✅ **Expected delivery dates** and order history tracking
+
+**Flow:** Create PO → Supplier approves/rejects → Receive items (quantity per line item) → Auto-updates stock  
+**Best for:** Regular, recurring supplier orders with formal governance
+
+### When to Use Transactions (Inventory Adjustments)
+
+**Use Transactions for:**
+- ✅ **Ad-hoc/emergency purchases** that don't require formal PO approval
+- ✅ **Stock adjustments & corrections** (count discrepancies, damaged goods, manual corrections)
+- ✅ **Internal transfers** between warehouses
+- ✅ **Stock issues** to departments (tracked for allocation traceability)
+- ✅ **Returns** from suppliers or customers
+- ✅ **Non-supplier receipts** (donated stock, recovered items, manufacturing output)
+
+**Flow:** Select type (purchase/issue/transfer/return/adjustment) → Material → Quantity → Confirm  
+**Best for:** Quick, flexible stock adjustments without approval overhead
+
+### Critical Rule: Avoid Double-Counting
+
+⚠️ **Never record the same physical items in both a PO and a Transaction.**
+
+**Examples of incorrect double-entry:**
+- ❌ Create PO for 100 units → Receive PO (+100 units) → Create purchase transaction for same 100 units (+100 units) = 200 recorded, 100 actual
+- ❌ Mark PO as received (+50 units) → Adjust inventory with transaction purchase (+50 units) = double counting
+
+**System Safeguards:**
+- When creating a **purchase transaction**, the system checks for **any open/pending PO** for the same material (pending, approved, or partial_received)
+- If found, you'll see a warning: "Purchase order #XXX is planned for this material. Complete or cancel that PO first to avoid double-counting."
+- This prevents accidental double-entry of the same stock items across both systems
+- **Stock increases only when PO is marked as Received**, not when approved
+
+### Decision Tree
+
+```
+Do you need formal approval before buying?
+├─ YES → Use Purchase Order
+│  └─ Follow PO workflow: Create → Approve → Receive
+│
+└─ NO → Use Transaction (Purchase type)
+   └─ Quick adjustment for emergency/non-supplier stock
+```
 
 ---
 
@@ -374,6 +430,7 @@ npx playwright install chromium
 | GET    | `/api/dashboard/reorder-alerts` | Items at or below reorder point (with pending PO count) |
 | GET    | `/api/dashboard/overstock-alerts` | Items above maximum stock level |
 | GET    | `/api/dashboard/stock-trends` | Stock trends over time |
+| GET    | `/api/dashboard/status-summary` | System-wide status counts (PO statuses, material statuses, transaction types) |
 
 ### Users (Admin)
 | Method | Endpoint | Description |
