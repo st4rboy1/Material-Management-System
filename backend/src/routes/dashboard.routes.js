@@ -57,4 +57,22 @@ router.get('/low-stock-alerts', auth, dashboardController.getLowStockAlerts);
  */
 router.get('/stock-trends', auth, dashboardController.getStockTrends);
 
+/**
+ * @swagger
+ * /api/dashboard/reorder-alerts:
+ *   get:
+ *     tags: [Dashboard]
+ *     summary: Get materials at reorder point (not yet at low stock)
+ */
+router.get('/reorder-alerts', auth, dashboardController.getReorderAlerts);
+
+/**
+ * @swagger
+ * /api/dashboard/overstock-alerts:
+ *   get:
+ *     tags: [Dashboard]
+ *     summary: Get overstocked materials (above maximum stock)
+ */
+router.get('/overstock-alerts', auth, dashboardController.getOverstockAlerts);
+
 module.exports = router;

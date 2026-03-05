@@ -251,6 +251,24 @@ export default function WarehouseList() {
                 </div>
               </div>
 
+              {/* Capacity utilization */}
+              {viewWh.capacity != null && viewWh.capacity > 0 && (() => {
+                const pct = Math.min(100, Math.round((viewWh.total_items / viewWh.capacity) * 100));
+                const color = pct >= 90 ? 'bg-error-500' : pct >= 70 ? 'bg-warning-500' : 'bg-success-500';
+                return (
+                  <div className="rounded-lg bg-surface-alt p-3">
+                    <div className="flex justify-between text-xs mb-1.5">
+                      <span className="font-medium">Capacity Utilization</span>
+                      <span className="text-text-secondary">{viewWh.total_items} / {viewWh.capacity} items ({pct}%)</span>
+                    </div>
+                    <div className="w-full h-2.5 rounded-full bg-surface overflow-hidden">
+                      <div className={`h-2.5 rounded-full transition-all ${color}`} style={{ width: `${pct}%` }} />
+                    </div>
+                    {pct >= 90 && <p className="text-xs text-error-500 mt-1">⚠ Near capacity — consider redistributing stock</p>}
+                  </div>
+                );
+              })()}
+
               {/* Materials Table */}
               <div>
                 <h3 className="font-semibold mb-2">Materials in this Warehouse</h3>

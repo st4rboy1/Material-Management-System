@@ -12,6 +12,7 @@ import clsx from 'clsx';
 
 interface Supplier { id:number; name:string; code:string; contact_person?:string; email?:string; phone?:string; city?:string; state?:string; country?:string; address?:string; website?:string; tax_id?:string; payment_terms?:string; rating:string; material_count?:number; is_active?:boolean; notes?:string; created_at?:string; updated_at?:string }
 interface Pagination { total:number; page:number; limit:number }
+interface SupplierPerformance { total_orders:number; received_orders:number; pending_orders:number; on_time_rate:number|null; avg_lead_days:number|null; total_received_value:number; recent_orders:{ id:string; status:string; total_amount:string; expected_delivery?:string; actual_delivery?:string; on_time?:boolean }[] }
 
 function StarRating({ value }: { value: number }) {
   return (
@@ -35,6 +36,7 @@ export default function SupplierList() {
   const [bulkDeleteConfirm, setBulkDeleteConfirm] = useState(false);
   const [viewId, setViewId] = useState<number|null>(null);
   const [viewSupplier, setViewSupplier] = useState<Supplier|null>(null);
+  const [supplierPerf, setSupplierPerf] = useState<SupplierPerformance|null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [formEditId, setFormEditId] = useState<number|null>(null);
   const { hasRole } = useAuth();
@@ -59,8 +61,9 @@ export default function SupplierList() {
   useEffect(() => { fetchSuppliers(); }, [fetchSuppliers]);
 
   useEffect(() => {
-    if (!viewId) { setViewSupplier(null); return; }
+    if (!viewId) { setViewSupplier(null); setSupplierPerf(null); return; }
     api.get(`/suppliers/${viewId}`).then(r => setViewSupplier(r.data)).catch(() => setViewId(null));
+    api.get(`/suppliers/${viewId}/performance`).then(r => setSupplierPerf(r.data)).catch(() => setSupplierPerf(null));
   }, [viewId]);
 
   const handleDelete = async () => {
@@ -203,6 +206,69 @@ export default function SupplierList() {
                 </div>
               )}
               {viewSupplier.notes && <div><p className="text-xs text-text-secondary mb-1">Notes</p><p>{viewSupplier.notes}</p></div>}
+
+              {/* Performance analytics */}
+              {supplierPerf && (
+                <div className="border-t border-border pt-4">
+                  <h3 className="font-semibold mb-3">Supplier Performance</h3>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+                    <div className="rounded-lg bg-surface-alt p-3 text-center">
+                      <p className="text-xl font-bold">{supplierPerf.total_orders}</p>
+                      <p className="text-xs text-text-secondary mt-1">Total Orders</p>
+                    </div>
+                    <div className="rounded-lg bg-surface-alt p-3 text-center">
+                      <p className="text-xl font-bold">{supplierPerf.received_orders}</p>
+                      <p className="text-xs text-text-secondary mt-1">Received</p>
+                    </div>
+                    <div className="rounded-lg bg-surface-alt p-3 text-center">
+                      <p className={`text-xl font-bold ${supplierPerf.on_time_rate != null && supplierPerf.on_time_rate >= 80 ? 'text-success-500' : supplierPerf.on_time_rate != null ? 'text-warning-500' : ''}`}>
+                        {supplierPerf.on_time_rate != null ? `${supplierPerf.on_time_rate}%` : '—'}
+                      </p>
+                      <p className="text-xs text-text-secondary mt-1">On-Time Rate</p>
+                    </div>
+                    <div className="rounded-lg bg-surface-alt p-3 text-center">
+                      <p className="text-xl font-bold">{supplierPerf.avg_lead_days != null ? `${supplierPerf.avg_lead_days}d` : '—'}</p>
+                      <p className="text-xs text-text-secondary mt-1">Avg Lead Time</p>
+                    </div>
+                  </div>
+                  {supplierPerf.recent_orders.length > 0 && (
+                    <div className="rounded-lg border border-border overflow-hidden">
+                      <div className="px-3 py-2 bg-surface-alt text-xs font-semibold border-b border-border">Recent Orders</div>
+                      <table className="w-full text-xs">
+                        <thead className="bg-surface-alt">
+                          <tr className="border-b border-border">
+                            <th className="text-left px-3 py-1.5 font-semibold">Order ID</th>
+                            <th className="text-left px-3 py-1.5 font-semibold">Status</th>
+                            <th className="text-right px-3 py-1.5 font-semibold">Amount</th>
+                            <th className="text-center px-3 py-1.5 font-semibold">On-Time</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {supplierPerf.recent_orders.map(o => (
+                            <tr key={o.id} className="border-b border-border/50">
+                              <td className="px-3 py-1.5 font-mono">{o.id.slice(0,8)}…</td>
+                              <td className="px-3 py-1.5">
+                                <span className={clsx('px-1.5 py-0.5 rounded-full text-xs font-medium',
+                                  o.status === 'received' ? 'bg-success-100 text-success-700 dark:bg-success-500/20 dark:text-success-400' :
+                                  o.status === 'pending' ? 'bg-warning-100 text-warning-700 dark:bg-warning-500/20 dark:text-warning-400' :
+                                  'bg-gray-100 text-gray-600 dark:bg-gray-500/20 dark:text-gray-400'
+                                )}>{o.status}</span>
+                              </td>
+                              <td className="px-3 py-1.5 text-right">${parseFloat(o.total_amount).toLocaleString()}</td>
+                              <td className="px-3 py-1.5 text-center">
+                                {o.on_time == null ? <span className="text-text-secondary">—</span>
+                                  : o.on_time ? <span className="text-success-500">✓</span>
+                                  : <span className="text-error-500">✗</span>}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              )}
+
               <div className="grid grid-cols-2 gap-3 text-xs text-text-secondary">
                 {viewSupplier.created_at && <div>Created: {new Date(viewSupplier.created_at).toLocaleString()}</div>}
                 {viewSupplier.updated_at && <div>Updated: {new Date(viewSupplier.updated_at).toLocaleString()}</div>}

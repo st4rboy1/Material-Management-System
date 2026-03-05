@@ -23,8 +23,8 @@ const typeColors: Record<string, string> = {
 };
 
 interface DashboardStats {
-  total_materials: number; low_stock_count: number; total_suppliers: number;
-  recent_transactions: number; pending_purchase_orders: number; total_warehouses: number;
+  total_materials: number; low_stock_count: number; reorder_alert_count: number; overstock_count: number;
+  total_suppliers: number; recent_transactions: number; pending_purchase_orders: number; total_warehouses: number;
   total_inventory_value: number;
 }
 interface MonthlyUsageItem { month: string; type: string; total_quantity: string }
@@ -32,6 +32,8 @@ interface MonthlyUsageChart { month: string;[type: string]: string | number }
 interface StockByCategory { category: string; total_value: string }
 interface Transaction { id: number; material_name: string; sku: string; type: string; quantity: number; performed_by_name: string }
 interface LowStockAlert { id: number; name: string; sku: string; quantity: string; unit: string; minimum_stock: number; stock_percentage?: number }
+interface ReorderAlert { id: number; name: string; sku: string; quantity: number; reorder_point: number; minimum_stock: number; unit: string; supplier_name?: string; warehouse_name?: string; stock_percentage: number; pending_pos: number }
+interface OverstockAlert { id: number; name: string; sku: string; quantity: number; maximum_stock: number; unit: string; warehouse_name?: string; excess: number }
 interface StockTrend { date: string; stock_in: number; stock_out: number }
 
 export default function Dashboard() {
@@ -40,16 +42,19 @@ export default function Dashboard() {
   const [stockByCategory, setStockByCategory] = useState<StockByCategory[]>([]);
   const [recentTransactions, setRecentTransactions] = useState<Transaction[]>([]);
   const [lowStockAlerts, setLowStockAlerts] = useState<LowStockAlert[]>([]);
+  const [reorderAlerts, setReorderAlerts] = useState<ReorderAlert[]>([]);
+  const [overstockAlerts, setOverstockAlerts] = useState<OverstockAlert[]>([]);
   const [stockTrends, setStockTrends] = useState<StockTrend[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchDashboard = async () => {
       try {
-        const [statsRes, usageRes, categoryRes, txnRes, alertRes, trendsRes] = await Promise.all([
+        const [statsRes, usageRes, categoryRes, txnRes, alertRes, trendsRes, reorderRes, overstockRes] = await Promise.all([
           api.get('/dashboard/stats'), api.get('/dashboard/monthly-usage'),
           api.get('/dashboard/stock-by-category'), api.get('/dashboard/recent-transactions'),
           api.get('/dashboard/low-stock-alerts'), api.get('/dashboard/stock-trends'),
+          api.get('/dashboard/reorder-alerts'), api.get('/dashboard/overstock-alerts'),
         ]);
         setStats(statsRes.data);
         const monthMap: Record<string, MonthlyUsageChart> = {};
@@ -61,6 +66,8 @@ export default function Dashboard() {
         setStockByCategory((categoryRes.data as StockByCategory[]).filter(c => parseFloat(c.total_value) > 0));
         setRecentTransactions(txnRes.data);
         setLowStockAlerts(alertRes.data);
+        setReorderAlerts(reorderRes.data);
+        setOverstockAlerts(overstockRes.data);
         setStockTrends(trendsRes.data.map((d: { date: string; stock_in: string; stock_out: string }) => ({
           ...d, stock_in: parseFloat(d.stock_in), stock_out: parseFloat(d.stock_out),
         })));
@@ -90,10 +97,10 @@ export default function Dashboard() {
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 mb-4">
         <StatCard title="Total Materials" value={stats?.total_materials || 0} icon={<HiOutlineCube size={20} />} color="#1976d2" />
         <StatCard title="Low Stock" value={stats?.low_stock_count || 0} icon={<HiOutlineExclamation size={20} />} color="#f44336" subtitle="Below minimum" />
-        <StatCard title="Suppliers" value={stats?.total_suppliers || 0} icon={<HiOutlineTruck size={20} />} color="#ff9800" />
-        <StatCard title="Recent Txns" value={stats?.recent_transactions || 0} icon={<HiOutlineSwitchHorizontal size={20} />} color="#4caf50" subtitle="Last 30 days" />
-        <StatCard title="Pending POs" value={stats?.pending_purchase_orders || 0} icon={<HiOutlineShoppingCart size={20} />} color="#9c27b0" />
-        <StatCard title="Warehouses" value={stats?.total_warehouses || 0} icon={<HiOutlineOfficeBuilding size={20} />} color="#00bcd4" />
+        <StatCard title="Reorder" value={stats?.reorder_alert_count || 0} icon={<HiOutlineShoppingCart size={20} />} color="#ff9800" subtitle="At reorder point" />
+        <StatCard title="Overstocked" value={stats?.overstock_count || 0} icon={<HiOutlineOfficeBuilding size={20} />} color="#9c27b0" subtitle="Above maximum" />
+        <StatCard title="Suppliers" value={stats?.total_suppliers || 0} icon={<HiOutlineTruck size={20} />} color="#607d8b" />
+        <StatCard title="Pending POs" value={stats?.pending_purchase_orders || 0} icon={<HiOutlineSwitchHorizontal size={20} />} color="#00bcd4" />
       </div>
 
       {/* Inventory Value Banner */}
@@ -145,18 +152,17 @@ export default function Dashboard() {
         </ResponsiveContainer>
       </div>
 
-      {/* Bottom: Low Stock + Recent Txns */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      {/* Bottom: Low Stock + Reorder + Recent Txns */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {/* Low Stock Alerts */}
         <div className="bg-surface rounded-xl border border-border overflow-hidden">
           <div className="p-4 border-b border-border">
-            <h3 className="text-base font-semibold text-error-500">⚠️ Low Stock Alerts ({lowStockAlerts.length})</h3>
+            <h3 className="text-base font-semibold text-error-500">⚠️ Low Stock ({lowStockAlerts.length})</h3>
           </div>
           <table className="w-full text-sm">
             <thead className="bg-surface-alt"><tr className="border-b border-border">
               <th className="text-left px-4 py-2 font-semibold">Material</th>
-              <th className="text-left px-4 py-2 font-semibold">Current</th>
-              <th className="text-left px-4 py-2 font-semibold">Min</th>
+              <th className="text-left px-4 py-2 font-semibold">Stock</th>
               <th className="text-left px-4 py-2 font-semibold">Status</th>
             </tr></thead>
             <tbody>
@@ -167,7 +173,6 @@ export default function Dashboard() {
                     <div className="text-xs text-text-secondary">{item.sku}</div>
                   </td>
                   <td className="px-4 py-2">{item.quantity} {item.unit}</td>
-                  <td className="px-4 py-2">{item.minimum_stock}</td>
                   <td className="px-4 py-2">
                     <span className={clsx('px-2 py-0.5 rounded-full text-xs font-medium',
                       parseFloat(item.quantity) === 0 ? 'bg-error-100 text-error-700 dark:bg-error-500/20 dark:text-error-400' : 'bg-warning-100 text-warning-700 dark:bg-warning-500/20 dark:text-warning-400'
@@ -176,10 +181,61 @@ export default function Dashboard() {
                 </tr>
               ))}
               {lowStockAlerts.length === 0 && (
-                <tr><td colSpan={4} className="px-4 py-6 text-center text-success-500">All materials are well stocked! ✅</td></tr>
+                <tr><td colSpan={3} className="px-4 py-6 text-center text-success-500">All materials stocked ✅</td></tr>
               )}
             </tbody>
           </table>
+        </div>
+
+        {/* Reorder Alerts */}
+        <div className="bg-surface rounded-xl border border-border overflow-hidden">
+          <div className="p-4 border-b border-border">
+            <h3 className="text-base font-semibold text-warning-500">🔔 Reorder Alerts ({reorderAlerts.length})</h3>
+          </div>
+          <table className="w-full text-sm">
+            <thead className="bg-surface-alt"><tr className="border-b border-border">
+              <th className="text-left px-4 py-2 font-semibold">Material</th>
+              <th className="text-left px-4 py-2 font-semibold">Stock</th>
+              <th className="text-left px-4 py-2 font-semibold">PO?</th>
+            </tr></thead>
+            <tbody>
+              {reorderAlerts.slice(0, 8).map(item => (
+                <tr key={item.id} className="border-b border-border/50">
+                  <td className="px-4 py-2">
+                    <div className="font-medium">{item.name}</div>
+                    <div className="text-xs text-text-secondary">{item.supplier_name || item.sku}</div>
+                  </td>
+                  <td className="px-4 py-2">{item.quantity} {item.unit}<div className="text-xs text-text-secondary">Reorder: {item.reorder_point}</div></td>
+                  <td className="px-4 py-2">
+                    {item.pending_pos > 0
+                      ? <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-info-100 text-info-700 dark:bg-info-500/20 dark:text-info-400">{item.pending_pos} PO</span>
+                      : <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-error-100 text-error-700 dark:bg-error-500/20 dark:text-error-400">None</span>}
+                  </td>
+                </tr>
+              ))}
+              {reorderAlerts.length === 0 && (
+                <tr><td colSpan={3} className="px-4 py-6 text-center text-success-500">No reorder needed ✅</td></tr>
+              )}
+            </tbody>
+          </table>
+          {overstockAlerts.length > 0 && (
+            <>
+              <div className="p-4 border-t border-b border-border">
+                <h3 className="text-base font-semibold text-purple-500">📦 Overstocked ({overstockAlerts.length})</h3>
+              </div>
+              <table className="w-full text-sm">
+                <tbody>
+                  {overstockAlerts.slice(0, 4).map(item => (
+                    <tr key={item.id} className="border-b border-border/50">
+                      <td className="px-4 py-2 font-medium">{item.name}</td>
+                      <td className="px-4 py-2 text-xs text-text-secondary">{item.quantity} / max {item.maximum_stock} {item.unit}</td>
+                      <td className="px-4 py-2"><span className="px-2 py-0.5 rounded-full text-xs font-medium bg-purple-100 text-purple-700 dark:bg-purple-500/20 dark:text-purple-400">+{item.excess}</span></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </>
+          )}
         </div>
 
         {/* Recent Transactions */}
@@ -192,7 +248,6 @@ export default function Dashboard() {
               <th className="text-left px-4 py-2 font-semibold">Material</th>
               <th className="text-left px-4 py-2 font-semibold">Type</th>
               <th className="text-left px-4 py-2 font-semibold">Qty</th>
-              <th className="text-left px-4 py-2 font-semibold">By</th>
             </tr></thead>
             <tbody>
               {recentTransactions.slice(0, 8).map(txn => (
@@ -205,7 +260,6 @@ export default function Dashboard() {
                     <span className={clsx('px-2 py-0.5 rounded-full text-xs font-medium', typeColors[txn.type] || 'bg-gray-100 text-gray-600')}>{txn.type}</span>
                   </td>
                   <td className="px-4 py-2">{txn.quantity}</td>
-                  <td className="px-4 py-2 text-xs text-text-secondary">{txn.performed_by_name}</td>
                 </tr>
               ))}
             </tbody>

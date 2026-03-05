@@ -2,6 +2,7 @@
 const auditLog = require('../utils/auditLog');
 const { formatPaginationResponse } = require('../utils/pagination');
 const { sendLowStockAlert } = require('../utils/email');
+const { notifyAdminsAndManagers } = require('../utils/createNotification');
 
 // GET /api/transactions
 exports.getAll = async (req, res, next) => {
@@ -275,7 +276,13 @@ exports.create = async (req, res, next) => {
       }, req);
 
     if (result.newQuantity <= parseFloat((result.sourceMaterial || result.material).minimum_stock)) {
-      sendLowStockAlert([{ ...(result.sourceMaterial || result.material), quantity: result.newQuantity }]).catch(console.error);
+      const mat = result.sourceMaterial || result.material;
+      sendLowStockAlert([{ ...mat, quantity: result.newQuantity }]).catch(console.error);
+      notifyAdminsAndManagers({
+        title: 'Low Stock Alert',
+        message: `${mat.name} is running low (${result.newQuantity} ${mat.unit} remaining — minimum: ${mat.minimum_stock}).`,
+        type: 'warning', link: '/materials',
+      }).catch(() => {});
     }
 
     res.status(201).json({ message: 'Transaction created.', transaction: result.txn });

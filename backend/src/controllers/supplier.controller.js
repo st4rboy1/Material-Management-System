@@ -60,6 +60,52 @@ exports.getById = async (req, res, next) => {
   } catch (err) { next(err); }
 };
 
+// GET /api/suppliers/:id/performance
+exports.getPerformance = async (req, res, next) => {
+  try {
+    const supplierId = parseInt(req.params.id);
+    const supplier = await prisma.supplier.findUnique({ where: { id: supplierId } });
+    if (!supplier) return res.status(404).json({ error: 'Supplier not found.' });
+
+    const pos = await prisma.purchaseOrder.findMany({
+      where: { supplierId },
+      select: { id: true, orderNumber: true, status: true, totalAmount: true, expectedDelivery: true, actualDelivery: true, createdAt: true },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    const received = pos.filter(p => p.status === 'received');
+    const withExpected = received.filter(p => p.expectedDelivery && p.actualDelivery);
+    const onTime = withExpected.filter(p => new Date(p.actualDelivery) <= new Date(p.expectedDelivery));
+    const avgLeadDays = received.length > 0
+      ? received.reduce((sum, p) => {
+          const days = (new Date(p.actualDelivery || p.createdAt) - new Date(p.createdAt)) / (1000 * 60 * 60 * 24);
+          return sum + days;
+        }, 0) / received.length
+      : null;
+    const totalValue = received.reduce((sum, p) => sum + parseFloat(p.totalAmount), 0);
+
+    res.json({
+      supplier_id: supplierId,
+      total_orders: pos.length,
+      received_orders: received.length,
+      pending_orders: pos.filter(p => p.status === 'pending').length,
+      on_time_rate: withExpected.length > 0 ? Math.round((onTime.length / withExpected.length) * 100) : null,
+      avg_lead_days: avgLeadDays !== null ? Math.round(avgLeadDays * 10) / 10 : null,
+      total_received_value: totalValue,
+      recent_orders: pos.slice(0, 10).map(p => ({
+        id: p.id, order_number: p.orderNumber, status: p.status,
+        total_amount: parseFloat(p.totalAmount),
+        expected_delivery: p.expectedDelivery,
+        actual_delivery: p.actualDelivery,
+        created_at: p.createdAt,
+        on_time: p.expectedDelivery && p.actualDelivery
+          ? new Date(p.actualDelivery) <= new Date(p.expectedDelivery)
+          : null,
+      })),
+    });
+  } catch (err) { next(err); }
+};
+
 // POST /api/suppliers
 exports.create = async (req, res, next) => {
   try {

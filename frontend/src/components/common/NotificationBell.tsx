@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { HiOutlineBell, HiOutlineExclamation, HiOutlineCheckCircle } from 'react-icons/hi';
+import { HiOutlineBell, HiOutlineExclamation, HiOutlineCheckCircle, HiOutlineX } from 'react-icons/hi';
 import { useNavigate } from 'react-router-dom';
 import clsx from 'clsx';
 import api from '../../services/api';
@@ -23,6 +23,16 @@ interface ActivityEntry {
   details: string | null;
   created_at: string;
   user_name: string | null;
+}
+
+interface DbNotification {
+  id: number;
+  title: string;
+  message: string;
+  type: string;
+  is_read: boolean;
+  link?: string | null;
+  created_at: string;
 }
 
 /* ─── Helpers ────────────────────────────────────────────────── */
@@ -80,9 +90,10 @@ export default function NotificationBell() {
   const wrapperRef = useRef<HTMLDivElement>(null);
 
   const [open, setOpen]         = useState(false);
-  const [tab, setTab]           = useState<'alerts' | 'activity'>('alerts');
+  const [tab, setTab]           = useState<'alerts' | 'activity' | 'inbox'>('alerts');
   const [alerts, setAlerts]     = useState<LowStockAlert[]>([]);
   const [activity, setActivity] = useState<ActivityEntry[]>([]);
+  const [notifications, setNotifications] = useState<DbNotification[]>([]);
   const [readIds, setReadIds]   = useState<Set<number>>(loadReadIds);
 
   const fetchAlerts = useCallback(async () => {
@@ -99,12 +110,20 @@ export default function NotificationBell() {
     } catch { /* non-critical */ }
   }, []);
 
+  const fetchNotifications = useCallback(async () => {
+    try {
+      const res = await api.get('/notifications', { params: { limit: 20 } });
+      setNotifications(res.data?.data || []);
+    } catch { /* non-critical */ }
+  }, []);
+
   useEffect(() => {
     fetchAlerts();
     fetchActivity();
-    const t = setInterval(() => { fetchAlerts(); fetchActivity(); }, POLL_MS);
+    fetchNotifications();
+    const t = setInterval(() => { fetchAlerts(); fetchActivity(); fetchNotifications(); }, POLL_MS);
     return () => clearInterval(t);
-  }, [fetchAlerts, fetchActivity]);
+  }, [fetchAlerts, fetchActivity, fetchNotifications]);
 
   // Close on outside click
   useEffect(() => {
@@ -118,7 +137,23 @@ export default function NotificationBell() {
 
   // Derived counts
   const unreadActivity = activity.filter(e => !readIds.has(e.id)).length;
-  const totalBadge     = alerts.length + unreadActivity;
+  const unreadNotif    = notifications.filter(n => !n.is_read).length;
+  const totalBadge     = alerts.length + unreadActivity + unreadNotif;
+
+  const markOneNotifRead = async (id: number) => {
+    setNotifications(prev => prev.map(n => n.id === id ? { ...n, is_read: true } : n));
+    try { await api.patch(`/notifications/${id}/read`); } catch { fetchNotifications(); }
+  };
+
+  const deleteNotif = async (id: number) => {
+    setNotifications(prev => prev.filter(n => n.id !== id));
+    try { await api.delete(`/notifications/${id}`); } catch { fetchNotifications(); }
+  };
+
+  const markAllNotifsRead = async () => {
+    setNotifications(prev => prev.map(n => ({ ...n, is_read: true })));
+    try { await api.patch('/notifications/mark-all-read'); } catch { fetchNotifications(); }
+  };
 
   const markAllRead = () => {
     const next = new Set([...readIds, ...activity.map(e => e.id)]);
@@ -164,11 +199,20 @@ export default function NotificationBell() {
                 Mark all as read
               </button>
             )}
+            {tab === 'inbox' && unreadNotif > 0 && (
+              <button
+                onClick={markAllNotifsRead}
+                className="flex items-center gap-1 text-xs text-primary-500 hover:text-primary-600 font-medium transition-colors"
+              >
+                <HiOutlineCheckCircle size={14} />
+                Mark all as read
+              </button>
+            )}
           </div>
 
           {/* Tabs */}
           <div className="flex border-b border-border shrink-0">
-            {(['alerts', 'activity'] as const).map(t => (
+            {(['alerts', 'activity', 'inbox'] as const).map(t => (
               <button
                 key={t}
                 onClick={() => setTab(t)}
@@ -179,7 +223,7 @@ export default function NotificationBell() {
                     : 'text-text-secondary hover:text-text-primary',
                 )}
               >
-                {t === 'alerts' ? 'Low Stock' : 'Recent Activity'}
+                {t === 'alerts' ? 'Low Stock' : t === 'activity' ? 'Activity' : 'Inbox'}
                 {t === 'alerts' && alerts.length > 0 && (
                   <span className="ml-1.5 px-1.5 py-0.5 rounded-full bg-error-100 text-error-700 dark:bg-error-500/20 dark:text-error-400 text-[10px] font-bold">
                     {alerts.length}
@@ -188,6 +232,11 @@ export default function NotificationBell() {
                 {t === 'activity' && unreadActivity > 0 && (
                   <span className="ml-1.5 px-1.5 py-0.5 rounded-full bg-primary-100 text-primary-700 dark:bg-primary-500/20 dark:text-primary-400 text-[10px] font-bold">
                     {unreadActivity}
+                  </span>
+                )}
+                {t === 'inbox' && unreadNotif > 0 && (
+                  <span className="ml-1.5 px-1.5 py-0.5 rounded-full bg-primary-100 text-primary-700 dark:bg-primary-500/20 dark:text-primary-400 text-[10px] font-bold">
+                    {unreadNotif}
                   </span>
                 )}
               </button>
@@ -302,9 +351,52 @@ export default function NotificationBell() {
                   );
                 })
             )}
-          </div>
+            {/* ── Inbox tab ── */}
+            {tab === 'inbox' && (
+              notifications.length === 0
+                ? (
+                  <div className="flex flex-col items-center gap-2 py-10 text-text-secondary">
+                    <HiOutlineCheckCircle size={28} className="text-success-500" />
+                    <p className="text-sm">Your inbox is empty</p>
+                  </div>
+                )
+                : notifications.map(n => (
+                  <div
+                    key={n.id}
+                    onClick={() => {
+                      markOneNotifRead(n.id);
+                      if (n.link) { setOpen(false); navigate(n.link); }
+                    }}
+                    className={clsx(
+                      'px-4 py-3 border-b border-border/50 last:border-0 flex items-start gap-3 transition-colors',
+                      n.link ? 'cursor-pointer' : 'cursor-default',
+                      !n.is_read ? 'bg-primary-500/5 hover:bg-primary-500/10' : 'hover:bg-surface-alt/50',
+                    )}
+                  >
+                    <div className={clsx(
+                      'mt-1.5 shrink-0 w-2.5 h-2.5 rounded-full',
+                      n.type === 'success' ? 'bg-success-500' :
+                      n.type === 'warning' ? 'bg-warning-500' :
+                      n.type === 'error'   ? 'bg-error-500'   : 'bg-info-500'
+                    )} />
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-start justify-between gap-2">
+                        <p className={clsx('text-sm leading-tight', !n.is_read && 'font-semibold')}>{n.title}</p>
+                        <button
+                          onClick={(e) => { e.stopPropagation(); deleteNotif(n.id); }}
+                          className="shrink-0 p-0.5 rounded hover:bg-surface-alt text-text-secondary"
+                          title="Dismiss"
+                        ><HiOutlineX size={12} /></button>
+                      </div>
+                      <p className="text-xs text-text-secondary mt-0.5 line-clamp-2">{n.message}</p>
+                      <p className="text-[11px] text-text-secondary mt-1">{timeAgo(n.created_at)}</p>
+                    </div>
+                    {!n.is_read && <span className="mt-1.5 shrink-0 w-2 h-2 rounded-full bg-primary-500" />}
+                  </div>
+                ))
+            )}
 
-          {/* Footer — audit log is admin-only */}
+          </div>
           {user?.role === 'admin' && (
             <div className="px-4 py-2.5 border-t border-border text-center shrink-0">
               <button
