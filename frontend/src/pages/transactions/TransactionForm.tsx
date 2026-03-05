@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useSnackbar } from 'notistack';
-import { HiOutlineSave, HiOutlineInformationCircle, HiOutlineX } from 'react-icons/hi';
+import { HiOutlineSave, HiOutlineX } from 'react-icons/hi';
 import clsx from 'clsx';
 import api from '../../services/api';
 
