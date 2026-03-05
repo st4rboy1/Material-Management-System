@@ -9,6 +9,8 @@ interface Props { id?: string | null; onClose: () => void; onSaved: () => void }
 interface Material { id: number; name: string; sku: string; quantity: number | string; unit: string; is_low_stock: boolean; warehouse_id: number; warehouse_name: string }
 interface Warehouse { id: number; name: string; code: string }
 interface Department { id: number; name: string; code: string }
+interface IssuedMaterial { id: number; name: string; sku: string; unit: string; issued_quantity: number; returned_quantity: number; available_to_return: number; from_warehouse_id: number | null; from_warehouse_name: string | null; from_warehouse_code: string | null }
+interface MaterialHeld { id: number; name: string; sku: string; unit: string; quantity_held: number }
 interface TransactionFormState { material_id: string; type: string; quantity: string; notes: string; from_warehouse_id: string; to_warehouse_id: string; department_id: string; reference_number: string; unit_price: string }
 
 export default function TransactionForm({ id, onClose, onSaved }: Props) {
@@ -16,12 +18,17 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
   const [loading, setLoading] = useState(false);
   const [materials, setMaterials] = useState<Material[]>([]);
   const [availableMaterials, setAvailableMaterials] = useState<Material[]>([]);
+  const [issuedMaterials, setIssuedMaterials] = useState<IssuedMaterial[]>([]);
+  const [materialsHeld, setMaterialsHeld] = useState<MaterialHeld[]>([]);
   const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
   const [departmentsWithIssues, setDepartmentsWithIssues] = useState<number[]>([]);
   const [selectedMaterial, setSelectedMaterial] = useState<Material | null>(null);
   const [fromWarehouseStock, setFromWarehouseStock] = useState<number | null>(null);
   const [toWarehouseStock, setToWarehouseStock] = useState<number | null>(null);
+  const [issueWarehouseStock, setIssueWarehouseStock] = useState<number | null>(null);
+  const [materialsHeldLoading, setMaterialsHeldLoading] = useState(false);
+  const [materialsHeldError, setMaterialsHeldError] = useState<string | null>(null);
   const isEdit = !!id;
   const [form, setForm] = useState<TransactionFormState>({ material_id: '', type: '', quantity: '', notes: '', from_warehouse_id: '', to_warehouse_id: '', department_id: '', reference_number: '', unit_price: '' });
 
@@ -76,7 +83,17 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
 
   const handleChange = (field: keyof TransactionFormState) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const value = e.target.value;
-    setForm(prev => ({ ...prev, [field]: value }));
+    const newForm = { ...form, [field]: value };
+    
+    // Reset dependent fields when type changes
+    if (field === 'type') {
+      newForm.from_warehouse_id = '';
+      newForm.to_warehouse_id = '';
+      newForm.department_id = '';
+      newForm.material_id = '';
+    }
+    
+    setForm(newForm);
     if (field === 'material_id') { 
       setSelectedMaterial(availableMaterials.find(m => m.id === parseInt(value)) || null); 
     }
@@ -86,13 +103,12 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
   React.useEffect(() => {
     const fromWhId = parseInt(form.from_warehouse_id || '0');
     
-    // For transfer with from_warehouse selected: only show materials from that warehouse
-    // Otherwise: consolidate by SKU across all warehouses
-    if (form.type === 'transfer' && fromWhId > 0) {
+    // For transfer or issue: only show materials from the selected warehouse
+    if ((form.type === 'transfer' || form.type === 'issue') && fromWhId > 0) {
       const filteredByWarehouse = materials.filter(m => m.warehouse_id === fromWhId);
       setAvailableMaterials(filteredByWarehouse);
     } else {
-      // Consolidate by SKU across all warehouses
+      // For other types: consolidate by SKU across all warehouses
       const seenSkus = new Map<string, Material>();
       for (const mat of materials) {
         const qty = parseFloat(String(mat.quantity));
@@ -132,11 +148,67 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
       } else {
         setToWarehouseStock(null);
       }
+    } else if (form.type === 'issue' && form.material_id && selectedMaterial) {
+      // For issue type: selectedMaterial already has warehouse-specific quantity from availableMaterials
+      setIssueWarehouseStock(parseFloat(String(selectedMaterial.quantity)));
     } else {
       setFromWarehouseStock(null);
       setToWarehouseStock(null);
+      setIssueWarehouseStock(null);
     }
   }, [form.material_id, form.from_warehouse_id, form.to_warehouse_id, form.type, materials, selectedMaterial]);
+
+  // Fetch materials issued to selected department for return type
+  const [issuedMaterialsError, setIssuedMaterialsError] = React.useState<string | null>(null);
+  const [issuedMaterialsLoading, setIssuedMaterialsLoading] = React.useState(false);
+
+  React.useEffect(() => {
+    if (form.type === 'return' && form.department_id) {
+      const deptId = parseInt(form.department_id);
+      setIssuedMaterialsLoading(true);
+      setIssuedMaterialsError(null);
+      api.get(`/transactions/materials-issued-to-department/${deptId}`)
+        .then(res => {
+          console.log('✅ Issued materials loaded:', res.data);
+          setIssuedMaterials(res.data);
+          if (!res.data || res.data.length === 0) {
+            setIssuedMaterialsError('No transactions found. Check the department has issue/return transactions.');
+          }
+        })
+        .catch(err => {
+          console.error('❌ Failed to load issued materials:', err);
+          setIssuedMaterials([]);
+          setIssuedMaterialsError(err.response?.data?.error || 'Failed to load materials');
+        })
+        .finally(() => setIssuedMaterialsLoading(false));
+    } else {
+      setIssuedMaterials([]);
+      setIssuedMaterialsError(null);
+    }
+  }, [form.type, form.department_id]);
+
+  // Fetch materials held by department for issue type
+  React.useEffect(() => {
+    if (form.type === 'issue' && form.department_id) {
+      const deptId = parseInt(form.department_id);
+      setMaterialsHeldLoading(true);
+      setMaterialsHeldError(null);
+      api.get(`/transactions/materials-held-by-department/${deptId}`)
+        .then(res => {
+          console.log('✅ Materials held loaded:', res.data);
+          setMaterialsHeld(res.data || []);
+        })
+        .catch(err => {
+          console.error('❌ Failed to load materials held:', err);
+          setMaterialsHeld([]);
+          setMaterialsHeldError(err.response?.data?.error || 'Failed to load materials held');
+        })
+        .finally(() => setMaterialsHeldLoading(false));
+    } else {
+      setMaterialsHeld([]);
+      setMaterialsHeldError(null);
+    }
+  }, [form.type, form.department_id]);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -151,6 +223,32 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
     if (form.type === 'return' && !form.department_id) {
       enqueueSnackbar('Department is required when returning materials', { variant: 'warning' });
       return;
+    }
+    if (form.type === 'return' && !form.to_warehouse_id) {
+      enqueueSnackbar('Please select which warehouse to return the materials to', { variant: 'warning' });
+      return;
+    }
+    if (form.type === 'issue' && form.material_id && issueWarehouseStock !== null) {
+      const issueQty = parseFloat(form.quantity);
+      if (issueQty > issueWarehouseStock) {
+        enqueueSnackbar(`Cannot issue ${issueQty} pcs. Only ${issueWarehouseStock} pcs available in stock.`, { variant: 'error' });
+        return;
+      }
+    }
+    if (form.type === 'return' && form.material_id) {
+      const selectedIssued = issuedMaterials.find(m => m.id === parseInt(form.material_id));
+      if (selectedIssued && selectedIssued.available_to_return < 0) {
+        enqueueSnackbar('Cannot return this material: more was already returned than issued. Contact your administrator.', { variant: 'error' });
+        return;
+      }
+      // Validate quantity doesn't exceed available
+      if (selectedIssued && selectedIssued.available_to_return > 0) {
+        const returnQty = parseFloat(form.quantity);
+        if (returnQty > selectedIssued.available_to_return) {
+          enqueueSnackbar(`Cannot return ${returnQty} pcs. Only ${selectedIssued.available_to_return} pcs available to return.`, { variant: 'error' });
+          return;
+        }
+      }
     }
     setLoading(true);
     try {
@@ -204,16 +302,6 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
           <button onClick={onClose} className="p-1 rounded hover:bg-surface-alt"><HiOutlineX size={20} /></button>
         </div>
         <div className="p-5">
-          {selectedMaterial && (
-            <div className="flex items-start gap-3 p-4 rounded-lg bg-info-50 dark:bg-info-500/10 border border-info-200 dark:border-info-500/30 mb-6">
-              <HiOutlineInformationCircle className="text-info-500 shrink-0 mt-0.5" size={20} />
-              <div>
-                <span className="font-medium">{selectedMaterial.name}</span> — Current Stock: {selectedMaterial.quantity} {selectedMaterial.unit}
-                {selectedMaterial.is_low_stock && <span className="ml-2 text-warning-500 font-medium">⚠️ LOW STOCK</span>}
-              </div>
-            </div>
-          )}
-
           <form onSubmit={handleSubmit}>
             <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
               {/* Type selector - always first */}
@@ -221,32 +309,12 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
                 <label className={labelClass}>Type *</label>
                 <select required value={form.type} onChange={handleChange('type')} className={inputClass}>
                   <option value="">Select type...</option>
-                  <option value="purchase">Purchase (Stock In)</option>
                   <option value="issue">Issue (Stock Out)</option>
                   <option value="return">Return (Stock In)</option>
                   <option value="adjustment">Adjustment</option>
                   <option value="transfer">Transfer</option>
                 </select>
               </div>
-
-              {/* Guidance for Purchase type */}
-              {form.type === 'purchase' && (
-                <div className="md:col-span-8">
-                  <div className="flex items-start gap-3 p-3 rounded-lg bg-warning-50 dark:bg-warning-500/10 border border-warning-200 dark:border-warning-500/30">
-                    <HiOutlineInformationCircle className="text-warning-500 shrink-0 mt-0.5" size={18} />
-                    <div className="text-xs leading-relaxed">
-                      <p className="font-semibold text-warning-700 dark:text-warning-300 mb-1">📋 Tip: When to use Purchase Transactions</p>
-                      <p className="text-warning-600 dark:text-warning-300">
-                        <span className="font-medium">Use POs</span> for formal supplier orders (planned stock). 
-                        <span className="font-medium block mt-1">Use Transactions</span> for ad-hoc purchases or manual adjustments only.
-                      </p>
-                      <p className="text-warning-600 dark:text-warning-300 mt-1">
-                        ⚠️ <span className="font-medium">Check for POs first:</span> If you have a pending/planned PO for this material, you'll get a warning. Either receive that PO or cancel it first.
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              )}
 
               {/* For transfers: warehouse-first flow */}
               {form.type === 'transfer' && (
@@ -297,27 +365,115 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
                   </div>
                 </>
               )}
+              {/* For issue: select warehouse first */}
+              {form.type === 'issue' && (
+                <div className="md:col-span-6">
+                  <label className={labelClass}>Warehouse (to issue from) *</label>
+                  <select required value={form.from_warehouse_id} onChange={handleChange('from_warehouse_id')} className={inputClass}>
+                    <option value="">Select warehouse...</option>
+                    {warehouses.map(w => (
+                      <option key={w.id} value={w.id}>{w.name} ({w.code})</option>
+                    ))}
+                  </select>
+                </div>
+              )}
 
               {/* For non-transfer types: standard flow */}
               {form.type !== 'transfer' && form.type && (
                 <>
                   <div className="md:col-span-6">
                     <label className={labelClass}>Material *</label>
-                    <select required value={form.material_id} onChange={handleChange('material_id')} className={inputClass}>
-                      <option value="">Select material...</option>
-                      {availableMaterials.map(m => (
-                        <option key={m.id} value={m.id}>
-                          {m.name} ({m.sku}) — Stock: {m.quantity} {m.unit}
-                          {m.is_low_stock ? ' ⚠️' : ''}
-                        </option>
-                      ))}
+                    <select required disabled={form.type === 'issue' && !form.from_warehouse_id} value={form.material_id} onChange={handleChange('material_id')} className={clsx(inputClass, form.type === 'issue' && !form.from_warehouse_id && 'opacity-50 cursor-not-allowed')}>
+                      <option value="">
+                        {form.type === 'return' && form.department_id
+                          ? 'Select material from issued list...'
+                          : form.type === 'issue' && !form.from_warehouse_id
+                          ? 'Select warehouse first...'
+                          : `Select material...`}
+                      </option>
+                      {form.type === 'return' && form.department_id && issuedMaterials.length > 0
+                        ? issuedMaterials.map(m => (
+                            <option key={m.id} value={m.id}>
+                              {m.name} ({m.sku}) — Issued: {m.issued_quantity} {m.unit} | Available: {m.available_to_return} {m.unit}
+                            </option>
+                          ))
+                        : form.type === 'return' && form.department_id && issuedMaterials.length === 0
+                        ? [<option key="none" disabled>No materials issued to this department</option>]
+                        : availableMaterials.map(m => (
+                            <option key={m.id} value={m.id}>
+                              {m.name} ({m.sku}) — Stock: {m.quantity} {m.unit}
+                              {m.is_low_stock ? ' ⚠️' : ''}
+                            </option>
+                          ))}
                     </select>
+                    {form.type === 'return' && form.department_id && issuedMaterials.length > 0 && form.material_id && (() => {
+                      const selectedIssued = issuedMaterials.find(m => m.id === parseInt(form.material_id));
+                      const availableQty = selectedIssued?.available_to_return || 0;
+                      
+                      if (availableQty < 0) {
+                        return (
+                          <div className="text-xs mt-2 p-2 bg-error-50 dark:bg-error-500/10 border border-error-200 dark:border-error-500/30 rounded text-error-700 dark:text-error-300">
+                            ⚠️ <span className="font-semibold">Data Issue:</span> More was returned ({selectedIssued?.returned_quantity}) than issued ({selectedIssued?.issued_quantity}). Cannot return this material. Please contact your administrator.
+                          </div>
+                        );
+                      }
+                      
+                      return (
+                        <p className={`text-xs mt-2 p-2 rounded border ${
+                          availableQty > 0 
+                            ? 'bg-green-50 dark:bg-green-500/10 border-green-200 dark:border-green-500/30 text-green-700 dark:text-green-300'
+                            : 'bg-warning-50 dark:bg-warning-500/10 border-warning-200 dark:border-warning-500/30 text-warning-700 dark:text-warning-300'
+                        }`}>
+                          {availableQty > 0 ? '✅' : '⚠️'} Available to return: <span className="font-semibold">{availableQty} {selectedMaterial?.unit}</span>
+                        </p>
+                      );
+                    })()}
                   </div>
 
                   <div className="md:col-span-6">
                     <label className={labelClass}>Quantity *</label>
-                    <input type="number" required min={0.001} step="0.001" value={form.quantity} onChange={handleChange('quantity')} className={inputClass} />
+                    {(() => {
+                      const isDisabled = !!(form.type === 'return' 
+                        && form.department_id 
+                        && form.material_id 
+                        && (issuedMaterials.find(m => m.id === parseInt(form.material_id))?.available_to_return || 0) < 0);
+                      
+                      return (
+                        <input 
+                          type="number" 
+                          required 
+                          min={0.001} 
+                          step="0.001" 
+                          value={form.quantity} 
+                          onChange={handleChange('quantity')} 
+                          disabled={isDisabled}
+                          className={clsx(inputClass, isDisabled && 'opacity-50 cursor-not-allowed')} 
+                        />
+                      );
+                    })()}
                     <p className="text-xs text-text-secondary mt-1">{form.type === 'adjustment' ? 'Sets absolute quantity' : 'Amount to add/remove'}</p>
+                    {form.type === 'issue' && form.material_id && issueWarehouseStock !== null && (() => {
+                      const currentQty = parseFloat(form.quantity) || 0;
+                      const maxQty = issueWarehouseStock;
+                      const exceedsMax = currentQty > maxQty && maxQty > 0;
+                      return (
+                        <p className={`text-xs mt-1 font-medium ${exceedsMax ? 'text-error-600' : 'text-success-600'}`}>
+                          {exceedsMax ? `❌ Exceeds stock: max ${maxQty} ${selectedMaterial?.unit}` : `✅ Max available: ${maxQty} ${selectedMaterial?.unit}`}
+                        </p>
+                      );
+                    })()}
+                    {form.type === 'return' && form.material_id && (() => {
+                      const selectedMat = issuedMaterials.find(m => m.id === parseInt(form.material_id));
+                      if (!selectedMat) return null;
+                      const currentQty = parseFloat(form.quantity) || 0;
+                      const maxQty = selectedMat.available_to_return;
+                      const exceedsMax = currentQty > maxQty && maxQty > 0;
+                      return (
+                        <p className={`text-xs mt-1 font-medium ${exceedsMax ? 'text-error-600' : 'text-success-600'}`}>
+                          {exceedsMax ? `❌ Exceeds available: max ${maxQty} ${selectedMat.unit}` : `✅ Max available: ${maxQty} ${selectedMat.unit}`}
+                        </p>
+                      );
+                    })()}
                   </div>
                 </>
               )}
@@ -336,27 +492,154 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
                       <option key={d.id} value={d.id}>{d.name} ({d.code})</option>
                     ))}
                   </select>
+                  
+                  {/* Materials currently held by department */}
+                  {form.department_id && (
+                    <div className="mt-4">
+                      {materialsHeldLoading && (
+                        <p className="text-xs text-text-secondary">⏳ Loading materials held by department...</p>
+                      )}
+                      {materialsHeldError && (
+                        <p className="text-xs text-error-600">{materialsHeldError}</p>
+                      )}
+                      {!materialsHeldLoading && materialsHeld.length > 0 && (
+                        <div className="bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/30 rounded p-3">
+                          <p className="text-sm font-medium text-blue-900 dark:text-blue-300 mb-2">📦 Materials Currently Held by This Department:</p>
+                          <div className="overflow-x-auto">
+                            <table className="w-full text-xs text-left text-text-secondary dark:text-text-secondary-dark">
+                              <thead>
+                                <tr className="border-b border-blue-200 dark:border-blue-500/30">
+                                  <th className="px-2 py-1 font-semibold text-blue-900 dark:text-blue-300">Material</th>
+                                  <th className="px-2 py-1 font-semibold text-blue-900 dark:text-blue-300">SKU</th>
+                                  <th className="px-2 py-1 font-semibold text-blue-900 dark:text-blue-300 text-right">Quantity</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {materialsHeld.map(m => (
+                                  <tr key={m.id} className="border-b border-blue-200 dark:border-blue-500/20 hover:bg-blue-100/50 dark:hover:bg-blue-500/5">
+                                    <td className="px-2 py-1">{m.name}</td>
+                                    <td className="px-2 py-1">{m.sku}</td>
+                                    <td className="px-2 py-1 text-right font-semibold text-blue-700 dark:text-blue-300">{m.quantity_held} {m.unit}</td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        </div>
+                      )}
+                      {!materialsHeldLoading && materialsHeld.length === 0 && !materialsHeldError && (
+                        <p className="text-xs text-text-secondary mt-2">ℹ️ This department has no materials in stock. This will be their first issue.</p>
+                      )}
+                    </div>
+                  )}
                 </div>
               )}
 
               {form.type === 'return' && (
-                <div className="md:col-span-12">
-                  <label className={labelClass}>Department * <span className="text-text-secondary font-normal">(departments that received issued materials)</span></label>
-                  <select
-                    required
-                    value={form.department_id}
-                    onChange={handleChange('department_id')}
-                    className={inputClass}
-                  >
-                    <option value="">Select department returning materials...</option>
-                    {departments
-                      .filter(d => departmentsWithIssues.includes(d.id))
-                      .map(d => (
-                        <option key={d.id} value={d.id}>{d.name} ({d.code})</option>
+                <div className="md:col-span-12 grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className={labelClass}>Department * <span className="text-text-secondary font-normal">(who is returning)</span></label>
+                    <select
+                      required
+                      value={form.department_id}
+                      onChange={handleChange('department_id')}
+                      className={inputClass}
+                    >
+                      <option value="">Select department returning materials...</option>
+                      {departments
+                        .filter(d => departmentsWithIssues.includes(d.id))
+                        .map(d => (
+                          <option key={d.id} value={d.id}>{d.name} ({d.code})</option>
+                        ))}
+                    </select>
+                    {departmentsWithIssues.length === 0 && (
+                      <p className="text-xs text-text-secondary mt-1">⚠️ No departments have received issued materials yet.</p>
+                    )}
+                  </div>
+
+                  <div>
+                    <label className={labelClass}>Return to Warehouse * <span className="text-text-secondary font-normal">(where to put materials back)</span></label>
+                    <select
+                      required
+                      value={form.to_warehouse_id}
+                      onChange={handleChange('to_warehouse_id')}
+                      className={inputClass}
+                    >
+                      <option value="">Select warehouse...</option>
+                      {warehouses.map(w => (
+                        <option key={w.id} value={w.id}>{w.name} ({w.code})</option>
                       ))}
-                  </select>
-                  {departmentsWithIssues.length === 0 && (
-                    <p className="text-xs text-text-secondary mt-1">⚠️ No departments have received issued materials yet.</p>
+                    </select>
+                  </div>
+
+                  {/* Show table of issued materials for selected department */}
+                  {form.department_id && issuedMaterials.length > 0 && (
+                    <div className="col-span-2 p-3 rounded-lg border border-border bg-surface-alt">
+                      <p className="text-xs font-semibold text-text-secondary mb-3">📦 Materials Held by {departments.find(d => d.id === parseInt(form.department_id))?.name}</p>
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-xs">
+                          <thead>
+                            <tr className="border-b border-border">
+                              <th className="text-left py-2 px-2 font-semibold">Material</th>
+                              <th className="text-left py-2 px-2 font-semibold">Issued From</th>
+                              <th className="text-center py-2 px-2 font-semibold">Issued</th>
+                              <th className="text-center py-2 px-2 font-semibold">Returned</th>
+                              <th className="text-center py-2 px-2 font-semibold">Available</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {issuedMaterials.map(m => (
+                              <tr key={m.id} className="border-b border-border hover:bg-surface">
+                                <td className="py-2 px-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setForm(prev => ({ ...prev, material_id: String(m.id) }));
+                                      setSelectedMaterial(m as any);
+                                    }}
+                                    className="text-primary-500 hover:underline text-left font-medium"
+                                  >
+                                    {m.name}
+                                  </button>
+                                  <div className="text-text-secondary">{m.sku}</div>
+                                </td>
+                                <td className="py-2 px-2 text-text-secondary">
+                                  {m.from_warehouse_name
+                                    ? <span className="font-mono bg-surface px-1.5 py-0.5 rounded border border-border">{m.from_warehouse_code}</span>
+                                    : <span className="text-text-secondary">—</span>}
+                                  {m.from_warehouse_name && <span className="ml-1">{m.from_warehouse_name}</span>}
+                                </td>
+                                <td className="py-2 px-2 text-center font-medium">{m.issued_quantity} {m.unit}</td>
+                                <td className="py-2 px-2 text-center text-warning-600 dark:text-warning-400">{m.returned_quantity} {m.unit}</td>
+                                <td className="py-2 px-2 text-center font-semibold text-success-600 dark:text-success-400">{m.available_to_return} {m.unit}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                      <p className="text-xs text-text-secondary mt-2">💡 Click a material name to select it for return</p>
+                    </div>
+                  )}
+
+                  {/* Loading state */}
+                  {form.department_id && issuedMaterialsLoading && (
+                    <div className="col-span-2 p-3 rounded-lg border border-info-200 dark:border-info-500/30 bg-info-50 dark:bg-info-500/10">
+                      <p className="text-xs text-info-700 dark:text-info-300">⏳ Loading materials...</p>
+                    </div>
+                  )}
+
+                  {/* Error state */}
+                  {form.department_id && issuedMaterialsError && !issuedMaterialsLoading && (
+                    <div className="col-span-2 p-3 rounded-lg border border-error-200 dark:border-error-500/30 bg-error-50 dark:bg-error-500/10">
+                      <p className="text-xs font-semibold text-error-700 dark:text-error-300 mb-1">⚠️ Issue Loading Materials</p>
+                      <p className="text-xs text-error-600 dark:text-error-300">{issuedMaterialsError}</p>
+                    </div>
+                  )}
+
+                  {form.department_id && issuedMaterials.length === 0 && !issuedMaterialsLoading && !issuedMaterialsError && (
+                    <div className="col-span-2 p-3 rounded-lg border border-warning-200 dark:border-warning-500/30 bg-warning-50 dark:bg-warning-500/10">
+                      <p className="text-xs text-warning-700 dark:text-warning-300">⚠️ No materials found for this department to return.</p>
+                    </div>
                   )}
                 </div>
               )}

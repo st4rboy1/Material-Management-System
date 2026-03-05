@@ -29,6 +29,66 @@ router.get('/', auth, transactionController.getAll);
 
 /**
  * @swagger
+ * /api/transactions/materials-held-by-department/{departmentId}:
+ *   get:
+ *     tags: [Transactions]
+ *     summary: Get materials currently held by department (issued - returned quantities)
+ *     parameters:
+ *       - in: path
+ *         name: departmentId
+ *         required: true
+ *         schema: { type: integer }
+ *     responses:
+ *       200:
+ *         description: Array of materials held by department
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 type: object
+ *                 properties:
+ *                   id: { type: integer }
+ *                   name: { type: string }
+ *                   sku: { type: string }
+ *                   unit: { type: string }
+ *                   quantity_held: { type: number }
+ */
+router.get('/materials-held-by-department/:departmentId', auth, transactionController.getMaterialsHeldByDepartment);
+
+/**
+ * @swagger
+ * /api/transactions/materials-issued-to-department/{departmentId}:
+ *   get:
+ *     tags: [Transactions]
+ *     summary: Get materials issued to specific department with available quantities for return
+ *     parameters:
+ *       - in: path
+ *         name: departmentId
+ *         required: true
+ *         schema: { type: integer }
+ *     responses:
+ *       200:
+ *         description: Array of materials issued to department
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 type: object
+ *                 properties:
+ *                   id: { type: integer }
+ *                   name: { type: string }
+ *                   sku: { type: string }
+ *                   unit: { type: string }
+ *                   issued_quantity: { type: number }
+ *                   returned_quantity: { type: number }
+ *                   available_to_return: { type: number }
+ */
+router.get('/materials-issued-to-department/:departmentId', auth, transactionController.getMaterialsIssuedToDepartment);
+
+/**
+ * @swagger
  * /api/transactions/{id}:
  *   get:
  *     tags: [Transactions]

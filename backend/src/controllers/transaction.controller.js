@@ -265,22 +265,71 @@ exports.create = async (req, res, next) => {
         };
       } else {
         // Original logic for non-transfer transactions
-        // Lock material row via raw query
-        const mats = await tx.$queryRaw`SELECT * FROM materials WHERE id = ${parseInt(material_id)} FOR UPDATE`;
-        if (mats.length === 0) throw { status: 404, message: 'Material not found.' };
+        // For issue transactions, we'll validate in the switch statement after fetching material
+        
+        // For return transactions, validate that quantity doesn't exceed available to return
+        if (type === 'return' && department_id) {
+          const txns = await tx.transaction.findMany({
+            where: {
+              materialId: parseInt(material_id),
+              departmentId: parseInt(department_id),
+              type: { in: ['issue', 'return'] },
+            },
+          });
+          
+          const issued = txns
+            .filter(t => t.type === 'issue')
+            .reduce((sum, t) => sum + parseFloat(t.quantity), 0);
+          const returned = txns
+            .filter(t => t.type === 'return')
+            .reduce((sum, t) => sum + parseFloat(t.quantity), 0);
+          const availableToReturn = issued - returned;
+          
+          const returnQty = parseFloat(quantity);
+          if (returnQty > availableToReturn) {
+            throw { status: 400, message: `Cannot return ${returnQty} pcs. Only ${availableToReturn} pcs available to return.` };
+          }
+        }
 
-        const material = mats[0];
-        const previousQuantity = parseFloat(material.quantity);
+        // Fetch material via Prisma (more reliable than raw SQL for object mapping)
+        const material = await tx.material.findUnique({
+          where: { id: parseInt(material_id) }
+        });
+        if (!material) throw { status: 404, message: 'Material not found.' };
+        
+        const previousQuantity = parseFloat(String(material.quantity));
         let newQuantity;
+        let returnWarehouseMaterial = null; // For return type: the material in the return warehouse
+        
+        console.log(`[CREATE TXN] Material ${material_id} (SKU: ${material.sku}): previousQty=${previousQuantity}, type=${type}, quantity=${quantity}`);
 
         switch (type) {
-          case 'purchase': case 'return':
+          case 'purchase':
             newQuantity = previousQuantity + parseFloat(quantity);
             break;
+          case 'return':
+            // For return type: add stock back to the selected warehouse (to_warehouse_id)
+            if (to_warehouse_id) {
+              returnWarehouseMaterial = await tx.material.findFirst({
+                where: { sku: material.sku, warehouseId: parseInt(to_warehouse_id) }
+              });
+              if (!returnWarehouseMaterial) {
+                throw { status: 404, message: `Material "${material.name}" does not exist in the selected return warehouse. Cannot return to a warehouse that never had this material.` };
+              }
+              // newQuantity is for the return warehouse material, not the original
+              newQuantity = parseFloat(String(returnWarehouseMaterial.quantity)) + parseFloat(quantity);
+            } else {
+              // No to_warehouse_id: add back to original material (backwards compat)
+              newQuantity = previousQuantity + parseFloat(quantity);
+            }
+            break;
           case 'issue':
-            if (previousQuantity < parseFloat(quantity))
-              throw { status: 400, message: 'Insufficient stock. Available: ' + previousQuantity };
-            newQuantity = previousQuantity - parseFloat(quantity);
+            // For issue type: validate and deduct from this specific warehouse material
+            const issueQty = parseFloat(quantity);
+            if (issueQty > previousQuantity) {
+              throw { status: 400, message: `Cannot issue ${issueQty} pcs. Only ${previousQuantity} pcs available in this warehouse.` };
+            }
+            newQuantity = previousQuantity - issueQty;
             break;
           case 'adjustment':
             newQuantity = parseFloat(quantity);
@@ -294,19 +343,36 @@ exports.create = async (req, res, next) => {
         const refNum = reference_number ||
           'TXN-' + new Date().toISOString().slice(0, 10).replace(/-/g, '') + '-' + Date.now().toString(36).toUpperCase();
 
+        // For return: previousQuantity and newQuantity reference the return warehouse, not the original material
+        const txnPreviousQty = (type === 'return' && returnWarehouseMaterial)
+          ? parseFloat(String(returnWarehouseMaterial.quantity))
+          : previousQuantity;
+
         const txn = await tx.transaction.create({
           data: {
             materialId: parseInt(material_id), type, quantity: parseFloat(quantity),
-            previousQuantity, newQuantity, unitPrice: parseFloat(price), totalPrice,
+            previousQuantity: txnPreviousQty, newQuantity, unitPrice: parseFloat(price), totalPrice,
             referenceNumber: refNum, fromWarehouseId: from_warehouse_id ? parseInt(from_warehouse_id) : undefined,
             toWarehouseId: to_warehouse_id ? parseInt(to_warehouse_id) : undefined,
             departmentId: department_id ? parseInt(department_id) : undefined,
             notes, performedBy: req.user.id,
           },
         });
+        
+        console.log(`[CREATE TXN] Transaction created: ID=${txn.id}, type=${type}, quantity=${quantity}, previousQty=${previousQuantity}, newQty=${newQuantity}`);
 
+        // Update the material's quantity
+        // For return type with warehouse: update the return warehouse material
+        const updateTargetId = (type === 'return' && returnWarehouseMaterial)
+          ? returnWarehouseMaterial.id
+          : parseInt(material_id);
+        const updatePrevQty = (type === 'return' && returnWarehouseMaterial)
+          ? parseFloat(String(returnWarehouseMaterial.quantity))
+          : previousQuantity;
+        
+        console.log(`[CREATE TXN] Updating material ID ${updateTargetId}: ${updatePrevQty} → ${newQuantity}`);
         await tx.material.update({
-          where: { id: parseInt(material_id) },
+          where: { id: updateTargetId },
           data: { quantity: newQuantity },
         });
 
@@ -332,7 +398,26 @@ exports.create = async (req, res, next) => {
       }).catch(() => {});
     }
 
-    res.status(201).json({ message: 'Transaction created.', transaction: result.txn });
+    res.status(201).json({
+      message: 'Transaction created.',
+      transaction: {
+        id: result.txn.id,
+        material_id: result.txn.materialId,
+        type: result.txn.type,
+        quantity: result.txn.quantity,
+        previous_quantity: result.txn.previousQuantity,
+        new_quantity: result.txn.newQuantity,
+        unit_price: result.txn.unitPrice,
+        total_price: result.txn.totalPrice,
+        reference_number: result.txn.referenceNumber,
+        from_warehouse_id: result.txn.fromWarehouseId,
+        to_warehouse_id: result.txn.toWarehouseId,
+        department_id: result.txn.departmentId,
+        notes: result.txn.notes,
+        performed_by: result.txn.performedBy,
+        created_at: result.txn.createdAt,
+      }
+    });
   } catch (err) {
     if (err.status) return res.status(err.status).json({ error: err.message });
     next(err);
@@ -374,4 +459,165 @@ exports.delete = async (req, res, next) => {
     await auditLog(req.user.id, 'DELETE', 'transaction', req.params.id, txn, null, req);
     res.json({ message: 'Transaction deleted.' });
   } catch (err) { next(err); }
+};
+
+// GET /api/transactions/materials-held-by-department/:departmentId
+exports.getMaterialsHeldByDepartment = async (req, res, next) => {
+  try {
+    const { departmentId } = req.params;
+    const deptId = parseInt(departmentId);
+    
+    // Validate departmentId
+    if (!departmentId || isNaN(deptId) || deptId <= 0) {
+      return res.status(400).json({ error: 'Valid department_id required (must be positive integer).' });
+    }
+
+    console.log(`[API] Fetching materials held by department ID: ${deptId}`);
+
+    // Fetch all issue and return transactions for this department
+    const transactions = await prisma.transaction.findMany({
+      where: {
+        departmentId: deptId,
+        type: { in: ['issue', 'return'] },
+      },
+      include: {
+        material: {
+          select: { id: true, name: true, sku: true, unit: true },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    console.log(`[API] Found ${transactions.length} transactions for dept ${deptId}`);
+
+    // Aggregate by material: quantity_held = issued - returned
+    const materialMap = new Map();
+    
+    for (const txn of transactions) {
+      if (!txn.material) continue;
+      
+      const key = txn.material.id;
+      if (!materialMap.has(key)) {
+        materialMap.set(key, {
+          id: txn.material.id,
+          name: txn.material.name,
+          sku: txn.material.sku,
+          unit: txn.material.unit,
+          issued_quantity: 0,
+          returned_quantity: 0,
+        });
+      }
+      
+      const item = materialMap.get(key);
+      const qty = parseFloat(txn.quantity);
+      
+      if (txn.type === 'issue') {
+        item.issued_quantity += qty;
+      } else if (txn.type === 'return') {
+        item.returned_quantity += qty;
+      }
+    }
+
+    // Convert to array and calculate quantity_held = issued - returned
+    const result = Array.from(materialMap.values()).map(item => ({
+      id: item.id,
+      name: item.name,
+      sku: item.sku,
+      unit: item.unit,
+      quantity_held: item.issued_quantity - item.returned_quantity,
+      issued_quantity: item.issued_quantity,
+      returned_quantity: item.returned_quantity,
+    }))
+    .filter(item => item.quantity_held > 0) // Only show materials they actually hold
+    .sort((a, b) => b.quantity_held - a.quantity_held); // Sort by quantity descending
+
+    console.log(`[API] Department ${deptId} holds ${result.length} material types`);
+    res.json(result);
+  } catch (err) {
+    console.error(`[ERROR] getMaterialsHeldByDepartment:`, err.message);
+    next(err);
+  }
+};
+
+// GET /api/transactions/materials-issued-to-department/:departmentId
+exports.getMaterialsIssuedToDepartment = async (req, res, next) => {
+  try {
+    const { departmentId } = req.params;
+    const deptId = parseInt(departmentId);
+    
+    // Validate departmentId
+    if (!departmentId || isNaN(deptId) || deptId <= 0) {
+      return res.status(400).json({ error: 'Valid department_id required (must be positive integer).' });
+    }
+
+    console.log(`[API] Fetching materials issued to department ID: ${deptId}`);
+
+    // Fetch all issue and return transactions for this department
+    const transactions = await prisma.transaction.findMany({
+      where: {
+        departmentId: deptId,
+        type: { in: ['issue', 'return'] },
+      },
+      include: {
+        material: {
+          select: { id: true, name: true, sku: true, unit: true },
+        },
+        fromWarehouse: {
+          select: { id: true, name: true, code: true },
+        },
+      },
+      orderBy: { createdAt: 'asc' },
+    });
+
+    console.log(`[API] Found ${transactions.length} transactions for dept ${deptId}`);
+
+    // Aggregate by material — track issued warehouse too
+    const materialMap = new Map();
+    
+    for (const txn of transactions) {
+      if (!txn.material) continue;
+      
+      const matKey = txn.material.id;
+      if (!materialMap.has(matKey)) {
+        materialMap.set(matKey, {
+          id: txn.material.id,
+          name: txn.material.name,
+          sku: txn.material.sku,
+          unit: txn.material.unit,
+          issued_quantity: 0,
+          returned_quantity: 0,
+          from_warehouse_id: null,
+          from_warehouse_name: null,
+          from_warehouse_code: null,
+        });
+      }
+
+      const mat = materialMap.get(matKey);
+      const qty = parseFloat(txn.quantity) || 0;
+
+      if (txn.type === 'issue') {
+        mat.issued_quantity += qty;
+        // Track which warehouse this was issued from (last issue warehouse wins)
+        if (txn.fromWarehouse) {
+          mat.from_warehouse_id = txn.fromWarehouse.id;
+          mat.from_warehouse_name = txn.fromWarehouse.name;
+          mat.from_warehouse_code = txn.fromWarehouse.code;
+        }
+      } else if (txn.type === 'return') {
+        mat.returned_quantity += qty;
+      }
+    }
+
+    // Convert to array and calculate available
+    const materials = Array.from(materialMap.values()).map(m => ({
+      ...m,
+      available_to_return: m.issued_quantity - m.returned_quantity,
+    }));
+
+    console.log(`[API] Returning ${materials.length} materials with aggregated quantities`);
+    res.json(materials);
+  } catch (err) {
+    console.error('[API Error] getMaterialsIssuedToDepartment:', err.message || err);
+    next(err);
+  }
 };
