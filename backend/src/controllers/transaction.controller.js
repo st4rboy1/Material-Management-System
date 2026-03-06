@@ -323,7 +323,7 @@ exports.create = async (req, res, next) => {
               newQuantity = previousQuantity + parseFloat(quantity);
             }
             break;
-          case 'issue':
+          case 'issue': {
             // For issue type: validate and deduct from this specific warehouse material
             const issueQty = parseFloat(quantity);
             if (issueQty > previousQuantity) {
@@ -331,6 +331,7 @@ exports.create = async (req, res, next) => {
             }
             newQuantity = previousQuantity - issueQty;
             break;
+          }
           case 'adjustment':
             newQuantity = parseFloat(quantity);
             break;
