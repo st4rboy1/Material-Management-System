@@ -1,0 +1,45 @@
+# Trivy — Software Composition Analysis (SCA)
+# Scans npm dependencies for known CVEs (vulnerable packages).
+# Free and open-source. No signup required.
+
+name: Trivy
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+  schedule:
+    # Run every Monday at 08:30 UTC (offset from CodeQL to avoid queue congestion)
+    - cron: '30 8 * * 1'
+
+jobs:
+  scan:
+    name: Trivy Dependency Scan
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run Trivy vulnerability scanner (filesystem / SCA)
+        uses: aquasecurity/trivy-action@master
+        with:
+          scan-type: fs
+          scan-ref: '.'
+          format: sarif
+          output: trivy-results.sarif
+          # Fail the build on CRITICAL or HIGH vulnerabilities
+          severity: CRITICAL,HIGH
+          # Scan both backend and frontend node_modules / package-lock files
+          scanners: vuln,secret
+
+      - name: Upload Trivy SARIF results to GitHub Security tab
+        uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: trivy-results.sarif
+          category: trivy

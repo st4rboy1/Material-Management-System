@@ -512,3 +512,46 @@ All view and edit interactions use **centered overlay modals** rather than separ
 The entire frontend is written in TypeScript (`.tsx`/`.ts`). The `@/` path alias maps to `frontend/src/` (configured in `vite.config.ts`).
 
 ---
+## Security
+
+Automated security scanning is integrated into the CI/CD pipeline via GitHub Actions.
+
+| Tool | Type | What it catches | Free for |
+|------|------|-----------------|----------|
+| **CodeQL** | SAST (static analysis) | XSS, injection, auth flaws, insecure crypto in JS/TS | **Public repos** on GitHub.com (private repos require GitHub Advanced Security) |
+| **Trivy** | SCA + secret scanning | Vulnerable npm dependencies (CVEs) | All repos |
+| **Dependabot** | Dependency updates | Auto-PRs for vulnerable/outdated packages | All repos |
+| **eslint-plugin-security** | Lint rule | Node.js anti-patterns (eval, non-literal regex, object injection, etc.) | All repos |
+| **Gitleaks** | Secret scanning | Leaked API keys, tokens, passwords in git history | All repos |
+
+### Workflows
+
+| Workflow | File | Trigger |
+|----------|------|---------|
+| CodeQL analysis | `.github/workflows/codeql.yml` | Push/PR to `main`/`develop`, weekly Monday 08:00 UTC |
+| Trivy dependency scan | `.github/workflows/trivy.yml` | Push/PR to `main`/`develop`, weekly Monday 08:30 UTC |
+| Gitleaks secret scan | `.github/workflows/gitleaks.yml` | Push/PR to `main`/`develop`, weekly Monday 09:00 UTC |
+| Dependabot | `.github/dependabot.yml` | Weekly Monday 09:00 UTC per package ecosystem |
+| Security lint (ESLint) | `.github/workflows/ci.yml` | Every PR (part of the standard CI validate job) |
+
+### Running the security lint locally
+
+```bash
+cd backend
+npm install          # installs eslint + eslint-plugin-security
+npm run lint         # report issues
+npm run lint:fix     # auto-fix where possible
+```
+
+### Dependabot
+
+Configured to scan three package ecosystems weekly:
+
+- `/backend` — Node.js server dependencies
+- `/frontend` — React/Vite dependencies
+- `/` — root workspace tooling
+- GitHub Actions — keeps action versions up to date
+
+Minor and patch updates are grouped into a single PR per ecosystem to reduce noise.
+
+---

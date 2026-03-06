@@ -12,7 +12,9 @@
     "db:generate": "npx prisma generate",
     "db:studio": "npx prisma studio",
     "test": "cross-env NODE_ENV=test jest --coverage",
-    "test:watch": "cross-env NODE_ENV=test jest --watch"
+    "test:watch": "cross-env NODE_ENV=test jest --watch",
+    "lint": "eslint src --ext .js",
+    "lint:fix": "eslint src --ext .js --fix"
   },
   "dependencies": {
     "@prisma/client": "5.22.0",
@@ -37,6 +39,8 @@
   },
   "devDependencies": {
     "cross-env": "^10.1.0",
+    "eslint": "^8.57.0",
+    "eslint-plugin-security": "^3.0.1",
     "jest": "^29.7.0",
     "jest-mock-extended": "^4.0.0",
     "nodemon": "^3.1.7",
