@@ -512,3 +512,44 @@ All view and edit interactions use **centered overlay modals** rather than separ
 The entire frontend is written in TypeScript (`.tsx`/`.ts`). The `@/` path alias maps to `frontend/src/` (configured in `vite.config.ts`).
 
 ---
+## Security
+
+Automated security scanning is integrated into the CI/CD pipeline via GitHub Actions.
+
+| Tool | Type | What it catches |
+|------|------|------------------|
+| **Trivy** | SCA + secret scanning | Vulnerable npm dependencies (CVEs) |
+| **Dependabot** | Dependency updates | Auto-PRs for vulnerable/outdated packages |
+| **eslint-plugin-security** | Lint rule | Node.js anti-patterns (eval, non-literal regex, object injection, etc.) |
+| **Gitleaks** | Secret scanning | Leaked API keys, tokens, passwords in git history |
+
+### Workflows
+
+| Workflow | File | Trigger |
+|----------|------|---------|
+| Trivy dependency scan | `.github/workflows/trivy.yml` | Push/PR to `main`/`develop`, weekly Monday 08:00 UTC |
+| Gitleaks secret scan | `.github/workflows/gitleaks.yml` | Push/PR to `main`/`develop`, weekly Monday 08:30 UTC |
+| Dependabot | `.github/dependabot.yml` | Weekly Monday 09:00 UTC per package ecosystem |
+| Security lint (ESLint) | `.github/workflows/ci.yml` | Every PR (part of the standard CI validate job) |
+
+### Running the security lint locally
+
+```bash
+cd backend
+npm install          # installs eslint + eslint-plugin-security
+npm run lint         # report issues
+npm run lint:fix     # auto-fix where possible
+```
+
+### Dependabot
+
+Configured to scan three package ecosystems weekly:
+
+- `/backend` — Node.js server dependencies
+- `/frontend` — React/Vite dependencies
+- `/` — root workspace tooling
+- GitHub Actions — keeps action versions up to date
+
+Minor and patch updates are grouped into a single PR per ecosystem to reduce noise.
+
+---
