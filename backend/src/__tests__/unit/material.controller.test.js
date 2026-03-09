@@ -134,6 +134,28 @@ describe('material.controller', () => {
       );
     });
 
+    it('creates a material with purchase_unit and conversion_factor', async () => {
+      const created = mockMaterial({ purchaseUnit: 'box', conversionFactor: 50 });
+      prisma.material.create.mockResolvedValue(created);
+
+      const body = {
+        name: 'Test Material', sku: 'SKU-001', unit: 'pcs',
+        purchase_unit: 'box', conversion_factor: '50',
+      };
+      const { req, res, next } = mockReqResNext(body);
+      await controller.create(req, res, next);
+
+      expect(prisma.material.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            purchaseUnit: 'box',
+            conversionFactor: 50,
+          }),
+        })
+      );
+      expect(res.status).toHaveBeenCalledWith(201);
+    });
+
     it('passes DB errors to next()', async () => {
       const err = new Error('Unique constraint failed');
       prisma.material.create.mockRejectedValue(err);
@@ -196,6 +218,28 @@ describe('material.controller', () => {
       await controller.update(req, res, next);
 
       expect(sendLowStockAlert).toHaveBeenCalled();
+    });
+
+    it('updates purchase_unit and conversion_factor', async () => {
+      const existing = mockMaterial();
+      const updated = mockMaterial({ purchaseUnit: 'case', conversionFactor: 24 });
+      prisma.material.findUnique.mockResolvedValue(existing);
+      prisma.material.update.mockResolvedValue(updated);
+
+      const { req, res, next } = mockReqResNext(
+        { purchase_unit: 'case', conversion_factor: '24' },
+        { id: '1' }
+      );
+      await controller.update(req, res, next);
+
+      expect(prisma.material.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ purchaseUnit: 'case', conversionFactor: 24 }),
+        })
+      );
+      expect(res.json).toHaveBeenCalledWith(
+        expect.objectContaining({ message: 'Material updated.' })
+      );
     });
   });
 

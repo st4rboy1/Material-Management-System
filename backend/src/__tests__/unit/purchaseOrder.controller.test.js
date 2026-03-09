@@ -217,6 +217,67 @@ describe('purchaseOrder.controller', () => {
       expect(res.status).toHaveBeenCalledWith(404);
       expect(res.json).toHaveBeenCalledWith({ error: 'Purchase order not found.' });
     });
+
+    it('applies conversion factor: 2 boxes × 50 pcs = 100 pcs added to stock', async () => {
+      const txMock = {
+        $queryRaw: jest.fn(),
+        purchaseOrder: { update: jest.fn().mockResolvedValue({}) },
+        purchaseOrderItem: {
+          findMany: jest.fn().mockResolvedValue([
+            { id: 1, materialId: 1, quantity: '2', unitPrice: '100', conversionFactor: '50', purchaseUnit: 'box' },
+          ]),
+          update: jest.fn().mockResolvedValue({}),
+        },
+        material: { update: jest.fn().mockResolvedValue({}) },
+        transaction: { create: jest.fn().mockResolvedValue({}) },
+      };
+      // First $queryRaw: PO lock; second: material lock (prev stock = 100 pcs)
+      txMock.$queryRaw
+        .mockResolvedValueOnce([{ id: 'po-uuid-1', order_number: 'PO-2026-0001', status: 'approved', warehouse_id: 1 }])
+        .mockResolvedValueOnce([{ id: 1, quantity: '100', unit: 'pcs' }]);
+
+      prisma.$transaction.mockImplementation(async (fn) => fn(txMock));
+
+      const { req, res, next } = mockReqResNext({}, { id: 'po-uuid-1' });
+      await controller.receive(req, res, next);
+
+      // base unit qty = 2 boxes × 50 pcs/box = 100; new stock = 100 prev + 100 = 200
+      expect(txMock.material.update).toHaveBeenCalledWith(
+        expect.objectContaining({ data: expect.objectContaining({ quantity: 200 }) })
+      );
+      expect(txMock.transaction.create).toHaveBeenCalledWith(
+        expect.objectContaining({ data: expect.objectContaining({ quantity: 100 }) })
+      );
+      expect(res.json).toHaveBeenCalledWith({ message: 'Purchase order marked as received and stock updated.' });
+    });
+
+    it('falls back to 1:1 when no conversion factor (legacy materials)', async () => {
+      const txMock = {
+        $queryRaw: jest.fn(),
+        purchaseOrder: { update: jest.fn().mockResolvedValue({}) },
+        purchaseOrderItem: {
+          findMany: jest.fn().mockResolvedValue([
+            { id: 2, materialId: 2, quantity: '10', unitPrice: '5', conversionFactor: null, purchaseUnit: null },
+          ]),
+          update: jest.fn().mockResolvedValue({}),
+        },
+        material: { update: jest.fn().mockResolvedValue({}) },
+        transaction: { create: jest.fn().mockResolvedValue({}) },
+      };
+      txMock.$queryRaw
+        .mockResolvedValueOnce([{ id: 'po-uuid-1', order_number: 'PO-2026-0002', status: 'approved', warehouse_id: 1 }])
+        .mockResolvedValueOnce([{ id: 2, quantity: '20', unit: 'kg' }]);
+
+      prisma.$transaction.mockImplementation(async (fn) => fn(txMock));
+
+      const { req, res, next } = mockReqResNext({}, { id: 'po-uuid-1' });
+      await controller.receive(req, res, next);
+
+      // no conversion: received 10, prevQty 20 → newQty 30
+      expect(txMock.material.update).toHaveBeenCalledWith(
+        expect.objectContaining({ data: expect.objectContaining({ quantity: 30 }) })
+      );
+    });
   });
 
   // ---------------------------------------------------------------------------

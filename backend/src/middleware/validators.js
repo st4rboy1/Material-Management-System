@@ -33,6 +33,8 @@ const validators = {
     body('category_id').optional().isInt().withMessage('Valid category ID required'),
     body('supplier_id').optional().isInt().withMessage('Valid supplier ID required'),
     body('warehouse_id').optional().isInt().withMessage('Valid warehouse ID required'),
+    body('purchase_unit').optional({ checkFalsy: true }).trim().isLength({ max: 50 }),
+    body('conversion_factor').optional({ checkFalsy: true }).isFloat({ gt: 0 }).withMessage('Conversion factor must be greater than 0'),
   ],
 
   updateMaterial: [
@@ -42,6 +44,8 @@ const validators = {
     body('quantity').optional().isFloat({ min: 0 }),
     body('unit_price').optional().isFloat({ min: 0 }),
     body('minimum_stock').optional().isFloat({ min: 0 }),
+    body('purchase_unit').optional({ nullable: true }).trim().isLength({ max: 50 }),
+    body('conversion_factor').optional({ nullable: true }).isFloat({ gt: 0 }).withMessage('Conversion factor must be greater than 0'),
   ],
 
   // Category validators

@@ -30,6 +30,7 @@ interface MaterialFormState {
   quantity: number;
   unit: string; unit_price: number; minimum_stock: number;
   maximum_stock: string | number; reorder_point: string | number; warehouse_location: string; image_url: string;
+  purchase_unit: string; conversion_factor: string | number;
 }
 interface LookupItem { id: number; name: string; code?: string }
 
@@ -41,7 +42,7 @@ export default function MaterialForm({ id, onClose, onSaved }: Props) {
     name: '', description: '', sku: '', barcode: '', category_id: '',
     supplier_id: '', warehouse_id: '', quantity: 0, unit: 'pcs',
     unit_price: 0, minimum_stock: 0, maximum_stock: '', reorder_point: '',
-    warehouse_location: '', image_url: ''
+    warehouse_location: '', image_url: '', purchase_unit: '', conversion_factor: '',
   });
   const [categories, setCategories] = useState<LookupItem[]>([]);
   const [suppliers, setSuppliers] = useState<LookupItem[]>([]);
@@ -66,7 +67,8 @@ export default function MaterialForm({ id, onClose, onSaved }: Props) {
           quantity: m.quantity || 0,
           unit: m.unit || 'pcs', unit_price: m.unit_price || 0,
           minimum_stock: m.minimum_stock || 0, maximum_stock: m.maximum_stock || '',
-          reorder_point: m.reorder_point || '', warehouse_location: m.warehouse_location || '', image_url: m.image_url || ''
+          reorder_point: m.reorder_point || '', warehouse_location: m.warehouse_location || '', image_url: m.image_url || '',
+          purchase_unit: m.purchase_unit || '', conversion_factor: m.conversion_factor !== null && m.conversion_factor !== undefined ? m.conversion_factor : '',
         });
       }).catch(() => enqueueSnackbar('Failed to load material', { variant: 'error' }));
     }
@@ -176,6 +178,39 @@ export default function MaterialForm({ id, onClose, onSaved }: Props) {
                 <div><label className={labelClass}>Min Stock</label><input type="number" min={0} value={form.minimum_stock} onChange={handleChange('minimum_stock')} className={inputClass} /></div>
                 <div><label className={labelClass}>Max Stock</label><input type="number" min={0} value={form.maximum_stock} onChange={handleChange('maximum_stock')} className={inputClass} /></div>
                 <div><label className={labelClass}>Reorder Point</label><input type="number" min={0} value={form.reorder_point} onChange={handleChange('reorder_point')} className={inputClass} /></div>
+              </div>
+
+              {/* Purchase Unit Conversion */}
+              <div className="mt-4 p-3 rounded-lg border border-border bg-surface-alt/50">
+                <h4 className="text-xs font-semibold text-text-secondary mb-2 uppercase tracking-wide">Purchase Unit Conversion (optional)</h4>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className={labelClass}>Purchase Unit</label>
+                    <select value={form.purchase_unit} onChange={handleChange('purchase_unit')} className={inputClass}>
+                      <option value="">Same as stock unit ({form.unit})</option>
+                      {UNITS.filter(u => u !== form.unit).map(u => <option key={u} value={u}>{u}</option>)}
+                    </select>
+                    <p className="text-xs text-text-secondary mt-1">Unit used when ordering from suppliers (e.g. box, case, pallet)</p>
+                  </div>
+                  <div>
+                    <label className={labelClass}>
+                      {form.purchase_unit ? `${form.purchase_unit}` : 'Purchase'} → {form.unit} conversion factor
+                    </label>
+                    <input
+                      type="number" min="0.001" step="0.001"
+                      value={form.conversion_factor}
+                      onChange={handleChange('conversion_factor')}
+                      disabled={!form.purchase_unit}
+                      placeholder={form.purchase_unit ? `e.g. 50 (1 ${form.purchase_unit} = 50 ${form.unit})` : 'Select purchase unit first'}
+                      className={inputClass + (!form.purchase_unit ? ' opacity-50 cursor-not-allowed' : '')}
+                    />
+                    {form.purchase_unit && form.conversion_factor ? (
+                      <p className="text-xs text-success-600 dark:text-success-400 mt-1">✓ 1 {form.purchase_unit} = {form.conversion_factor} {form.unit}</p>
+                    ) : form.purchase_unit ? (
+                      <p className="text-xs text-warning-600 dark:text-warning-400 mt-1">Enter conversion factor to enable auto-conversion on PO receive</p>
+                    ) : null}
+                  </div>
+                </div>
               </div>
               {isEdit && <p className="text-xs text-warning-600 dark:text-warning-400 mt-2 p-2 bg-warning-50 dark:bg-warning-500/10 border border-warning-200 dark:border-warning-500/30 rounded">⚠️ Quantity is locked. To adjust stock, use Transactions (Purchase, Issue, Return, or Transfer).</p>}
               {!isEdit && <p className="text-xs text-text-secondary mt-2">💡 {getUnitPriceStep(form.unit).hint} | To adjust stock quantity later, use Transactions (Purchase, Issue, Return, or Transfer).</p>}
