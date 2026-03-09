@@ -38,6 +38,7 @@ export default function PurchaseOrderList() {
   const [sortBy, setSortBy] = useState('created_at');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [showArchived, setShowArchived] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [bulkDeleteConfirm, setBulkDeleteConfirm] = useState(false);
   const [viewId, setViewId] = useState<string|null>(null);
@@ -54,14 +55,14 @@ export default function PurchaseOrderList() {
   const fetchOrders = useCallback(async () => {
     setLoading(true);
     try {
-      const params: Record<string,any> = { page: pagination.page, limit: pagination.limit, sort_by: sortBy, sort_order: sortDir };
+      const params: Record<string,any> = { page: pagination.page, limit: pagination.limit, show_archived: showArchived ? 'true' : undefined, sort_by: sortBy, sort_order: sortDir };
       if (statusFilter) params.status = statusFilter;
       if (supplierFilter) params.supplier_id = supplierFilter;
       const res = await api.get('/purchase-orders', { params });
       setOrders(res.data.data); setPagination(p => ({...p, total: res.data.pagination.total }));
     } catch { enqueueSnackbar('Failed to load purchase orders', { variant:'error' }); }
     finally { setLoading(false); }
-  }, [pagination.page, pagination.limit, statusFilter, supplierFilter, sortBy, sortDir, enqueueSnackbar]);
+  }, [pagination.page, pagination.limit, statusFilter, supplierFilter, showArchived, sortBy, sortDir, enqueueSnackbar]);
 
   const handleSort = (field: string) => {
     if (sortBy === field) setSortDir(d => d === 'asc' ? 'desc' : 'asc');
@@ -124,15 +125,15 @@ export default function PurchaseOrderList() {
     } catch (err: unknown) { const e = err as any; enqueueSnackbar(e.response?.data?.error || 'Action failed', { variant:'error' }); }
   };
 
-  const handleDelete = async (id: string) => {
+  const handleArchive = async (id: string) => {
     if (!await confirm()) return;
     try {
-      await api.delete(`/purchase-orders/${id}`);
-      enqueueSnackbar('Purchase order deleted', { variant: 'success' });
+      await api.patch(`/purchase-orders/${id}`);
+      enqueueSnackbar('Purchase order archived', { variant: 'success' });
       setDeleteId(null);
       fetchOrders();
     } catch (err: any) {
-      enqueueSnackbar(err.response?.data?.error || 'Delete failed', { variant: 'error' });
+      enqueueSnackbar(err.response?.data?.error || 'Archive failed', { variant: 'error' });
     }
   };
 
@@ -145,13 +146,13 @@ export default function PurchaseOrderList() {
     if (status !== 'pending') return;
     setSelectedIds(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
   };
-  const handleBulkDelete = async () => {
+  const handleBulkArchive = async () => {
     if (!await confirm()) return;
     const ids = [...selectedIds];
-    const results = await Promise.allSettled(ids.map(id => api.delete(`/purchase-orders/${id}`)));
+    const results = await Promise.allSettled(ids.map(id => api.patch(`/purchase-orders/${id}`)));
     const failed = results.filter(r => r.status === 'rejected').length;
-    if (failed) enqueueSnackbar(`${ids.length - failed} deleted, ${failed} failed`, { variant: 'warning' });
-    else enqueueSnackbar(`${ids.length} orders deleted`, { variant: 'success' });
+    if (failed) enqueueSnackbar(`${ids.length - failed} archived, ${failed} failed`, { variant: 'warning' });
+    else enqueueSnackbar(`${ids.length} orders archived`, { variant: 'success' });
     setSelectedIds(new Set()); setBulkDeleteConfirm(false); fetchOrders();
   };
 
@@ -181,6 +182,7 @@ export default function PurchaseOrderList() {
           <option value="">All Suppliers</option>
           {suppliers.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
         </select>
+        <button onClick={() => { setShowArchived(!showArchived); setPagination(p => ({...p, page: 1})); }} className={clsx('px-3 py-1.5 rounded-full text-sm font-medium border transition', showArchived ? 'bg-surface-alt text-text-secondary border-border' : 'border-border text-text-secondary hover:bg-surface-alt')}>📦 Show Archived</button>
       </div>
 
       {selectedIds.size > 0 && hasRole('admin') && (
@@ -343,11 +345,11 @@ export default function PurchaseOrderList() {
 
       <ConfirmDialog open={deleteId !== null}
         title="Delete Purchase Order" message="Are you sure you want to delete this pending purchase order?"
-        onConfirm={() => deleteId && handleDelete(deleteId)}
+        onConfirm={() => deleteId && handleArchive(deleteId)}
         onCancel={() => setDeleteId(null)} />
-      <ConfirmDialog open={bulkDeleteConfirm} title={`Delete ${selectedIds.size} Purchase Orders`}
-        message={`Delete ${selectedIds.size} selected pending orders? This cannot be undone.`}
-        onConfirm={handleBulkDelete} onCancel={() => setBulkDeleteConfirm(false)} />
+      <ConfirmDialog open={bulkDeleteConfirm} title={`Archive ${selectedIds.size} Purchase Orders`}
+        message={`Archive ${selectedIds.size} selected pending orders? This action can be undone by restoring from archive.`}
+        onConfirm={handleBulkArchive} onCancel={() => setBulkDeleteConfirm(false)} />
 
       <ConfirmDialog open={!!actionDialog && actionDialog !== 'receive'}
         title={actionDialog === 'approve' ? 'Approve Order' : actionDialog === 'reject' ? 'Reject Order' : 'Cancel Order'}

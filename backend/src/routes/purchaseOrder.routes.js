@@ -98,6 +98,6 @@ router.put('/:id/cancel', auth, roleCheck('admin', 'manager'), validators.idPara
  *     responses:
  *       200: { description: Purchase order deleted }
  */
-router.delete('/:id', auth, roleCheck('admin'), validators.idParam, validate, poController.delete);
+router.patch('/:id', auth, roleCheck('admin'), validators.idParam, validate, poController.archive);
 
 module.exports = router;

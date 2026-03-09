@@ -4,9 +4,13 @@ const auditLog = require('../utils/auditLog');
 // GET /api/categories
 exports.getAll = async (req, res, next) => {
   try {
-    const { search, include_inactive } = req.query;
-    const where = {};
-    if (include_inactive !== 'true') where.isActive = true;
+    const { search, show_archived } = req.query;
+    let where = {};
+    if (show_archived === 'true') {
+      where.isActive = false;
+    } else {
+      where.isActive = true;
+    }
     if (search) where.name = { contains: search, mode: 'insensitive' };
 
     const categories = await prisma.category.findMany({
@@ -122,14 +126,14 @@ exports.update = async (req, res, next) => {
 };
 
 // DELETE /api/categories/:id
-exports.delete = async (req, res, next) => {
+exports.archive = async (req, res, next) => {
   try {
     const { id } = req.params;
     const matCount = await prisma.material.count({
       where: { categoryId: parseInt(id), isActive: true },
     });
     if (matCount > 0) {
-      return res.status(400).json({ error: 'Cannot delete category with active materials.' });
+      return res.status(400).json({ error: 'Cannot archive category with active materials.' });
     }
 
     const result = await prisma.category.updateMany({
@@ -138,7 +142,7 @@ exports.delete = async (req, res, next) => {
     });
     if (result.count === 0) return res.status(404).json({ error: 'Category not found.' });
 
-    await auditLog(req.user.id, 'DELETE', 'category', id, null, null, req);
-    res.json({ message: 'Category deleted.' });
+    await auditLog(req.user.id, 'ARCHIVE', 'category', id, null, null, req);
+    res.json({ message: 'Category archived.' });
   } catch (err) { next(err); }
 };

@@ -7,9 +7,16 @@ const { sendLowStockAlert } = require('../utils/email');
 exports.getAll = async (req, res, next) => {
   try {
     const { page = 1, limit = 20, search, category_id, supplier_id, warehouse_id,
-            low_stock, sort_by = 'createdAt', sort_order = 'desc' } = req.query;
+            low_stock, show_archived, sort_by = 'createdAt', sort_order = 'desc' } = req.query;
     const skip = (page - 1) * limit;
-    const where = { isActive: true };
+    let where = {};
+
+    // Filter by active/archived status
+    if (show_archived === 'true') {
+      where.isActive = false;
+    } else {
+      where.isActive = true;
+    }
 
     if (search) {
       where.OR = [
@@ -166,7 +173,7 @@ exports.update = async (req, res, next) => {
 };
 
 // DELETE /api/materials/:id
-exports.delete = async (req, res, next) => {
+exports.archive = async (req, res, next) => {
   try {
     const { id } = req.params;
     const parsedId = parseInt(id);
@@ -186,8 +193,8 @@ exports.delete = async (req, res, next) => {
       throw err;
     }
 
-    await auditLog(req.user.id, 'DELETE', 'material', id, null, null, req);
-    res.json({ message: 'Material deleted.' });
+    await auditLog(req.user.id, 'ARCHIVE', 'material', id, null, null, req);
+    res.json({ message: 'Material archived.' });
   } catch (err) { next(err); }
 };
 

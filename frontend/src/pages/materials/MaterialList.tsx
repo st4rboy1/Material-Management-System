@@ -10,8 +10,8 @@ import MaterialForm from './MaterialForm';
 import clsx from 'clsx';
 import { usePasswordConfirm } from '../../hooks/usePasswordConfirm';
 
-interface Material { id: number; name: string; sku: string; category_name?: string; supplier_name?: string; warehouse_name?: string; quantity: number | string; unit: string; unit_price: string | number; is_low_stock: boolean }
-interface MaterialDetail extends Material { description?: string; barcode?: string; minimum_stock?: number; maximum_stock?: number; reorder_point?: number; warehouse_location?: string; category_id?: number; supplier_id?: number; warehouse_id?: number; created_at?: string; updated_at?: string }
+interface Material { id: number; name: string; sku: string; category_name?: string; supplier_name?: string; warehouse_name?: string; warehouse_location?: string; quantity: number | string; unit: string; unit_price: string | number; is_low_stock: boolean; is_active?: boolean }
+interface MaterialDetail extends Material { description?: string; barcode?: string; minimum_stock?: number; maximum_stock?: number; reorder_point?: number; category_id?: number; supplier_id?: number; warehouse_id?: number; created_at?: string; updated_at?: string }
 interface Pagination { total: number; page: number; limit: number }
 interface MaterialGroup { 
   sku: string; 
@@ -37,6 +37,7 @@ export default function MaterialList() {
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
   const [lowStockFilter, setLowStockFilter] = useState(false);
+  const [showArchived, setShowArchived] = useState(false);
   const [sortBy, setSortBy] = useState('created_at');
   const [sortOrder, setSortOrder] = useState('desc');
   const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
@@ -58,6 +59,7 @@ export default function MaterialList() {
       if (search) params.search = search;
       if (categoryFilter) params.category_id = categoryFilter;
       if (lowStockFilter) params.low_stock = 'true';
+      if (showArchived) params.show_archived = 'true';
       const res = await api.get('/materials', { params });
       const materialData = res.data.data;
       setMaterials(materialData);
@@ -91,7 +93,7 @@ export default function MaterialList() {
       setPagination(p => ({ ...p, total: res.data.pagination.total }));
     } catch { enqueueSnackbar('Failed to load materials', { variant: 'error' }); }
     finally { setLoading(false); }
-  }, [pagination.page, pagination.limit, search, categoryFilter, lowStockFilter, sortBy, sortOrder, enqueueSnackbar]);
+  }, [pagination.page, pagination.limit, search, categoryFilter, lowStockFilter, showArchived, sortBy, sortOrder, enqueueSnackbar]);
 
   useEffect(() => { fetchMaterials(); }, [fetchMaterials]);
   useEffect(() => { api.get('/categories').then(r => setCategories(r.data)).catch(() => { }); }, []);
@@ -100,15 +102,15 @@ export default function MaterialList() {
     api.get(`/materials/${viewId}`).then(r => setViewMaterial(r.data)).catch(() => setViewId(null));
   }, [viewId]);
 
-  const handleDelete = async () => {
+  const handleArchive = async () => {
     if (!deleteId) return;
     if (!await confirm()) return;
     try {
-      await api.delete(`/materials/${deleteId}`);
-      enqueueSnackbar('Material deleted', { variant: 'success' });
+      await api.patch(`/materials/${deleteId}`);
+      enqueueSnackbar('Material archived', { variant: 'success' });
       fetchMaterials();
     } catch (err: any) {
-      const errorMsg = err?.response?.data?.error || err?.message || 'Delete failed';
+      const errorMsg = err?.response?.data?.error || err?.message || 'Archive failed';
       enqueueSnackbar(errorMsg, { variant: 'error' });
     } finally {
       setDeleteId(null);
@@ -139,13 +141,13 @@ export default function MaterialList() {
     }
   };
   const toggleOne = (id: number | string) => setSelectedIds(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
-  const handleBulkDelete = async () => {
+  const handleBulkArchive = async () => {
     if (!await confirm()) return;
     const ids = [...selectedIds];
-    const results = await Promise.allSettled(ids.map(id => api.delete(`/materials/${id}`)));
+    const results = await Promise.allSettled(ids.map(id => api.patch(`/materials/${id}`)));
     const failed = results.filter(r => r.status === 'rejected').length;
-    if (failed) enqueueSnackbar(`${ids.length - failed} deleted, ${failed} failed`, { variant: 'warning' });
-    else enqueueSnackbar(`${ids.length} materials deleted`, { variant: 'success' });
+    if (failed) enqueueSnackbar(`${ids.length - failed} archived, ${failed} failed`, { variant: 'warning' });
+    else enqueueSnackbar(`${ids.length} materials archived`, { variant: 'success' });
     setSelectedIds(new Set()); setBulkDeleteConfirm(false); fetchMaterials();
   };
 
@@ -209,6 +211,11 @@ export default function MaterialList() {
           <option value="desc">↓ Desc</option>
           <option value="asc">↑ Asc</option>
         </select>
+        <button onClick={() => { setShowArchived(!showArchived); setPagination(p => ({ ...p, page: 1 })); }}
+          className={clsx('px-3 py-1.5 rounded-full text-sm font-medium border transition',
+            showArchived ? 'bg-surface-alt text-text-secondary border-border' : 'border-border text-text-secondary hover:bg-surface-alt')}>
+          📦 Show Archived
+        </button>
         <button onClick={() => handleExport('excel')} className="p-2 rounded-lg border border-border hover:bg-surface-alt" title="Export Excel">
           <HiOutlineDownload size={18} />
         </button>
@@ -218,7 +225,7 @@ export default function MaterialList() {
         <div className="mb-3 flex items-center gap-3 px-4 py-2.5 bg-error-50 dark:bg-error-500/10 border border-error-200 dark:border-error-500/30 rounded-xl text-sm">
           <span className="font-medium text-error-700 dark:text-error-400">{selectedIds.size} selected</span>
           <button onClick={() => setBulkDeleteConfirm(true)} className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-error-500 text-white hover:bg-error-600 text-xs font-medium">
-            <HiOutlineTrash size={14} /> Delete Selected
+            <HiOutlineTrash size={14} /> Archive Selected
           </button>
           <button onClick={() => setSelectedIds(new Set())} className="ml-auto text-xs text-error-600 dark:text-error-400 hover:underline">Clear</button>
         </div>
@@ -257,14 +264,15 @@ export default function MaterialList() {
                       setSelectedIds(newSet);
                     }} /></td>
                     <td className="px-4 py-3">
-                      <div className="flex items-center gap-2">
+                      <div className={clsx('flex items-center gap-2', !group.locations[0]?.is_active && 'opacity-60')}>
                         <button
                           onClick={() => toggleGroupExpanded(group.sku)}
                           className="text-text-secondary hover:text-text-primary"
                         >
                           {expandedGroups.has(group.sku) ? '📂' : '📁'}
                         </button>
-                        <span className="font-medium">{group.name}</span>
+                        <span className={clsx('font-medium', !group.locations[0]?.is_active && 'line-through')}>{group.name}</span>
+                        {!group.locations[0]?.is_active && <span className="text-xs bg-surface-alt text-text-secondary px-2 py-1 rounded">(Archived)</span>}
                         {group.is_low_stock && <HiOutlineExclamation className="inline ml-1 text-warning-500" size={16} />}
                       </div>
                       <div className="text-xs text-text-secondary mt-1">
@@ -321,7 +329,7 @@ export default function MaterialList() {
                               <button onClick={() => { setFormEditId(location.id); setFormOpen(true); }} className="p-1 rounded hover:bg-surface-alt" title="Edit">
                                 <HiOutlinePencil size={14} />
                               </button>
-                              <button onClick={() => setDeleteId(location.id)} className="p-1 rounded hover:bg-surface-alt text-error-500" title="Delete">
+                              <button onClick={() => setDeleteId(location.id)} className="p-1 rounded hover:bg-surface-alt text-error-500" title="Archive">
                                 <HiOutlineTrash size={14} />
                               </button>
                             </>
@@ -335,11 +343,14 @@ export default function MaterialList() {
 
               {/* Detailed View */}
               {!loading && viewMode === 'detailed' && materials.map(m => (
-                <tr key={m.id} className={clsx('border-b border-border/50 hover:bg-surface-alt/50', selectedIds.has(m.id) && 'bg-primary-50/50 dark:bg-primary-500/5')}>
+                <tr key={m.id} className={clsx('border-b border-border/50 hover:bg-surface-alt/50', selectedIds.has(m.id) && 'bg-primary-50/50 dark:bg-primary-500/5', !m.is_active && 'opacity-60')}>
                   <td className="px-3 py-3"><input type="checkbox" className="rounded border-border cursor-pointer" checked={selectedIds.has(m.id)} onChange={() => toggleOne(m.id)} /></td>
                   <td className="px-4 py-3">
-                    <span className="font-medium">{m.name}</span>
-                    {m.is_low_stock && <HiOutlineExclamation className="inline ml-1 text-warning-500" size={16} />}
+                    <div className="flex items-center gap-2">
+                      <span className={clsx('font-medium', !m.is_active && 'line-through')}>{m.name}</span>
+                      {!m.is_active && <span className="text-xs bg-surface-alt text-text-secondary px-2 py-1 rounded">(Archived)</span>}
+                      {m.is_low_stock && <HiOutlineExclamation className="inline ml-1 text-warning-500" size={16} />}
+                    </div>
                   </td>
                   <td className="px-4 py-3 text-text-secondary">{m.sku}</td>
                   <td className="px-4 py-3">{m.category_name || '—'}</td>
@@ -352,7 +363,7 @@ export default function MaterialList() {
                       {selectedIds.size === 0 && hasRole('admin', 'manager') && (
                         <>
                           <button onClick={() => { setFormEditId(m.id); setFormOpen(true); }} className="p-1.5 rounded hover:bg-surface-alt" title="Edit"><HiOutlinePencil size={16} /></button>
-                          <button onClick={() => setDeleteId(m.id)} className="p-1.5 rounded hover:bg-surface-alt text-error-500" title="Delete"><HiOutlineTrash size={16} /></button>
+                          <button onClick={() => setDeleteId(m.id)} className="p-1.5 rounded hover:bg-surface-alt text-error-500" title="Archive"><HiOutlineTrash size={16} /></button>
                         </>
                       )}
                     </div>
@@ -378,11 +389,11 @@ export default function MaterialList() {
           </div>
         )}
       </div>
-      <ConfirmDialog open={!!deleteId} title="Delete Material" message="Are you sure? This action cannot be undone."
-        onConfirm={handleDelete} onCancel={() => setDeleteId(null)} />
-      <ConfirmDialog open={bulkDeleteConfirm} title={`Delete ${selectedIds.size} Materials`}
-        message={`Delete ${selectedIds.size} selected materials? This cannot be undone.`}
-        onConfirm={handleBulkDelete} onCancel={() => setBulkDeleteConfirm(false)} />
+      <ConfirmDialog open={!!deleteId} title="Archive Material" message="Archive this material? It can be restored later."
+        onConfirm={handleArchive} onCancel={() => setDeleteId(null)} />
+      <ConfirmDialog open={bulkDeleteConfirm} title={`Archive ${selectedIds.size} Materials`}
+        message={`Archive ${selectedIds.size} selected materials? They can be restored later.`}
+        onConfirm={handleBulkArchive} onCancel={() => setBulkDeleteConfirm(false)} />
 
       {/* View Modal */}
       {viewId && viewMaterial && (

@@ -202,22 +202,22 @@ describe('material.controller', () => {
   // ---------------------------------------------------------------------------
   // delete (soft-delete)
   // ---------------------------------------------------------------------------
-  describe('delete', () => {
-    it('soft-deletes a material', async () => {
+  describe('archive', () => {
+    it('soft-archives a material', async () => {
       prisma.material.update.mockResolvedValue({ id: 1, isActive: false });
 
       const { req, res, next } = mockReqResNext({}, { id: '1' });
-      await controller.delete(req, res, next);
+      await controller.archive(req, res, next);
 
-      expect(res.json).toHaveBeenCalledWith({ message: 'Material deleted.' });
-      expect(auditLog).toHaveBeenCalledWith('user-1', 'DELETE', 'material', '1', null, null, req);
+      expect(res.json).toHaveBeenCalledWith({ message: 'Material archived.' });
+      expect(auditLog).toHaveBeenCalledWith('user-1', 'ARCHIVE', 'material', '1', null, null, req);
     });
 
     it('returns 404 when not found', async () => {
       prisma.material.update.mockRejectedValue({ code: 'P2025' });
 
       const { req, res, next } = mockReqResNext({}, { id: '999' });
-      await controller.delete(req, res, next);
+      await controller.archive(req, res, next);
 
       expect(res.status).toHaveBeenCalledWith(404);
       expect(res.json).toHaveBeenCalledWith({ error: 'Material not found.' });

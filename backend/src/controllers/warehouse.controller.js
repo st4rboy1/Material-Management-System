@@ -4,9 +4,13 @@ const auditLog = require('../utils/auditLog');
 // GET /api/warehouses
 exports.getAll = async (req, res, next) => {
   try {
-    const { search, is_active } = req.query;
-    const where = {};
-    if (is_active !== 'false') where.isActive = true;
+    const { search, show_archived } = req.query;
+    let where = {};
+    if (show_archived === 'true') {
+      where.isActive = false;
+    } else {
+      where.isActive = true;
+    }
     if (search) {
       where.OR = [
         { name: { contains: search, mode: 'insensitive' } },
@@ -144,13 +148,13 @@ exports.update = async (req, res, next) => {
 };
 
 // DELETE /api/warehouses/:id
-exports.delete = async (req, res, next) => {
+exports.archive = async (req, res, next) => {
   try {
     const { id } = req.params;
     const matCount = await prisma.material.count({
       where: { warehouseId: parseInt(id), isActive: true },
     });
-    if (matCount > 0) return res.status(400).json({ error: 'Cannot delete warehouse with active materials.' });
+    if (matCount > 0) return res.status(400).json({ error: 'Cannot archive warehouse with active materials.' });
 
     const result = await prisma.warehouse.updateMany({
       where: { id: parseInt(id) },
@@ -158,7 +162,7 @@ exports.delete = async (req, res, next) => {
     });
     if (result.count === 0) return res.status(404).json({ error: 'Warehouse not found.' });
 
-    await auditLog(req.user.id, 'DELETE', 'warehouse', id, null, null, req);
-    res.json({ message: 'Warehouse deleted.' });
+    await auditLog(req.user.id, 'ARCHIVE', 'warehouse', id, null, null, req);
+    res.json({ message: 'Warehouse archived.' });
   } catch (err) { next(err); }
 };

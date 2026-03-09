@@ -40,14 +40,19 @@ const generateUniqueOrderNumber = async (tx) => {
 // GET /api/purchase-orders
 exports.getAll = async (req, res, next) => {
   try {
-    const { page = 1, limit = 20, status, supplier_id, sort_by = 'created_at', sort_order = 'desc' } = req.query;
+    const { page = 1, limit = 20, status, supplier_id, show_archived, sort_by = 'created_at', sort_order = 'desc' } = req.query;
     const pg = parseInt(page);
     const lim = parseInt(limit);
     const skip = (pg - 1) * lim;
     const poSortMap = { order_number: 'orderNumber', total_amount: 'totalAmount', status: 'status', created_at: 'createdAt' };
     const poSortField = poSortMap[sort_by] || 'createdAt';
 
-    const where = {};
+    let where = {};
+    if (show_archived === 'true') {
+      where.isActive = false;
+    } else {
+      where.isActive = true;
+    }
     if (status) where.status = status;
     if (supplier_id) where.supplierId = parseInt(supplier_id);
 
@@ -402,18 +407,18 @@ exports.cancel = async (req, res, next) => {
 };
 
 // DELETE /api/purchase-orders/:id (Soft delete pending orders only - Admin only)
-exports.delete = async (req, res, next) => {
+exports.archive = async (req, res, next) => {
   try {
     const { id } = req.params;
 
     const po = await prisma.purchaseOrder.findUnique({ where: { id } });
     if (!po) return res.status(404).json({ error: 'Purchase order not found.' });
     if (po.status !== 'pending')
-      return res.status(400).json({ error: 'Only pending orders can be deleted.' });
+      return res.status(400).json({ error: 'Only pending orders can be archived.' });
 
-    await prisma.purchaseOrder.delete({ where: { id } });
+    await prisma.purchaseOrder.update({ where: { id }, data: { isActive: false } });
 
-    await auditLog(req.user.id, 'DELETE', 'purchase_order', id, po, null, req);
-    res.json({ message: 'Purchase order deleted.' });
+    await auditLog(req.user.id, 'ARCHIVE', 'purchase_order', id, po, null, req);
+    res.json({ message: 'Purchase order archived.' });
   } catch (err) { next(err); }
 };

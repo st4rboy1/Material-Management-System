@@ -130,16 +130,16 @@ router.put('/:id', auth, roleCheck('admin', 'manager'), validators.updateMateria
 /**
  * @swagger
  * /api/materials/{id}:
- *   delete:
+ *   patch:
  *     tags: [Materials]
- *     summary: Delete material (Admin only)
+ *     summary: Archive material (Admin/Manager only)
  *     parameters:
  *       - in: path
  *         name: id
  *         required: true
  *     responses:
- *       200: { description: Material deleted }
+ *       200: { description: Material archived }
  */
-router.delete('/:id', auth, roleCheck('admin', 'manager'), validators.idParam, validate, materialController.delete);
+router.patch('/:id', auth, roleCheck('admin', 'manager'), validators.idParam, validate, materialController.archive);
 
 module.exports = router;

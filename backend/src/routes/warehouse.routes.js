@@ -105,6 +105,6 @@ router.put('/:id', auth, roleCheck('admin', 'manager'), validators.updateWarehou
  *         required: true
  *         schema: { type: integer }
  */
-router.delete('/:id', auth, roleCheck('admin'), validators.idParam, validate, warehouseController.delete);
+router.patch('/:id', auth, roleCheck('admin'), validators.idParam, validate, warehouseController.archive);
 
 module.exports = router;

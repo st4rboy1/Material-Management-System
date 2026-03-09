@@ -5,13 +5,17 @@ const { formatPaginationResponse } = require('../utils/pagination');
 // GET /api/departments
 exports.getAll = async (req, res, next) => {
   try {
-    const { page = 1, limit = 50, search, include_inactive } = req.query;
+    const { page = 1, limit = 50, search, show_archived } = req.query;
     const pg = parseInt(page);
     const lim = parseInt(limit);
     const skip = (pg - 1) * lim;
 
-    const where = {};
-    if (include_inactive !== 'true') where.isActive = true;
+    let where = {};
+    if (show_archived === 'true') {
+      where.isActive = false;
+    } else {
+      where.isActive = true;
+    }
     if (search) {
       where.OR = [
         { name: { contains: search, mode: 'insensitive' } },
@@ -173,7 +177,7 @@ exports.getDetails = async (req, res, next) => {
 };
 
 // DELETE /api/departments/:id  (soft-delete)
-exports.delete = async (req, res, next) => {
+exports.archive = async (req, res, next) => {
   try {
     const { id } = req.params;
     const dept = await prisma.department.findUnique({ where: { id: parseInt(id) } });
@@ -185,7 +189,7 @@ exports.delete = async (req, res, next) => {
 
     if (txnCount > 0) {
       return res.status(400).json({
-        error: `Cannot delete department with ${txnCount} linked transaction(s). Deactivate it instead.`,
+        error: `Cannot archive department with ${txnCount} linked transaction(s). Archive it instead.`,
       });
     }
 
@@ -194,7 +198,7 @@ exports.delete = async (req, res, next) => {
       data: { isActive: false },
     });
 
-    await auditLog(req.user.id, 'DELETE', 'department', id, dept, null, req);
-    res.json({ message: 'Department deactivated.' });
+    await auditLog(req.user.id, 'ARCHIVE', 'department', id, dept, null, req);
+    res.json({ message: 'Department archived.' });
   } catch (err) { next(err); }
 };

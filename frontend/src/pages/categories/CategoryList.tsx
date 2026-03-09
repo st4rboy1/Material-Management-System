@@ -29,6 +29,7 @@ export default function CategoryList() {
   const [editItem, setEditItem] = useState<Category | null>(null);
   const [form, setForm] = useState<CategoryForm>({ name: '', description: '', color: '' });
   const [deleteId, setDeleteId] = useState<number | null>(null);
+  const [showArchived, setShowArchived] = useState(false);
   const [viewId, setViewId] = useState<number | null>(null);
   const [viewCat, setViewCat] = useState<CategoryDetails | null>(null);
   const [search, setSearch] = useState('');
@@ -47,11 +48,11 @@ export default function CategoryList() {
 
   const fetchCategories = async () => {
     setLoading(true);
-    try { const res = await api.get('/categories'); setCategories(res.data); }
+    try { const res = await api.get('/categories', { params: { show_archived: showArchived ? 'true' : undefined } }); setCategories(res.data); }
     catch { enqueueSnackbar('Failed to load categories', { variant: 'error' }); }
     finally { setLoading(false); }
   };
-  useEffect(() => { fetchCategories(); }, []);
+  useEffect(() => { fetchCategories(); }, [showArchived]);
 
   useEffect(() => {
     if (!viewId) { setViewCat(null); return; }
@@ -90,12 +91,12 @@ export default function CategoryList() {
     }
   };
 
-  const handleDelete = async () => {
+  const handleArchive = async () => {
     if (!await confirm()) return;
-    try { await api.delete(`/categories/${deleteId}`); enqueueSnackbar('Category deleted', { variant: 'success' }); setDeleteId(null); fetchCategories(); }
+    try { await api.patch(`/categories/${deleteId}`); enqueueSnackbar('Category archived', { variant: 'success' }); setDeleteId(null); fetchCategories(); }
     catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { error?: string } } };
-      enqueueSnackbar(axiosErr.response?.data?.error || 'Delete failed', { variant: 'error' });
+      enqueueSnackbar(axiosErr.response?.data?.error || 'Archive failed', { variant: 'error' });
     }
   };
 
@@ -104,13 +105,13 @@ export default function CategoryList() {
     else setSelectedIds(new Set(filtered.map(c => c.id)));
   };
   const toggleOne = (id: number) => setSelectedIds(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
-  const handleBulkDelete = async () => {
+  const handleBulkArchive = async () => {
     if (!await confirm()) return;
     const ids = [...selectedIds];
-    const results = await Promise.allSettled(ids.map(id => api.delete(`/categories/${id}`)));
+    const results = await Promise.allSettled(ids.map(id => api.patch(`/categories/${id}`)));
     const failed = results.filter(r => r.status === 'rejected').length;
-    if (failed) enqueueSnackbar(`${ids.length - failed} deleted, ${failed} failed`, { variant: 'warning' });
-    else enqueueSnackbar(`${ids.length} categories deleted`, { variant: 'success' });
+    if (failed) enqueueSnackbar(`${ids.length - failed} archived, ${failed} failed`, { variant: 'warning' });
+    else enqueueSnackbar(`${ids.length} categories archived`, { variant: 'success' });
     setSelectedIds(new Set()); setBulkDeleteConfirm(false); fetchCategories();
   };
 
@@ -123,11 +124,12 @@ export default function CategoryList() {
           </button>
         ) : undefined} />
 
-      <div className="mb-4">
-        <div className="relative max-w-xs">
+      <div className="mb-4 flex items-end gap-3">
+        <div className="relative flex-1 max-w-xs">
           <HiOutlineSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-text-secondary" size={16} />
           <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search categories..." className="w-full pl-9 pr-3 py-2 rounded-lg border border-border bg-surface focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm" />
         </div>
+        <button onClick={() => { setShowArchived(!showArchived); }} className={clsx('px-3 py-1.5 rounded-full text-sm font-medium border transition', showArchived ? 'bg-surface-alt text-text-secondary border-border' : 'border-border text-text-secondary hover:bg-surface-alt')}>📦 Show Archived</button>
       </div>
 
       {selectedIds.size > 0 && hasRole('admin') && (
@@ -225,11 +227,11 @@ export default function CategoryList() {
         </div>
       )}
 
-      <ConfirmDialog open={!!deleteId} title="Delete Category" message="Are you sure? Categories with active materials cannot be deleted."
-        onConfirm={handleDelete} onCancel={() => setDeleteId(null)} />
-      <ConfirmDialog open={bulkDeleteConfirm} title={`Delete ${selectedIds.size} Categories`}
-        message={`Delete ${selectedIds.size} selected categories? Categories with active materials cannot be deleted.`}
-        onConfirm={handleBulkDelete} onCancel={() => setBulkDeleteConfirm(false)} />
+      <ConfirmDialog open={!!deleteId} title="Archive Category" message="Are you sure? Categories with active materials cannot be archived."
+        onConfirm={handleArchive} onCancel={() => setDeleteId(null)} />
+      <ConfirmDialog open={bulkDeleteConfirm} title={`Archive ${selectedIds.size} Categories`}
+        message={`Archive ${selectedIds.size} selected categories? Categories with active materials cannot be archived.`}
+        onConfirm={handleBulkArchive} onCancel={() => setBulkDeleteConfirm(false)} />
 
       {/* View Modal */}
       {viewId && viewCat && (
