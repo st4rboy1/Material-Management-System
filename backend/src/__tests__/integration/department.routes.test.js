@@ -152,7 +152,7 @@ describe('Department routes', () => {
       prisma.department.update.mockResolvedValue(mockDept({ isActive: false }));
 
       const res = await request(app)
-        .delete('/api/departments/1')
+        .patch('/api/departments/1')
         .set(authHeader());
 
       expect(res.status).toBe(200);
@@ -163,7 +163,7 @@ describe('Department routes', () => {
       prisma.transaction.count.mockResolvedValue(3);
 
       const res = await request(app)
-        .delete('/api/departments/1')
+        .patch('/api/departments/1')
         .set(authHeader());
 
       expect(res.status).toBe(400);
@@ -173,7 +173,7 @@ describe('Department routes', () => {
       prisma.department.findUnique.mockResolvedValue(null);
 
       const res = await request(app)
-        .delete('/api/departments/9999')
+        .patch('/api/departments/1')
         .set(authHeader());
 
       expect(res.status).toBe(404);
