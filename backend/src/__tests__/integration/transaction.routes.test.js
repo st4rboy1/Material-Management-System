@@ -15,9 +15,24 @@ describe('POST /api/transactions', () => {
   });
 
   describe('Department validation', () => {
-    it('requires department_id for issue transactions', async () => {
-      prisma.material.findUnique.mockResolvedValue({ id: 1, quantity: 100, sku: 'SKU-001' });
-      prisma.$queryRaw.mockResolvedValue([{ quantity: 100 }]);
+    it('allows issue transactions without department_id (optional field)', async () => {
+      const txClient = {
+        $queryRaw: jest.fn().mockResolvedValue([{ quantity: 100 }]),
+        material: { 
+          findUnique: jest.fn().mockResolvedValue({ id: 1, quantity: 100, sku: 'SKU-001', unit_price: 10 }),
+          findFirst: jest.fn().mockResolvedValue(null),
+          update: jest.fn().mockResolvedValue({}) 
+        },
+        transaction: { 
+          create: jest.fn().mockResolvedValue({ 
+            id: 'txn-1', 
+            type: 'issue',
+            departmentId: null 
+          })
+        },
+      };
+      prisma.user.findUnique.mockResolvedValue(mockUser());
+      prisma.$transaction.mockImplementation(async (cb) => cb(txClient));
       
       const res = await request(app)
         .post('/api/transactions')
@@ -28,8 +43,8 @@ describe('POST /api/transactions', () => {
           quantity: 10
         });
 
-      // Controller allows issue transactions without explicit department_id
-      expect([200, 400, 500]).toContain(res.status);
+      expect(res.status).toBe(201);
+      expect(res.body.message).toBe('Transaction created.');
     });
 
     it('accepts valid issue transaction with department_id', async () => {
@@ -99,6 +114,8 @@ describe('POST /api/transactions', () => {
 
   describe('Transfer validation', () => {
     it('requires from_warehouse_id for transfer transactions', async () => {
+      prisma.user.findUnique.mockResolvedValue(mockUser());
+
       const res = await request(app)
         .post('/api/transactions')
         .set(authHeader())
@@ -115,6 +132,8 @@ describe('POST /api/transactions', () => {
     });
 
     it('requires to_warehouse_id for transfer transactions', async () => {
+      prisma.user.findUnique.mockResolvedValue(mockUser());
+
       const res = await request(app)
         .post('/api/transactions')
         .set(authHeader())

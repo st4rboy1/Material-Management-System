@@ -147,6 +147,7 @@ describe('Department routes', () => {
   // ---------------------------------------------------------------------------
   describe('DELETE /api/departments/:id', () => {
     it('deactivates a department with no linked transactions', async () => {
+      prisma.user.findUnique.mockResolvedValue(mockUser());
       prisma.department.findUnique.mockResolvedValue(mockDept());
       prisma.transaction.count.mockResolvedValue(0);
       prisma.department.update.mockResolvedValue(mockDept({ isActive: false }));
@@ -159,6 +160,7 @@ describe('Department routes', () => {
     });
 
     it('returns 400 when department has linked transactions', async () => {
+      prisma.user.findUnique.mockResolvedValue(mockUser());
       prisma.department.findUnique.mockResolvedValue(mockDept());
       prisma.transaction.count.mockResolvedValue(3);
 

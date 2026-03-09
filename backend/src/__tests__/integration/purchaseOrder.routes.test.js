@@ -170,6 +170,7 @@ describe('Purchase Order routes', () => {
   // ---------------------------------------------------------------------------
   describe('PATCH /api/purchase-orders/:id', () => {
     it('archives a pending PO (admin)', async () => {
+      prisma.user.findUnique.mockResolvedValue(mockUser());
       prisma.purchaseOrder.findUnique.mockResolvedValue(mockPO());
       prisma.purchaseOrder.update.mockResolvedValue({ ...mockPO(), isActive: false });
 
@@ -181,7 +182,7 @@ describe('Purchase Order routes', () => {
     });
 
     it('returns 403 for staff role', async () => {
-      prisma.user.findUnique.mockResolvedValue(mockUser({ role: { name: 'staff' } }));
+      prisma.user.findUnique.mockResolvedValue(mockUser({ role: { name: 'staff' }, roleId: 3 }));
 
       const res = await request(app)
         .patch('/api/purchase-orders/po-uuid-1')

@@ -167,6 +167,7 @@ describe('Material routes', () => {
   // ---------------------------------------------------------------------------
   describe('DELETE /api/materials/:id', () => {
     it('returns 200 on soft delete', async () => {
+      prisma.user.findUnique.mockResolvedValue(mockUser());
       prisma.material.update.mockResolvedValue({ id: 1, isActive: false });
 
       const res = await request(app)
