@@ -11,7 +11,7 @@ A comprehensive full-stack Material Management System built with **React 18 + Ty
 - **Materials CRUD** — Full inventory management with SKU, barcode/QR code generation, category/warehouse assignment, low-stock/reorder/max-stock thresholds
 - **Categories CRUD** — Hierarchical category management with parent-child support; client-side search/filter
 - **Suppliers CRUD** — Supplier profiles with contact info, rating, payment terms, and **performance analytics** (on-time rate, avg lead time, total received value, recent orders history)
-- **Inventory Transactions** — Issue (stock-out), return (stock-in), transfer, and adjustment tracking with automatic quantity updates; **Purchase is handled exclusively via Purchase Orders** (not manual transactions); **Issue transactions require a Department + source Warehouse** to track where materials came from; **Return transactions require a Department + return-to Warehouse** (filtered to departments that previously received issued materials); **Warehouse column shows transaction source/destination** (e.g., "From: Warehouse A" for Issue, "To: Warehouse B" for Return); **Multi-warehouse material support** with atomic transfers preventing inventory loss
+- **Inventory Transactions** — Issue (stock-out), return (stock-in), and transfer tracking with automatic quantity updates; **Purchase is handled exclusively via Purchase Orders** (not manual transactions); **Issue transactions require a Department + source Warehouse** to track where materials came from; **Return transactions require a Department + return-to Warehouse** (filtered to departments that previously received issued materials); **Warehouse column shows transaction source/destination** (e.g., "From: Warehouse A" for Issue, "To: Warehouse B" for Return); **Multi-warehouse material support** with atomic transfers preventing inventory loss
 - **Departments CRUD** — Track which department received issued materials; searchable by name/code; linked to transactions for full traceability (Admin/Manager only)
 - **Purchase Orders** — Create, approve/reject/receive/cancel workflow with line items and automatic stock update on receive; **per-item partial receive** (each line item has an editable received quantity); Purchase Order form locks the Order Items section until Supplier and Warehouse are both selected; material dropdown automatically filters by selected warehouse
 - **Warehouses** — Multi-warehouse support with user-linked manager assignment; view modal shows **capacity utilization progress bar** (color-coded: green/amber/red) alongside material drilldown table
@@ -66,18 +66,17 @@ Stock quantity changes occur through two independent workflows: **Purchase Order
 **Flow:** Create PO → Supplier approves/rejects → Receive items (quantity per line item) → Auto-updates stock  
 **Best for:** Regular, recurring supplier orders with formal governance
 
-### When to Use Transactions (Inventory Adjustments)
+### When to Use Transactions (Inventory Transactions)
 
 **Use Transactions for:**
 - ✅ **Ad-hoc/emergency purchases** that don't require formal PO approval
-- ✅ **Stock adjustments & corrections** (count discrepancies, damaged goods, manual corrections)
 - ✅ **Internal transfers** between warehouses
 - ✅ **Stock issues** to departments (tracked for allocation traceability)
 - ✅ **Returns** from suppliers or customers
 - ✅ **Non-supplier receipts** (donated stock, recovered items, manufacturing output)
 
-**Flow:** Select type (purchase/issue/transfer/return/adjustment) → Material → Quantity → Confirm  
-**Best for:** Quick, flexible stock adjustments without approval overhead
+**Flow:** Select type (purchase/issue/transfer/return) → Material → Quantity → Confirm  
+**Best for:** Quick, flexible inventory updates without approval overhead
 
 ### Critical Rule: Avoid Double-Counting
 
@@ -100,8 +99,8 @@ Do you need formal approval before buying?
 ├─ YES → Use Purchase Order
 │  └─ Follow PO workflow: Create → Approve → Receive
 │
-└─ NO → Use Transaction (Purchase type)
-   └─ Quick adjustment for emergency/non-supplier stock
+└─ NO → Use Transaction (Purchase or Return type)
+   └─ Quick stock entry for emergency/non-supplier receipts or returns
 ```
 
 ---

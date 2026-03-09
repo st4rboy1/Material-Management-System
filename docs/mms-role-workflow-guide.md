@@ -35,7 +35,7 @@ Based on the system's three access levels (`admin`, `manager`, `staff`), here's 
 - Creating a User with `manager` role unlocks that person's ability to approve POs
 
 **Edge cases handled by Admin:**
-- If a staff member records an incorrect transaction → Admin reviews Audit Log, identifies the bad entry, creates a corrective `adjustment` transaction to restore correct quantity
+- If a staff member records an incorrect transaction → Admin reviews Audit Log, identifies the bad entry, creates a corrective `return` transaction to restore correct quantity
 - If a material is discontinued → Admin soft-deletes it (`is_active = false`), it disappears from lists but historical transactions are preserved
 
 ---
@@ -249,9 +249,9 @@ Every mutating action in the system calls `auditLog()` which records:
 |---|---|
 | Staff tries to issue more than available stock | Blocked immediately: "Insufficient stock. Available: X" |
 | Two users approve/issue same material simultaneously | Row-level `SELECT FOR UPDATE` lock prevents race condition — second user gets accurate remaining quantity |
-| PO approved but goods arrive short (partial delivery) | Manager marks PO as `received` regardless; the quantity difference is handled by creating a second PO for the remainder, or an `adjustment` transaction |
-| Wrong quantity entered in a transaction | Cannot edit transactions. Manager creates a corrective `adjustment` transaction. Both records visible in audit trail |
-| Manager accidentally approves wrong PO | No undo on approval (stock already updated). Admin creates offsetting `adjustment` transactions for each line item, then raises a return/credit PO with the supplier |
+| PO approved but goods arrive short (partial delivery) | Manager marks PO as `received` regardless; the quantity difference is handled by creating a second PO for the remainder, or a `return` transaction 
+| Wrong quantity entered in a transaction | Cannot edit transactions. Manager creates a corrective `return` transaction. Both records visible in audit trail
+| Manager accidentally approves wrong PO | No undo on approval (stock already updated). Admin creates offsetting `return` transactions for each line item, then raises a credit PO with the supplier |
 | Supplier is deleted | Soft-delete only (`is_active = false`) — all POs linked to that supplier remain intact in history |
 | Material deleted | Soft-delete only — all historical transactions for that material are preserved |
 
@@ -286,6 +286,5 @@ Users ────────────────────────�
 | Stock replenishment | Manager | Create → Approve → Receive PO | Purchase Orders |
 | Material consumption | Staff | Create issue/return transaction | Transactions |
 | Internal stock move | Staff/Manager | Create transfer transaction | Transactions |
-| Discrepancy fix | Manager/Admin | Create adjustment transaction | Transactions |
 | Exception investigation | Admin | Filter audit log | Audit Log |
 | User offboarding | Admin | Deactivate user account | Users |
