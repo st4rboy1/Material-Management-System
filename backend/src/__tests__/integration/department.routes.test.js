@@ -147,23 +147,25 @@ describe('Department routes', () => {
   // ---------------------------------------------------------------------------
   describe('DELETE /api/departments/:id', () => {
     it('deactivates a department with no linked transactions', async () => {
+      prisma.user.findUnique.mockResolvedValue(mockUser());
       prisma.department.findUnique.mockResolvedValue(mockDept());
       prisma.transaction.count.mockResolvedValue(0);
       prisma.department.update.mockResolvedValue(mockDept({ isActive: false }));
 
       const res = await request(app)
-        .delete('/api/departments/1')
+        .patch('/api/departments/1')
         .set(authHeader());
 
       expect(res.status).toBe(200);
     });
 
     it('returns 400 when department has linked transactions', async () => {
+      prisma.user.findUnique.mockResolvedValue(mockUser());
       prisma.department.findUnique.mockResolvedValue(mockDept());
       prisma.transaction.count.mockResolvedValue(3);
 
       const res = await request(app)
-        .delete('/api/departments/1')
+        .patch('/api/departments/1')
         .set(authHeader());
 
       expect(res.status).toBe(400);
@@ -173,7 +175,7 @@ describe('Department routes', () => {
       prisma.department.findUnique.mockResolvedValue(null);
 
       const res = await request(app)
-        .delete('/api/departments/9999')
+        .patch('/api/departments/1')
         .set(authHeader());
 
       expect(res.status).toBe(404);

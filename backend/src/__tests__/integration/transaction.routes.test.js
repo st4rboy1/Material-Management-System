@@ -15,7 +15,25 @@ describe('POST /api/transactions', () => {
   });
 
   describe('Department validation', () => {
-    it('requires department_id for issue transactions', async () => {
+    it('allows issue transactions without department_id (optional field)', async () => {
+      const txClient = {
+        $queryRaw: jest.fn().mockResolvedValue([{ quantity: 100 }]),
+        material: { 
+          findUnique: jest.fn().mockResolvedValue({ id: 1, quantity: 100, sku: 'SKU-001', unit_price: 10 }),
+          findFirst: jest.fn().mockResolvedValue(null),
+          update: jest.fn().mockResolvedValue({}) 
+        },
+        transaction: { 
+          create: jest.fn().mockResolvedValue({ 
+            id: 'txn-1', 
+            type: 'issue',
+            departmentId: null 
+          })
+        },
+      };
+      prisma.user.findUnique.mockResolvedValue(mockUser());
+      prisma.$transaction.mockImplementation(async (cb) => cb(txClient));
+      
       const res = await request(app)
         .post('/api/transactions')
         .set(authHeader())
@@ -23,17 +41,10 @@ describe('POST /api/transactions', () => {
           material_id: 1,
           type: 'issue',
           quantity: 10
-          // Missing department_id
         });
 
-      expect(res.status).toBe(400);
-      expect(res.body.error).toBe('Validation Error');
-      expect(res.body.details).toContainEqual(
-        expect.objectContaining({
-          field: 'department_id',
-          message: 'Department ID is required for issue transactions'
-        })
-      );
+      expect(res.status).toBe(201);
+      expect(res.body.message).toBe('Transaction created.');
     });
 
     it('accepts valid issue transaction with department_id', async () => {
@@ -103,6 +114,8 @@ describe('POST /api/transactions', () => {
 
   describe('Transfer validation', () => {
     it('requires from_warehouse_id for transfer transactions', async () => {
+      prisma.user.findUnique.mockResolvedValue(mockUser());
+
       const res = await request(app)
         .post('/api/transactions')
         .set(authHeader())
@@ -115,16 +128,12 @@ describe('POST /api/transactions', () => {
         });
 
       expect(res.status).toBe(400);
-      expect(res.body.error).toBe('Validation Error');
-      expect(res.body.details).toContainEqual(
-        expect.objectContaining({
-          field: 'from_warehouse_id',
-          message: 'From warehouse ID is required for transfer transactions'
-        })
-      );
+      expect(res.body.error).toBe('Both from_warehouse_id and to_warehouse_id are required for transfers.');
     });
 
     it('requires to_warehouse_id for transfer transactions', async () => {
+      prisma.user.findUnique.mockResolvedValue(mockUser());
+
       const res = await request(app)
         .post('/api/transactions')
         .set(authHeader())
@@ -137,13 +146,7 @@ describe('POST /api/transactions', () => {
         });
 
       expect(res.status).toBe(400);
-      expect(res.body.error).toBe('Validation Error');
-      expect(res.body.details).toContainEqual(
-        expect.objectContaining({
-          field: 'to_warehouse_id',
-          message: 'To warehouse ID is required for transfer transactions'
-        })
-      );
+      expect(res.body.error).toBe('Both from_warehouse_id and to_warehouse_id are required for transfers.');
     });
 
     it('accepts valid transfer transaction with both warehouse IDs', async () => {

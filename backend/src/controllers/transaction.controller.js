@@ -332,9 +332,6 @@ exports.create = async (req, res, next) => {
             newQuantity = previousQuantity - issueQty;
             break;
           }
-          case 'adjustment':
-            newQuantity = parseFloat(quantity);
-            break;
           default:
             throw { status: 400, message: 'Invalid transaction type.' };
         }
@@ -435,7 +432,7 @@ exports.update = async (req, res, next) => {
     const oldData = { notes: txn.notes, type: txn.type };
     const updateData = {};
     if (notes !== undefined) updateData.notes = notes;
-    if (type && ['purchase', 'issue', 'return', 'adjustment', 'transfer'].includes(type)) {
+    if (type && ['purchase', 'issue', 'return', 'transfer'].includes(type)) {
       updateData.type = type;
     }
 

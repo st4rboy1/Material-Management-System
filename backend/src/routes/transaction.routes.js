@@ -14,7 +14,7 @@ const validate = require('../middleware/validate');
  *     parameters:
  *       - in: query
  *         name: type
- *         schema: { type: string, enum: [issue, return, purchase, adjustment, transfer] }
+ *         schema: { type: string, enum: [issue, return, purchase, transfer] }
  *       - in: query
  *         name: material_id
  *         schema: { type: integer }
@@ -101,7 +101,7 @@ router.get('/:id', auth, validators.idParam, validate, transactionController.get
  * /api/transactions:
  *   post:
  *     tags: [Transactions]
- *     summary: Create transaction (issue, return, purchase, adjustment, transfer)
+ *     summary: Create transaction (issue, return, purchase, transfer)
  *     requestBody:
  *       required: true
  *       content:
@@ -111,7 +111,7 @@ router.get('/:id', auth, validators.idParam, validate, transactionController.get
  *             required: [material_id, type, quantity]
  *             properties:
  *               material_id: { type: integer }
- *               type: { type: string, enum: [issue, return, purchase, adjustment, transfer] }
+ *               type: { type: string, enum: [issue, return, purchase, transfer] }
  *               quantity: { type: number }
  *               notes: { type: string }
  */
@@ -135,7 +135,7 @@ router.post('/', auth, validators.createTransaction, validate, transactionContro
  *             type: object
  *             properties:
  *               notes: { type: string }
- *               type: { type: string, enum: [issue, return, purchase, adjustment, transfer] }
+ *               type: { type: string, enum: [issue, return, purchase, transfer] }
  *     responses:
  *       200: { description: Transaction updated }
  */

@@ -78,39 +78,27 @@ const validators = {
     body('is_active').optional().isBoolean(),
   ],
 
+  // Department validators
+  createDepartment: [
+    body('name').trim().isLength({ min: 1, max: 100 }).withMessage('Department name required'),
+    body('code').trim().isLength({ min: 1, max: 50 }).withMessage('Department code required'),
+    body('description').optional().trim(),
+  ],
+
+  updateDepartment: [
+    param('id').isInt().withMessage('Valid department ID required'),
+    body('name').optional().trim().isLength({ min: 1, max: 100 }),
+    body('code').optional().trim().isLength({ min: 1, max: 50 }),
+    body('description').optional().trim(),
+    body('is_active').optional().isBoolean(),
+  ],
+
   // Transaction validators
   createTransaction: [
     body('material_id').isInt().withMessage('Material ID required'),
-    body('type').isIn(['issue', 'return', 'purchase', 'adjustment', 'transfer']).withMessage('Valid transaction type required'),
+    body('type').isIn(['issue', 'return', 'purchase', 'transfer']).withMessage('Valid transaction type required'),
     body('quantity').isFloat({ gt: 0 }).withMessage('Quantity must be greater than 0'),
     body('notes').optional().trim(),
-    body('department_id').custom((value, { req }) => {
-      if (req.body.type === 'issue' && !value) {
-        throw new Error('Department ID is required for issue transactions');
-      }
-      if (value && !Number.isInteger(parseInt(value))) {
-        throw new Error('Department ID must be a valid integer');
-      }
-      return true;
-    }),
-    body('from_warehouse_id').custom((value, { req }) => {
-      if (req.body.type === 'transfer' && !value) {
-        throw new Error('From warehouse ID is required for transfer transactions');
-      }
-      if (value && !Number.isInteger(parseInt(value))) {
-        throw new Error('From warehouse ID must be a valid integer');
-      }
-      return true;
-    }),
-    body('to_warehouse_id').custom((value, { req }) => {
-      if (req.body.type === 'transfer' && !value) {
-        throw new Error('To warehouse ID is required for transfer transactions');
-      }
-      if (value && !Number.isInteger(parseInt(value))) {
-        throw new Error('To warehouse ID must be a valid integer');
-      }
-      return true;
-    }),
   ],
 
   // Purchase Order validators
@@ -171,21 +159,6 @@ const validators = {
     body('first_name').optional().trim().notEmpty(),
     body('last_name').optional().trim().notEmpty(),
     body('role_id').optional().isInt(),
-    body('is_active').optional().isBoolean(),
-  ],
-
-  // Department validators
-  createDepartment: [
-    body('name').trim().isLength({ min: 1, max: 100 }).withMessage('Department name required (max 100 chars)'),
-    body('code').trim().isLength({ min: 1, max: 50 }).withMessage('Department code required (max 50 chars)'),
-    body('description').optional().trim(),
-  ],
-
-  updateDepartment: [
-    param('id').isInt().withMessage('Valid department ID required'),
-    body('name').optional().trim().isLength({ min: 1, max: 100 }),
-    body('code').optional().trim().isLength({ min: 1, max: 50 }),
-    body('description').optional().trim(),
     body('is_active').optional().isBoolean(),
   ],
 

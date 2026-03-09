@@ -113,6 +113,6 @@ router.put('/:id', auth, roleCheck('admin', 'manager'), validators.updateDepartm
  *       200:
  *         description: Deactivated
  */
-router.delete('/:id', auth, roleCheck('admin', 'manager'), validators.idParam, validate, deptController.delete);
+router.patch('/:id', auth, roleCheck('admin', 'manager'), validators.idParam, validate, deptController.archive);
 
 module.exports = router;

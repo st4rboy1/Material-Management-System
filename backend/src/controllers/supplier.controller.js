@@ -5,12 +5,16 @@ const { formatPaginationResponse } = require('../utils/pagination');
 // GET /api/suppliers
 exports.getAll = async (req, res, next) => {
   try {
-    const { page = 1, limit = 20, search, is_active, sort_by = 'name', sort_order = 'asc' } = req.query;
+    const { page = 1, limit = 20, search, show_archived, sort_by = 'name', sort_order = 'asc' } = req.query;
     const skip = (page - 1) * limit;
     const supplierSortMap = { name: 'name', code: 'code', rating: 'rating', created_at: 'createdAt' };
     const supplierSortField = supplierSortMap[sort_by] || 'name';
-    const where = {};
-    if (is_active !== 'false') where.isActive = true;
+    let where = {};
+    if (show_archived === 'true') {
+      where.isActive = false;
+    } else {
+      where.isActive = true;
+    }
     if (search) {
       where.OR = [
         { name: { contains: search, mode: 'insensitive' } },
@@ -150,13 +154,13 @@ exports.update = async (req, res, next) => {
 };
 
 // DELETE /api/suppliers/:id
-exports.delete = async (req, res, next) => {
+exports.archive = async (req, res, next) => {
   try {
     const { id } = req.params;
     const matCount = await prisma.material.count({
       where: { supplierId: parseInt(id), isActive: true },
     });
-    if (matCount > 0) return res.status(400).json({ error: 'Cannot delete supplier with active materials.' });
+    if (matCount > 0) return res.status(400).json({ error: 'Cannot archive supplier with active materials.' });
 
     const result = await prisma.supplier.updateMany({
       where: { id: parseInt(id) },
@@ -164,7 +168,7 @@ exports.delete = async (req, res, next) => {
     });
     if (result.count === 0) return res.status(404).json({ error: 'Supplier not found.' });
 
-    await auditLog(req.user.id, 'DELETE', 'supplier', id, null, null, req);
-    res.json({ message: 'Supplier deleted.' });
+    await auditLog(req.user.id, 'ARCHIVE', 'supplier', id, null, null, req);
+    res.json({ message: 'Supplier archived.' });
   } catch (err) { next(err); }
 };

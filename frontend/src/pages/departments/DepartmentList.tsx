@@ -44,6 +44,7 @@ export default function DepartmentList() {
   const [editItem, setEditItem] = useState<Department | null>(null);
   const [form, setForm] = useState<DeptForm>({ name: '', code: '', description: '' });
   const [deleteId, setDeleteId] = useState<number | null>(null);
+  const [showArchived, setShowArchived] = useState(false);
   const [search, setSearch] = useState('');
   const [sortBy, setSortBy] = useState('name');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
@@ -64,7 +65,7 @@ export default function DepartmentList() {
   const fetchDepartments = async () => {
     setLoading(true);
     try {
-      const res = await api.get('/departments?limit=200&include_inactive=true');
+      const res = await api.get('/departments', { params: { limit: 200, show_archived: showArchived ? 'true' : undefined } });
       setDepartments(res.data.data || res.data);
     } catch {
       enqueueSnackbar('Failed to load departments', { variant: 'error' });
@@ -73,7 +74,7 @@ export default function DepartmentList() {
     }
   };
 
-  useEffect(() => { fetchDepartments(); }, []);
+  useEffect(() => { fetchDepartments(); }, [showArchived]);
 
   useEffect(() => {
     if (!viewId) { setViewDept(null); return; }
@@ -133,16 +134,16 @@ export default function DepartmentList() {
     }
   };
 
-  const handleDelete = async () => {
+  const handleArchive = async () => {
     if (!await confirm()) return;
     try {
-      await api.delete(`/departments/${deleteId}`);
-      enqueueSnackbar('Department deactivated', { variant: 'success' });
+      await api.patch(`/departments/${deleteId}`);
+      enqueueSnackbar('Department archived', { variant: 'success' });
       setDeleteId(null);
       fetchDepartments();
     } catch (err: unknown) {
       const e = err as { response?: { data?: { error?: string } } };
-      enqueueSnackbar(e.response?.data?.error || 'Delete failed', { variant: 'error' });
+      enqueueSnackbar(e.response?.data?.error || 'Archive failed', { variant: 'error' });
     }
   };
 
@@ -151,13 +152,13 @@ export default function DepartmentList() {
     else setSelectedIds(new Set(filtered.map(d => d.id)));
   };
   const toggleOne = (id: number) => setSelectedIds(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
-  const handleBulkDelete = async () => {
+  const handleBulkArchive = async () => {
     if (!await confirm()) return;
     const ids = [...selectedIds];
-    const results = await Promise.allSettled(ids.map(id => api.delete(`/departments/${id}`)));
+    const results = await Promise.allSettled(ids.map(id => api.patch(`/departments/${id}`)));
     const failed = results.filter(r => r.status === 'rejected').length;
-    if (failed) enqueueSnackbar(`${ids.length - failed} deactivated, ${failed} failed`, { variant: 'warning' });
-    else enqueueSnackbar(`${ids.length} departments deactivated`, { variant: 'success' });
+    if (failed) enqueueSnackbar(`${ids.length - failed} archived, ${failed} failed`, { variant: 'warning' });
+    else enqueueSnackbar(`${ids.length} departments archived`, { variant: 'success' });
     setSelectedIds(new Set()); setBulkDeleteConfirm(false); fetchDepartments();
   };
 
@@ -179,8 +180,8 @@ export default function DepartmentList() {
         ) : undefined}
       />
 
-      <div className="mb-4">
-        <div className="relative max-w-xs">
+      <div className="mb-4 flex items-end gap-3">
+        <div className="relative flex-1 max-w-xs">
           <HiOutlineSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-text-secondary" size={16} />
           <input
             value={search}
@@ -189,6 +190,7 @@ export default function DepartmentList() {
             className="w-full pl-9 pr-3 py-2 rounded-lg border border-border bg-surface focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm"
           />
         </div>
+        <button onClick={() => { setShowArchived(!showArchived); }} className={clsx('px-3 py-1.5 rounded-full text-sm font-medium border transition', showArchived ? 'bg-surface-alt text-text-secondary border-border' : 'border-border text-text-secondary hover:bg-surface-alt')}>📦 Show Archived</button>
       </div>
 
       {selectedIds.size > 0 && hasRole('admin') && (
@@ -337,16 +339,16 @@ export default function DepartmentList() {
 
       <ConfirmDialog
         open={!!deleteId}
-        title="Deactivate Department"
-        message="Are you sure? Departments with linked transactions cannot be deleted — they will be deactivated instead."
-        onConfirm={handleDelete}
+        title="Archive Department"
+        message="Are you sure? Departments with linked transactions cannot be archived. They will be archived instead."
+        onConfirm={handleArchive}
         onCancel={() => setDeleteId(null)}
       />
       <ConfirmDialog
         open={bulkDeleteConfirm}
-        title={`Deactivate ${selectedIds.size} Departments`}
-        message={`Deactivate ${selectedIds.size} selected departments? Departments with transactions will be deactivated instead of deleted.`}
-        onConfirm={handleBulkDelete}
+        title={`Archive ${selectedIds.size} Departments`}
+        message={`Archive ${selectedIds.size} selected departments? Departments with transactions will be archived instead of deleted.`}
+        onConfirm={handleBulkArchive}
         onCancel={() => setBulkDeleteConfirm(false)}
       />
 

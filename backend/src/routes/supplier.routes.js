@@ -58,6 +58,6 @@ router.put('/:id', auth, roleCheck('admin', 'manager'), validators.updateSupplie
  *     tags: [Suppliers]
  *     summary: Delete supplier (Admin only)
  */
-router.delete('/:id', auth, roleCheck('admin'), validators.idParam, validate, supplierController.delete);
+router.patch('/:id', auth, roleCheck('admin'), validators.idParam, validate, supplierController.archive);
 
 module.exports = router;

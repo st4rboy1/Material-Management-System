@@ -168,23 +168,24 @@ describe('Purchase Order routes', () => {
   // ---------------------------------------------------------------------------
   // DELETE /api/purchase-orders/:id
   // ---------------------------------------------------------------------------
-  describe('DELETE /api/purchase-orders/:id', () => {
-    it('deletes a pending PO (admin)', async () => {
+  describe('PATCH /api/purchase-orders/:id', () => {
+    it('archives a pending PO (admin)', async () => {
+      prisma.user.findUnique.mockResolvedValue(mockUser());
       prisma.purchaseOrder.findUnique.mockResolvedValue(mockPO());
-      prisma.purchaseOrder.delete.mockResolvedValue(mockPO());
+      prisma.purchaseOrder.update.mockResolvedValue({ ...mockPO(), isActive: false });
 
       const res = await request(app)
-        .delete('/api/purchase-orders/po-uuid-1')
+        .patch('/api/purchase-orders/po-uuid-1')
         .set(authHeader());
 
       expect(res.status).toBe(200);
     });
 
     it('returns 403 for staff role', async () => {
-      prisma.user.findUnique.mockResolvedValue(mockUser({ role: { name: 'staff' } }));
+      prisma.user.findUnique.mockResolvedValue(mockUser({ role: { name: 'staff' }, roleId: 3 }));
 
       const res = await request(app)
-        .delete('/api/purchase-orders/po-uuid-1')
+        .patch('/api/purchase-orders/po-uuid-1')
         .set(authHeader('user-1', 'staff'));
 
       expect(res.status).toBe(403);

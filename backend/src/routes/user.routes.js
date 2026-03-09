@@ -110,6 +110,6 @@ router.put('/:id', auth, roleCheck('admin'), validators.updateUser, validate, us
  *     responses:
  *       200: { description: User deactivated }
  */
-router.delete('/:id', auth, roleCheck('admin'), validators.idParam, validate, userController.delete);
+router.patch('/:id', auth, roleCheck('admin'), validators.idParam, validate, userController.archive);
 
 module.exports = router;

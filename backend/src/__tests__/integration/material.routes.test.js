@@ -167,21 +167,22 @@ describe('Material routes', () => {
   // ---------------------------------------------------------------------------
   describe('DELETE /api/materials/:id', () => {
     it('returns 200 on soft delete', async () => {
+      prisma.user.findUnique.mockResolvedValue(mockUser());
       prisma.material.update.mockResolvedValue({ id: 1, isActive: false });
 
       const res = await request(app)
-        .delete('/api/materials/1')
+        .patch('/api/materials/1')
         .set(authHeader());
 
       expect(res.status).toBe(200);
-      expect(res.body).toHaveProperty('message', 'Material deleted.');
+      expect(res.body).toHaveProperty('message', 'Material archived.');
     });
 
     it('returns 404 when material not found', async () => {
       prisma.material.update.mockRejectedValue({ code: 'P2025' });
 
       const res = await request(app)
-        .delete('/api/materials/9999')
+        .patch('/api/materials/9999')
         .set(authHeader());
 
       expect(res.status).toBe(404);

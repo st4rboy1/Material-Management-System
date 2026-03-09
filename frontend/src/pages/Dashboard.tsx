@@ -203,10 +203,13 @@ export default function Dashboard() {
             <PieChart>
               <Pie data={stockByCategory} dataKey="total_value" nameKey="category"
                 cx="50%" cy="50%" outerRadius={100}
-                label={({ category, percent }: { category: string; percent: number }) => `${category} ${(percent * 100).toFixed(0)}%`}>
+                label={(props: any) => {
+                  const { name, percent } = props;
+                  return `${name} ${(percent * 100).toFixed(0)}%`;
+                }}>
                 {stockByCategory.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
               </Pie>
-              <Tooltip formatter={(v: number) => `₱${parseFloat(String(v)).toLocaleString()}`} />
+              <Tooltip formatter={(v: any) => `₱${parseFloat(String(v)).toLocaleString()}`} />
             </PieChart>
           </ResponsiveContainer>
         </div>

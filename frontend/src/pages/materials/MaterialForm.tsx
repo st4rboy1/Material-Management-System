@@ -8,13 +8,30 @@ interface Props { id?: number | null; onClose: () => void; onSaved: () => void }
 
 const UNITS = ['pcs', 'kg', 'g', 'liters', 'ml', 'meters', 'feet', 'rolls', 'boxes', 'sets', 'bottles', 'gallons', 'cans', 'tubes', 'kits'];
 
+// Unit categories for pricing precision
+const DISCRETE_UNITS = new Set(['pcs', 'rolls', 'boxes', 'sets', 'bottles', 'cans', 'tubes', 'kits']); // Whole items
+const BULK_UNITS = new Set(['kg', 'liters', 'gallons']); // Can have fractional values
+const SMALL_UNITS = new Set(['g', 'ml', 'meters', 'feet']); // Very small increments
+
+function getUnitPriceStep(unit: string): { step: string; hint: string } {
+  if (DISCRETE_UNITS.has(unit)) {
+    return { step: '1', hint: `Price per ${unit} (whole number)` };
+  } else if (BULK_UNITS.has(unit)) {
+    return { step: '0.01', hint: `Price per ${unit} (2 decimals)` };
+  } else if (SMALL_UNITS.has(unit)) {
+    return { step: '0.001', hint: `Price per ${unit} (3 decimals)` };
+  }
+  return { step: '0.01', hint: 'Unit price' };
+}
+
 interface MaterialFormState {
   name: string; description: string; sku: string; barcode: string;
   category_id: string | number; supplier_id: string | number; warehouse_id: string | number;
+  quantity: number;
   unit: string; unit_price: number; minimum_stock: number;
   maximum_stock: string | number; reorder_point: string | number; warehouse_location: string; image_url: string;
 }
-interface LookupItem { id: number; name: string }
+interface LookupItem { id: number; name: string; code?: string }
 
 export default function MaterialForm({ id, onClose, onSaved }: Props) {
   const isEdit = id != null;
@@ -22,7 +39,7 @@ export default function MaterialForm({ id, onClose, onSaved }: Props) {
   const { confirm, PasswordConfirmGate } = usePasswordConfirm();
   const [form, setForm] = useState<MaterialFormState>({
     name: '', description: '', sku: '', barcode: '', category_id: '',
-    supplier_id: '', warehouse_id: '', unit: 'pcs',
+    supplier_id: '', warehouse_id: '', quantity: 0, unit: 'pcs',
     unit_price: 0, minimum_stock: 0, maximum_stock: '', reorder_point: '',
     warehouse_location: '', image_url: ''
   });
@@ -46,6 +63,7 @@ export default function MaterialForm({ id, onClose, onSaved }: Props) {
         setForm({
           name: m.name || '', description: m.description || '', sku: m.sku || '', barcode: m.barcode || '',
           category_id: m.category_id || '', supplier_id: m.supplier_id || '', warehouse_id: m.warehouse_id || '',
+          quantity: m.quantity || 0,
           unit: m.unit || 'pcs', unit_price: m.unit_price || 0,
           minimum_stock: m.minimum_stock || 0, maximum_stock: m.maximum_stock || '',
           reorder_point: m.reorder_point || '', warehouse_location: m.warehouse_location || '', image_url: m.image_url || ''
@@ -58,6 +76,12 @@ export default function MaterialForm({ id, onClose, onSaved }: Props) {
     if (field === 'barcode') barcodeManuallyEdited.current = true;
     if (field === 'sku' && !barcodeManuallyEdited.current) {
       setForm(prev => ({ ...prev, sku: e.target.value, barcode: e.target.value }));
+    } else if (field === 'warehouse_id') {
+      // Auto-prefix location with warehouse code when warehouse changes
+      const selectedWarehouse = warehouses.find(w => w.id === parseInt(e.target.value));
+      const warehouseCode = selectedWarehouse?.code || '';
+      const locationPrefix = warehouseCode ? `${warehouseCode}-` : '';
+      setForm(prev => ({ ...prev, warehouse_id: e.target.value, warehouse_location: locationPrefix }));
     } else {
       setForm({ ...form, [field]: e.target.value });
     }
@@ -69,6 +93,8 @@ export default function MaterialForm({ id, onClose, onSaved }: Props) {
     setLoading(true);
     try {
       const data: Record<string, unknown> = { ...form };
+      // Remove quantity from update payload - quantity should only be changed via Transactions
+      if (isEdit) delete data.quantity;
       Object.keys(data).forEach(k => { if (data[k] === '') data[k] = null; });
       if (isEdit) { await api.put(`/materials/${id}`, data); enqueueSnackbar('Material updated', { variant: 'success' }); }
       else { await api.post('/materials', data); enqueueSnackbar('Material created', { variant: 'success' }); }
@@ -134,7 +160,7 @@ export default function MaterialForm({ id, onClose, onSaved }: Props) {
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div><label className={labelClass}>Category</label><select value={form.category_id as string} onChange={handleChange('category_id')} className={inputClass}><option value="">None</option>{categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
                 <div><label className={labelClass}>Supplier</label><select value={form.supplier_id as string} onChange={handleChange('supplier_id')} className={inputClass}><option value="">None</option>{suppliers.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></div>
-                <div><label className={labelClass}>Warehouse</label><select value={form.warehouse_id as string} onChange={handleChange('warehouse_id')} className={inputClass}><option value="">None</option>{warehouses.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}</select></div>
+                <div><label className={labelClass}>Warehouse {isEdit ? '(Fixed)' : '*'}</label><select value={form.warehouse_id as string} onChange={handleChange('warehouse_id')} disabled={isEdit} className={inputClass + (isEdit ? ' opacity-60 cursor-not-allowed' : '')}><option value="">None</option>{warehouses.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}</select>{isEdit && <p className="text-xs text-text-secondary mt-1">Warehouse is fixed for existing materials</p>}</div>
               </div>
             </div>
 
@@ -143,25 +169,40 @@ export default function MaterialForm({ id, onClose, onSaved }: Props) {
             {/* Stock & Pricing */}
             <div>
               <h3 className="text-base font-semibold mb-3">Stock & Pricing</h3>
-              <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+              <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
                 <div><label className={labelClass}>Unit</label><select value={form.unit} onChange={handleChange('unit')} className={inputClass}>{UNITS.map(u => <option key={u} value={u}>{u}</option>)}</select></div>
-                <div><label className={labelClass}>Unit Price (₱)</label><input type="number" min={0} step="0.01" value={form.unit_price} onChange={handleChange('unit_price')} className={inputClass} /></div>
+                <div><label className={labelClass}>Quantity {isEdit ? '(View Only)' : ''}</label><input type="number" min={0} value={form.quantity} onChange={handleChange('quantity')} disabled={isEdit} className={inputClass + (isEdit ? ' opacity-60 cursor-not-allowed' : '')} /></div>
+                <div><label className={labelClass}>Unit Price (₱)</label><input type="number" min={0} step={getUnitPriceStep(form.unit).step} value={form.unit_price} onChange={handleChange('unit_price')} className={inputClass} title={getUnitPriceStep(form.unit).hint} /></div>
                 <div><label className={labelClass}>Min Stock</label><input type="number" min={0} value={form.minimum_stock} onChange={handleChange('minimum_stock')} className={inputClass} /></div>
                 <div><label className={labelClass}>Max Stock</label><input type="number" min={0} value={form.maximum_stock} onChange={handleChange('maximum_stock')} className={inputClass} /></div>
                 <div><label className={labelClass}>Reorder Point</label><input type="number" min={0} value={form.reorder_point} onChange={handleChange('reorder_point')} className={inputClass} /></div>
               </div>
-              <p className="text-xs text-text-secondary mt-2">💡 To adjust stock quantity, use Transactions (Purchase, Issue, Return, Adjustment, or Transfer).</p>
+              {isEdit && <p className="text-xs text-warning-600 dark:text-warning-400 mt-2 p-2 bg-warning-50 dark:bg-warning-500/10 border border-warning-200 dark:border-warning-500/30 rounded">⚠️ Quantity is locked. To adjust stock, use Transactions (Purchase, Issue, Return, or Transfer).</p>}
+              {!isEdit && <p className="text-xs text-text-secondary mt-2">💡 {getUnitPriceStep(form.unit).hint} | To adjust stock quantity later, use Transactions (Purchase, Issue, Return, or Transfer).</p>}
             </div>
 
             <hr className="border-border" />
 
             {/* Location */}
             <div>
-              <h3 className="text-base font-semibold mb-3">Location</h3>
+              <h3 className="text-base font-semibold mb-3">Location {form.warehouse_id && `in ${warehouses.find(w => w.id === Number(form.warehouse_id))?.name || 'Warehouse'}`}</h3>
               <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
-                <div className="md:col-span-4"><label className={labelClass}>Warehouse Location (e.g., A-01-01)</label><input value={form.warehouse_location} onChange={handleChange('warehouse_location')} className={inputClass} /></div>
+                <div className="md:col-span-4">
+                  <label className={labelClass}>Warehouse Location</label>
+                  <div className="relative">
+                    <input 
+                      value={form.warehouse_location} 
+                      onChange={handleChange('warehouse_location')} 
+                      placeholder={form.warehouse_id ? `${warehouses.find(w => w.id === Number(form.warehouse_id))?.code || 'Code'}-A-01-01` : 'Select warehouse first'} 
+                      disabled={!form.warehouse_id}
+                      className={inputClass + (!form.warehouse_id ? ' opacity-50 cursor-not-allowed' : '')} 
+                    />
+                  </div>
+                  {form.warehouse_id && <p className="text-xs text-text-secondary mt-1">Format: {warehouses.find(w => w.id === Number(form.warehouse_id))?.code}-A-01-01 (auto-prefixed with warehouse code)</p>}
+                </div>
                 <div className="md:col-span-8"><label className={labelClass}>Image URL</label><input value={form.image_url} onChange={handleChange('image_url')} className={inputClass} /></div>
               </div>
+              <p className="text-xs text-text-secondary mt-2">💡 Location is auto-prefixed with warehouse code (e.g., JPZ-A-01-01 for J-PLAZA). Just enter the location suffix (A-01-01)</p>
             </div>
 
             <div className="flex justify-end gap-3 pt-1">

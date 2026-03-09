@@ -206,6 +206,7 @@ model PurchaseOrder {
   expectedDelivery DateTime? @map("expected_delivery") @db.Date
   actualDelivery   DateTime? @map("actual_delivery") @db.Date
   notes            String?
+  isActive         Boolean   @default(true) @map("is_active")
   createdBy        String?   @map("created_by") @db.Uuid
   approvedBy       String?   @map("approved_by") @db.Uuid
   approvedAt       DateTime? @map("approved_at")

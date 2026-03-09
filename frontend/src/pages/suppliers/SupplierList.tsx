@@ -33,6 +33,7 @@ export default function SupplierList() {
   const [sortBy, setSortBy] = useState('name');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
   const [deleteId, setDeleteId] = useState<number|null>(null);
+  const [showArchived, setShowArchived] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   const [bulkDeleteConfirm, setBulkDeleteConfirm] = useState(false);
   const [viewId, setViewId] = useState<number|null>(null);
@@ -47,12 +48,12 @@ export default function SupplierList() {
   const fetchSuppliers = useCallback(async () => {
     setLoading(true);
     try {
-      const params: Record<string,any> = { page: pagination.page, limit: pagination.limit, ...(search && { search }), sort_by: sortBy, sort_order: sortDir };
+      const params: Record<string,any> = { page: pagination.page, limit: pagination.limit, ...(search && { search }), show_archived: showArchived ? 'true' : undefined, sort_by: sortBy, sort_order: sortDir };
       const res = await api.get('/suppliers', { params });
       setSuppliers(res.data.data); setPagination(p => ({...p, total: res.data.pagination.total }));
     } catch { enqueueSnackbar('Failed to load suppliers', { variant:'error' }); }
     finally { setLoading(false); }
-  }, [pagination.page, pagination.limit, search, sortBy, sortDir, enqueueSnackbar]);
+  }, [pagination.page, pagination.limit, search, showArchived, sortBy, sortDir, enqueueSnackbar]);
 
   const handleSort = (field: string) => {
     if (sortBy === field) setSortDir(d => d === 'asc' ? 'desc' : 'asc');
@@ -68,10 +69,10 @@ export default function SupplierList() {
     api.get(`/suppliers/${viewId}/performance`).then(r => setSupplierPerf(r.data)).catch(() => setSupplierPerf(null));
   }, [viewId]);
 
-  const handleDelete = async () => {
+  const handleArchive = async () => {
     if (!await confirm()) return;
-    try { await api.delete(`/suppliers/${deleteId}`); enqueueSnackbar('Supplier deleted', { variant:'success' }); setDeleteId(null); fetchSuppliers(); }
-    catch (err: unknown) { const e = err as any; enqueueSnackbar(e.response?.data?.error || 'Delete failed', { variant:'error' }); }
+    try { await api.patch(`/suppliers/${deleteId}`); enqueueSnackbar('Supplier archived', { variant:'success' }); setDeleteId(null); fetchSuppliers(); }
+    catch (err: unknown) { const e = err as any; enqueueSnackbar(e.response?.data?.error || 'Archive failed', { variant:'error' }); }
   };
 
   const toggleAll = () => {
@@ -79,13 +80,13 @@ export default function SupplierList() {
     else setSelectedIds(new Set(suppliers.map(s => s.id)));
   };
   const toggleOne = (id: number) => setSelectedIds(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
-  const handleBulkDelete = async () => {
+  const handleBulkArchive = async () => {
     if (!await confirm()) return;
     const ids = [...selectedIds];
-    const results = await Promise.allSettled(ids.map(id => api.delete(`/suppliers/${id}`)));
+    const results = await Promise.allSettled(ids.map(id => api.patch(`/suppliers/${id}`)));
     const failed = results.filter(r => r.status === 'rejected').length;
-    if (failed) enqueueSnackbar(`${ids.length - failed} deleted, ${failed} failed`, { variant: 'warning' });
-    else enqueueSnackbar(`${ids.length} suppliers deleted`, { variant: 'success' });
+    if (failed) enqueueSnackbar(`${ids.length - failed} archived, ${failed} failed`, { variant: 'warning' });
+    else enqueueSnackbar(`${ids.length} suppliers archived`, { variant: 'success' });
     setSelectedIds(new Set()); setBulkDeleteConfirm(false); fetchSuppliers();
   };
 
@@ -100,12 +101,13 @@ export default function SupplierList() {
           </button>
         ) : undefined} />
 
-      <div className="bg-surface rounded-xl border border-border p-4 mb-4">
-        <div className="relative max-w-sm">
+      <div className="bg-surface rounded-xl border border-border p-4 mb-4 flex items-end gap-3">
+        <div className="relative flex-1 max-w-sm">
           <HiOutlineSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-text-secondary" size={18} />
           <input value={search} onChange={e => { setSearch(e.target.value); setPagination(p=>({...p,page:1})); }}
             placeholder="Search suppliers..." className="w-full pl-10 pr-3 py-2 rounded-lg border border-border bg-surface focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm" />
         </div>
+        <button onClick={() => { setShowArchived(!showArchived); setPagination(p => ({...p, page: 1})); }} className={clsx('px-3 py-1.5 rounded-full text-sm font-medium border transition', showArchived ? 'bg-surface-alt text-text-secondary border-border' : 'border-border text-text-secondary hover:bg-surface-alt')}>📦 Show Archived</button>
       </div>
 
       {selectedIds.size > 0 && hasRole('admin') && (
@@ -166,11 +168,11 @@ export default function SupplierList() {
           </div>
         )}
       </div>
-      <ConfirmDialog open={!!deleteId} title="Delete Supplier" message="This will deactivate the supplier."
-        onConfirm={handleDelete} onCancel={() => setDeleteId(null)} />
-      <ConfirmDialog open={bulkDeleteConfirm} title={`Delete ${selectedIds.size} Suppliers`}
-        message={`Delete ${selectedIds.size} selected suppliers? This will deactivate them.`}
-        onConfirm={handleBulkDelete} onCancel={() => setBulkDeleteConfirm(false)} />
+      <ConfirmDialog open={!!deleteId} title="Archive Supplier" message="This will archive the supplier."
+        onConfirm={handleArchive} onCancel={() => setDeleteId(null)} />
+      <ConfirmDialog open={bulkDeleteConfirm} title={`Archive ${selectedIds.size} Suppliers`}
+        message={`Archive ${selectedIds.size} selected suppliers? They can be restored later.`}
+        onConfirm={handleBulkArchive} onCancel={() => setBulkDeleteConfirm(false)} />
 
       {/* View Modal */}
       {viewId && viewSupplier && (

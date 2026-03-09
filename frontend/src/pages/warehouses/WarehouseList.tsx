@@ -42,6 +42,7 @@ export default function WarehouseList() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Warehouse | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Warehouse | null>(null);
+  const [showArchived, setShowArchived] = useState(false);
   const [form, setForm] = useState<WarehouseForm>(emptyForm);
   const [search, setSearch] = useState('');
   const [sortBy, setSortBy] = useState('name');
@@ -71,10 +72,10 @@ export default function WarehouseList() {
   }, [warehouses, search, sortBy, sortDir]);
 
   const loadWarehouses = useCallback(async () => {
-    try { const res = await api.get('/warehouses'); setWarehouses(res.data.data || res.data); }
+    try { const res = await api.get('/warehouses', { params: { show_archived: showArchived ? 'true' : undefined } }); setWarehouses(res.data.data || res.data); }
     catch { enqueueSnackbar('Failed to load warehouses', { variant: 'error' }); }
     finally { setLoading(false); }
-  }, [enqueueSnackbar]);
+  }, [showArchived, enqueueSnackbar]);
 
   const loadUsers = useCallback(async () => {
     try { const res = await api.get('/users'); setUsers(res.data.data || res.data); }
@@ -104,10 +105,10 @@ export default function WarehouseList() {
     } catch (err: unknown) { const e = err as any; enqueueSnackbar(e.response?.data?.error || 'Operation failed', { variant: 'error' }); }
   };
 
-  const handleDelete = async () => {
+  const handleArchive = async () => {
     if (!await confirm()) return;
-    try { await api.delete(`/warehouses/${deleteTarget!.id}`); enqueueSnackbar('Warehouse deleted', { variant: 'success' }); setDeleteTarget(null); loadWarehouses(); }
-    catch (err: unknown) { const e = err as any; enqueueSnackbar(e.response?.data?.error || 'Delete failed', { variant: 'error' }); }
+    try { await api.patch(`/warehouses/${deleteTarget!.id}`); enqueueSnackbar('Warehouse archived', { variant: 'success' }); setDeleteTarget(null); loadWarehouses(); }
+    catch (err: unknown) { const e = err as any; enqueueSnackbar(e.response?.data?.error || 'Archive failed', { variant: 'error' }); }
   };
 
   const toggleAll = () => {
@@ -115,13 +116,13 @@ export default function WarehouseList() {
     else setSelectedIds(new Set(filtered.map(w => w.id)));
   };
   const toggleOne = (id: number) => setSelectedIds(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
-  const handleBulkDelete = async () => {
+  const handleBulkArchive = async () => {
     if (!await confirm()) return;
     const ids = [...selectedIds];
-    const results = await Promise.allSettled(ids.map(id => api.delete(`/warehouses/${id}`)));
+    const results = await Promise.allSettled(ids.map(id => api.patch(`/warehouses/${id}`)));
     const failed = results.filter(r => r.status === 'rejected').length;
-    if (failed) enqueueSnackbar(`${ids.length - failed} deleted, ${failed} failed`, { variant: 'warning' });
-    else enqueueSnackbar(`${ids.length} warehouses deleted`, { variant: 'success' });
+    if (failed) enqueueSnackbar(`${ids.length - failed} archived, ${failed} failed`, { variant: 'warning' });
+    else enqueueSnackbar(`${ids.length} warehouses archived`, { variant: 'success' });
     setSelectedIds(new Set()); setBulkDeleteConfirm(false); loadWarehouses();
   };
 
@@ -134,11 +135,12 @@ export default function WarehouseList() {
       <PageHeader title="Warehouses" subtitle="Configure storage locations and capacity"
         action={canEdit ? <button onClick={() => handleOpen()} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-500 text-white font-medium hover:bg-primary-600 text-sm"><HiOutlinePlus size={18} /> Add Warehouse</button> : undefined} />
 
-      <div className="mb-4">
-        <div className="relative max-w-xs">
+      <div className="mb-4 flex items-end gap-3">
+        <div className="relative flex-1 max-w-xs">
           <HiOutlineSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-text-secondary" size={16} />
           <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search warehouses..." className="w-full pl-9 pr-3 py-2 rounded-lg border border-border bg-surface focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm" />
         </div>
+        <button onClick={() => { setShowArchived(!showArchived); }} className={clsx('px-3 py-1.5 rounded-full text-sm font-medium border transition', showArchived ? 'bg-surface-alt text-text-secondary border-border' : 'border-border text-text-secondary hover:bg-surface-alt')}>📦 Show Archived</button>
       </div>
 
       {selectedIds.size > 0 && canEdit && (
@@ -220,12 +222,12 @@ export default function WarehouseList() {
         </div>
       )}
 
-      <ConfirmDialog open={!!deleteTarget} title="Delete Warehouse"
-        message={`Delete "${deleteTarget?.name}"? Materials in this warehouse will be affected.`}
-        onConfirm={handleDelete} onCancel={() => setDeleteTarget(null)} />
-      <ConfirmDialog open={bulkDeleteConfirm} title={`Delete ${selectedIds.size} Warehouses`}
-        message={`Delete ${selectedIds.size} selected warehouses? Materials inside them will be affected.`}
-        onConfirm={handleBulkDelete} onCancel={() => setBulkDeleteConfirm(false)} />
+      <ConfirmDialog open={!!deleteTarget} title="Archive Warehouse"
+        message={`Archive "${deleteTarget?.name}"? Materials in this warehouse will be preserved.`}
+        onConfirm={handleArchive} onCancel={() => setDeleteTarget(null)} />
+      <ConfirmDialog open={bulkDeleteConfirm} title={`Archive ${selectedIds.size} Warehouses`}
+        message={`Archive ${selectedIds.size} selected warehouses? Materials inside them will be preserved.`}
+        onConfirm={handleBulkArchive} onCancel={() => setBulkDeleteConfirm(false)} />
 
       {/* View Modal */}
       {viewId && viewWh && (

@@ -247,26 +247,26 @@ describe('purchaseOrder.controller', () => {
   // ---------------------------------------------------------------------------
   // delete
   // ---------------------------------------------------------------------------
-  describe('delete', () => {
-    it('deletes a pending PO', async () => {
+  describe('archive', () => {
+    it('archives a pending PO', async () => {
       const po = mockPO();
       prisma.purchaseOrder.findUnique.mockResolvedValue(po);
-      prisma.purchaseOrder.delete.mockResolvedValue(po);
+      prisma.purchaseOrder.update.mockResolvedValue({ ...po, isActive: false });
 
       const { req, res, next } = mockReqResNext({}, { id: 'po-uuid-1' });
-      await controller.delete(req, res, next);
+      await controller.archive(req, res, next);
 
-      expect(res.json).toHaveBeenCalledWith({ message: 'Purchase order deleted.' });
+      expect(res.json).toHaveBeenCalledWith({ message: 'Purchase order archived.' });
     });
 
     it('returns 400 when PO is not pending', async () => {
       prisma.purchaseOrder.findUnique.mockResolvedValue(mockPO({ status: 'approved' }));
 
       const { req, res, next } = mockReqResNext({}, { id: 'po-uuid-1' });
-      await controller.delete(req, res, next);
+      await controller.archive(req, res, next);
 
       expect(res.status).toHaveBeenCalledWith(400);
-      expect(res.json).toHaveBeenCalledWith({ error: 'Only pending orders can be deleted.' });
+      expect(res.json).toHaveBeenCalledWith({ error: 'Only pending orders can be archived.' });
     });
   });
 });

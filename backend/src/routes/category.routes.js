@@ -49,10 +49,10 @@ router.put('/:id', auth, roleCheck('admin', 'manager'), validators.updateCategor
 /**
  * @swagger
  * /api/categories/{id}:
- *   delete:
+ *   patch:
  *     tags: [Categories]
- *     summary: Delete category (Admin only)
+ *     summary: Archive category (Admin only)
  */
-router.delete('/:id', auth, roleCheck('admin'), validators.idParam, validate, categoryController.delete);
+router.patch('/:id', auth, roleCheck('admin'), validators.idParam, validate, categoryController.archive);
 
 module.exports = router;

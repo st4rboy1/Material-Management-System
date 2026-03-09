@@ -6,11 +6,11 @@ const { formatPaginationResponse } = require('../utils/pagination');
 // GET /api/users
 exports.getAll = async (req, res, next) => {
   try {
-    const { page = 1, limit = 20, search, role, is_active, sort_by = 'created_at', sort_order = 'desc' } = req.query;
+    const { page = 1, limit = 20, search, role, show_archived, sort_by = 'created_at', sort_order = 'desc' } = req.query;
     const skip = (page - 1) * limit;
     const userSortMap = { first_name: 'firstName', last_name: 'lastName', email: 'email', is_active: 'isActive', created_at: 'createdAt' };
     const userSortField = userSortMap[sort_by] || 'createdAt';
-    const where = {};
+    let where = {};
 
     if (search) {
       where.OR = [
@@ -23,8 +23,10 @@ exports.getAll = async (req, res, next) => {
     if (role) {
       where.role = { name: role };
     }
-    if (is_active !== undefined) {
-      where.isActive = is_active === 'true';
+    if (show_archived === 'true') {
+      where.isActive = false;
+    } else {
+      where.isActive = true;
     }
 
     const [users, total] = await Promise.all([
@@ -99,11 +101,11 @@ exports.update = async (req, res, next) => {
 };
 
 // DELETE /api/users/:id
-exports.delete = async (req, res, next) => {
+exports.archive = async (req, res, next) => {
   try {
     const { id } = req.params;
     if (id === req.user.id) {
-      return res.status(400).json({ error: 'Cannot delete your own account.' });
+      return res.status(400).json({ error: 'Cannot deactivate your own account.' });
     }
 
     const result = await prisma.user.updateMany({
