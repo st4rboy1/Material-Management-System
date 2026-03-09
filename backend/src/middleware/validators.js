@@ -113,7 +113,7 @@ const validators = {
     body('items.*.material_id').isInt().withMessage('Material ID required for each item'),
     body('items.*.quantity').isFloat({ gt: 0 }).withMessage('Quantity must be > 0'),
     body('items.*.unit_price').isFloat({ min: 0 }).withMessage('Price must be >= 0'),
-    body('expected_delivery').optional().isISO8601(),
+    body('expected_delivery').optional({ checkFalsy: true }).isISO8601(),
   ],
 
   updatePurchaseOrder: [
@@ -124,7 +124,7 @@ const validators = {
     body('items.*.material_id').optional().isInt(),
     body('items.*.quantity').optional().isFloat({ gt: 0 }),
     body('items.*.unit_price').optional().isFloat({ min: 0 }),
-    body('expected_delivery').optional().isISO8601(),
+    body('expected_delivery').optional({ checkFalsy: true }).isISO8601(),
     body('notes').optional().trim(),
   ],
 
