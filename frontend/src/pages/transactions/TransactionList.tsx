@@ -15,7 +15,6 @@ const typeColors: Record<string, string> = {
   purchase: 'bg-success-100 text-success-700 dark:bg-success-500/20 dark:text-success-400',
   issue: 'bg-error-100 text-error-700 dark:bg-error-500/20 dark:text-error-400',
   return: 'bg-info-100 text-info-700 dark:bg-info-500/20 dark:text-info-400',
-  adjustment: 'bg-warning-100 text-warning-700 dark:bg-warning-500/20 dark:text-warning-400',
   transfer: 'bg-purple-100 text-purple-700 dark:bg-purple-500/20 dark:text-purple-400',
 };
 
@@ -136,7 +135,6 @@ export default function TransactionList() {
           <option value="purchase">Purchase</option>
           <option value="issue">Issue</option>
           <option value="return">Return</option>
-          <option value="adjustment">Adjustment</option>
           <option value="transfer">Transfer</option>
         </select>
         {departments.length > 0 && (

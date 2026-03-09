@@ -314,7 +314,6 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
                   <option value="">Select type...</option>
                   <option value="issue">Issue (Stock Out)</option>
                   <option value="return">Return (Stock In)</option>
-                  <option value="adjustment">Adjustment</option>
                   <option value="transfer">Transfer</option>
                 </select>
               </div>
@@ -454,7 +453,7 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
                         />
                       );
                     })()}
-                    <p className="text-xs text-text-secondary mt-1">{form.type === 'adjustment' ? 'Sets absolute quantity' : 'Amount to add/remove'}</p>
+                    <p className="text-xs text-text-secondary mt-1">Amount to add/remove</p>
                     {form.type === 'issue' && form.material_id && issueWarehouseStock !== null && (() => {
                       const currentQty = parseFloat(form.quantity) || 0;
                       const maxQty = issueWarehouseStock;
