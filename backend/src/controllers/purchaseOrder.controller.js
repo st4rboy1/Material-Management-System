@@ -102,7 +102,7 @@ exports.getById = async (req, res, next) => {
         creator: { select: { firstName: true, lastName: true } },
         approver: { select: { firstName: true, lastName: true } },
         items: {
-          include: { material: { select: { name: true, sku: true } } },
+          include: { material: { select: { name: true, sku: true, unit: true } } },
         },
       },
     });
@@ -114,6 +114,9 @@ exports.getById = async (req, res, next) => {
       received_quantity: i.receivedQuantity, created_at: i.createdAt,
       material_name: i.material ? i.material.name : null,
       material_sku: i.material ? i.material.sku : null,
+      material_unit: i.material ? i.material.unit : null,
+      purchase_unit: i.purchaseUnit ?? null,
+      conversion_factor: i.conversionFactor ? Number(i.conversionFactor) : null,
     }));
 
     res.json({
@@ -155,11 +158,16 @@ exports.create = async (req, res, next) => {
           notes,
           createdBy: req.user.id,
           items: {
-            create: items.map(i => ({
-              materialId: parseInt(i.material_id),
-              quantity: parseFloat(i.quantity),
-              unitPrice: parseFloat(i.unit_price),
-              totalPrice: parseFloat(i.quantity) * parseFloat(i.unit_price),
+            create: await Promise.all(items.map(async i => {
+              const mat = await tx.material.findUnique({ where: { id: parseInt(i.material_id) }, select: { purchaseUnit: true, conversionFactor: true } });
+              return {
+                materialId: parseInt(i.material_id),
+                quantity: parseFloat(i.quantity),
+                unitPrice: parseFloat(i.unit_price),
+                totalPrice: parseFloat(i.quantity) * parseFloat(i.unit_price),
+                purchaseUnit: mat?.purchaseUnit ?? undefined,
+                conversionFactor: mat?.conversionFactor ? Number(mat.conversionFactor) : undefined,
+              };
             })),
           },
         },
@@ -193,6 +201,7 @@ exports.update = async (req, res, next) => {
         // Delete existing items and recreate
         await tx.purchaseOrderItem.deleteMany({ where: { purchaseOrderId: id } });
         for (const item of items) {
+          const mat = await tx.material.findUnique({ where: { id: parseInt(item.material_id) }, select: { purchaseUnit: true, conversionFactor: true } });
           await tx.purchaseOrderItem.create({
             data: {
               purchaseOrderId: id,
@@ -200,6 +209,8 @@ exports.update = async (req, res, next) => {
               quantity: parseFloat(item.quantity),
               unitPrice: parseFloat(item.unit_price),
               totalPrice: parseFloat(item.quantity) * parseFloat(item.unit_price),
+              purchaseUnit: mat?.purchaseUnit ?? undefined,
+              conversionFactor: mat?.conversionFactor ? Number(mat.conversionFactor) : undefined,
             },
           });
         }
@@ -327,28 +338,35 @@ exports.receive = async (req, res, next) => {
         if (!item.materialId) continue;
         const receivedQty = receivedMap[item.id] !== undefined ? receivedMap[item.id] : parseFloat(item.quantity);
         if (receivedQty <= 0) continue;
+        // Apply conversion: PO qty is in purchase units, stock is tracked in base units
+        const convFactor = item.conversionFactor ? parseFloat(item.conversionFactor) : 1;
+        const baseUnitQty = receivedQty * convFactor;
         // Lock material row
         const mats = await tx.$queryRaw`SELECT * FROM materials WHERE id = ${item.materialId} FOR UPDATE`;
         if (mats.length === 0) continue;
         const mat = mats[0];
         const prevQty = parseFloat(mat.quantity);
-        const newQty = prevQty + receivedQty;
+        const newQty = prevQty + baseUnitQty;
 
         await tx.material.update({ where: { id: item.materialId }, data: { quantity: newQty } });
         await tx.purchaseOrderItem.update({ where: { id: item.id }, data: { receivedQuantity: receivedQty } });
+
+        const notesText = convFactor !== 1 && item.purchaseUnit
+          ? `Stock received from PO ${po.order_number} (${receivedQty} ${item.purchaseUnit} × ${convFactor} = ${baseUnitQty} ${mat.unit})`
+          : `Stock received from PO ${po.order_number}`;
 
         await tx.transaction.create({
           data: {
             materialId: item.materialId,
             type: 'purchase',
-            quantity: receivedQty,
+            quantity: baseUnitQty,
             previousQuantity: prevQty,
             newQuantity: newQty,
             unitPrice: parseFloat(item.unitPrice),
-            totalPrice: receivedQty * parseFloat(item.unitPrice),
+            totalPrice: baseUnitQty * parseFloat(item.unitPrice),
             referenceNumber: po.order_number,
             toWarehouseId: po.warehouse_id ? parseInt(po.warehouse_id) : undefined,
-            notes: 'Stock received from PO ' + po.order_number,
+            notes: notesText,
             performedBy: req.user.id,
           },
         });

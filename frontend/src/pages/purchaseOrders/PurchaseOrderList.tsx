@@ -25,7 +25,7 @@ interface PurchaseOrder {
   notes?: string; expected_delivery?: string; items?: OrderItem[];
   approved_by_name?: string; approved_at?: string;
 }
-interface OrderItem { id: number; material_id: number; material_name: string; material_sku: string; quantity: number; unit_price: string; total_price: string; received_quantity?: number }
+interface OrderItem { id: number; material_id: number; material_name: string; material_sku: string; quantity: number; unit_price: string; total_price: string; received_quantity?: number; purchase_unit?: string | null; conversion_factor?: number | null; material_unit?: string | null }
 interface Pagination { total: number; page: number; limit: number }
 
 export default function PurchaseOrderList() {
@@ -309,7 +309,7 @@ export default function PurchaseOrderList() {
                     <thead className="bg-surface-alt"><tr className="border-b border-border">
                       <th className="text-left px-4 py-2 font-semibold">Material</th>
                       <th className="text-left px-4 py-2 font-semibold">SKU</th>
-                      <th className="text-right px-4 py-2 font-semibold">Qty</th>
+                    <th className="text-right px-4 py-2 font-semibold">Qty</th>
                       <th className="text-right px-4 py-2 font-semibold">Unit Price</th>
                       <th className="text-right px-4 py-2 font-semibold">Total</th>
                       <th className="text-right px-4 py-2 font-semibold">Received</th>
@@ -369,16 +369,17 @@ export default function PurchaseOrderList() {
             </div>
             <div className="flex items-start gap-2 p-3 rounded-lg bg-info-50 dark:bg-info-500/10 border border-info-200 dark:border-info-500/30 text-xs text-info-700 dark:text-info-300 mb-3">
               <span className="shrink-0 font-semibold">ℹ️</span>
-              <span>Clicking "Mark as Received" will add the received quantities to material stock. Stock = Current + Received.</span>
+              <span>Clicking "Mark as Received" will update material stock. For materials with a purchase unit, quantities are automatically converted to the stock unit (e.g. 2 boxes × 50 = 100 pcs). Items with 0 are skipped.</span>
             </div>
             <p className="text-sm text-text-secondary px-4">Adjust quantities if partial delivery. Items with 0 will be skipped.</p>
             <div className="p-4 space-y-3 max-h-[60vh] overflow-y-auto">
               <table className="w-full text-sm">
-                <thead className="bg-surface-alt">
+                    <thead className="bg-surface-alt">
                   <tr className="border-b border-border">
                     <th className="text-left px-3 py-2 font-semibold">Material</th>
-                    <th className="text-right px-3 py-2 font-semibold">Current</th>
-                    <th className="text-right px-3 py-2 font-semibold">Received</th>
+                    <th className="text-right px-3 py-2 font-semibold">Current Stock</th>
+                    <th className="text-right px-3 py-2 font-semibold">Receive qty</th>
+                    <th className="text-right px-3 py-2 font-semibold text-success-600 dark:text-success-400">Stock Impact</th>
                     <th className="text-right px-3 py-2 font-semibold text-success-600 dark:text-success-400">New Total</th>
                   </tr>
                 </thead>
@@ -386,12 +387,17 @@ export default function PurchaseOrderList() {
                   {(viewOrder.items ?? []).map(item => {
                     const currentStock = materialStocks[item.id] ?? 0;
                     const receivedQty = parseFloat(receiveQtys[item.id] ?? String(item.quantity)) || 0;
-                    const newTotal = currentStock + receivedQty;
+                    const convFactor = item.conversion_factor ?? 1;
+                    const stockImpact = receivedQty * convFactor;
+                    const newTotal = currentStock + stockImpact;
                     return (
                       <tr key={item.id} className="border-b border-border/50">
                         <td className="px-3 py-2">
                           <div className="font-medium">{item.material_name}</div>
                           <div className="text-xs text-text-secondary">{item.material_sku}</div>
+                          {item.purchase_unit && convFactor > 1 && (
+                            <div className="text-xs text-info-600 dark:text-info-400">📦 {item.purchase_unit} × {convFactor} = {item.material_unit ?? 'units'}</div>
+                          )}
                         </td>
                         <td className="px-3 py-2 text-right text-text-secondary">{currentStock}</td>
                         <td className="px-3 py-2">
@@ -401,8 +407,15 @@ export default function PurchaseOrderList() {
                             onChange={e => setReceiveQtys(prev => ({ ...prev, [item.id]: e.target.value }))}
                             className="w-20 ml-auto block rounded-lg border border-border bg-surface-alt px-2 py-1 text-right text-sm focus:ring-1 focus:ring-primary-500 focus:border-primary-500"
                           />
+                          {item.purchase_unit && <div className="text-xs text-text-secondary text-right mt-0.5">{item.purchase_unit}</div>}
                         </td>
-                        <td className="px-3 py-2 text-right font-semibold text-success-600 dark:text-success-400">{newTotal}</td>
+                        <td className="px-3 py-2 text-right">
+                          <span className="font-medium text-info-600 dark:text-info-400">
+                            +{stockImpact % 1 === 0 ? stockImpact : stockImpact.toFixed(3)}
+                            {item.material_unit ? ` ${item.material_unit}` : ''}
+                          </span>
+                        </td>
+                        <td className="px-3 py-2 text-right font-semibold text-success-600 dark:text-success-400">{newTotal % 1 === 0 ? newTotal : newTotal.toFixed(3)}</td>
                       </tr>
                     );
                   })}

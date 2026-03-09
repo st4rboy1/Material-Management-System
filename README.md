@@ -8,12 +8,12 @@ A comprehensive full-stack Material Management System built with **React 18 + Ty
 
 ### Core
 - **Dashboard** — Real-time stats (total materials, low stock, reorder alerts, overstock, suppliers, pending POs), system status overview (PO statuses, material statuses, transaction counts), stock trends (LineChart), category distribution (PieChart), monthly usage (BarChart), low-stock alerts table, reorder alerts table with pending-PO indicator, overstock alerts, recent transactions; 3-column bottom grid layout
-- **Materials CRUD** — Full inventory management with SKU, barcode/QR code generation, category/warehouse assignment, low-stock/reorder/max-stock thresholds
+- **Materials CRUD** — Full inventory management with SKU, barcode/QR code generation, category/warehouse assignment, low-stock/reorder/max-stock thresholds, and **Purchase Unit Conversion** — set a purchase unit (e.g. "box") + conversion factor (e.g. 50) so the system auto-converts bulk orders into base-unit stock on PO receive
 - **Categories CRUD** — Hierarchical category management with parent-child support; client-side search/filter
 - **Suppliers CRUD** — Supplier profiles with contact info, rating, payment terms, and **performance analytics** (on-time rate, avg lead time, total received value, recent orders history)
 - **Inventory Transactions** — Issue (stock-out), return (stock-in), and transfer tracking with automatic quantity updates; **Purchase is handled exclusively via Purchase Orders** (not manual transactions); **Issue transactions require a Department + source Warehouse** to track where materials came from; **Return transactions require a Department + return-to Warehouse** (filtered to departments that previously received issued materials); **Warehouse column shows transaction source/destination** (e.g., "From: Warehouse A" for Issue, "To: Warehouse B" for Return); **Multi-warehouse material support** with atomic transfers preventing inventory loss
 - **Departments CRUD** — Track which department received issued materials; searchable by name/code; linked to transactions for full traceability (Admin/Manager only)
-- **Purchase Orders** — Create, approve/reject/receive/cancel workflow with line items and automatic stock update on receive; **per-item partial receive** (each line item has an editable received quantity); Purchase Order form locks the Order Items section until Supplier and Warehouse are both selected; material dropdown automatically filters by selected warehouse
+- **Purchase Orders** — Create, approve/reject/receive/cancel workflow with line items and automatic stock update on receive; **per-item partial receive** (each line item has an editable received quantity); Purchase Order form locks the Order Items section until Supplier and Warehouse are both selected; material dropdown automatically filters by selected warehouse; **PO receive auto-applies purchase unit conversion** (e.g. receiving 2 boxes of a material configured as “1 box = 50 pcs” adds 100 pcs to stock; Stock Impact column in the receive dialog shows the exact base-unit change before confirming)
 - **Warehouses** — Multi-warehouse support with user-linked manager assignment; view modal shows **capacity utilization progress bar** (color-coded: green/amber/red) alongside material drilldown table
 - **Centered Dialog Modals** — All view (Eye) and edit (Pencil) actions across every entity open as centered overlay modals instead of navigating to separate pages; forms are reusable modal components embedded directly in list pages
 - **Grouped Sidebar Navigation** — Sidebar items organized into enterprise-style labeled sections: Overview, Inventory Management, Supply Chain, Administration
@@ -77,6 +77,22 @@ Stock quantity changes occur through two independent workflows: **Purchase Order
 
 **Flow:** Select type (purchase/issue/transfer/return) → Material → Quantity → Confirm  
 **Best for:** Quick, flexible inventory updates without approval overhead
+
+### Purchase Unit Conversion
+
+Materials can be configured with a **purchase unit** and **conversion factor** to handle the common scenario where you order in bulk units (Box, Case, Pallet) but track stock in base units (pcs, kg, etc.).
+
+**Setup:** On the Material form, under *Stock & Pricing*, set:
+- **Purchase Unit** — the unit used when ordering (e.g. `box`)
+- **Units per Purchase Unit** — how many base units one purchase unit contains (e.g. `50` → "1 box = 50 pcs")
+
+**Effect on PO workflow:**
+- When creating a PO line item, the quantity input field shows a live *Stock Impact* hint (e.g. "2 boxes × 50 = 100 pcs added to stock")
+- The receive dialog shows a **Stock Impact** column so Purchasing Managers can confirm the exact base-unit change before clicking *Mark as Received*
+- On receive, the system multiplies: `received qty × conversion factor` before updating material stock
+- The audit transaction record stores the base-unit quantity and carries a human-readable note (e.g. "Received 2 box(s) × 50 = 100 pcs")
+
+**Legacy materials** (no purchase unit set) are unaffected — they behave as 1:1 (no conversion).
 
 ### Critical Rule: Avoid Double-Counting
 

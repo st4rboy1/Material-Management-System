@@ -9,7 +9,7 @@ interface Props { id?: string | null; onClose: () => void; onSaved: () => void }
 
 interface LookupItem { id: number; name: string; code?: string }
 interface Category { id: number; name: string }
-interface Material extends LookupItem { sku: string; unit_price: string; category_id?: number; warehouse_id?: number }
+interface Material extends LookupItem { sku: string; unit: string; unit_price: string; category_id?: number; warehouse_id?: number; purchase_unit?: string | null; conversion_factor?: number | null }
 interface OrderItem { material_id: string; quantity: string; unit_price: string; category_id: string }
 interface OrderFormState { supplier_id: string; warehouse_id: string; expected_delivery: string; notes: string }
 
@@ -145,13 +145,20 @@ export default function PurchaseOrderForm({ id, onClose, onSaved }: Props) {
                 <thead className="bg-surface-alt"><tr className="border-b border-border">
                   <th className="text-left px-4 py-2 font-semibold w-36">Category</th>
                   <th className="text-left px-4 py-2 font-semibold">Material</th>
-                  <th className="text-left px-4 py-2 font-semibold w-28">Quantity</th>
+                  <th className="text-left px-4 py-2 font-semibold w-36">Quantity</th>
                   <th className="text-left px-4 py-2 font-semibold w-32">Unit Price</th>
                   <th className="text-right px-4 py-2 font-semibold w-28">Total</th>
                   <th className="w-12" />
                 </tr></thead>
                 <tbody>
-                  {items.map((item, idx) => (
+                  {items.map((item, idx) => {
+                    const selectedMat = item.material_id ? materials.find(m => m.id === parseInt(item.material_id)) : null;
+                    const hasPurchaseUnit = !!(selectedMat?.purchase_unit);
+                    const convFactor = selectedMat?.conversion_factor ?? 1;
+                    const stockImpact = hasPurchaseUnit && convFactor > 1
+                      ? parseFloat(item.quantity || '0') * convFactor
+                      : null;
+                    return (
                     <tr key={idx} className="border-b border-border/50">
                       <td className="px-3 py-2">
                         <select value={item.category_id} onChange={e => updateItem(idx, 'category_id', e.target.value)} className={inputClass}>
@@ -169,13 +176,27 @@ export default function PurchaseOrderForm({ id, onClose, onSaved }: Props) {
                             )
                             .map(m => <option key={m.id} value={m.id}>{m.name} ({m.sku})</option>)}
                         </select>
+                        {hasPurchaseUnit && (
+                          <p className="text-xs text-info-600 dark:text-info-400 mt-0.5">
+                            📦 Ordering in <span className="font-medium">{selectedMat!.purchase_unit}</span>
+                            {convFactor > 1 && <> • 1 {selectedMat!.purchase_unit} = {convFactor} {selectedMat!.unit}</>}
+                          </p>
+                        )}
                       </td>
-                      <td className="px-3 py-2"><input type="number" min={0} value={item.quantity} onChange={e => updateItem(idx,'quantity',e.target.value)} className={inputClass} /></td>
+                      <td className="px-3 py-2">
+                        <input type="number" min={0} value={item.quantity} onChange={e => updateItem(idx,'quantity',e.target.value)} className={inputClass} />
+                        {stockImpact !== null && item.quantity && (
+                          <p className="text-xs text-success-600 dark:text-success-400 mt-0.5">
+                            ⇒ {stockImpact.toFixed(3)} {selectedMat!.unit} added to stock
+                          </p>
+                        )}
+                      </td>
                       <td className="px-3 py-2"><input type="number" min={0} step="0.01" value={item.unit_price} onChange={e => updateItem(idx,'unit_price',e.target.value)} className={inputClass} /></td>
                       <td className="px-3 py-2 text-right font-medium">₱{(parseFloat(item.quantity||'0') * parseFloat(item.unit_price||'0')).toFixed(2)}</td>
                       <td className="px-3 py-2">{items.length > 1 && <button type="button" onClick={() => removeItem(idx)} className="p-1 rounded hover:bg-surface-alt text-error-500"><HiOutlineTrash size={16} /></button>}</td>
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

@@ -71,6 +71,8 @@ exports.getAll = async (req, res, next) => {
       category_name: m.category?.name, supplier_name: m.supplier?.name,
       warehouse_name: m.warehouse?.name,
       is_low_stock: Number(m.quantity) <= Number(m.minimumStock),
+      purchase_unit: m.purchaseUnit ?? null,
+      conversion_factor: m.conversionFactor ? Number(m.conversionFactor) : null,
     }));
 
     res.json(formatPaginationResponse(rows, total, parseInt(page), parseInt(limit)));
@@ -97,6 +99,8 @@ exports.getById = async (req, res, next) => {
       category_name: m.category?.name, supplier_name: m.supplier?.name,
       warehouse_name: m.warehouse?.name,
       is_low_stock: Number(m.quantity) <= Number(m.minimumStock),
+      purchase_unit: m.purchaseUnit ?? null,
+      conversion_factor: m.conversionFactor ? Number(m.conversionFactor) : null,
     });
   } catch (err) { next(err); }
 };
@@ -106,7 +110,7 @@ exports.create = async (req, res, next) => {
   try {
     const { name, description, sku, barcode, category_id, supplier_id, warehouse_id,
             quantity, unit, unit_price, minimum_stock, maximum_stock, reorder_point,
-            warehouse_location, image_url } = req.body;
+            warehouse_location, image_url, purchase_unit, conversion_factor } = req.body;
 
     const material = await prisma.material.create({
       data: {
@@ -121,6 +125,8 @@ exports.create = async (req, res, next) => {
         maximumStock: maximum_stock !== undefined && maximum_stock !== '' ? parseFloat(maximum_stock) : undefined,
         reorderPoint: reorder_point !== undefined && reorder_point !== '' ? parseFloat(reorder_point) : undefined,
         warehouseLocation: warehouse_location, imageUrl: image_url,
+        purchaseUnit: purchase_unit || undefined,
+        conversionFactor: conversion_factor !== undefined && conversion_factor !== '' ? parseFloat(conversion_factor) : undefined,
       },
     });
 
@@ -142,11 +148,11 @@ exports.update = async (req, res, next) => {
       quantity: 'quantity', unit: 'unit', unit_price: 'unitPrice',
       minimum_stock: 'minimumStock', maximum_stock: 'maximumStock',
       reorder_point: 'reorderPoint', warehouse_location: 'warehouseLocation',
-      image_url: 'imageUrl',
+      image_url: 'imageUrl', purchase_unit: 'purchaseUnit', conversion_factor: 'conversionFactor',
     };
 
     const intFields = new Set(['categoryId', 'supplierId', 'warehouseId']);
-    const floatFields = new Set(['quantity', 'unitPrice', 'minimumStock', 'maximumStock', 'reorderPoint']);
+    const floatFields = new Set(['quantity', 'unitPrice', 'minimumStock', 'maximumStock', 'reorderPoint', 'conversionFactor']);
 
     const data = {};
     for (const [bodyKey, prismaKey] of Object.entries(fieldMap)) {

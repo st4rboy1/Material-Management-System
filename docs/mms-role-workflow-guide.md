@@ -53,12 +53,13 @@ Based on the system's three access levels (`admin`, `manager`, `staff`), here's 
 2. For each low-stock item, decides: raise a Purchase Order or do an internal transfer from another warehouse
 
 **During the day:**
-3. **Raising a PO:** Goes to Purchase Orders → clicks Add → selects Supplier → adds line items (materials + quantities + unit prices) → submits (status = `pending`)
+3. **Raising a PO:** Goes to Purchase Orders → clicks Add → selects Supplier → adds line items (materials + quantities + unit prices) → submits (status = `pending`). For materials with a **purchase unit** configured (e.g. 1 box = 50 pcs), a live *Stock Impact* hint shows the base-unit change per line item as quantities are entered.
 4. **Approving a PO:** Receives notification/sees pending POs → reviews → clicks Approve
    - System runs a database transaction: for each line item, locks the material row, adds `quantity` to material stock, creates a `purchase` type Transaction record, marks PO items as received
    - PO status changes: `pending` → `approved`
-5. **After goods arrive physically:** Clicks Receive on the approved PO → status moves to `received`
+5. **After goods arrive physically:** Clicks Receive on the approved PO → a **per-item receive dialog** opens. For materials with purchase unit conversion, the dialog shows a *Stock Impact* column (e.g. "2 box × 50 = 100 pcs") and a running *New Total* before confirmation. Clicking *Mark as Received* triggers the conversion and updates stock.
 6. **Issuing stock to departments:** Goes to Transactions → creates an `issue` transaction → selects material, quantity, destination
+7. **Setting up purchase unit conversion (one-time per material):** Goes to Materials → edits a material → in the *Purchase Unit Conversion* panel, sets **Purchase Unit** (e.g. `box`) and **Conversion Factor** (e.g. `50`). All future POs for that material auto-inherit this factor.
 
 **Interacts with:**
 - `staff` who request materials (staff create issue transactions themselves)
@@ -219,9 +220,51 @@ Manager changes mind before approval
 
 ---
 
-### Workflow 5: Audit Tracking Process
+### Workflow 5: Purchase in Bulk Units (Purchase Unit Conversion)
 
-Every mutating action in the system calls `auditLog()` which records:
+When a material is purchased in bulk units (e.g. boxes, cases, pallets) but tracked in base units (e.g. pcs), configure the material once and let the system handle all conversions automatically.
+
+**Setup (Admin/Manager):**
+```
+Materials → Edit Material → Stock & Pricing → Purchase Unit Conversion panel
+  - Purchase Unit:  box
+  - Conversion Factor: 50  →  means "1 box = 50 pcs"
+```
+
+**Creating a PO with converted material:**
+```
+[Purchasing Manager creates PO]
+Purchase Orders → New Order
+  Add line: Stainless Bolts M8 × 2 (qty entered in boxes)
+    System shows hint: "📦 Ordering in box • 1 box = 50 pcs"
+    System shows live: "⇒ 100 pcs added to stock"
+```
+
+**Receiving the PO:**
+```
+[Goods arrive] Manager clicks "Mark as Received"
+  Receive dialog shows per-item table:
+  ┌─────────────────────┬─────────────┬──────────────┬─────────────┬───────────┐
+  │ Material            │ Current     │ Receive qty  │ Stock Impact│ New Total │
+  ├─────────────────────┼─────────────┼──────────────┼─────────────┼───────────┤
+  │ Stainless Bolts M8  │ 250 pcs     │ 2 box        │ +100 pcs    │ 350       │
+  └─────────────────────┴─────────────┴──────────────┴─────────────┴───────────┘
+
+[Manager confirms] → System computes:
+  baseUnitQty = 2 boxes × 50 pcs/box = 100 pcs
+  newQty = 250 + 100 = 350 pcs
+
+[Audit Transaction created]
+  type: 'purchase'
+  quantity: 100  ← base units
+  notes: "Stock received from PO-2026-0001 (2 box × 50 = 100 pcs)"
+```
+
+**Legacy materials (no purchase unit):** receive qty = base unit qty (no conversion). Fully backward-compatible.
+
+---
+
+### Workflow 6: Audit Tracking Process
 
 ```
 {
@@ -249,6 +292,7 @@ Every mutating action in the system calls `auditLog()` which records:
 |---|---|
 | Staff tries to issue more than available stock | Blocked immediately: "Insufficient stock. Available: X" |
 | Two users approve/issue same material simultaneously | Row-level `SELECT FOR UPDATE` lock prevents race condition — second user gets accurate remaining quantity |
+| PO received for material with purchase unit conversion | System multiplies received qty × conversion factor before adding to stock. Audit transaction note records the full calculation (e.g. "2 box × 50 = 100 pcs") |
 | PO approved but goods arrive short (partial delivery) | Manager marks PO as `received` regardless; the quantity difference is handled by creating a second PO for the remainder, or a `return` transaction 
 | Wrong quantity entered in a transaction | Cannot edit transactions. Manager creates a corrective `return` transaction. Both records visible in audit trail
 | Manager accidentally approves wrong PO | No undo on approval (stock already updated). Admin creates offsetting `return` transactions for each line item, then raises a credit PO with the supplier |
