@@ -130,7 +130,7 @@ describe('Purchase Order routes', () => {
         .set(authHeader());
 
       expect(res.status).toBe(200);
-      expect(res.body).toHaveProperty('message', 'Purchase order marked as received and stock updated.');
+      expect(res.body).toHaveProperty('message', 'Purchase order fully received and stock updated.');
     });
 
     it('returns 400 when PO is not approved', async () => {

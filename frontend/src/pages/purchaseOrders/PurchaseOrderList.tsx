@@ -16,6 +16,7 @@ const statusColors: Record<string, string> = {
   approved: 'bg-success-100 text-success-700 dark:bg-success-500/20 dark:text-success-400',
   rejected: 'bg-error-100 text-error-700 dark:bg-error-500/20 dark:text-error-400',
   received: 'bg-info-100 text-info-700 dark:bg-info-500/20 dark:text-info-400',
+  partial: 'bg-purple-100 text-purple-700 dark:bg-purple-500/20 dark:text-purple-300',
   cancelled: 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400',
 };
 
@@ -76,8 +77,11 @@ export default function PurchaseOrderList() {
       const initial: Record<number, string> = {};
       const stocks: Record<number, number> = {};
       
-      viewOrder.items.forEach(item => { 
-        initial[item.id] = String(item.quantity); 
+      viewOrder.items.forEach(item => {
+        // Pre-fill with REMAINING quantity (ordered - already received)
+        const alreadyReceived = item.received_quantity || 0;
+        const remaining = Math.max(0, item.quantity - alreadyReceived);
+        initial[item.id] = String(remaining);
       });
       setReceiveQtys(initial);
       
@@ -114,8 +118,12 @@ export default function PurchaseOrderList() {
         const received_items = Object.entries(receiveQtys)
           .map(([item_id, qty]) => ({ item_id: parseInt(item_id), received_quantity: parseFloat(qty) || 0 }))
           .filter(i => i.received_quantity > 0);
-        await api.put(`/purchase-orders/${viewId}/receive`, { received_items });
-        enqueueSnackbar('Order marked as received', { variant:'success' });
+        const res = await api.put(`/purchase-orders/${viewId}/receive`, { received_items });
+        const newStatus = res.data?.status;
+        enqueueSnackbar(
+          newStatus === 'partial' ? 'Partial delivery recorded. Remaining items still pending.' : 'Order fully received and stock updated.',
+          { variant: newStatus === 'partial' ? 'info' : 'success' }
+        );
       }
       else if (actionDialog === 'cancel') { await api.put(`/purchase-orders/${viewId}/cancel`, { reason: 'Cancelled by manager' }); enqueueSnackbar('Order cancelled', { variant:'info' }); }
       setActionDialog(null);
@@ -175,6 +183,7 @@ export default function PurchaseOrderList() {
           <option value="approved">Approved</option>
           <option value="rejected">Rejected</option>
           <option value="received">Received</option>
+          <option value="partial">Partial</option>
           <option value="cancelled">Cancelled</option>
         </select>
         <select value={supplierFilter} onChange={e => { setSupplierFilter(e.target.value); setPagination(p=>({...p,page:1})); }}
@@ -291,8 +300,10 @@ export default function PurchaseOrderList() {
                   <button onClick={() => setActionDialog('cancel')} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-gray-400 text-gray-600 dark:text-gray-400 font-medium hover:bg-gray-50 dark:hover:bg-gray-700/30 text-sm"><HiOutlineBan size={16} /> Cancel</button>
                 </div>
               )}
-              {viewOrder.status === 'approved' && hasRole('admin','manager') && (
-                <button onClick={() => setActionDialog('receive')} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-info-500 text-white font-medium hover:bg-info-600 text-sm"><HiOutlineTruck size={16} /> Mark as Received</button>
+              {(viewOrder.status === 'approved' || viewOrder.status === 'partial') && hasRole('admin','manager') && (
+                <button onClick={() => setActionDialog('receive')} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-info-500 text-white font-medium hover:bg-info-600 text-sm">
+                  <HiOutlineTruck size={16} /> {viewOrder.status === 'partial' ? 'Record Remaining Delivery' : 'Mark as Received'}
+                </button>
               )}
               {viewOrder.approved_by_name && (
                 <p className="text-xs text-text-secondary">{viewOrder.status === 'approved' ? 'Approved' : 'Reviewed'} by {viewOrder.approved_by_name}{viewOrder.approved_at && ` on ${new Date(viewOrder.approved_at).toLocaleDateString()}`}</p>
@@ -322,7 +333,14 @@ export default function PurchaseOrderList() {
                           <td className="px-4 py-2 text-right">{item.quantity}</td>
                           <td className="px-4 py-2 text-right">₱{parseFloat(item.unit_price).toFixed(2)}</td>
                           <td className="px-4 py-2 text-right font-medium">₱{parseFloat(item.total_price).toFixed(2)}</td>
-                          <td className="px-4 py-2 text-right">{item.received_quantity || 0}</td>
+                          <td className="px-4 py-2 text-right">
+                            <span className={item.received_quantity && item.received_quantity >= item.quantity ? 'text-success-600 dark:text-success-400 font-medium' : item.received_quantity && item.received_quantity > 0 ? 'text-purple-600 dark:text-purple-400 font-medium' : ''}>
+                              {item.received_quantity || 0}
+                            </span>
+                            {item.received_quantity !== undefined && item.received_quantity > 0 && item.received_quantity < item.quantity && (
+                              <div className="text-xs text-purple-500 dark:text-purple-400">{item.quantity - item.received_quantity} remaining</div>
+                            )}
+                          </td>
                         </tr>
                       ))}
                     </tbody>
@@ -353,7 +371,7 @@ export default function PurchaseOrderList() {
 
       <ConfirmDialog open={!!actionDialog && actionDialog !== 'receive'}
         title={actionDialog === 'approve' ? 'Approve Order' : actionDialog === 'reject' ? 'Reject Order' : 'Cancel Order'}
-        message={actionDialog === 'approve' ? 'Approving will add all items to inventory. Continue?' : actionDialog === 'reject' ? 'Are you sure you want to reject this order?' : 'Are you sure you want to cancel this order?'}
+        message={actionDialog === 'approve' ? 'Order will be marked as approved and ready to receive. Stock will be updated when items are actually received. Continue?' : actionDialog === 'reject' ? 'Are you sure you want to reject this order?' : 'Are you sure you want to cancel this order?'}
         confirmText={actionDialog === 'approve' ? 'Approve' : actionDialog === 'reject' ? 'Reject' : 'Cancel Order'}
         confirmColor={actionDialog === 'approve' ? 'success' : actionDialog === 'reject' ? 'error' : 'warning'}
         onConfirm={handleAction} onCancel={() => setActionDialog(null)} />
@@ -364,14 +382,20 @@ export default function PurchaseOrderList() {
           <div className="absolute inset-0 bg-black/50" onClick={() => setActionDialog(null)} />
           <div className="relative bg-surface rounded-xl border border-border shadow-xl w-full max-w-lg">
             <div className="flex items-center justify-between p-4 border-b border-border">
-              <h2 className="font-semibold">Confirm Received Items</h2>
+              <h2 className="font-semibold">{viewOrder.status === 'partial' ? 'Record Remaining Delivery' : 'Confirm Received Items'}</h2>
               <button onClick={() => setActionDialog(null)} className="p-1 rounded hover:bg-surface-alt"><HiOutlineX size={18} /></button>
             </div>
             <div className="flex items-start gap-2 p-3 rounded-lg bg-info-50 dark:bg-info-500/10 border border-info-200 dark:border-info-500/30 text-xs text-info-700 dark:text-info-300 mb-3">
               <span className="shrink-0 font-semibold">ℹ️</span>
               <span>Clicking "Mark as Received" will update material stock. For materials with a purchase unit, quantities are automatically converted to the stock unit (e.g. 2 boxes × 50 = 100 pcs). Items with 0 are skipped.</span>
             </div>
-            <p className="text-sm text-text-secondary px-4">Adjust quantities if partial delivery. Items with 0 will be skipped.</p>
+            {viewOrder.status === 'partial' && (
+              <div className="flex items-start gap-2 mx-4 mb-1 p-3 rounded-lg bg-purple-50 dark:bg-purple-500/10 border border-purple-200 dark:border-purple-500/30 text-xs text-purple-700 dark:text-purple-300">
+                <span className="shrink-0 font-semibold">📦</span>
+                <span>This order has an outstanding partial delivery. Quantities below show <strong>remaining items to receive</strong>. Already-received items are shown for reference.</span>
+              </div>
+            )}
+            <p className="text-sm text-text-secondary px-4">Adjust quantities for this delivery. Items with 0 will be skipped.</p>
             <div className="p-4 space-y-3 max-h-[60vh] overflow-y-auto">
               <table className="w-full text-sm">
                     <thead className="bg-surface-alt">
@@ -386,28 +410,40 @@ export default function PurchaseOrderList() {
                 <tbody>
                   {(viewOrder.items ?? []).map(item => {
                     const currentStock = materialStocks[item.id] ?? 0;
-                    const receivedQty = parseFloat(receiveQtys[item.id] ?? String(item.quantity)) || 0;
+                    const alreadyReceived = item.received_quantity || 0;
+                    const remaining = Math.max(0, item.quantity - alreadyReceived);
+                    const receivedQty = parseFloat(receiveQtys[item.id] ?? String(remaining)) || 0;
                     const convFactor = item.conversion_factor ?? 1;
                     const stockImpact = receivedQty * convFactor;
                     const newTotal = currentStock + stockImpact;
+                    const isOverReceiving = receivedQty > remaining + 0.0001;
+                    const isAlreadyDone = remaining <= 0;
                     return (
-                      <tr key={item.id} className="border-b border-border/50">
+                      <tr key={item.id} className={`border-b border-border/50 ${isAlreadyDone ? 'opacity-50' : ''}`}>
                         <td className="px-3 py-2">
                           <div className="font-medium">{item.material_name}</div>
                           <div className="text-xs text-text-secondary">{item.material_sku}</div>
                           {item.purchase_unit && convFactor > 1 && (
                             <div className="text-xs text-info-600 dark:text-info-400">📦 {item.purchase_unit} × {convFactor} = {item.material_unit ?? 'units'}</div>
                           )}
+                          {alreadyReceived > 0 && (
+                            <div className="text-xs text-purple-600 dark:text-purple-400 mt-0.5">Already received: {alreadyReceived} / {item.quantity}</div>
+                          )}
+                          {isAlreadyDone && <div className="text-xs text-success-600 dark:text-success-400 font-semibold">✓ Fully received</div>}
                         </td>
                         <td className="px-3 py-2 text-right text-text-secondary">{currentStock}</td>
                         <td className="px-3 py-2">
                           <input
-                            type="number" min="0" max={item.quantity} step="any"
-                            value={receiveQtys[item.id] ?? item.quantity}
+                            type="number" min="0" max={remaining} step="any"
+                            disabled={isAlreadyDone}
+                            value={receiveQtys[item.id] ?? remaining}
                             onChange={e => setReceiveQtys(prev => ({ ...prev, [item.id]: e.target.value }))}
-                            className="w-20 ml-auto block rounded-lg border border-border bg-surface-alt px-2 py-1 text-right text-sm focus:ring-1 focus:ring-primary-500 focus:border-primary-500"
+                            className={`w-20 ml-auto block rounded-lg border px-2 py-1 text-right text-sm focus:ring-1 focus:ring-primary-500 focus:border-primary-500 ${
+                              isOverReceiving ? 'border-error-500 bg-error-100/50 dark:bg-error-500/10' : 'border-border bg-surface-alt'
+                            } disabled:opacity-40 disabled:cursor-not-allowed`}
                           />
                           {item.purchase_unit && <div className="text-xs text-text-secondary text-right mt-0.5">{item.purchase_unit}</div>}
+                          {isOverReceiving && <div className="text-xs text-error-500 text-right mt-0.5">Exceeds remaining ({remaining})</div>}
                         </td>
                         <td className="px-3 py-2 text-right">
                           <span className="font-medium text-info-600 dark:text-info-400">

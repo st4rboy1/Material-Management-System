@@ -310,23 +310,18 @@ exports.receive = async (req, res, next) => {
     const { id } = req.params;
     const { received_items } = req.body; // optional: [{ item_id, received_quantity }]
 
+    let finalStatus = 'received';
+
     await prisma.$transaction(async (tx) => {
       // Lock PO row
       const pos = await tx.$queryRaw`SELECT * FROM purchase_orders WHERE id = ${id}::uuid FOR UPDATE`;
       if (pos.length === 0) throw { status: 404, message: 'Purchase order not found.' };
       const po = pos[0];
-      if (po.status !== 'approved')
-        throw { status: 400, message: 'Only approved orders can be marked as received. Current status: ' + po.status };
+      if (!['approved', 'partial'].includes(po.status))
+        throw { status: 400, message: 'Only approved or partially received orders can be updated. Current status: ' + po.status };
 
-      // Update PO status
-      await tx.purchaseOrder.update({
-        where: { id },
-        data: { status: 'received', actualDelivery: new Date() },
-      });
-
-      // Get PO items and update stock
+      // Get PO items and build map of user-provided received quantities
       const items = await tx.purchaseOrderItem.findMany({ where: { purchaseOrderId: id } });
-      // Build a map of per-item received quantities if provided
       const receivedMap = {};
       if (received_items && Array.isArray(received_items)) {
         for (const r of received_items) {
@@ -334,13 +329,42 @@ exports.receive = async (req, res, next) => {
         }
       }
 
+      let allFullyReceived = true;
+
       for (const item of items) {
         if (!item.materialId) continue;
-        const receivedQty = receivedMap[item.id] !== undefined ? receivedMap[item.id] : parseFloat(item.quantity);
-        if (receivedQty <= 0) continue;
+
+        const orderedQty = parseFloat(item.quantity);
+        const alreadyReceived = parseFloat(item.receivedQuantity) || 0;
+        const remaining = orderedQty - alreadyReceived;
+
+        // Item already fully received from a previous delivery — skip
+        if (remaining <= 0.0001) continue;
+
+        // Default to receiving all remaining if not specified
+        const thisReceiveQty = receivedMap[item.id] !== undefined ? receivedMap[item.id] : remaining;
+
+        // Guard: cannot receive more than what was ordered
+        if (thisReceiveQty > remaining + 0.0001) {
+          throw {
+            status: 400,
+            message: `Cannot receive more than the remaining ordered quantity for item ${item.id}. Ordered: ${orderedQty}, already received: ${alreadyReceived}, remaining: ${remaining.toFixed(3)}, attempted: ${thisReceiveQty.toFixed(3)}.`,
+          };
+        }
+
+        if (thisReceiveQty <= 0) {
+          // User chose to skip this item this round — still not fully received
+          allFullyReceived = false;
+          continue;
+        }
+
+        const newCumulativeReceived = alreadyReceived + thisReceiveQty;
+        if (newCumulativeReceived < orderedQty - 0.0001) allFullyReceived = false;
+
         // Apply conversion: PO qty is in purchase units, stock is tracked in base units
         const convFactor = item.conversionFactor ? parseFloat(item.conversionFactor) : 1;
-        const baseUnitQty = receivedQty * convFactor;
+        const baseUnitQty = thisReceiveQty * convFactor;
+
         // Lock material row
         const mats = await tx.$queryRaw`SELECT * FROM materials WHERE id = ${item.materialId} FOR UPDATE`;
         if (mats.length === 0) continue;
@@ -349,10 +373,11 @@ exports.receive = async (req, res, next) => {
         const newQty = prevQty + baseUnitQty;
 
         await tx.material.update({ where: { id: item.materialId }, data: { quantity: newQty } });
-        await tx.purchaseOrderItem.update({ where: { id: item.id }, data: { receivedQuantity: receivedQty } });
+        // Accumulate received quantity (not overwrite)
+        await tx.purchaseOrderItem.update({ where: { id: item.id }, data: { receivedQuantity: newCumulativeReceived } });
 
         const notesText = convFactor !== 1 && item.purchaseUnit
-          ? `Stock received from PO ${po.order_number} (${receivedQty} ${item.purchaseUnit} × ${convFactor} = ${baseUnitQty} ${mat.unit})`
+          ? `Stock received from PO ${po.order_number} (${thisReceiveQty} ${item.purchaseUnit} × ${convFactor} = ${baseUnitQty} ${mat.unit})`
           : `Stock received from PO ${po.order_number}`;
 
         await tx.transaction.create({
@@ -371,18 +396,43 @@ exports.receive = async (req, res, next) => {
           },
         });
       }
+
+      // Determine final PO status based on whether all items are fully received
+      finalStatus = allFullyReceived ? 'received' : 'partial';
+
+      await tx.purchaseOrder.update({
+        where: { id },
+        data: {
+          status: finalStatus,
+          // Only stamp actual delivery date when fully received
+          ...(finalStatus === 'received' ? { actualDelivery: new Date() } : {}),
+        },
+      });
     });
 
     await auditLog(req.user.id, 'RECEIVE', 'purchase_order', id,
-      { status: 'approved' }, { status: 'received' }, req);
+      { status: 'approved' }, { status: finalStatus }, req);
 
-    notifyAdminsAndManagers({
-      title: 'Stock Received',
-      message: `A purchase order has been marked as received and inventory has been updated.`,
-      type: 'success', link: '/purchase-orders',
-    }).catch(() => {});
+    if (finalStatus === 'received') {
+      notifyAdminsAndManagers({
+        title: 'Stock Received',
+        message: `A purchase order has been fully received and inventory has been updated.`,
+        type: 'success', link: '/purchase-orders',
+      }).catch(() => {});
+    } else {
+      notifyAdminsAndManagers({
+        title: 'Partial Delivery',
+        message: `A purchase order was partially received. Remaining items are still pending delivery.`,
+        type: 'info', link: '/purchase-orders',
+      }).catch(() => {});
+    }
 
-    res.json({ message: 'Purchase order marked as received and stock updated.' });
+    res.json({
+      message: finalStatus === 'received'
+        ? 'Purchase order fully received and stock updated.'
+        : 'Partial delivery recorded. Stock updated for received items. Order remains open for remaining items.',
+      status: finalStatus,
+    });
   } catch (err) {
     if (err.status) return res.status(err.status).json({ error: err.message });
     next(err);
