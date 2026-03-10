@@ -14,6 +14,7 @@ const WarehouseList = lazy(() => import('./pages/warehouses/WarehouseList'));
 const UserList = lazy(() => import('./pages/users/UserList'));
 const AuditLog = lazy(() => import('./pages/AuditLog'));
 const Profile = lazy(() => import('./pages/Profile'));
+const Settings = lazy(() => import('./pages/settings/Settings'));
 const DepartmentList = lazy(() => import('./pages/departments/DepartmentList'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 
@@ -53,6 +54,7 @@ export default function AppRoutes() {
           <Route path="departments" element={<PrivateRoute roles={['admin', 'manager']}><DepartmentList /></PrivateRoute>} />
           <Route path="users" element={<PrivateRoute roles={['admin', 'manager']}><UserList /></PrivateRoute>} />
           <Route path="audit" element={<PrivateRoute roles={['admin']}><AuditLog /></PrivateRoute>} />
+          <Route path="settings" element={<PrivateRoute roles={['admin']}><Settings /></PrivateRoute>} />
           <Route path="profile" element={<Profile />} />
           <Route path="change-password" element={<Navigate to="/profile" replace />} />
         </Route>

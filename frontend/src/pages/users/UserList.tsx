@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useSnackbar } from 'notistack';
-import { HiOutlineUserAdd, HiOutlinePencil, HiOutlineBan, HiOutlineCheckCircle, HiOutlineEye, HiOutlineEyeOff, HiOutlineSearch, HiOutlineX } from 'react-icons/hi';
+import { HiOutlineUserAdd, HiOutlinePencil, HiOutlineBan, HiOutlineCheckCircle, HiOutlineEye, HiOutlineEyeOff, HiOutlineSearch, HiOutlineX, HiOutlineUser } from 'react-icons/hi';
 import SortableHeader from '../../components/common/SortableHeader';
 import api from '../../services/api';
 import PageHeader from '../../components/common/PageHeader';
@@ -8,6 +8,7 @@ import TableSkeleton from '../../components/common/TableSkeleton';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import clsx from 'clsx';
 import { usePasswordConfirm } from '../../hooks/usePasswordConfirm';
+import { useAuth } from '../../context/AuthContext';
 
 const roleColors: Record<string, string> = {
   admin: 'bg-error-100 text-error-700 dark:bg-error-500/20 dark:text-error-400',
@@ -22,6 +23,10 @@ interface UserForm { first_name: string; last_name: string; email: string; passw
 export default function UserList() {
   const { enqueueSnackbar } = useSnackbar();
   const { confirm, PasswordConfirmGate } = usePasswordConfirm();
+  const { user: currentUser } = useAuth();
+  const isAdmin = currentUser?.role === 'admin';
+  // managers cannot touch admin accounts
+  const canManageUser = (target: User) => isAdmin || target.role !== 'admin';
   const [users, setUsers] = useState<User[]>([]);
   const [roles, setRoles] = useState<Role[]>([]);
   const [loading, setLoading] = useState(true);
@@ -40,6 +45,7 @@ export default function UserList() {
   const [form, setForm] = useState<UserForm>({ first_name: '', last_name: '', email: '', password: '', confirm_password: '', role_id: '' });
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
+  const [viewingUser, setViewingUser] = useState<User | null>(null);
 
   const loadUsers = useCallback(async () => {
     try {
@@ -104,8 +110,9 @@ export default function UserList() {
   };
 
   const toggleAll = () => {
-    if (selectedIds.size === users.length && users.length > 0) setSelectedIds(new Set());
-    else setSelectedIds(new Set(users.map(u => String(u.id))));
+    const selectable = users.filter(u => canManageUser(u));
+    if (selectedIds.size === selectable.length && selectable.length > 0) setSelectedIds(new Set());
+    else setSelectedIds(new Set(selectable.map(u => String(u.id))));
   };
   const toggleOne = (id: string) => setSelectedIds(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const handleBulkDeactivate = async () => {
@@ -168,7 +175,7 @@ export default function UserList() {
       <div className="bg-surface rounded-xl border border-border overflow-hidden">
         <table className="w-full text-sm">
           <thead className="bg-surface-alt"><tr className="border-b border-border">
-            <th className="w-10 px-3 py-3"><input type="checkbox" className="rounded border-border cursor-pointer" checked={selectedIds.size === users.length && users.length > 0} onChange={toggleAll} /></th>
+            <th className="w-10 px-3 py-3"><input type="checkbox" className="rounded border-border cursor-pointer" checked={selectedIds.size === users.filter(u => canManageUser(u)).length && users.filter(u => canManageUser(u)).length > 0} onChange={toggleAll} /></th>
             <SortableHeader label="User" field="first_name" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} />
             <SortableHeader label="Email" field="email" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} />
             <th className="text-left px-4 py-3 font-semibold">Role</th>
@@ -180,7 +187,7 @@ export default function UserList() {
             {loading && <TableSkeleton columns={7} />}
             {!loading && users.map(user => (
               <tr key={user.id} className={clsx('border-b border-border/50 hover:bg-surface-alt/50', selectedIds.has(String(user.id)) && 'bg-primary-50/50 dark:bg-primary-500/5')}>
-                <td className="px-3 py-3"><input type="checkbox" className="rounded border-border cursor-pointer" checked={selectedIds.has(String(user.id))} onChange={() => toggleOne(String(user.id))} /></td>
+                <td className="px-3 py-3"><input type="checkbox" className="rounded border-border cursor-pointer disabled:opacity-30" checked={selectedIds.has(String(user.id))} disabled={!canManageUser(user)} onChange={() => canManageUser(user) && toggleOne(String(user.id))} /></td>
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-2.5">
                     <div className="w-8 h-8 rounded-full bg-primary-500 text-white flex items-center justify-center text-xs font-medium">{getInitials(user)}</div>
@@ -194,8 +201,9 @@ export default function UserList() {
                 </td>
                 <td className="px-4 py-3">{new Date(user.created_at).toLocaleDateString()}</td>
                 <td className="px-4 py-3 text-right">
-                  <button onClick={() => handleOpen(user)} className="p-1.5 rounded hover:bg-surface-alt" title="Edit"><HiOutlinePencil size={16} /></button>
-                  {selectedIds.size === 0 && <button onClick={() => toggleStatus(user)} className={clsx('p-1.5 rounded hover:bg-surface-alt', user.is_active ? 'text-error-500' : 'text-success-500')} title={user.is_active ? 'Deactivate' : 'Activate'}>
+                  <button onClick={() => setViewingUser(user)} className="p-1.5 rounded hover:bg-surface-alt text-text-secondary" title="View Profile"><HiOutlineUser size={16} /></button>
+                  {canManageUser(user) && <button onClick={() => handleOpen(user)} className="p-1.5 rounded hover:bg-surface-alt" title="Edit"><HiOutlinePencil size={16} /></button>}
+                  {selectedIds.size === 0 && canManageUser(user) && <button onClick={() => toggleStatus(user)} className={clsx('p-1.5 rounded hover:bg-surface-alt', user.is_active ? 'text-error-500' : 'text-success-500')} title={user.is_active ? 'Deactivate' : 'Activate'}>
                     {user.is_active ? <HiOutlineBan size={16} /> : <HiOutlineCheckCircle size={16} />}
                   </button>}
                 </td>
@@ -249,7 +257,7 @@ export default function UserList() {
                   )}
                 </div>
               )}
-              <div className="col-span-2"><label className={labelClass}>Role *</label><select required value={form.role_id} onChange={e => setForm({ ...form, role_id: e.target.value })} className={inputClass}><option value="">Select role...</option>{roles.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}</select></div>
+              <div className="col-span-2"><label className={labelClass}>Role *</label><select required value={form.role_id} onChange={e => setForm({ ...form, role_id: e.target.value })} className={inputClass}><option value="">Select role...</option>{roles.filter(r => isAdmin || r.name !== 'admin').map(r => <option key={r.id} value={r.id}>{r.name}</option>)}</select></div>
             </div>
             <div className="flex justify-end gap-3 mt-6">
               <button onClick={() => setDialogOpen(false)} className="px-4 py-2 rounded-lg border border-border hover:bg-surface-alt text-sm">Cancel</button>
@@ -262,6 +270,47 @@ export default function UserList() {
         message={`Deactivate ${selectedIds.size} selected users? They will lose system access.`}
         onConfirm={handleBulkDeactivate} onCancel={() => setBulkDeactivateConfirm(false)} />
       <PasswordConfirmGate />
+
+      {/* View Profile Modal */}
+      {viewingUser && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center">
+          <div className="absolute inset-0 bg-black/50" onClick={() => setViewingUser(null)} />
+          <div className="relative bg-surface rounded-xl border border-border shadow-xl w-full max-w-sm mx-4 p-6">
+            <div className="flex items-center justify-between mb-5">
+              <h2 className="text-base font-semibold">User Profile</h2>
+              <button onClick={() => setViewingUser(null)} className="p-1 rounded hover:bg-surface-alt text-text-secondary"><HiOutlineX size={18} /></button>
+            </div>
+            {/* Avatar */}
+            <div className="flex flex-col items-center gap-2 mb-6 pb-6 border-b border-border">
+              <div className="w-16 h-16 rounded-full bg-primary-500 text-white flex items-center justify-center text-xl font-semibold select-none">
+                {`${(viewingUser.first_name || '')[0] || ''}${(viewingUser.last_name || '')[0] || ''}`.toUpperCase()}
+              </div>
+              <p className="text-base font-semibold">{viewingUser.first_name} {viewingUser.last_name}</p>
+              <span className={clsx('px-2.5 py-0.5 rounded-full text-xs font-medium', roleColors[viewingUser.role || ''] || 'bg-gray-100 text-gray-600')}>{viewingUser.role || 'staff'}</span>
+            </div>
+            {/* Details */}
+            <div className="space-y-3 text-sm">
+              <div className="flex justify-between">
+                <span className="text-text-secondary">Email</span>
+                <span className="font-medium text-right break-all">{viewingUser.email}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-text-secondary">Status</span>
+                <span className={clsx('px-2 py-0.5 rounded-full text-xs font-medium border', viewingUser.is_active ? 'border-success-300 text-success-600 dark:border-success-500/40 dark:text-success-400' : 'border-gray-300 text-gray-500 dark:border-gray-600 dark:text-gray-400')}>
+                  {viewingUser.is_active ? 'Active' : 'Inactive'}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-text-secondary">Joined</span>
+                <span className="font-medium">{new Date(viewingUser.created_at).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })}</span>
+              </div>
+            </div>
+            <div className="flex justify-end mt-6">
+              <button onClick={() => setViewingUser(null)} className="px-4 py-2 rounded-lg border border-border hover:bg-surface-alt text-sm">Close</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

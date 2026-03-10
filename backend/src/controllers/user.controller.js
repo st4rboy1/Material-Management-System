@@ -76,8 +76,13 @@ exports.update = async (req, res, next) => {
     const { first_name, last_name, role_id, is_active } = req.body;
     const { id } = req.params;
 
-    const existing = await prisma.user.findUnique({ where: { id } });
+    const existing = await prisma.user.findUnique({ where: { id }, include: { role: true } });
     if (!existing) return res.status(404).json({ error: 'User not found.' });
+
+    // Managers cannot edit admin accounts
+    if (req.user.role === 'manager' && existing.role?.name === 'admin') {
+      return res.status(403).json({ error: 'Managers cannot edit admin accounts.' });
+    }
 
     const data = {};
     if (first_name !== undefined) data.firstName = first_name;
@@ -106,6 +111,12 @@ exports.archive = async (req, res, next) => {
     const { id } = req.params;
     if (id === req.user.id) {
       return res.status(400).json({ error: 'Cannot deactivate your own account.' });
+    }
+
+    // Managers cannot deactivate admin accounts
+    const target = await prisma.user.findUnique({ where: { id }, include: { role: true } });
+    if (target && req.user.role === 'manager' && target.role?.name === 'admin') {
+      return res.status(403).json({ error: 'Managers cannot deactivate admin accounts.' });
     }
 
     const result = await prisma.user.updateMany({
