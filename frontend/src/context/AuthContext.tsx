@@ -6,6 +6,7 @@ interface User {
   email: string;
   first_name: string;
   last_name: string;
+  avatar_url?: string;
   role: string;
   role_name?: string;
   is_active: boolean;

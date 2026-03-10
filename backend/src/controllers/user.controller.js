@@ -43,6 +43,7 @@ exports.getAll = async (req, res, next) => {
     const rows = users.map(u => ({
       id: u.id, username: u.username, email: u.email,
       first_name: u.firstName, last_name: u.lastName,
+      avatar_url: u.avatarUrl,
       is_active: u.isActive, last_login: u.lastLogin,
       created_at: u.createdAt, role: u.role?.name, role_id: u.roleId,
     }));
@@ -63,6 +64,7 @@ exports.getById = async (req, res, next) => {
     res.json({
       id: user.id, username: user.username, email: user.email,
       first_name: user.firstName, last_name: user.lastName,
+      avatar_url: user.avatarUrl,
       is_active: user.isActive, last_login: user.lastLogin,
       created_at: user.createdAt, updated_at: user.updatedAt,
       role: user.role?.name, role_id: user.roleId,
@@ -73,22 +75,42 @@ exports.getById = async (req, res, next) => {
 // PUT /api/users/:id
 exports.update = async (req, res, next) => {
   try {
-    const { first_name, last_name, role_id, is_active } = req.body;
+    const { first_name, last_name, email, role_id, is_active, avatar_url } = req.body;
     const { id } = req.params;
 
     const existing = await prisma.user.findUnique({ where: { id }, include: { role: true } });
     if (!existing) return res.status(404).json({ error: 'User not found.' });
 
-    // Managers cannot edit admin accounts
-    if (req.user.role === 'manager' && existing.role?.name === 'admin') {
-      return res.status(403).json({ error: 'Managers cannot edit admin accounts.' });
+    // Allow users to update their own profile, or admins/managers to update others
+    if (req.user.id !== id) {
+      if (req.user.role === 'staff') {
+        return res.status(403).json({ error: 'Staff can only update their own profile.' });
+      }
+      // Managers cannot edit admin accounts
+      if (req.user.role === 'manager' && existing.role?.name === 'admin') {
+        return res.status(403).json({ error: 'Managers cannot edit admin accounts.' });
+      }
     }
 
     const data = {};
     if (first_name !== undefined) data.firstName = first_name;
     if (last_name !== undefined) data.lastName = last_name;
-    if (role_id !== undefined) data.roleId = role_id;
-    if (is_active !== undefined) data.isActive = is_active;
+    if (email !== undefined) data.email = email;
+    if (avatar_url !== undefined) data.avatarUrl = avatar_url;
+    if (role_id !== undefined) {
+      // Only admins can change roles
+      if (req.user.role !== 'admin') {
+        return res.status(403).json({ error: 'Only admins can change user roles.' });
+      }
+      data.roleId = role_id;
+    }
+    if (is_active !== undefined) {
+      // Only admins/managers can change status
+      if (req.user.role === 'staff') {
+        return res.status(403).json({ error: 'Only admins/managers can change user status.' });
+      }
+      data.isActive = is_active;
+    }
 
     const updated = await prisma.user.update({ where: { id }, data });
 
@@ -99,6 +121,7 @@ exports.update = async (req, res, next) => {
       user: {
         id: updated.id, username: updated.username, email: updated.email,
         first_name: updated.firstName, last_name: updated.lastName,
+        avatar_url: updated.avatarUrl,
         is_active: updated.isActive, role_id: updated.roleId,
       }
     });

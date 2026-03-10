@@ -55,6 +55,8 @@ export default function MainLayout() {
 
   const handleLogout = () => { logout(); navigate('/login'); };
   const initials = user ? (user.first_name[0] + user.last_name[0]).toUpperCase() : '?';
+  // Display avatar from user object (backend) or localStorage fallback
+  const avatarUrl = user?.avatar_url || (user?.id ? (localStorage.getItem(`user_${user.id}_avatar`) || '') : '');
 
   const filteredSections = navSections
     .map(section => ({
@@ -139,7 +141,10 @@ export default function MainLayout() {
             <div className="relative">
               <button onClick={() => setDropdownOpen(!dropdownOpen)}
                 className="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-surface-alt">
-                <div className="w-8 h-8 rounded-full bg-primary-500 text-white flex items-center justify-center text-xs font-medium">{initials}</div>
+                {avatarUrl
+                  ? <img src={avatarUrl} alt="avatar" className="w-8 h-8 rounded-full object-cover" />
+                  : <div className="w-8 h-8 rounded-full bg-primary-500 text-white flex items-center justify-center text-xs font-medium">{initials}</div>
+                }
                 <HiOutlineChevronDown size={16} className="text-text-secondary" />
               </button>
               {dropdownOpen && (

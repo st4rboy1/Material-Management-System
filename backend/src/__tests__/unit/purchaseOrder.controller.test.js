@@ -183,7 +183,7 @@ describe('purchaseOrder.controller', () => {
       const { req, res, next } = mockReqResNext({}, { id: 'po-uuid-1' });
       await controller.receive(req, res, next);
 
-      expect(res.json).toHaveBeenCalledWith({ message: 'Purchase order marked as received and stock updated.' });
+      expect(res.json).toHaveBeenCalledWith({ message: 'Purchase order fully received and stock updated.', status: 'received' });
       expect(auditLog).toHaveBeenCalledWith(
         'user-1', 'RECEIVE', 'purchase_order', 'po-uuid-1',
         { status: 'approved' }, { status: 'received' }, req
@@ -248,7 +248,7 @@ describe('purchaseOrder.controller', () => {
       expect(txMock.transaction.create).toHaveBeenCalledWith(
         expect.objectContaining({ data: expect.objectContaining({ quantity: 100 }) })
       );
-      expect(res.json).toHaveBeenCalledWith({ message: 'Purchase order marked as received and stock updated.' });
+      expect(res.json).toHaveBeenCalledWith({ message: 'Purchase order fully received and stock updated.', status: 'received' });
     });
 
     it('falls back to 1:1 when no conversion factor (legacy materials)', async () => {
