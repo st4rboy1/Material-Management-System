@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useSnackbar } from 'notistack';
-import { HiOutlinePlus, HiOutlinePencil, HiOutlineTrash, HiOutlineSearch, HiOutlineEye, HiOutlineX } from 'react-icons/hi';
+import { HiOutlinePlus, HiOutlinePencil, HiOutlineTrash, HiOutlineSearch, HiOutlineEye, HiOutlineX, HiOutlineCheck } from 'react-icons/hi';
 import SortableHeader from '../../components/common/SortableHeader';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
@@ -111,6 +111,30 @@ export default function WarehouseList() {
     catch (err: unknown) { const e = err as any; enqueueSnackbar(e.response?.data?.error || 'Archive failed', { variant: 'error' }); }
   };
 
+  const handleToggleStatus = async (wh: Warehouse, newStatus: boolean) => {
+    if (!await confirm()) return;
+    try {
+      await api.put(`/warehouses/${wh.id}`, { is_active: newStatus });
+      enqueueSnackbar(newStatus ? 'Warehouse activated' : 'Warehouse deactivated', { variant: 'success' });
+      loadWarehouses();
+    } catch (err: unknown) {
+      const e = err as any;
+      enqueueSnackbar(e.response?.data?.error || 'Operation failed', { variant: 'error' });
+    }
+  };
+
+  const handleToggleStatus = async (wh: Warehouse, newStatus: boolean) => {
+    if (!await confirm()) return;
+    try {
+      await api.put(`/warehouses/${wh.id}`, { is_active: newStatus });
+      enqueueSnackbar(newStatus ? 'Warehouse activated' : 'Warehouse deactivated', { variant: 'success' });
+      loadWarehouses();
+    } catch (err: unknown) {
+      const e = err as any;
+      enqueueSnackbar(e.response?.data?.error || 'Operation failed', { variant: 'error' });
+    }
+  };
+
   const toggleAll = () => {
     if (selectedIds.size === filtered.length && filtered.length > 0) setSelectedIds(new Set());
     else setSelectedIds(new Set(filtered.map(w => w.id)));
@@ -180,7 +204,7 @@ export default function WarehouseList() {
                   <div className="flex items-center justify-end gap-1">
                     <button onClick={() => setViewId(wh.id)} className="p-1.5 rounded hover:bg-surface-alt" title="View"><HiOutlineEye size={16} /></button>
                     {canEdit && <button onClick={() => handleOpen(wh)} className="p-1.5 rounded hover:bg-surface-alt" title="Edit"><HiOutlinePencil size={16} /></button>}
-                    {selectedIds.size === 0 && canEdit && <button onClick={() => setDeleteTarget(wh)} className="p-1.5 rounded hover:bg-surface-alt text-error-500" title="Delete"><HiOutlineTrash size={16} /></button>}
+                    {selectedIds.size === 0 && canEdit && (wh.is_active ? <button onClick={() => handleToggleStatus(wh, false)} className="p-1.5 rounded hover:bg-surface-alt text-error-500" title="Deactivate"><HiOutlineTrash size={16} /></button> : <button onClick={() => handleToggleStatus(wh, true)} className="p-1.5 rounded hover:bg-surface-alt text-success-500" title="Activate"><HiOutlineCheck size={16} /></button>)}
                   </div>
                 </td>
               </tr>

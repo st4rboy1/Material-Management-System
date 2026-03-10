@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useSnackbar } from 'notistack';
-import { HiOutlinePlus, HiOutlinePencil, HiOutlineTrash, HiOutlineEye, HiOutlineSearch, HiStar, HiOutlineX } from 'react-icons/hi';
+import { HiOutlinePlus, HiOutlinePencil, HiOutlineTrash, HiOutlineEye, HiOutlineSearch, HiStar, HiOutlineX, HiOutlineCheck } from 'react-icons/hi';
 import SortableHeader from '../../components/common/SortableHeader';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
@@ -73,6 +73,18 @@ export default function SupplierList() {
     if (!await confirm()) return;
     try { await api.patch(`/suppliers/${deleteId}`); enqueueSnackbar('Supplier archived', { variant:'success' }); setDeleteId(null); fetchSuppliers(); }
     catch (err: unknown) { const e = err as any; enqueueSnackbar(e.response?.data?.error || 'Archive failed', { variant:'error' }); }
+  };
+
+  const handleToggleStatus = async (supplier: Supplier, newStatus: boolean) => {
+    if (!await confirm()) return;
+    try {
+      await api.put(`/suppliers/${supplier.id}`, { is_active: newStatus });
+      enqueueSnackbar(newStatus ? 'Supplier activated' : 'Supplier deactivated', { variant: 'success' });
+      fetchSuppliers();
+    } catch (err: unknown) {
+      const e = err as any;
+      enqueueSnackbar(e.response?.data?.error || 'Operation failed', { variant: 'error' });
+    }
   };
 
   const toggleAll = () => {
@@ -150,7 +162,7 @@ export default function SupplierList() {
                   <td className="px-4 py-3 text-right">
                     <button onClick={() => setViewId(s.id)} className="p-1.5 rounded hover:bg-surface-alt" title="View"><HiOutlineEye size={16} /></button>
                     {hasRole('admin','manager') && <button onClick={() => { setFormEditId(s.id); setFormOpen(true); }} className="p-1.5 rounded hover:bg-surface-alt" title="Edit"><HiOutlinePencil size={16} /></button>}
-                    {selectedIds.size === 0 && hasRole('admin') && <button onClick={() => setDeleteId(s.id)} className="p-1.5 rounded hover:bg-surface-alt text-error-500" title="Delete"><HiOutlineTrash size={16} /></button>}
+                    {selectedIds.size === 0 && hasRole('admin') && (s.is_active ? <button onClick={() => handleToggleStatus(s, false)} className="p-1.5 rounded hover:bg-surface-alt text-error-500" title="Deactivate"><HiOutlineTrash size={16} /></button> : <button onClick={() => handleToggleStatus(s, true)} className="p-1.5 rounded hover:bg-surface-alt text-success-500" title="Activate"><HiOutlineCheck size={16} /></button>)}
                   </td>
                 </tr>
               ))}
