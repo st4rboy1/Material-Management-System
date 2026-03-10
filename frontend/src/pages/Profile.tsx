@@ -1,16 +1,24 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { useSnackbar } from 'notistack';
 import clsx from 'clsx';
 import {
     HiOutlineSave, HiOutlineEye, HiOutlineEyeOff,
     HiOutlineUser, HiOutlineShieldCheck, HiOutlineCamera,
+    HiOutlineSparkles, HiOutlineDesktopComputer,
 } from 'react-icons/hi';
 import { useAuth } from '../context/AuthContext';
 import { useThemeContext } from '../context/ThemeContext';
 import api from '../services/api';
 import PageHeader from '../components/common/PageHeader';
 
-type Tab = 'profile' | 'security';
+type Tab = 'profile' | 'security' | 'preferences';
+
+const THEMES = [
+    { id: 'default', name: 'Default', color: '#1976d2', desc: 'Classic blue' },
+    { id: 'slate', name: 'Slate', color: '#475569', desc: 'Professional grey' },
+    { id: 'ocean', name: 'Ocean', color: '#0369a1', desc: 'Deep teal' },
+    { id: 'warm', name: 'Warm', color: '#d97706', desc: 'Amber accent' },
+];
 
 /* ─── Password field with eye toggle ─────────────────────────── */
 function PasswordInput({
@@ -52,14 +60,47 @@ function PasswordInput({
 
 /* ─── Main page ───────────────────────────────────────────────── */
 export default function Profile() {
-    const { user } = useAuth();
-    const { mode } = useThemeContext();
+    const { user, logout } = useAuth();
+    const { mode, palette, setPalette } = useThemeContext();
     const { enqueueSnackbar } = useSnackbar();
     const [activeTab, setActiveTab] = useState<Tab>('profile');
     const [loading, setLoading] = useState(false);
     const [isEditingProfile, setIsEditingProfile] = useState(false);
     const [profileForm, setProfileForm] = useState({ first_name: user?.first_name || '', last_name: user?.last_name || '', email: user?.email || '' });
     const [pwForm, setPwForm] = useState({ current_password: '', new_password: '', confirm_password: '' });
+
+    // Avatar — read from user object (stored on backend), or use localStorage as fallback for old data
+    const fileInputRef = useRef<HTMLInputElement>(null);
+    const [avatarUrl, setAvatarUrl] = useState<string>(() =>
+        user?.avatar_url || (user?.id ? (localStorage.getItem(`user_${user.id}_avatar`) || '') : '')
+    );
+
+    const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        if (file.size > 2 * 1024 * 1024) {
+            enqueueSnackbar('Image must be under 2 MB', { variant: 'warning' });
+            return;
+        }
+        const reader = new FileReader();
+        reader.onload = async () => {
+            const dataUrl = reader.result as string;
+            try {
+                // Send to backend
+                await api.put(`/users/${user?.id}`, { avatar_url: dataUrl });
+                setAvatarUrl(dataUrl);
+                // Also keep in localStorage as backup
+                if (user?.id) localStorage.setItem(`user_${user.id}_avatar`, dataUrl);
+                enqueueSnackbar('Profile photo updated', { variant: 'success' });
+            } catch (err: unknown) {
+                const e = err as any;
+                const msg = e.response?.data?.error || 'Failed to upload photo';
+                enqueueSnackbar(msg, { variant: 'error' });
+            }
+        };
+        reader.readAsDataURL(file);
+        e.target.value = '';
+    };
 
     const setPw = (field: string) => (v: string) => setPwForm(prev => ({ ...prev, [field]: v }));
 
@@ -123,6 +164,7 @@ export default function Profile() {
     const tabs: { id: Tab; label: string; icon: React.ReactNode }[] = [
         { id: 'profile', label: 'Profile Information', icon: <HiOutlineUser size={16} /> },
         { id: 'security', label: 'Security Settings', icon: <HiOutlineShieldCheck size={16} /> },
+        { id: 'preferences', label: 'Preferences', icon: <HiOutlineSparkles size={16} /> },
     ];
 
     return (
@@ -158,17 +200,50 @@ export default function Profile() {
                         {/* Avatar section */}
                         <div className="flex items-center gap-5 mb-8 pb-6 border-b border-border">
                             <div className="relative">
-                                <div className="w-20 h-20 rounded-full bg-primary-500 text-white flex items-center justify-center text-2xl font-semibold shrink-0 select-none">
-                                    {initials}
-                                </div>
-                                <div className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-surface border-2 border-border flex items-center justify-center text-text-secondary cursor-not-allowed" title="Photo upload not available">
-                                    <HiOutlineCamera size={13} />
-                                </div>
+                                {avatarUrl
+                                    ? <img src={avatarUrl} alt="avatar" className="w-20 h-20 rounded-full object-cover shrink-0 cursor-pointer hover:opacity-80 transition-opacity" onClick={() => fileInputRef.current?.click()} />
+                                    : <div className="w-20 h-20 rounded-full bg-primary-500 text-white flex items-center justify-center text-2xl font-semibold shrink-0 select-none cursor-pointer hover:bg-primary-600 transition-colors" onClick={() => fileInputRef.current?.click()}>{initials}</div>
+                                }
+                                <input
+                                    ref={fileInputRef}
+                                    type="file"
+                                    accept="image/*"
+                                    className="hidden"
+                                    onChange={handleAvatarChange}
+                                />
+                                <button
+                                    type="button"
+                                    onClick={() => fileInputRef.current?.click()}
+                                    className="absolute -bottom-1 -right-1 w-8 h-8 rounded-full bg-primary-500 border-2 border-white flex items-center justify-center text-white hover:bg-primary-600 transition-colors shadow-md cursor-pointer"
+                                    title="Click to upload profile photo"
+                                >
+                                    <HiOutlineCamera size={14} />
+                                </button>
                             </div>
-                            <div>
+                            <div className="flex-1">
                                 <p className="text-base font-semibold">{user?.first_name} {user?.last_name}</p>
                                 <span className={roleBadgeClass}>{user?.role}</span>
                                 <p className="text-xs text-text-secondary mt-1">Member since {memberSince}</p>
+                                {avatarUrl && (
+                                    <button
+                                        type="button"
+                                        onClick={async () => {
+                                            try {
+                                                await api.put(`/users/${user?.id}`, { avatar_url: null });
+                                                if (user?.id) localStorage.removeItem(`user_${user.id}_avatar`);
+                                                setAvatarUrl('');
+                                                enqueueSnackbar('Profile photo removed', { variant: 'success' });
+                                            } catch (err: unknown) {
+                                                const e = err as any;
+                                                const msg = e.response?.data?.error || 'Failed to remove photo';
+                                                enqueueSnackbar(msg, { variant: 'error' });
+                                            }
+                                        }}
+                                        className="mt-2 text-xs px-3 py-1 rounded-lg border border-error-300 text-error-600 dark:border-error-500/50 dark:text-error-400 hover:bg-error-50 dark:hover:bg-error-500/10 transition-colors"
+                                    >
+                                        Remove Photo
+                                    </button>
+                                )}
                             </div>
                         </div>
 
@@ -297,6 +372,58 @@ export default function Profile() {
                         </form>
                     </div>
 
+                    {/* Active Sessions */}
+                    <div className="bg-surface rounded-xl border border-border p-6">
+                        <h2 className="text-base font-semibold mb-1 flex items-center gap-2">
+                            <HiOutlineDesktopComputer size={18} className="text-primary-500" />
+                            Active Sessions
+                        </h2>
+                        <p className="text-xs text-text-secondary mb-5">
+                            Manage where you're signed in. Signing out other sessions will invalidate their tokens.
+                        </p>
+
+                        {/* Current session */}
+                        <div className="space-y-3">
+                            <div className="flex items-center justify-between py-3 px-4 rounded-lg border border-border bg-surface-alt">
+                                <div className="flex items-center gap-3">
+                                    <HiOutlineDesktopComputer size={20} className="text-text-secondary shrink-0" />
+                                    <div>
+                                        <p className="text-sm font-medium">This Browser</p>
+                                        <p className="text-xs text-text-secondary">
+                                            {(() => {
+                                                const ua = navigator.userAgent;
+                                                if (/Edg/.test(ua)) return 'Microsoft Edge';
+                                                if (/Chrome/.test(ua)) return 'Google Chrome';
+                                                if (/Firefox/.test(ua)) return 'Mozilla Firefox';
+                                                if (/Safari/.test(ua)) return 'Safari';
+                                                return 'Web Browser';
+                                            })()} · Current session
+                                        </p>
+                                    </div>
+                                </div>
+                                <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-success-100 text-success-700 dark:bg-success-500/20 dark:text-success-400">
+                                    Active
+                                </span>
+                            </div>
+                        </div>
+
+                        <div className="mt-5 pt-4 border-t border-border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                            <p className="text-xs text-text-secondary">
+                                Your session uses a JWT token stored in this browser. Signing out removes it immediately.
+                            </p>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    logout();
+                                    enqueueSnackbar('Signed out successfully', { variant: 'info' });
+                                }}
+                                className="shrink-0 px-4 py-2 rounded-lg border border-error-300 text-error-600 dark:border-error-500/50 dark:text-error-400 text-sm font-medium hover:bg-error-50 dark:hover:bg-error-500/10 transition-colors"
+                            >
+                                Sign Out
+                            </button>
+                        </div>
+                    </div>
+
                     {/* Display mode info */}
                     <div className="bg-surface rounded-xl border border-border p-6">
                         <h2 className="text-base font-semibold mb-1">Display Mode</h2>
@@ -316,7 +443,73 @@ export default function Profile() {
                             </div>
                         </div>
                         <p className="text-xs text-text-secondary mt-4">
-                            To change the color theme, go to <strong>Settings → Preferences</strong> (admin only).
+                            To change your color theme, visit the <button type="button" onClick={() => setActiveTab('preferences')} className="text-primary-600 dark:text-primary-400 underline underline-offset-2 hover:no-underline">Preferences</button> tab.
+                        </p>
+                    </div>
+                </div>
+            )}
+
+            {/* ── Preferences Tab ── */}
+            {activeTab === 'preferences' && (
+                <div className="max-w-2xl space-y-6">
+                    {/* Color Theme */}
+                    <div className="bg-surface rounded-xl border border-border p-6">
+                        <h2 className="text-base font-semibold mb-1 flex items-center gap-2">
+                            <HiOutlineSparkles size={18} className="text-primary-500" />
+                            Color Theme
+                        </h2>
+                        <p className="text-xs text-text-secondary mb-6">
+                            Choose the accent color for the interface. Changes apply immediately and are saved to your browser.
+                        </p>
+                        <div className="grid grid-cols-2 gap-3">
+                            {THEMES.map(theme => (
+                                <button
+                                    key={theme.id}
+                                    type="button"
+                                    onClick={() => setPalette(theme.id as any)}
+                                    className={clsx(
+                                        'p-4 rounded-xl border-2 transition-all text-left',
+                                        palette === theme.id
+                                            ? 'border-primary-500 bg-primary-50 dark:bg-primary-500/10'
+                                            : 'border-border hover:border-primary-300 hover:bg-surface-alt'
+                                    )}
+                                >
+                                    <div className="flex items-center gap-3 mb-2">
+                                        <div
+                                            className="w-6 h-6 rounded-full border-2 border-white shadow"
+                                            style={{ backgroundColor: theme.color }}
+                                        />
+                                        <span className="text-sm font-semibold">{theme.name}</span>
+                                        {palette === theme.id && (
+                                            <span className="ml-auto text-xs px-2 py-0.5 rounded-full bg-primary-100 text-primary-700 dark:bg-primary-500/20 dark:text-primary-400 font-medium">Active</span>
+                                        )}
+                                    </div>
+                                    <p className="text-xs text-text-secondary">{theme.desc}</p>
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+
+                    {/* Display Mode */}
+                    <div className="bg-surface rounded-xl border border-border p-6">
+                        <h2 className="text-base font-semibold mb-1">Display Mode</h2>
+                        <p className="text-xs text-text-secondary mb-4">
+                            Toggle between light and dark mode using the sun/moon button in the top navigation bar.
+                        </p>
+                        <div className={clsx(
+                            'flex items-center gap-3 px-4 py-3 rounded-lg border',
+                            mode === 'dark'
+                                ? 'border-primary-300 bg-primary-50 dark:border-primary-500/40 dark:bg-primary-500/10'
+                                : 'border-border bg-surface-alt'
+                        )}>
+                            <span className="text-lg">{mode === 'dark' ? '🌙' : '☀️'}</span>
+                            <div>
+                                <p className="text-sm font-medium capitalize">{mode} Mode</p>
+                                <p className="text-xs text-text-secondary">Currently active display mode</p>
+                            </div>
+                        </div>
+                        <p className="text-xs text-text-secondary mt-4">
+                            Preferences are stored in your browser and apply only to this device.
                         </p>
                     </div>
                 </div>

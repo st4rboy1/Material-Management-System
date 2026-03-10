@@ -30,6 +30,7 @@ model User {
   passwordHash String    @map("password_hash") @db.VarChar(255)
   firstName    String    @map("first_name") @db.VarChar(100)
   lastName     String    @map("last_name") @db.VarChar(100)
+  avatarUrl    String?   @map("avatar_url") @db.Text
   roleId       Int?      @map("role_id")
   isActive     Boolean   @default(true) @map("is_active")
   lastLogin    DateTime? @map("last_login")

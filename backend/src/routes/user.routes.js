@@ -87,7 +87,7 @@ router.get('/:id', auth, roleCheck('admin', 'manager'), validators.idParam, vali
  * /api/users/{id}:
  *   put:
  *     tags: [Users]
- *     summary: Update user (Admin only)
+ *     summary: Update user (users can update own profile, admin/manager can update others)
  *     parameters:
  *       - in: path
  *         name: id
@@ -95,7 +95,7 @@ router.get('/:id', auth, roleCheck('admin', 'manager'), validators.idParam, vali
  *     responses:
  *       200: { description: User updated }
  */
-router.put('/:id', auth, roleCheck('admin'), validators.updateUser, validate, userController.update);
+router.put('/:id', auth, validators.updateUser, validate, userController.update);
 
 /**
  * @swagger

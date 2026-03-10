@@ -16,7 +16,7 @@ const roleColors: Record<string, string> = {
   staff: 'bg-primary-100 text-primary-700 dark:bg-primary-500/20 dark:text-primary-400',
 };
 
-interface User { id: number; username: string; first_name: string; last_name: string; email: string; role_id?: number; role?: string; is_active: boolean; created_at: string }
+interface User { id: string; username: string; first_name: string; last_name: string; email: string; avatar_url?: string; role_id?: string; role?: string; is_active: boolean; created_at: string }
 interface Role { id: number; name: string }
 interface UserForm { first_name: string; last_name: string; email: string; password: string; confirm_password: string; role_id: string | number }
 
@@ -126,6 +126,7 @@ export default function UserList() {
   };
 
   const getInitials = (u: User) => `${(u.first_name || '')[0] || ''}${(u.last_name || '')[0] || ''}`.toUpperCase();
+  const getAvatarUrl = (u: User) => u.avatar_url || (u.id ? (localStorage.getItem(`user_${u.id}_avatar`) || '') : '');
   const totalPages = Math.ceil(total / limit);
   const inputClass = "w-full px-3 py-2 rounded-lg border border-border bg-surface focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm";
   const labelClass = "block text-xs font-medium text-text-secondary mb-1";
@@ -190,7 +191,10 @@ export default function UserList() {
                 <td className="px-3 py-3"><input type="checkbox" className="rounded border-border cursor-pointer disabled:opacity-30" checked={selectedIds.has(String(user.id))} disabled={!canManageUser(user)} onChange={() => canManageUser(user) && toggleOne(String(user.id))} /></td>
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-full bg-primary-500 text-white flex items-center justify-center text-xs font-medium">{getInitials(user)}</div>
+                    {getAvatarUrl(user)
+                      ? <img src={getAvatarUrl(user)} alt={`${user.first_name} ${user.last_name}`} className="w-8 h-8 rounded-full object-cover" />
+                      : <div className="w-8 h-8 rounded-full bg-primary-500 text-white flex items-center justify-center text-xs font-medium">{getInitials(user)}</div>
+                    }
                     <span className="font-medium">{user.first_name} {user.last_name}</span>
                   </div>
                 </td>
@@ -282,9 +286,12 @@ export default function UserList() {
             </div>
             {/* Avatar */}
             <div className="flex flex-col items-center gap-2 mb-6 pb-6 border-b border-border">
-              <div className="w-16 h-16 rounded-full bg-primary-500 text-white flex items-center justify-center text-xl font-semibold select-none">
-                {`${(viewingUser.first_name || '')[0] || ''}${(viewingUser.last_name || '')[0] || ''}`.toUpperCase()}
-              </div>
+              {getAvatarUrl(viewingUser)
+                ? <img src={getAvatarUrl(viewingUser)} alt={`${viewingUser.first_name} ${viewingUser.last_name}`} className="w-16 h-16 rounded-full object-cover" />
+                : <div className="w-16 h-16 rounded-full bg-primary-500 text-white flex items-center justify-center text-xl font-semibold select-none">
+                    {`${(viewingUser.first_name || '')[0] || ''}${(viewingUser.last_name || '')[0] || ''}`.toUpperCase()}
+                  </div>
+              }
               <p className="text-base font-semibold">{viewingUser.first_name} {viewingUser.last_name}</p>
               <span className={clsx('px-2.5 py-0.5 rounded-full text-xs font-medium', roleColors[viewingUser.role || ''] || 'bg-gray-100 text-gray-600')}>{viewingUser.role || 'staff'}</span>
             </div>
