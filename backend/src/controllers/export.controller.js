@@ -1,5 +1,5 @@
 const prisma = require('../config/prisma');
-const XLSX = require('xlsx');
+const ExcelJS = require('exceljs');
 const QRCode = require('qrcode');
 
 // GET /api/export/materials/excel
@@ -25,11 +25,15 @@ exports.materialsExcel = async (req, res, next) => {
       Location: m.warehouseLocation || '',
     }));
 
-    const workbook = XLSX.utils.book_new();
-    const worksheet = XLSX.utils.json_to_sheet(rows);
-    XLSX.utils.book_append_sheet(workbook, worksheet, 'Materials');
+    const workbook = new ExcelJS.Workbook();
+    const worksheet = workbook.addWorksheet('Materials');
 
-    const buffer = XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' });
+    if (rows.length > 0) {
+      worksheet.columns = Object.keys(rows[0]).map(key => ({ header: key, key }));
+      rows.forEach(row => worksheet.addRow(row));
+    }
+
+    const buffer = await workbook.xlsx.writeBuffer();
     res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     res.setHeader('Content-Disposition', 'attachment; filename=materials.xlsx');
     res.send(buffer);
