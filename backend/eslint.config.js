@@ -1,7 +1,7 @@
-import js from '@eslint/js';
-import security from 'eslint-plugin-security';
+const js = require('@eslint/js');
+const security = require('eslint-plugin-security');
 
-export default [
+module.exports = [
   {
     ignores: ['node_modules/', 'coverage/', 'src/__tests__/'],
   },
@@ -11,7 +11,18 @@ export default [
       ecmaVersion: 2021,
       sourceType: 'commonjs',
       globals: {
-        node: true,
+        // Node.js globals
+        process: 'readonly',
+        console: 'readonly',
+        Buffer: 'readonly',
+        __dirname: 'readonly',
+        __filename: 'readonly',
+        setImmediate: 'readonly',
+        setInterval: 'readonly',
+        setTimeout: 'readonly',
+        clearImmediate: 'readonly',
+        clearInterval: 'readonly',
+        clearTimeout: 'readonly',
       },
     },
     plugins: {
