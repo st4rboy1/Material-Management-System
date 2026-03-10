@@ -145,28 +145,6 @@ export default function PurchaseOrderList() {
     }
   };
 
-  const handleToggleStatus = async (order: PurchaseOrder, newStatus: boolean) => {
-    if (!await confirm()) return;
-    try {
-      await api.put(`/purchase-orders/${order.id}`, { is_active: newStatus });
-      enqueueSnackbar(newStatus ? 'Order activated' : 'Order deactivated', { variant: 'success' });
-      fetchOrders();
-    } catch (err: any) {
-      enqueueSnackbar(err.response?.data?.error || 'Operation failed', { variant: 'error' });
-    }
-  };
-
-  const handleToggleStatus = async (po: PurchaseOrder, newStatus: boolean) => {
-    if (!await confirm()) return;
-    try {
-      await api.put(`/purchase-orders/${po.id}`, { is_active: newStatus });
-      enqueueSnackbar(newStatus ? 'Purchase order activated' : 'Purchase order deactivated', { variant: 'success' });
-      fetchOrders();
-    } catch (err: any) {
-      enqueueSnackbar(err.response?.data?.error || 'Operation failed', { variant: 'error' });
-    }
-  };
-
   const toggleAll = () => {
     const pendingIds = orders.filter(o => o.status === 'pending').map(o => o.id);
     if (selectedIds.size === pendingIds.length && pendingIds.length > 0) setSelectedIds(new Set());
@@ -263,7 +241,7 @@ export default function PurchaseOrderList() {
                   <td className="px-4 py-3 text-right">
                     <button onClick={() => setViewId(po.id)} className="p-1.5 rounded hover:bg-surface-alt" title="View"><HiOutlineEye size={16} /></button>
                     {po.status === 'pending' && hasRole('admin','manager') && <button onClick={() => { setFormEditId(String(po.id)); setFormOpen(true); }} className="p-1.5 rounded hover:bg-surface-alt" title="Edit"><HiOutlinePencil size={16} /></button>}
-                    {po.status === 'pending' && selectedIds.size === 0 && hasRole('admin') && (po.is_active ? <button onClick={() => handleToggleStatus(po, false)} className="p-1.5 rounded hover:bg-error-100 text-error-500" title="Deactivate"><HiOutlineTrash size={16} /></button> : <button onClick={() => handleToggleStatus(po, true)} className="p-1.5 rounded hover:bg-success-100 text-success-500" title="Activate"><HiOutlineCheck size={16} /></button>)}
+                    {po.status === 'pending' && selectedIds.size === 0 && hasRole('admin') && <button onClick={() => setDeleteId(po.id)} className="p-1.5 rounded hover:bg-error-100 text-error-500" title="Delete"><HiOutlineTrash size={16} /></button>}
                   </td>
                 </tr>
               ))}

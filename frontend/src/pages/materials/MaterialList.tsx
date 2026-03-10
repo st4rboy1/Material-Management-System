@@ -117,18 +117,6 @@ export default function MaterialList() {
     }
   };
 
-  const handleToggleStatus = async (material: Material, newStatus: boolean) => {
-    if (!await confirm()) return;
-    try {
-      await api.put(`/materials/${material.id}`, { is_active: newStatus });
-      enqueueSnackbar(newStatus ? 'Material activated' : 'Material deactivated', { variant: 'success' });
-      fetchMaterials();
-    } catch (err: any) {
-      const errorMsg = err?.response?.data?.error || err?.message || 'Operation failed';
-      enqueueSnackbar(errorMsg, { variant: 'error' });
-    }
-  };
-
   const toggleGroupExpanded = (sku: string) => {
     setExpandedGroups(prev => {
       const newSet = new Set(prev);
@@ -341,7 +329,9 @@ export default function MaterialList() {
                               <button onClick={() => { setFormEditId(location.id); setFormOpen(true); }} className="p-1 rounded hover:bg-surface-alt" title="Edit">
                                 <HiOutlinePencil size={14} />
                               </button>
-                              {location.is_active ? <button onClick={() => handleToggleStatus(location, false)} className="p-1 rounded hover:bg-surface-alt text-error-500" title="Deactivate"><HiOutlineTrash size={14} /></button> : <button onClick={() => handleToggleStatus(location, true)} className="p-1 rounded hover:bg-surface-alt text-success-500" title="Activate"><HiOutlineCheck size={14} /></button>}
+                              <button onClick={() => setDeleteId(location.id)} className="p-1 rounded hover:bg-surface-alt text-error-500" title="Archive">
+                                <HiOutlineTrash size={14} />
+                              </button>
                             </>
                           )}
                         </div>
@@ -373,7 +363,7 @@ export default function MaterialList() {
                       {selectedIds.size === 0 && hasRole('admin', 'manager') && (
                         <>
                           <button onClick={() => { setFormEditId(m.id); setFormOpen(true); }} className="p-1.5 rounded hover:bg-surface-alt" title="Edit"><HiOutlinePencil size={16} /></button>
-                          {m.is_active ? <button onClick={() => handleToggleStatus(m, false)} className="p-1.5 rounded hover:bg-surface-alt text-error-500" title="Deactivate"><HiOutlineTrash size={16} /></button> : <button onClick={() => handleToggleStatus(m, true)} className="p-1.5 rounded hover:bg-surface-alt text-success-500" title="Activate"><HiOutlineCheck size={16} /></button>}
+                          <button onClick={() => setDeleteId(m.id)} className="p-1.5 rounded hover:bg-surface-alt text-error-500" title="Archive"><HiOutlineTrash size={16} /></button>
                         </>
                       )}
                     </div>

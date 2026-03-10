@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useSnackbar } from 'notistack';
-import { HiOutlinePlus, HiOutlinePencil, HiOutlineTrash, HiOutlineSearch, HiOutlineEye, HiOutlineX, HiOutlineCheck } from 'react-icons/hi';
+import { HiOutlinePlus, HiOutlinePencil, HiOutlineTrash, HiOutlineSearch, HiOutlineEye, HiOutlineX } from 'react-icons/hi';
 import SortableHeader from '../../components/common/SortableHeader';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
@@ -100,18 +100,6 @@ export default function CategoryList() {
     }
   };
 
-  const handleToggleStatus = async (cat: Category, newStatus: boolean) => {
-    if (!await confirm()) return;
-    try {
-      await api.put(`/categories/${cat.id}`, { is_active: newStatus });
-      enqueueSnackbar(newStatus ? 'Category activated' : 'Category deactivated', { variant: 'success' });
-      fetchCategories();
-    } catch (err: unknown) {
-      const axiosErr = err as { response?: { data?: { error?: string } } };
-      enqueueSnackbar(axiosErr.response?.data?.error || 'Operation failed', { variant: 'error' });
-    }
-  };
-
   const toggleAll = () => {
     if (selectedIds.size === filtered.length && filtered.length > 0) setSelectedIds(new Set());
     else setSelectedIds(new Set(filtered.map(c => c.id)));
@@ -188,7 +176,7 @@ export default function CategoryList() {
                   <div className="flex items-center justify-end gap-1">
                     <button onClick={() => setViewId(cat.id)} className="p-1.5 rounded hover:bg-surface-alt" title="View"><HiOutlineEye size={16} /></button>
                     {hasRole('admin', 'manager') && <button onClick={() => openDialog(cat)} className="p-1.5 rounded hover:bg-surface-alt" title="Edit"><HiOutlinePencil size={16} /></button>}
-                    {selectedIds.size === 0 && hasRole('admin') && (cat.is_active ? <button onClick={() => handleToggleStatus(cat, false)} className="p-1.5 rounded hover:bg-surface-alt text-error-500" title="Deactivate"><HiOutlineTrash size={16} /></button> : <button onClick={() => handleToggleStatus(cat, true)} className="p-1.5 rounded hover:bg-surface-alt text-success-500" title="Activate"><HiOutlineCheck size={16} /></button>)}
+                    {selectedIds.size === 0 && hasRole('admin') && <button onClick={() => setDeleteId(cat.id)} className="p-1.5 rounded hover:bg-surface-alt text-error-500" title="Delete"><HiOutlineTrash size={16} /></button>}
                   </div>
                 </td>
               </tr>
@@ -328,4 +316,3 @@ export default function CategoryList() {
     </div>
   );
 }
-
