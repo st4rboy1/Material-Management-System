@@ -41,6 +41,7 @@ const navSections = [
     items: [
       { path: '/users', icon: HiOutlineUsers, label: 'Users', roles: ['admin', 'manager'] },
       { path: '/audit', icon: HiOutlineClipboardList, label: 'Audit Log', roles: ['admin'] },
+      { path: '/settings', icon: HiOutlineCog, label: 'Settings', roles: ['admin'] },
     ],
   },
 ];
