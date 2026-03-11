@@ -115,4 +115,22 @@ router.put('/:id', auth, roleCheck('admin', 'manager'), validators.updateDepartm
  */
 router.patch('/:id', auth, roleCheck('admin', 'manager'), validators.idParam, validate, deptController.archive);
 
+/**
+ * @swagger
+ * /departments/{id}/restore:
+ *   put:
+ *     summary: Restore a department
+ *     tags: [Departments]
+ *     security: [{ bearerAuth: [] }]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: integer }
+ *     responses:
+ *       200:
+ *         description: Restored
+ */
+router.put('/:id/restore', auth, roleCheck('admin', 'manager'), validators.idParam, validate, deptController.restore);
+
 module.exports = router;

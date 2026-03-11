@@ -172,3 +172,20 @@ exports.archive = async (req, res, next) => {
     res.json({ message: 'Supplier archived.' });
   } catch (err) { next(err); }
 };
+
+// PUT /api/suppliers/:id/restore
+exports.restore = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const supplier = await prisma.supplier.findUnique({ where: { id: parseInt(id) } });
+    if (!supplier) return res.status(404).json({ error: 'Supplier not found.' });
+
+    const updated = await prisma.supplier.update({
+      where: { id: parseInt(id) },
+      data: { isActive: true },
+    });
+
+    await auditLog(req.user.id, 'RESTORE', 'supplier', id, supplier, updated, req);
+    res.json({ message: 'Supplier restored.' });
+  } catch (err) { next(err); }
+};

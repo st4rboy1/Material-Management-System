@@ -102,7 +102,11 @@ exports.update = async (req, res, next) => {
       if (req.user.role !== 'admin') {
         return res.status(403).json({ error: 'Only admins can change user roles.' });
       }
-      data.roleId = role_id;
+      // Admins cannot change their own role
+      if (req.user.id === id) {
+        return res.status(403).json({ error: 'Admin cannot change their own role.' });
+      }
+      data.roleId = parseInt(role_id, 10);
     }
     if (is_active !== undefined) {
       // Only admins/managers can change status

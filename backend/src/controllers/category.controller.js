@@ -146,3 +146,20 @@ exports.archive = async (req, res, next) => {
     res.json({ message: 'Category archived.' });
   } catch (err) { next(err); }
 };
+
+// PUT /api/categories/:id/restore
+exports.restore = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const category = await prisma.category.findUnique({ where: { id: parseInt(id) } });
+    if (!category) return res.status(404).json({ error: 'Category not found.' });
+
+    const updated = await prisma.category.update({
+      where: { id: parseInt(id) },
+      data: { isActive: true },
+    });
+
+    await auditLog(req.user.id, 'RESTORE', 'category', id, category, updated, req);
+    res.json({ message: 'Category restored.' });
+  } catch (err) { next(err); }
+};

@@ -490,3 +490,21 @@ exports.archive = async (req, res, next) => {
     res.json({ message: 'Purchase order archived.' });
   } catch (err) { next(err); }
 };
+
+// PUT /api/purchase-orders/:id/restore
+exports.restore = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+
+    const po = await prisma.purchaseOrder.findUnique({ where: { id } });
+    if (!po) return res.status(404).json({ error: 'Purchase order not found.' });
+
+    const updated = await prisma.purchaseOrder.update({
+      where: { id },
+      data: { isActive: true },
+    });
+
+    await auditLog(req.user.id, 'RESTORE', 'purchase_order', id, po, updated, req);
+    res.json({ message: 'Purchase order restored.' });
+  } catch (err) { next(err); }
+};

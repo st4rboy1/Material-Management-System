@@ -107,4 +107,18 @@ router.put('/:id', auth, roleCheck('admin', 'manager'), validators.updateWarehou
  */
 router.patch('/:id', auth, roleCheck('admin'), validators.idParam, validate, warehouseController.archive);
 
+/**
+ * @swagger
+ * /api/warehouses/{id}/restore:
+ *   put:
+ *     tags: [Warehouses]
+ *     summary: Restore archived warehouse (Admin only)
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: integer }
+ */
+router.put('/:id/restore', auth, roleCheck('admin'), validators.idParam, validate, warehouseController.restore);
+
 module.exports = router;

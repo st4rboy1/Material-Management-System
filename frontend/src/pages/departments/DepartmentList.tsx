@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useSnackbar } from 'notistack';
-import { HiOutlinePlus, HiOutlinePencil, HiOutlineTrash, HiOutlineSearch, HiOutlineX, HiOutlineEye } from 'react-icons/hi';
+import { HiOutlinePlus, HiOutlinePencil, HiOutlineTrash, HiOutlineSearch, HiOutlineX, HiOutlineEye, HiOutlineCheckCircle } from 'react-icons/hi';
 import SortableHeader from '../../components/common/SortableHeader';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
@@ -147,6 +147,18 @@ export default function DepartmentList() {
     }
   };
 
+  const handleRestore = async (id: number) => {
+    if (!await confirm()) return;
+    try {
+      await api.put(`/departments/${id}/restore`);
+      enqueueSnackbar('Department restored', { variant: 'success' });
+      fetchDepartments();
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { error?: string } } };
+      enqueueSnackbar(e.response?.data?.error || 'Restore failed', { variant: 'error' });
+    }
+  };
+
   const toggleAll = () => {
     if (selectedIds.size === filtered.length && filtered.length > 0) setSelectedIds(new Set());
     else setSelectedIds(new Set(filtered.map(d => d.id)));
@@ -250,6 +262,7 @@ export default function DepartmentList() {
                       <button onClick={() => openDialog(dept)} className="p-1.5 rounded hover:bg-surface-alt" title="Edit">
                         <HiOutlinePencil size={16} />
                       </button>
+                      {showArchived && !dept.is_active && <button onClick={() => handleRestore(dept.id)} className="p-1.5 rounded hover:bg-surface-alt text-success-500" title="Restore"><HiOutlineCheckCircle size={16} /></button>}
                       {selectedIds.size === 0 && hasRole('admin') && (
                         <button onClick={() => setDeleteId(dept.id)} className="p-1.5 rounded hover:bg-surface-alt text-error-500" title="Deactivate">
                           <HiOutlineTrash size={16} />

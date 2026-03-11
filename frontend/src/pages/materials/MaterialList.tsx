@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useSnackbar } from 'notistack';
-import { HiOutlinePlus, HiOutlinePencil, HiOutlineTrash, HiOutlineEye, HiOutlineExclamation, HiOutlineDownload, HiOutlineSearch, HiOutlineX } from 'react-icons/hi';
+import { HiOutlinePlus, HiOutlinePencil, HiOutlineTrash, HiOutlineEye, HiOutlineExclamation, HiOutlineDownload, HiOutlineSearch, HiOutlineX, HiOutlineCheckCircle } from 'react-icons/hi';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import PageHeader from '../../components/common/PageHeader';
@@ -114,6 +114,18 @@ export default function MaterialList() {
       enqueueSnackbar(errorMsg, { variant: 'error' });
     } finally {
       setDeleteId(null);
+    }
+  };
+
+  const handleRestore = async (id: number) => {
+    if (!await confirm()) return;
+    try {
+      await api.put(`/materials/${id}/restore`);
+      enqueueSnackbar('Material restored', { variant: 'success' });
+      fetchMaterials();
+    } catch (err: unknown) {
+      const e = err as any;
+      enqueueSnackbar(e.response?.data?.error || 'Restore failed', { variant: 'error' });
     }
   };
 
@@ -324,6 +336,7 @@ export default function MaterialList() {
                           <button onClick={() => setViewId(location.id)} className="p-1 rounded hover:bg-surface-alt" title="View">
                             <HiOutlineEye size={14} />
                           </button>
+                          {showArchived && !location.is_active && <button onClick={() => handleRestore(location.id)} className="p-1 rounded hover:bg-surface-alt text-success-500" title="Restore"><HiOutlineCheckCircle size={14} /></button>}
                           {hasRole('admin', 'manager') && (
                             <>
                               <button onClick={() => { setFormEditId(location.id); setFormOpen(true); }} className="p-1 rounded hover:bg-surface-alt" title="Edit">
@@ -360,6 +373,7 @@ export default function MaterialList() {
                   <td className="px-4 py-3 text-right">
                     <div className="flex items-center justify-end gap-1">
                       <button onClick={() => setViewId(m.id)} className="p-1.5 rounded hover:bg-surface-alt" title="View"><HiOutlineEye size={16} /></button>
+                      {showArchived && !m.is_active && <button onClick={() => handleRestore(m.id)} className="p-1.5 rounded hover:bg-surface-alt text-success-500" title="Restore"><HiOutlineCheckCircle size={16} /></button>}
                       {selectedIds.size === 0 && hasRole('admin', 'manager') && (
                         <>
                           <button onClick={() => { setFormEditId(m.id); setFormOpen(true); }} className="p-1.5 rounded hover:bg-surface-alt" title="Edit"><HiOutlinePencil size={16} /></button>

@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useSnackbar } from 'notistack';
-import { HiOutlinePlus, HiOutlinePencil, HiOutlineTrash, HiOutlineSearch, HiOutlineEye, HiOutlineX } from 'react-icons/hi';
+import { HiOutlinePlus, HiOutlinePencil, HiOutlineTrash, HiOutlineSearch, HiOutlineEye, HiOutlineX, HiOutlineCheckCircle } from 'react-icons/hi';
 import SortableHeader from '../../components/common/SortableHeader';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
@@ -100,6 +100,15 @@ export default function CategoryList() {
     }
   };
 
+  const handleRestore = async (id: number) => {
+    if (!await confirm()) return;
+    try { await api.put(`/categories/${id}/restore`); enqueueSnackbar('Category restored', { variant: 'success' }); fetchCategories(); }
+    catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { error?: string } } };
+      enqueueSnackbar(axiosErr.response?.data?.error || 'Restore failed', { variant: 'error' });
+    }
+  };
+
   const toggleAll = () => {
     if (selectedIds.size === filtered.length && filtered.length > 0) setSelectedIds(new Set());
     else setSelectedIds(new Set(filtered.map(c => c.id)));
@@ -175,8 +184,9 @@ export default function CategoryList() {
                 <td className="px-4 py-3 text-right">
                   <div className="flex items-center justify-end gap-1">
                     <button onClick={() => setViewId(cat.id)} className="p-1.5 rounded hover:bg-surface-alt" title="View"><HiOutlineEye size={16} /></button>
-                    {hasRole('admin', 'manager') && <button onClick={() => openDialog(cat)} className="p-1.5 rounded hover:bg-surface-alt" title="Edit"><HiOutlinePencil size={16} /></button>}
-                    {selectedIds.size === 0 && hasRole('admin') && <button onClick={() => setDeleteId(cat.id)} className="p-1.5 rounded hover:bg-surface-alt text-error-500" title="Delete"><HiOutlineTrash size={16} /></button>}
+                    {hasRole('admin', 'manager') && !showArchived && <button onClick={() => openDialog(cat)} className="p-1.5 rounded hover:bg-surface-alt" title="Edit"><HiOutlinePencil size={16} /></button>}
+                    {selectedIds.size === 0 && hasRole('admin') && !showArchived && <button onClick={() => setDeleteId(cat.id)} className="p-1.5 rounded hover:bg-surface-alt text-error-500" title="Delete"><HiOutlineTrash size={16} /></button>}
+                    {selectedIds.size === 0 && hasRole('admin') && showArchived && cat.is_active === false && <button onClick={() => handleRestore(cat.id)} className="p-1.5 rounded hover:bg-surface-alt text-success-500" title="Restore"><HiOutlineCheckCircle size={16} /></button>}
                   </div>
                 </td>
               </tr>

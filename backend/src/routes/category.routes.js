@@ -55,4 +55,13 @@ router.put('/:id', auth, roleCheck('admin', 'manager'), validators.updateCategor
  */
 router.patch('/:id', auth, roleCheck('admin'), validators.idParam, validate, categoryController.archive);
 
+/**
+ * @swagger
+ * /api/categories/{id}/restore:
+ *   put:
+ *     tags: [Categories]
+ *     summary: Restore archived category (Admin only)
+ */
+router.put('/:id/restore', auth, roleCheck('admin'), validators.idParam, validate, categoryController.restore);
+
 module.exports = router;

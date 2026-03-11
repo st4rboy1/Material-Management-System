@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useSnackbar } from 'notistack';
-import { HiOutlinePlus, HiOutlineEye, HiOutlinePencil, HiOutlineTrash, HiOutlineX, HiOutlineCheck, HiOutlineTruck, HiOutlineBan } from 'react-icons/hi';
+import { HiOutlinePlus, HiOutlineEye, HiOutlinePencil, HiOutlineTrash, HiOutlineX, HiOutlineCheck, HiOutlineTruck, HiOutlineBan, HiOutlineCheckCircle } from 'react-icons/hi';
 import SortableHeader from '../../components/common/SortableHeader';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
@@ -145,6 +145,18 @@ export default function PurchaseOrderList() {
     }
   };
 
+  const handleRestore = async (id: string) => {
+    if (!await confirm()) return;
+    try {
+      await api.put(`/purchase-orders/${id}/restore`);
+      enqueueSnackbar('Purchase order restored', { variant: 'success' });
+      fetchOrders();
+    } catch (err: unknown) {
+      const e = err as any;
+      enqueueSnackbar(e.response?.data?.error || 'Restore failed', { variant: 'error' });
+    }
+  };
+
   const toggleAll = () => {
     const pendingIds = orders.filter(o => o.status === 'pending').map(o => o.id);
     if (selectedIds.size === pendingIds.length && pendingIds.length > 0) setSelectedIds(new Set());
@@ -239,8 +251,7 @@ export default function PurchaseOrderList() {
                   <td className="px-4 py-3">{po.created_by_name}</td>
                   <td className="px-4 py-3">{new Date(po.created_at).toLocaleDateString()}</td>
                   <td className="px-4 py-3 text-right">
-                    <button onClick={() => setViewId(po.id)} className="p-1.5 rounded hover:bg-surface-alt" title="View"><HiOutlineEye size={16} /></button>
-                    {po.status === 'pending' && hasRole('admin','manager') && <button onClick={() => { setFormEditId(String(po.id)); setFormOpen(true); }} className="p-1.5 rounded hover:bg-surface-alt" title="Edit"><HiOutlinePencil size={16} /></button>}
+                    <button onClick={() => setViewId(po.id)} className="p-1.5 rounded hover:bg-surface-alt" title="View"><HiOutlineEye size={16} /></button>                    {showArchived && <button onClick={() => handleRestore(po.id)} className="p-1.5 rounded hover:bg-surface-alt text-success-500" title="Restore"><HiOutlineCheckCircle size={16} /></button>}                    {po.status === 'pending' && hasRole('admin','manager') && <button onClick={() => { setFormEditId(String(po.id)); setFormOpen(true); }} className="p-1.5 rounded hover:bg-surface-alt" title="Edit"><HiOutlinePencil size={16} /></button>}
                     {po.status === 'pending' && selectedIds.size === 0 && hasRole('admin') && <button onClick={() => setDeleteId(po.id)} className="p-1.5 rounded hover:bg-error-100 text-error-500" title="Delete"><HiOutlineTrash size={16} /></button>}
                   </td>
                 </tr>

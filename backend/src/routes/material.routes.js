@@ -142,4 +142,19 @@ router.put('/:id', auth, roleCheck('admin', 'manager'), validators.updateMateria
  */
 router.patch('/:id', auth, roleCheck('admin', 'manager'), validators.idParam, validate, materialController.archive);
 
+/**
+ * @swagger
+ * /api/materials/{id}/restore:
+ *   put:
+ *     tags: [Materials]
+ *     summary: Restore archived material (Admin/Manager only)
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *     responses:
+ *       200: { description: Material restored }
+ */
+router.put('/:id/restore', auth, roleCheck('admin', 'manager'), validators.idParam, validate, materialController.restore);
+
 module.exports = router;

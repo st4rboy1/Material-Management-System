@@ -202,3 +202,20 @@ exports.archive = async (req, res, next) => {
     res.json({ message: 'Department archived.' });
   } catch (err) { next(err); }
 };
+
+// PUT /api/departments/:id/restore
+exports.restore = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const dept = await prisma.department.findUnique({ where: { id: parseInt(id) } });
+    if (!dept) return res.status(404).json({ error: 'Department not found.' });
+
+    const updated = await prisma.department.update({
+      where: { id: parseInt(id) },
+      data: { isActive: true },
+    });
+
+    await auditLog(req.user.id, 'RESTORE', 'department', id, dept, updated, req);
+    res.json({ message: 'Department restored.' });
+  } catch (err) { next(err); }
+};

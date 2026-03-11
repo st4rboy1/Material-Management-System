@@ -100,4 +100,19 @@ router.put('/:id/cancel', auth, roleCheck('admin', 'manager'), validators.idPara
  */
 router.patch('/:id', auth, roleCheck('admin'), validators.idParam, validate, poController.archive);
 
+/**
+ * @swagger
+ * /api/purchase-orders/{id}/restore:
+ *   put:
+ *     tags: [Purchase Orders]
+ *     summary: Restore archived purchase order (Admin only)
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *     responses:
+ *       200: { description: Purchase order restored }
+ */
+router.put('/:id/restore', auth, roleCheck('admin'), validators.idParam, validate, poController.restore);
+
 module.exports = router;
