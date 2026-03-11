@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useSnackbar } from 'notistack';
-import { HiOutlinePlus, HiOutlinePencil, HiOutlineTrash, HiOutlineEye, HiOutlineSearch, HiStar, HiOutlineX } from 'react-icons/hi';
+import { HiOutlinePlus, HiOutlinePencil, HiOutlineTrash, HiOutlineEye, HiOutlineSearch, HiStar, HiOutlineX, HiOutlineCheckCircle } from 'react-icons/hi';
 import SortableHeader from '../../components/common/SortableHeader';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
@@ -75,6 +75,12 @@ export default function SupplierList() {
     catch (err: unknown) { const e = err as any; enqueueSnackbar(e.response?.data?.error || 'Archive failed', { variant:'error' }); }
   };
 
+  const handleRestore = async (id: number) => {
+    if (!await confirm()) return;
+    try { await api.put(`/suppliers/${id}/restore`); enqueueSnackbar('Supplier restored', { variant:'success' }); fetchSuppliers(); }
+    catch (err: unknown) { const e = err as any; enqueueSnackbar(e.response?.data?.error || 'Restore failed', { variant:'error' }); }
+  };
+
   const toggleAll = () => {
     if (selectedIds.size === suppliers.length && suppliers.length > 0) setSelectedIds(new Set());
     else setSelectedIds(new Set(suppliers.map(s => s.id)));
@@ -131,10 +137,11 @@ export default function SupplierList() {
               <th className="text-left px-4 py-3 font-semibold">Location</th>
               <SortableHeader label="Rating" field="rating" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} />
               <th className="text-center px-4 py-3 font-semibold">Materials</th>
+              <th className="text-left px-4 py-3 font-semibold">Status</th>
               <th className="text-right px-4 py-3 font-semibold">Actions</th>
             </tr></thead>
             <tbody>
-              {loading && <TableSkeleton columns={8} />}
+              {loading && <TableSkeleton columns={9} />}
               {!loading && suppliers.map(s => (
                 <tr key={s.id} className={clsx('border-b border-border/50 hover:bg-surface-alt/50', selectedIds.has(s.id) && 'bg-primary-50/50 dark:bg-primary-500/5')}>
                   <td className="px-3 py-3"><input type="checkbox" className="rounded border-border cursor-pointer" checked={selectedIds.has(s.id)} onChange={() => toggleOne(s.id)} /></td>
@@ -147,14 +154,20 @@ export default function SupplierList() {
                   <td className="px-4 py-3">{[s.city, s.state].filter(Boolean).join(', ') || '\u2014'}</td>
                   <td className="px-4 py-3"><StarRating value={parseFloat(s.rating) || 0} /></td>
                   <td className="px-4 py-3 text-center"><span className="px-2 py-0.5 rounded-full bg-surface-alt text-xs font-medium">{s.material_count || 0}</span></td>
+                  <td className="px-4 py-3">
+                    <span className={clsx('inline-block px-2 py-0.5 rounded-full text-xs font-medium', s.is_active ? 'bg-success-100 text-success-700 dark:bg-success-500/20 dark:text-success-400' : 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400')}>
+                      {s.is_active ? 'Active' : 'Inactive'}
+                    </span>
+                  </td>
                   <td className="px-4 py-3 text-right">
                     <button onClick={() => setViewId(s.id)} className="p-1.5 rounded hover:bg-surface-alt" title="View"><HiOutlineEye size={16} /></button>
-                    {hasRole('admin','manager') && <button onClick={() => { setFormEditId(s.id); setFormOpen(true); }} className="p-1.5 rounded hover:bg-surface-alt" title="Edit"><HiOutlinePencil size={16} /></button>}
-                    {selectedIds.size === 0 && hasRole('admin') && <button onClick={() => setDeleteId(s.id)} className="p-1.5 rounded hover:bg-surface-alt text-error-500" title="Delete"><HiOutlineTrash size={16} /></button>}
+                    {hasRole('admin','manager') && !showArchived && <button onClick={() => { setFormEditId(s.id); setFormOpen(true); }} className="p-1.5 rounded hover:bg-surface-alt" title="Edit"><HiOutlinePencil size={16} /></button>}
+                    {selectedIds.size === 0 && hasRole('admin') && !showArchived && <button onClick={() => setDeleteId(s.id)} className="p-1.5 rounded hover:bg-surface-alt text-error-500" title="Delete"><HiOutlineTrash size={16} /></button>}
+                    {selectedIds.size === 0 && hasRole('admin') && showArchived && s.is_active === false && <button onClick={() => handleRestore(s.id)} className="p-1.5 rounded hover:bg-surface-alt text-success-500" title="Restore"><HiOutlineCheckCircle size={16} /></button>}
                   </td>
                 </tr>
               ))}
-              {!loading && suppliers.length === 0 && <tr><td colSpan={8} className="px-4 py-8 text-center text-text-secondary">No suppliers found</td></tr>}
+              {!loading && suppliers.length === 0 && <tr><td colSpan={9} className="px-4 py-8 text-center text-text-secondary">No suppliers found</td></tr>}
             </tbody>
           </table>
         </div>

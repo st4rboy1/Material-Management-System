@@ -204,6 +204,28 @@ exports.archive = async (req, res, next) => {
   } catch (err) { next(err); }
 };
 
+// PUT /api/materials/:id/restore
+exports.restore = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const parsedId = parseInt(id);
+    if (isNaN(parsedId)) {
+      return res.status(400).json({ error: 'Invalid material ID. Must be a number.' });
+    }
+
+    const material = await prisma.material.findUnique({ where: { id: parsedId } });
+    if (!material) return res.status(404).json({ error: 'Material not found.' });
+
+    const updated = await prisma.material.update({
+      where: { id: parsedId },
+      data: { isActive: true },
+    });
+
+    await auditLog(req.user.id, 'RESTORE', 'material', id, material, updated, req);
+    res.json({ message: 'Material restored.' });
+  } catch (err) { next(err); }
+};
+
 // GET /api/materials/low-stock
 exports.getLowStock = async (req, res, next) => {
   try {

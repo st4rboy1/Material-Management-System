@@ -166,3 +166,20 @@ exports.archive = async (req, res, next) => {
     res.json({ message: 'Warehouse archived.' });
   } catch (err) { next(err); }
 };
+
+// PUT /api/warehouses/:id/restore
+exports.restore = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const warehouse = await prisma.warehouse.findUnique({ where: { id: parseInt(id) } });
+    if (!warehouse) return res.status(404).json({ error: 'Warehouse not found.' });
+
+    const updated = await prisma.warehouse.update({
+      where: { id: parseInt(id) },
+      data: { isActive: true },
+    });
+
+    await auditLog(req.user.id, 'RESTORE', 'warehouse', id, warehouse, updated, req);
+    res.json({ message: 'Warehouse restored.' });
+  } catch (err) { next(err); }
+};

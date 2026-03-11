@@ -318,7 +318,7 @@ export default function Profile() {
                         )}
 
                         <p className="text-xs text-text-secondary mt-5 pt-4 border-t border-border">
-                            Your profile can be updated anytime. Role changes require admin approval.
+                            Your profile can be updated anytime. {user?.role === 'admin' ? 'You have full control over user roles.' : 'Role changes require admin approval.'}
                         </p>
                     </div>
                 </div>

@@ -60,4 +60,13 @@ router.put('/:id', auth, roleCheck('admin', 'manager'), validators.updateSupplie
  */
 router.patch('/:id', auth, roleCheck('admin'), validators.idParam, validate, supplierController.archive);
 
+/**
+ * @swagger
+ * /api/suppliers/{id}/restore:
+ *   put:
+ *     tags: [Suppliers]
+ *     summary: Restore archived supplier (Admin only)
+ */
+router.put('/:id/restore', auth, roleCheck('admin'), validators.idParam, validate, supplierController.restore);
+
 module.exports = router;
