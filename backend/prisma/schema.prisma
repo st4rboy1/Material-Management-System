@@ -193,6 +193,7 @@ model Transaction {
   @@index([materialId], map: "idx_transactions_material")
   @@index([type], map: "idx_transactions_type")
   @@index([createdAt], map: "idx_transactions_date")
+  @@index([type, createdAt], map: "idx_transactions_type_date")
   @@index([performedBy], map: "idx_transactions_performed_by")
   @@index([departmentId], map: "idx_transactions_department")
   @@map("transactions")
@@ -254,6 +255,7 @@ model AuditLog {
   action     String   @db.VarChar(50)
   entityType String   @map("entity_type") @db.VarChar(50)
   entityId   String?  @map("entity_id") @db.VarChar(100)
+  details    String?  @map("details")
   oldValues  Json?    @map("old_values")
   newValues  Json?    @map("new_values")
   ipAddress  String?  @map("ip_address") @db.VarChar(45)
@@ -263,6 +265,7 @@ model AuditLog {
   user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
 
   @@index([userId], map: "idx_audit_user")
+  @@index([action], map: "idx_audit_action")
   @@index([entityType, entityId], map: "idx_audit_entity")
   @@index([createdAt], map: "idx_audit_date")
   @@map("audit_logs")

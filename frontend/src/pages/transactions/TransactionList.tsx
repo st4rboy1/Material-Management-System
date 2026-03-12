@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useSnackbar } from 'notistack';
 import { Plus, Pencil, Trash2, Eye, X, Search } from 'lucide-react';
 import SortableHeader from '../../components/common/SortableHeader';
@@ -57,6 +57,7 @@ export default function TransactionList() {
   const { hasRole } = useAuth();
   const { enqueueSnackbar } = useSnackbar();
   const { confirm, PasswordConfirmGate } = usePasswordConfirm();
+  const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const fetchTransactions = useCallback(async () => {
     setLoading(true);
@@ -80,7 +81,11 @@ export default function TransactionList() {
     setPagination(p => ({ ...p, page: 1 }));
   };
 
-  useEffect(() => { fetchTransactions(); }, [fetchTransactions]);
+  useEffect(() => {
+    if (debounceTimer.current) clearTimeout(debounceTimer.current);
+    debounceTimer.current = setTimeout(fetchTransactions, 400);
+    return () => { if (debounceTimer.current) clearTimeout(debounceTimer.current); };
+  }, [fetchTransactions]);
 
   useEffect(() => {
     api.get('/departments?limit=200').then(r => setDepartments(r.data.data || [])).catch(() => {});
@@ -129,36 +134,57 @@ export default function TransactionList() {
           </Button>
         } />
 
-      <Card className="p-4 mb-4 flex flex-wrap items-center gap-3">
-        <div className="relative flex-1 min-w-[180px]">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground size-4" />
-          <Input value={search} onChange={e => { setSearch(e.target.value); setPagination(p => ({ ...p, page: 1 })); }}
-            placeholder="Search reference or material..." className="pl-9" />
+      <Card className="p-4 mb-4">
+        <div className="space-y-4">
+          <div className="flex flex-col lg:flex-row gap-3 items-end">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground size-4" />
+              <Input value={search} onChange={e => { setSearch(e.target.value); setPagination(p => ({ ...p, page: 1 })); }}
+                placeholder="Search reference or material..." className="pl-9" />
+            </div>
+            {(search || dateFrom || dateTo || departmentFilter || typeFilter) && (
+              <Button variant="ghost" size="sm" onClick={() => { setSearch(''); setDateFrom(''); setDateTo(''); setDepartmentFilter(''); setTypeFilter(''); }}>
+                <X className="size-3.5" /> Clear
+              </Button>
+            )}
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 items-end">
+            <div>
+              <label className="text-xs font-medium text-muted-foreground block mb-2">Type</label>
+              <select value={typeFilter} onChange={e => { setTypeFilter(e.target.value); setPagination(p=>({...p,page:1})); }}
+                className="w-full px-3 py-2 rounded-lg border border-border bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
+                <option value="">All Types</option>
+                <option value="purchase">Purchase</option>
+                <option value="issue">Issue</option>
+                <option value="return">Return</option>
+                <option value="transfer">Transfer</option>
+                <option value="adjustment">Adjustment</option>
+              </select>
+            </div>
+            {departments.length > 0 && (
+              <div>
+                <label className="text-xs font-medium text-muted-foreground block mb-2">Department</label>
+                <select value={departmentFilter} onChange={e => { setDepartmentFilter(e.target.value); setPagination(p=>({...p,page:1})); }}
+                  className="w-full px-3 py-2 rounded-lg border border-border bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
+                  <option value="">All Departments</option>
+                  {departments.map(d => <option key={d.id} value={d.id}>{d.name} ({d.code})</option>)}
+                </select>
+              </div>
+            )}
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 items-end">
+            <div>
+              <label className="text-xs font-medium text-muted-foreground block mb-2">From Date</label>
+              <input type="date" value={dateFrom} onChange={e => { setDateFrom(e.target.value); setPagination(p => ({ ...p, page: 1 })); }}
+                className="w-full px-3 py-2 rounded-lg border border-border bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary-500" />
+            </div>
+            <div>
+              <label className="text-xs font-medium text-muted-foreground block mb-2">To Date</label>
+              <input type="date" value={dateTo} onChange={e => { setDateTo(e.target.value); setPagination(p => ({ ...p, page: 1 })); }}
+                className="w-full px-3 py-2 rounded-lg border border-border bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary-500" />
+            </div>
+          </div>
         </div>
-        <select value={typeFilter} onChange={e => { setTypeFilter(e.target.value); setPagination(p=>({...p,page:1})); }}
-          className="px-3 py-2 rounded-lg border border-border bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
-          <option value="">All Types</option>
-          <option value="purchase">Purchase</option>
-          <option value="issue">Issue</option>
-          <option value="return">Return</option>
-          <option value="transfer">Transfer</option>
-        </select>
-        {departments.length > 0 && (
-          <select value={departmentFilter} onChange={e => { setDepartmentFilter(e.target.value); setPagination(p=>({...p,page:1})); }}
-            className="px-3 py-2 rounded-lg border border-border bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
-            <option value="">All Departments</option>
-            {departments.map(d => <option key={d.id} value={d.id}>{d.name} ({d.code})</option>)}
-          </select>
-        )}
-        <input type="date" value={dateFrom} onChange={e => { setDateFrom(e.target.value); setPagination(p => ({ ...p, page: 1 })); }}
-          title="From date" className="px-3 py-2 rounded-lg border border-border bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary-500" />
-        <input type="date" value={dateTo} onChange={e => { setDateTo(e.target.value); setPagination(p => ({ ...p, page: 1 })); }}
-          title="To date" className="px-3 py-2 rounded-lg border border-border bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary-500" />
-        {(search || dateFrom || dateTo || departmentFilter) && (
-          <Button variant="ghost" size="sm" onClick={() => { setSearch(''); setDateFrom(''); setDateTo(''); setDepartmentFilter(''); }}>
-            <X className="size-3.5" /> Clear
-          </Button>
-        )}
       </Card>
 
       {selectedIds.size > 0 && hasRole('admin', 'manager') && (
@@ -186,7 +212,7 @@ export default function TransactionList() {
               <th className="text-right px-4 py-3 font-semibold">After</th>
               <SortableHeader label="Value" field="total_price" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} textAlign="right" />
               <th className="text-left px-4 py-3 font-semibold">By</th>
-              <SortableHeader label="Date" field="created_at" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} />
+              <SortableHeader label="Date" field="created_at" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} textAlign="left" />
               <th className="text-right px-4 py-3 font-semibold">Actions</th>
             </tr></thead>
             <tbody>

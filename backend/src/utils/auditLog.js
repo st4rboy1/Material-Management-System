@@ -1,4 +1,5 @@
 const prisma = require('../config/prisma');
+const buildAuditDetails = require('./buildAuditDetails');
 
 const auditLog = async (userId, action, entityType, entityId, oldValues, newValues, req) => {
   try {
@@ -8,6 +9,8 @@ const auditLog = async (userId, action, entityType, entityId, oldValues, newValu
     // Normalize IPv6 loopback (::1) and IPv4-mapped loopback (::ffff:127.0.0.1) to 127.0.0.1
     const ipAddress = raw === '::1' || raw === '::ffff:127.0.0.1' ? '127.0.0.1' : (raw || null);
     const userAgent = req ? req.get('User-Agent') : null;
+    // Pre-compute the human-readable summary so list queries never need to load oldValues/newValues
+    const details = buildAuditDetails(action, entityType, oldValues, newValues);
 
     await prisma.auditLog.create({
       data: {
@@ -15,6 +18,7 @@ const auditLog = async (userId, action, entityType, entityId, oldValues, newValu
         action,
         entityType,
         entityId: entityId ? String(entityId) : null,
+        details,
         oldValues: oldValues || undefined,
         newValues: newValues || undefined,
         ipAddress,

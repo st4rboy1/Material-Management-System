@@ -8,7 +8,7 @@ const { notifyAdminsAndManagers } = require('../utils/createNotification');
 exports.getAll = async (req, res, next) => {
   try {
     const { page = 1, limit = 20, type, material_id, performed_by, date_from, date_to,
-      department_id, sort_by = 'created_at', sort_order = 'desc' } = req.query;
+      department_id, sort_by = 'created_at', sort_order = 'desc', search } = req.query;
     const pg = parseInt(page);
     const lim = parseInt(limit);
     const skip = (pg - 1) * lim;
@@ -24,6 +24,13 @@ exports.getAll = async (req, res, next) => {
       where.createdAt = {};
       if (date_from) where.createdAt.gte = new Date(date_from);
       if (date_to) where.createdAt.lte = new Date(date_to);
+    }
+    if (search) {
+      where.OR = [
+        { referenceNumber: { contains: search, mode: 'insensitive' } },
+        { material: { name: { contains: search, mode: 'insensitive' } } },
+        { material: { sku:  { contains: search, mode: 'insensitive' } } },
+      ];
     }
 
     const [total, transactions] = await Promise.all([
