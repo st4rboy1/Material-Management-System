@@ -1,14 +1,20 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useSnackbar } from 'notistack';
-import { HiOutlinePlus, HiOutlinePencil, HiOutlineTrash, HiOutlineSearch, HiOutlineEye, HiOutlineX, HiOutlineCheckCircle } from 'react-icons/hi';
+import { Plus, Pencil, Trash2, Search, Eye, CheckCircle } from 'lucide-react';
 import SortableHeader from '../../components/common/SortableHeader';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import PageHeader from '../../components/common/PageHeader';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import TableSkeleton from '../../components/common/TableSkeleton';
-import clsx from 'clsx';
+import { cn } from '@/lib/utils';
 import { usePasswordConfirm } from '../../hooks/usePasswordConfirm';
+import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 
 interface Warehouse {
   id: number; name: string; code: string; address?: string; city?: string; state?: string; country?: string;
@@ -133,33 +139,34 @@ export default function WarehouseList() {
   };
 
   const canEdit = hasRole('admin', 'manager');
-  const inputClass = "w-full px-3 py-2 rounded-lg border border-border bg-surface focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm";
-  const labelClass = "block text-xs font-medium text-text-secondary mb-1";
+  const selectClass = "w-full px-3 py-2 rounded-lg border border-border bg-surface focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm";
 
   return (
     <div>
       <PageHeader title="Warehouses" subtitle="Configure storage locations and capacity"
-        action={canEdit ? <button onClick={() => handleOpen()} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-500 text-white font-medium hover:bg-primary-600 text-sm"><HiOutlinePlus size={18} /> Add Warehouse</button> : undefined} />
+        action={canEdit ? <Button onClick={() => handleOpen()}><Plus className="size-4" /> Add Warehouse</Button> : undefined} />
 
-      <div className="mb-4 flex items-end gap-3">
-        <div className="relative flex-1 max-w-xs">
-          <HiOutlineSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-text-secondary" size={16} />
-          <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search warehouses..." className="w-full pl-9 pr-3 py-2 rounded-lg border border-border bg-surface focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm" />
+      <Card className="p-4 mb-4">
+        <div className="flex items-end gap-3">
+          <div className="relative flex-1 max-w-xs">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground size-4" />
+            <Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search warehouses..." className="pl-9" />
+          </div>
+          <Button variant={showArchived ? 'secondary' : 'outline'} size="sm" onClick={() => setShowArchived(!showArchived)}>📦 Show Archived</Button>
         </div>
-        <button onClick={() => { setShowArchived(!showArchived); }} className={clsx('px-3 py-1.5 rounded-full text-sm font-medium border transition', showArchived ? 'bg-surface-alt text-text-secondary border-border' : 'border-border text-text-secondary hover:bg-surface-alt')}>📦 Show Archived</button>
-      </div>
+      </Card>
 
       {selectedIds.size > 0 && canEdit && (
         <div className="mb-3 flex items-center gap-3 px-4 py-2.5 bg-error-50 dark:bg-error-500/10 border border-error-200 dark:border-error-500/30 rounded-xl text-sm">
           <span className="font-medium text-error-700 dark:text-error-400">{selectedIds.size} selected</span>
-          <button onClick={() => setBulkDeleteConfirm(true)} className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-error-500 text-white hover:bg-error-600 text-xs font-medium">
-            <HiOutlineTrash size={14} /> Delete Selected
-          </button>
+          <Button variant="destructive" size="sm" onClick={() => setBulkDeleteConfirm(true)}>
+            <Trash2 className="size-3.5" /> Delete Selected
+          </Button>
           <button onClick={() => setSelectedIds(new Set())} className="ml-auto text-xs text-error-600 dark:text-error-400 hover:underline">Clear</button>
         </div>
       )}
 
-      <div className="bg-surface rounded-xl border border-border overflow-hidden">
+      <Card className="overflow-hidden">
         <table className="w-full text-sm">
           <thead className="bg-surface-alt"><tr className="border-b border-border">
             <th className="w-10 px-3 py-3"><input type="checkbox" className="rounded border-border cursor-pointer" checked={selectedIds.size === filtered.length && filtered.length > 0} onChange={toggleAll} /></th>
@@ -173,61 +180,57 @@ export default function WarehouseList() {
           <tbody>
             {loading && <TableSkeleton columns={7} />}
             {!loading && filtered.map(wh => (
-              <tr key={wh.id} className={clsx('border-b border-border/50 hover:bg-surface-alt/50', selectedIds.has(wh.id) && 'bg-primary-50/50 dark:bg-primary-500/5')}>
+              <tr key={wh.id} className={cn('border-b border-border/50 hover:bg-surface-alt/50', selectedIds.has(wh.id) && 'bg-primary-50/50 dark:bg-primary-500/5')}>
                 <td className="px-3 py-3"><input type="checkbox" className="rounded border-border cursor-pointer" checked={selectedIds.has(wh.id)} onChange={() => toggleOne(wh.id)} /></td>
                 <td className="px-4 py-3 font-medium">{wh.name}</td>
                 <td className="px-4 py-3"><span className="px-2 py-0.5 rounded border border-border text-xs">{wh.code}</span></td>
                 <td className="px-4 py-3">{[wh.city, wh.state, wh.country].filter(Boolean).join(', ') || '\u2014'}</td>
                 <td className="px-4 py-3">{wh.manager_name || '\u2014'}</td>
                 <td className="px-4 py-3">
-                  <span className={clsx('px-2 py-0.5 rounded-full text-xs font-medium', wh.is_active ? 'bg-success-100 text-success-700 dark:bg-success-500/20 dark:text-success-400' : 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400')}>{wh.is_active ? 'Active' : 'Inactive'}</span>
+                  {wh.is_active ? <Badge variant="success">Active</Badge> : <Badge variant="secondary">Inactive</Badge>}
                 </td>
                 <td className="px-4 py-3 text-right">
                   <div className="flex items-center justify-end gap-1">
-                    <button onClick={() => setViewId(wh.id)} className="p-1.5 rounded hover:bg-surface-alt" title="View"><HiOutlineEye size={16} /></button>
-                    {canEdit && !showArchived && <button onClick={() => handleOpen(wh)} className="p-1.5 rounded hover:bg-surface-alt" title="Edit"><HiOutlinePencil size={16} /></button>}
-                    {selectedIds.size === 0 && canEdit && !showArchived && <button onClick={() => setDeleteTarget(wh)} className="p-1.5 rounded hover:bg-surface-alt text-error-500" title="Delete"><HiOutlineTrash size={16} /></button>}
-                    {selectedIds.size === 0 && canEdit && showArchived && wh.is_active === false && <button onClick={() => handleRestore(wh.id)} className="p-1.5 rounded hover:bg-surface-alt text-success-500" title="Restore"><HiOutlineCheckCircle size={16} /></button>}
+                    <Button variant="ghost" size="icon-sm" onClick={() => setViewId(wh.id)} title="View"><Eye className="size-4" /></Button>
+                    {canEdit && !showArchived && <Button variant="ghost" size="icon-sm" onClick={() => handleOpen(wh)} title="Edit"><Pencil className="size-4" /></Button>}
+                    {selectedIds.size === 0 && canEdit && !showArchived && <Button variant="ghost" size="icon-sm" onClick={() => setDeleteTarget(wh)} title="Delete" className="text-error-500"><Trash2 className="size-4" /></Button>}
+                    {selectedIds.size === 0 && canEdit && showArchived && wh.is_active === false && <Button variant="ghost" size="icon-sm" onClick={() => handleRestore(wh.id)} title="Restore" className="text-success-500"><CheckCircle className="size-4" /></Button>}
                   </div>
                 </td>
               </tr>
             ))}
-            {!loading && filtered.length === 0 && <tr><td colSpan={7} className="px-4 py-8 text-center text-text-secondary">No warehouses found</td></tr>}
+            {!loading && filtered.length === 0 && <tr><td colSpan={7} className="px-4 py-8 text-center text-muted-foreground">No warehouses found</td></tr>}
           </tbody>
         </table>
-      </div>
+      </Card>
 
-      {/* Dialog */}
-      {dialogOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center">
-          <div className="absolute inset-0 bg-black/50" onClick={() => setDialogOpen(false)} />
-          <div className="relative bg-surface rounded-xl border border-border shadow-xl w-full max-w-lg mx-4 p-6 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-semibold">{editing ? 'Edit Warehouse' : 'Add Warehouse'}</h2>
-              <button onClick={() => setDialogOpen(false)} className="p-1 rounded hover:bg-surface-alt"><HiOutlineX size={20} /></button>
+      {/* Create/Edit Dialog */}
+      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+        <DialogContent className="max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{editing ? 'Edit Warehouse' : 'Add Warehouse'}</DialogTitle>
+          </DialogHeader>
+          <div className="grid grid-cols-12 gap-3">
+            <div className="col-span-8"><Label className="text-xs text-muted-foreground mb-1">Name *</Label><Input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} /></div>
+            <div className="col-span-4"><Label className="text-xs text-muted-foreground mb-1">Code *</Label><Input value={form.code} onChange={e => setForm({ ...form, code: e.target.value })} /></div>
+            <div className="col-span-12"><Label className="text-xs text-muted-foreground mb-1">Address</Label><Input value={form.address} onChange={e => setForm({ ...form, address: e.target.value })} /></div>
+            <div className="col-span-4"><Label className="text-xs text-muted-foreground mb-1">City</Label><Input value={form.city} onChange={e => setForm({ ...form, city: e.target.value })} /></div>
+            <div className="col-span-4"><Label className="text-xs text-muted-foreground mb-1">State / Region</Label><Input value={form.state} onChange={e => setForm({ ...form, state: e.target.value })} /></div>
+            <div className="col-span-4"><Label className="text-xs text-muted-foreground mb-1">Country</Label><Input value={form.country} onChange={e => setForm({ ...form, country: e.target.value })} /></div>
+            <div className="col-span-6">
+              <Label className="text-xs text-muted-foreground mb-1">Capacity <span className="text-muted-foreground font-normal">(max items)</span></Label>
+              <Input type="number" min={0} value={form.capacity} onChange={e => setForm({ ...form, capacity: e.target.value })} placeholder="e.g. 500" />
             </div>
-            <div className="grid grid-cols-12 gap-3">
-              <div className="col-span-8"><label className={labelClass}>Name *</label><input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} className={inputClass} /></div>
-              <div className="col-span-4"><label className={labelClass}>Code *</label><input value={form.code} onChange={e => setForm({ ...form, code: e.target.value })} className={inputClass} /></div>
-              <div className="col-span-12"><label className={labelClass}>Address</label><input value={form.address} onChange={e => setForm({ ...form, address: e.target.value })} className={inputClass} /></div>
-              <div className="col-span-4"><label className={labelClass}>City</label><input value={form.city} onChange={e => setForm({ ...form, city: e.target.value })} className={inputClass} /></div>
-              <div className="col-span-4"><label className={labelClass}>State / Region</label><input value={form.state} onChange={e => setForm({ ...form, state: e.target.value })} className={inputClass} /></div>
-              <div className="col-span-4"><label className={labelClass}>Country</label><input value={form.country} onChange={e => setForm({ ...form, country: e.target.value })} className={inputClass} /></div>
-              <div className="col-span-6">
-                <label className={labelClass}>Capacity <span className="text-text-secondary font-normal">(max items)</span></label>
-                <input type="number" min={0} value={form.capacity} onChange={e => setForm({ ...form, capacity: e.target.value })} placeholder="e.g. 500" className={inputClass} />
-              </div>
-              <div className="col-span-6"></div>
-              <div className="col-span-12"><p className="text-xs font-medium text-text-secondary mt-2">Manager</p></div>
-              <div className="col-span-12"><label className={labelClass}>Assign Manager</label><select value={form.manager_id} onChange={e => setForm({ ...form, manager_id: e.target.value })} className={inputClass}><option value="">— None —</option>{users.map(u => <option key={u.id} value={u.id}>{u.first_name} {u.last_name}</option>)}</select></div>
-            </div>
-            <div className="flex justify-end gap-3 mt-6">
-              <button onClick={() => setDialogOpen(false)} className="px-4 py-2 rounded-lg border border-border hover:bg-surface-alt text-sm">Cancel</button>
-              <button onClick={handleSave} disabled={!form.name || !form.code} className="px-4 py-2 rounded-lg bg-primary-500 text-white font-medium hover:bg-primary-600 disabled:opacity-50 text-sm">{editing ? 'Update' : 'Create'}</button>
-            </div>
+            <div className="col-span-6"></div>
+            <div className="col-span-12"><p className="text-xs font-medium text-muted-foreground mt-2">Manager</p></div>
+            <div className="col-span-12"><Label className="text-xs text-muted-foreground mb-1">Assign Manager</Label><select value={form.manager_id} onChange={e => setForm({ ...form, manager_id: e.target.value })} className={selectClass}><option value="">— None —</option>{users.map(u => <option key={u.id} value={u.id}>{u.first_name} {u.last_name}</option>)}</select></div>
           </div>
-        </div>
-      )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button>
+            <Button onClick={handleSave} disabled={!form.name || !form.code}>{editing ? 'Update' : 'Create'}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <ConfirmDialog open={!!deleteTarget} title="Archive Warehouse"
         message={`Archive "${deleteTarget?.name}"? Materials in this warehouse will be preserved.`}
@@ -237,104 +240,97 @@ export default function WarehouseList() {
         onConfirm={handleBulkArchive} onCancel={() => setBulkDeleteConfirm(false)} />
 
       {/* View Modal */}
-      {viewId && viewWh && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/50" onClick={() => setViewId(null)} />
-          <div className="relative bg-surface rounded-xl border border-border shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between p-5 border-b border-border">
-              <div>
-                <h2 className="text-base font-semibold">{viewWh.name}</h2>
-                <p className="text-xs text-text-secondary">Code: {viewWh.code} {viewWh.city ? `• ${viewWh.city}` : ''}</p>
-              </div>
-              <div className="flex items-center gap-2">
-                {canEdit && (
-                  <button onClick={() => { setViewId(null); handleOpen(viewWh); }}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary-500 text-white text-sm font-medium hover:bg-primary-600">
-                    <HiOutlinePencil size={14} /> Edit
-                  </button>
-                )}
-                <button onClick={() => setViewId(null)} className="p-1 rounded hover:bg-surface-alt"><HiOutlineX size={20} /></button>
-              </div>
+      <Dialog open={!!viewId && !!viewWh} onOpenChange={(open) => { if (!open) setViewId(null); }}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{viewWh?.name}</DialogTitle>
+            <p className="text-xs text-muted-foreground">Code: {viewWh?.code} {viewWh?.city ? `• ${viewWh.city}` : ''}</p>
+          </DialogHeader>
+          {canEdit && (
+            <div className="flex justify-end -mt-2">
+              <Button size="sm" onClick={() => { setViewId(null); if (viewWh) handleOpen(viewWh); }}>
+                <Pencil className="size-3.5" /> Edit
+              </Button>
             </div>
-            <div className="p-5 space-y-5 text-sm">
-              {/* Stats row */}
-              <div className="grid grid-cols-3 gap-3">
-                <div className="rounded-lg bg-surface-alt p-3 text-center">
-                  <p className="text-2xl font-bold">{viewWh.total_items}</p>
-                  <p className="text-xs text-text-secondary mt-1">Total Materials</p>
-                </div>
-                <div className="rounded-lg bg-surface-alt p-3 text-center">
-                  <p className={`text-2xl font-bold ${viewWh.low_stock_count > 0 ? 'text-warning-500' : ''}`}>{viewWh.low_stock_count}</p>
-                  <p className="text-xs text-text-secondary mt-1">Low Stock</p>
-                </div>
-                <div className="rounded-lg bg-surface-alt p-3 text-center">
-                  <p className="text-2xl font-bold">{viewWh.manager_name ? viewWh.manager_name.split(' ')[0] : '—'}</p>
-                  <p className="text-xs text-text-secondary mt-1">Manager</p>
-                </div>
-              </div>
+          )}
+          <div className="space-y-5 text-sm">
+            {/* Stats row */}
+            <div className="grid grid-cols-3 gap-3">
+              <Card className="p-3 text-center">
+                <p className="text-2xl font-bold">{viewWh?.total_items}</p>
+                <p className="text-xs text-muted-foreground mt-1">Total Materials</p>
+              </Card>
+              <Card className="p-3 text-center">
+                <p className={`text-2xl font-bold ${viewWh && viewWh.low_stock_count > 0 ? 'text-warning-500' : ''}`}>{viewWh?.low_stock_count}</p>
+                <p className="text-xs text-muted-foreground mt-1">Low Stock</p>
+              </Card>
+              <Card className="p-3 text-center">
+                <p className="text-2xl font-bold">{viewWh?.manager_name ? viewWh.manager_name.split(' ')[0] : '—'}</p>
+                <p className="text-xs text-muted-foreground mt-1">Manager</p>
+              </Card>
+            </div>
 
-              {/* Capacity utilization */}
-              {viewWh.capacity != null && viewWh.capacity > 0 && (() => {
-                const pct = Math.min(100, Math.round((viewWh.total_items / viewWh.capacity) * 100));
-                const color = pct >= 90 ? 'bg-error-500' : pct >= 70 ? 'bg-warning-500' : 'bg-success-500';
-                return (
-                  <div className="rounded-lg bg-surface-alt p-3">
-                    <div className="flex justify-between text-xs mb-1.5">
-                      <span className="font-medium">Capacity Utilization</span>
-                      <span className="text-text-secondary">{viewWh.total_items} / {viewWh.capacity} items ({pct}%)</span>
-                    </div>
-                    <div className="w-full h-2.5 rounded-full bg-surface overflow-hidden">
-                      <div className={`h-2.5 rounded-full transition-all ${color}`} style={{ width: `${pct}%` }} />
-                    </div>
-                    {pct >= 90 && <p className="text-xs text-error-500 mt-1">⚠ Near capacity — consider redistributing stock</p>}
+            {/* Capacity utilization */}
+            {viewWh && viewWh.capacity != null && viewWh.capacity > 0 && (() => {
+              const pct = Math.min(100, Math.round((viewWh.total_items / viewWh.capacity) * 100));
+              const color = pct >= 90 ? 'bg-error-500' : pct >= 70 ? 'bg-warning-500' : 'bg-success-500';
+              return (
+                <Card className="p-3">
+                  <div className="flex justify-between text-xs mb-1.5">
+                    <span className="font-medium">Capacity Utilization</span>
+                    <span className="text-muted-foreground">{viewWh.total_items} / {viewWh.capacity} items ({pct}%)</span>
                   </div>
-                );
-              })()}
+                  <div className="w-full h-2.5 rounded-full bg-surface overflow-hidden">
+                    <div className={`h-2.5 rounded-full transition-all ${color}`} style={{ width: `${pct}%` }} />
+                  </div>
+                  {pct >= 90 && <p className="text-xs text-error-500 mt-1">⚠ Near capacity — consider redistributing stock</p>}
+                </Card>
+              );
+            })()}
 
-              {/* Materials Table */}
-              <div>
-                <h3 className="font-semibold mb-2">Materials in this Warehouse</h3>
-                {viewWh.materials.length === 0 ? (
-                  <p className="text-text-secondary">No materials stored in this warehouse.</p>
-                ) : (
-                  <div className="rounded-lg border border-border overflow-hidden">
-                    <table className="w-full text-xs">
-                      <thead className="bg-surface-alt">
-                        <tr className="border-b border-border">
-                          <th className="text-left px-3 py-2 font-semibold">Material</th>
-                          <th className="text-left px-3 py-2 font-semibold">SKU</th>
-                          <th className="text-left px-3 py-2 font-semibold">Category</th>
-                          <th className="text-right px-3 py-2 font-semibold">Stock</th>
-                          <th className="text-right px-3 py-2 font-semibold">Status</th>
+            {/* Materials Table */}
+            <div>
+              <h3 className="font-semibold mb-2">Materials in this Warehouse</h3>
+              {viewWh && viewWh.materials.length === 0 ? (
+                <p className="text-muted-foreground">No materials stored in this warehouse.</p>
+              ) : (
+                <div className="rounded-lg border border-border overflow-hidden">
+                  <table className="w-full text-xs">
+                    <thead className="bg-surface-alt">
+                      <tr className="border-b border-border">
+                        <th className="text-left px-3 py-2 font-semibold">Material</th>
+                        <th className="text-left px-3 py-2 font-semibold">SKU</th>
+                        <th className="text-left px-3 py-2 font-semibold">Category</th>
+                        <th className="text-right px-3 py-2 font-semibold">Stock</th>
+                        <th className="text-right px-3 py-2 font-semibold">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {viewWh?.materials.map(m => (
+                        <tr key={m.id} className="border-b border-border/50 hover:bg-surface-alt/50">
+                          <td className="px-3 py-2 font-medium">
+                            {m.name}
+                            {m.warehouse_location && <span className="ml-1 text-muted-foreground">({m.warehouse_location})</span>}
+                          </td>
+                          <td className="px-3 py-2 font-mono text-muted-foreground">{m.sku}</td>
+                          <td className="px-3 py-2 text-muted-foreground">{m.category_name || '—'}</td>
+                          <td className="px-3 py-2 text-right">{m.quantity} {m.unit}</td>
+                          <td className="px-3 py-2 text-right">
+                            {m.is_low_stock
+                              ? <Badge variant="warning">Low</Badge>
+                              : <Badge variant="success">OK</Badge>
+                            }
+                          </td>
                         </tr>
-                      </thead>
-                      <tbody>
-                        {viewWh.materials.map(m => (
-                          <tr key={m.id} className="border-b border-border/50 hover:bg-surface-alt/50">
-                            <td className="px-3 py-2 font-medium">
-                              {m.name}
-                              {m.warehouse_location && <span className="ml-1 text-text-secondary">({m.warehouse_location})</span>}
-                            </td>
-                            <td className="px-3 py-2 font-mono text-text-secondary">{m.sku}</td>
-                            <td className="px-3 py-2 text-text-secondary">{m.category_name || '—'}</td>
-                            <td className="px-3 py-2 text-right">{m.quantity} {m.unit}</td>
-                            <td className="px-3 py-2 text-right">
-                              {m.is_low_stock
-                                ? <span className="px-1.5 py-0.5 rounded-full bg-warning-100 text-warning-700 dark:bg-warning-500/20 dark:text-warning-400">Low</span>
-                                : <span className="px-1.5 py-0.5 rounded-full bg-success-100 text-success-700 dark:bg-success-500/20 dark:text-success-400">OK</span>
-                              }
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </div>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
           </div>
-        </div>
-      )}
+        </DialogContent>
+      </Dialog>
       <PasswordConfirmGate />
     </div>
   );

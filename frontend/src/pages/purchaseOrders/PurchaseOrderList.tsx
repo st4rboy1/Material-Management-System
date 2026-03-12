@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useSnackbar } from 'notistack';
-import { HiOutlinePlus, HiOutlineEye, HiOutlinePencil, HiOutlineTrash, HiOutlineX, HiOutlineCheck, HiOutlineTruck, HiOutlineBan, HiOutlineCheckCircle } from 'react-icons/hi';
+import { Plus, Eye, Pencil, Trash2, X, Check, Truck, Ban, CheckCircle } from 'lucide-react';
 import SortableHeader from '../../components/common/SortableHeader';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
@@ -8,16 +8,21 @@ import PageHeader from '../../components/common/PageHeader';
 import TableSkeleton from '../../components/common/TableSkeleton';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import PurchaseOrderForm from './PurchaseOrderForm';
-import clsx from 'clsx';
+import { cn } from '@/lib/utils';
 import { usePasswordConfirm } from '../../hooks/usePasswordConfirm';
+import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 
-const statusColors: Record<string, string> = {
-  pending: 'bg-warning-100 text-warning-700 dark:bg-warning-500/20 dark:text-warning-400',
-  approved: 'bg-success-100 text-success-700 dark:bg-success-500/20 dark:text-success-400',
-  rejected: 'bg-error-100 text-error-700 dark:bg-error-500/20 dark:text-error-400',
-  received: 'bg-info-100 text-info-700 dark:bg-info-500/20 dark:text-info-400',
-  partial: 'bg-purple-100 text-purple-700 dark:bg-purple-500/20 dark:text-purple-300',
-  cancelled: 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400',
+const statusVariant: Record<string, 'secondary' | 'warning' | 'info' | 'success' | 'destructive' | 'purple'> = {
+  pending: 'warning',
+  approved: 'success',
+  rejected: 'destructive',
+  received: 'info',
+  partial: 'purple',
+  cancelled: 'secondary',
 };
 
 interface PurchaseOrder {
@@ -182,41 +187,43 @@ export default function PurchaseOrderList() {
     <div>
       <PageHeader title="Purchase Orders" subtitle="Create and track procurement orders"
         action={hasRole('admin','manager') ? (
-          <button onClick={() => { setFormEditId(null); setFormOpen(true); }} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-500 text-white font-medium hover:bg-primary-600 text-sm">
-            <HiOutlinePlus size={18} /> New Order
-          </button>
+          <Button onClick={() => { setFormEditId(null); setFormOpen(true); }}>
+            <Plus className="size-4" /> New Order
+          </Button>
         ) : undefined} />
 
-      <div className="bg-surface rounded-xl border border-border p-4 mb-4 flex flex-wrap items-center gap-3">
-        <select value={statusFilter} onChange={e => { setStatusFilter(e.target.value); setPagination(p=>({...p,page:1})); }}
-          className="px-3 py-2 rounded-lg border border-border bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
-          <option value="">All Statuses</option>
-          <option value="pending">Pending</option>
-          <option value="approved">Approved</option>
-          <option value="rejected">Rejected</option>
-          <option value="received">Received</option>
-          <option value="partial">Partial</option>
-          <option value="cancelled">Cancelled</option>
-        </select>
-        <select value={supplierFilter} onChange={e => { setSupplierFilter(e.target.value); setPagination(p=>({...p,page:1})); }}
-          className="px-3 py-2 rounded-lg border border-border bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
-          <option value="">All Suppliers</option>
-          {suppliers.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
-        </select>
-        <button onClick={() => { setShowArchived(!showArchived); setPagination(p => ({...p, page: 1})); }} className={clsx('px-3 py-1.5 rounded-full text-sm font-medium border transition', showArchived ? 'bg-surface-alt text-text-secondary border-border' : 'border-border text-text-secondary hover:bg-surface-alt')}>📦 Show Archived</button>
-      </div>
+      <Card className="p-4 mb-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <select value={statusFilter} onChange={e => { setStatusFilter(e.target.value); setPagination(p=>({...p,page:1})); }}
+            className="px-3 py-2 rounded-lg border border-border bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
+            <option value="">All Statuses</option>
+            <option value="pending">Pending</option>
+            <option value="approved">Approved</option>
+            <option value="rejected">Rejected</option>
+            <option value="received">Received</option>
+            <option value="partial">Partial</option>
+            <option value="cancelled">Cancelled</option>
+          </select>
+          <select value={supplierFilter} onChange={e => { setSupplierFilter(e.target.value); setPagination(p=>({...p,page:1})); }}
+            className="px-3 py-2 rounded-lg border border-border bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
+            <option value="">All Suppliers</option>
+            {suppliers.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+          </select>
+          <Button variant={showArchived ? 'secondary' : 'outline'} size="sm" onClick={() => { setShowArchived(!showArchived); setPagination(p => ({...p, page: 1})); }}>📦 Show Archived</Button>
+        </div>
+      </Card>
 
       {selectedIds.size > 0 && hasRole('admin') && (
         <div className="mb-3 flex items-center gap-3 px-4 py-2.5 bg-error-50 dark:bg-error-500/10 border border-error-200 dark:border-error-500/30 rounded-xl text-sm">
           <span className="font-medium text-error-700 dark:text-error-400">{selectedIds.size} selected</span>
-          <button onClick={() => setBulkDeleteConfirm(true)} className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-error-500 text-white hover:bg-error-600 text-xs font-medium">
-            <HiOutlineTrash size={14} /> Delete Selected
-          </button>
-          <button onClick={() => setSelectedIds(new Set())} className="ml-auto text-xs text-error-600 dark:text-error-400 hover:underline">Clear</button>
+          <Button variant="destructive" size="sm" onClick={() => setBulkDeleteConfirm(true)}>
+            <Trash2 className="size-3.5" /> Delete Selected
+          </Button>
+          <Button variant="ghost" size="sm" onClick={() => setSelectedIds(new Set())} className="ml-auto text-xs text-error-600 dark:text-error-400">Clear</Button>
         </div>
       )}
 
-      <div className="bg-surface rounded-xl border border-border overflow-hidden">
+      <Card className="overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-surface-alt"><tr className="border-b border-border">
@@ -234,7 +241,7 @@ export default function PurchaseOrderList() {
             <tbody>
               {loading && <TableSkeleton columns={10} />}
               {!loading && orders.map(po => (
-                <tr key={po.id} className={clsx('border-b border-border/50 hover:bg-surface-alt/50', selectedIds.has(po.id) && 'bg-primary-50/50 dark:bg-primary-500/5')}>
+                <tr key={po.id} className={cn('border-b border-border/50 hover:bg-surface-alt/50', selectedIds.has(po.id) && 'bg-primary-50/50 dark:bg-primary-500/5')}>
                   <td className="px-3 py-3">
                     {po.status === 'pending' && hasRole('admin') && (
                       <input type="checkbox" className="rounded border-border cursor-pointer" checked={selectedIds.has(po.id)} onChange={() => toggleOne(po.id, po.status)} />
@@ -246,122 +253,121 @@ export default function PurchaseOrderList() {
                   <td className="px-4 py-3 text-center"><span className="px-2 py-0.5 rounded-full bg-surface-alt text-xs font-medium">{po.item_count}</span></td>
                   <td className="px-4 py-3 text-right font-medium">₱{parseFloat(po.total_amount).toFixed(2)}</td>
                   <td className="px-4 py-3">
-                    <span className={clsx('px-2 py-0.5 rounded-full text-xs font-medium', statusColors[po.status] || 'bg-gray-100 text-gray-600')}>{po.status}</span>
+                    <Badge variant={statusVariant[po.status] || 'secondary'}>{po.status}</Badge>
                   </td>
                   <td className="px-4 py-3">{po.created_by_name}</td>
                   <td className="px-4 py-3">{new Date(po.created_at).toLocaleDateString()}</td>
                   <td className="px-4 py-3 text-right">
-                    <button onClick={() => setViewId(po.id)} className="p-1.5 rounded hover:bg-surface-alt" title="View"><HiOutlineEye size={16} /></button>                    {showArchived && <button onClick={() => handleRestore(po.id)} className="p-1.5 rounded hover:bg-surface-alt text-success-500" title="Restore"><HiOutlineCheckCircle size={16} /></button>}                    {po.status === 'pending' && hasRole('admin','manager') && <button onClick={() => { setFormEditId(String(po.id)); setFormOpen(true); }} className="p-1.5 rounded hover:bg-surface-alt" title="Edit"><HiOutlinePencil size={16} /></button>}
-                    {po.status === 'pending' && selectedIds.size === 0 && hasRole('admin') && <button onClick={() => setDeleteId(po.id)} className="p-1.5 rounded hover:bg-error-100 text-error-500" title="Delete"><HiOutlineTrash size={16} /></button>}
+                    <Button variant="ghost" size="icon-sm" onClick={() => setViewId(po.id)} title="View"><Eye className="size-4" /></Button>
+                    {showArchived && <Button variant="ghost" size="icon-sm" onClick={() => handleRestore(po.id)} className="text-success-500" title="Restore"><CheckCircle className="size-4" /></Button>}
+                    {po.status === 'pending' && hasRole('admin','manager') && <Button variant="ghost" size="icon-sm" onClick={() => { setFormEditId(String(po.id)); setFormOpen(true); }} title="Edit"><Pencil className="size-4" /></Button>}
+                    {po.status === 'pending' && selectedIds.size === 0 && hasRole('admin') && <Button variant="ghost" size="icon-sm" onClick={() => setDeleteId(po.id)} className="text-error-500 hover:bg-error-100" title="Delete"><Trash2 className="size-4" /></Button>}
                   </td>
                 </tr>
               ))}
-              {!loading && orders.length === 0 && <tr><td colSpan={10} className="px-4 py-8 text-center text-text-secondary">No purchase orders found</td></tr>}
+              {!loading && orders.length === 0 && <tr><td colSpan={10} className="px-4 py-8 text-center text-muted-foreground">No purchase orders found</td></tr>}
             </tbody>
           </table>
         </div>
         {totalPages > 1 && (
           <div className="flex items-center justify-between px-4 py-3 border-t border-border text-sm">
-            <span className="text-text-secondary">Page {pagination.page} of {totalPages} ({pagination.total} items)</span>
+            <span className="text-muted-foreground">Page {pagination.page} of {totalPages} ({pagination.total} items)</span>
             <div className="flex gap-1">
-              <button disabled={pagination.page <= 1} onClick={() => setPagination(p=>({...p,page:p.page-1}))} className="px-3 py-1 rounded border border-border hover:bg-surface-alt disabled:opacity-40">Prev</button>
-              <button disabled={pagination.page >= totalPages} onClick={() => setPagination(p=>({...p,page:p.page+1}))} className="px-3 py-1 rounded border border-border hover:bg-surface-alt disabled:opacity-40">Next</button>
+              <Button variant="outline" size="sm" disabled={pagination.page <= 1} onClick={() => setPagination(p=>({...p,page:p.page-1}))}>Prev</Button>
+              <Button variant="outline" size="sm" disabled={pagination.page >= totalPages} onClick={() => setPagination(p=>({...p,page:p.page+1}))}>Next</Button>
             </div>
           </div>
         )}
-      </div>
+      </Card>
 
       {/* View Modal */}
-      {viewId && viewOrder && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/50" onClick={() => setViewId(null)} />
-          <div className="relative bg-surface rounded-xl border border-border shadow-xl w-full max-w-4xl max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between p-5 border-b border-border">
-              <div className="flex items-center gap-3">
-                <div>
-                  <h2 className="text-base font-semibold">{viewOrder.order_number}</h2>
-                  <p className="text-xs text-text-secondary">{new Date(viewOrder.created_at).toLocaleDateString()}</p>
+      <Dialog open={!!viewId && !!viewOrder} onOpenChange={(open) => { if (!open) setViewId(null); }}>
+        <DialogContent className="sm:max-w-4xl max-h-[90vh] overflow-y-auto">
+          {viewOrder && (
+            <>
+              <DialogHeader>
+                <div className="flex items-center gap-3">
+                  <div>
+                    <DialogTitle>{viewOrder.order_number}</DialogTitle>
+                    <p className="text-xs text-muted-foreground">{new Date(viewOrder.created_at).toLocaleDateString()}</p>
+                  </div>
+                  <Badge variant={statusVariant[viewOrder.status] || 'secondary'} className="uppercase">{viewOrder.status}</Badge>
                 </div>
-                <span className={clsx('px-3 py-1 rounded-full text-xs font-semibold uppercase', statusColors[viewOrder.status])}>{viewOrder.status}</span>
-              </div>
-              <div className="flex items-center gap-2">
-                {viewOrder.status === 'pending' && hasRole('admin','manager') && (
-                  <button onClick={() => { setViewId(null); setFormEditId(String(viewOrder.id)); setFormOpen(true); }}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border text-sm hover:bg-surface-alt">
-                    <HiOutlinePencil size={14} /> Edit
-                  </button>
-                )}
-                <button onClick={() => setViewId(null)} className="p-1 rounded hover:bg-surface-alt"><HiOutlineX size={20} /></button>
-              </div>
-            </div>
-            <div className="p-5 space-y-5">
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
-                <div><p className="text-xs text-text-secondary">Supplier</p><p className="font-medium">{viewOrder.supplier_name}</p></div>
-                <div><p className="text-xs text-text-secondary">Warehouse</p><p className="font-medium">{viewOrder.warehouse_name}</p></div>
-                <div><p className="text-xs text-text-secondary">Expected Delivery</p><p>{viewOrder.expected_delivery ? new Date(viewOrder.expected_delivery).toLocaleDateString() : '—'}</p></div>
-                <div><p className="text-xs text-text-secondary">Created By</p><p>{viewOrder.created_by_name}</p></div>
-              </div>
-              {viewOrder.notes && <p className="text-sm">{viewOrder.notes}</p>}
-
-              {/* Action Buttons */}
+              </DialogHeader>
               {viewOrder.status === 'pending' && hasRole('admin','manager') && (
-                <div className="flex flex-wrap gap-2">
-                  <button onClick={() => setActionDialog('approve')} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-success-500 text-white font-medium hover:bg-success-600 text-sm"><HiOutlineCheck size={16} /> Approve</button>
-                  <button onClick={() => setActionDialog('reject')} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-error-500 text-error-500 font-medium hover:bg-error-50 dark:hover:bg-error-500/10 text-sm"><HiOutlineX size={16} /> Reject</button>
-                  <button onClick={() => setActionDialog('cancel')} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-gray-400 text-gray-600 dark:text-gray-400 font-medium hover:bg-gray-50 dark:hover:bg-gray-700/30 text-sm"><HiOutlineBan size={16} /> Cancel</button>
+                <Button variant="outline" size="sm" className="w-fit" onClick={() => { setViewId(null); setFormEditId(String(viewOrder.id)); setFormOpen(true); }}>
+                  <Pencil className="size-3.5" /> Edit
+                </Button>
+              )}
+              <div className="space-y-5">
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                  <Card className="p-3 gap-1"><p className="text-xs text-muted-foreground">Supplier</p><p className="font-medium">{viewOrder.supplier_name}</p></Card>
+                  <Card className="p-3 gap-1"><p className="text-xs text-muted-foreground">Warehouse</p><p className="font-medium">{viewOrder.warehouse_name}</p></Card>
+                  <Card className="p-3 gap-1"><p className="text-xs text-muted-foreground">Expected Delivery</p><p>{viewOrder.expected_delivery ? new Date(viewOrder.expected_delivery).toLocaleDateString() : '—'}</p></Card>
+                  <Card className="p-3 gap-1"><p className="text-xs text-muted-foreground">Created By</p><p>{viewOrder.created_by_name}</p></Card>
                 </div>
-              )}
-              {(viewOrder.status === 'approved' || viewOrder.status === 'partial') && hasRole('admin','manager') && (
-                <button onClick={() => setActionDialog('receive')} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-info-500 text-white font-medium hover:bg-info-600 text-sm">
-                  <HiOutlineTruck size={16} /> {viewOrder.status === 'partial' ? 'Record Remaining Delivery' : 'Mark as Received'}
-                </button>
-              )}
-              {viewOrder.approved_by_name && (
-                <p className="text-xs text-text-secondary">{viewOrder.status === 'approved' ? 'Approved' : 'Reviewed'} by {viewOrder.approved_by_name}{viewOrder.approved_at && ` on ${new Date(viewOrder.approved_at).toLocaleDateString()}`}</p>
-              )}
+                {viewOrder.notes && <p className="text-sm">{viewOrder.notes}</p>}
 
-              {/* Items Table */}
-              <div>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className="text-sm font-semibold">Order Items</h3>
-                  <span className="text-lg font-bold text-primary-500">₱{parseFloat(viewOrder.total_amount).toFixed(2)}</span>
-                </div>
-                <div className="border border-border rounded-lg overflow-hidden">
-                  <table className="w-full text-sm">
-                    <thead className="bg-surface-alt"><tr className="border-b border-border">
-                      <th className="text-left px-4 py-2 font-semibold">Material</th>
-                      <th className="text-left px-4 py-2 font-semibold">SKU</th>
-                    <th className="text-right px-4 py-2 font-semibold">Qty</th>
-                      <th className="text-right px-4 py-2 font-semibold">Unit Price</th>
-                      <th className="text-right px-4 py-2 font-semibold">Total</th>
-                      <th className="text-right px-4 py-2 font-semibold">Received</th>
-                    </tr></thead>
-                    <tbody>
-                      {viewOrder.items?.map(item => (
-                        <tr key={item.id} className="border-b border-border/50">
-                          <td className="px-4 py-2 font-medium">{item.material_name}</td>
-                          <td className="px-4 py-2 text-text-secondary">{item.material_sku}</td>
-                          <td className="px-4 py-2 text-right">{item.quantity}</td>
-                          <td className="px-4 py-2 text-right">₱{parseFloat(item.unit_price).toFixed(2)}</td>
-                          <td className="px-4 py-2 text-right font-medium">₱{parseFloat(item.total_price).toFixed(2)}</td>
-                          <td className="px-4 py-2 text-right">
-                            <span className={item.received_quantity && item.received_quantity >= item.quantity ? 'text-success-600 dark:text-success-400 font-medium' : item.received_quantity && item.received_quantity > 0 ? 'text-purple-600 dark:text-purple-400 font-medium' : ''}>
-                              {item.received_quantity || 0}
-                            </span>
-                            {item.received_quantity !== undefined && item.received_quantity > 0 && item.received_quantity < item.quantity && (
-                              <div className="text-xs text-purple-500 dark:text-purple-400">{item.quantity - item.received_quantity} remaining</div>
-                            )}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                {/* Action Buttons */}
+                {viewOrder.status === 'pending' && hasRole('admin','manager') && (
+                  <div className="flex flex-wrap gap-2">
+                    <Button variant="success" onClick={() => setActionDialog('approve')}><Check className="size-4" /> Approve</Button>
+                    <Button variant="destructive" onClick={() => setActionDialog('reject')}><X className="size-4" /> Reject</Button>
+                    <Button variant="outline" onClick={() => setActionDialog('cancel')}><Ban className="size-4" /> Cancel</Button>
+                  </div>
+                )}
+                {(viewOrder.status === 'approved' || viewOrder.status === 'partial') && hasRole('admin','manager') && (
+                  <Button className="bg-info-500 hover:bg-info-600 text-white" onClick={() => setActionDialog('receive')}>
+                    <Truck className="size-4" /> {viewOrder.status === 'partial' ? 'Record Remaining Delivery' : 'Mark as Received'}
+                  </Button>
+                )}
+                {viewOrder.approved_by_name && (
+                  <p className="text-xs text-muted-foreground">{viewOrder.status === 'approved' ? 'Approved' : 'Reviewed'} by {viewOrder.approved_by_name}{viewOrder.approved_at && ` on ${new Date(viewOrder.approved_at).toLocaleDateString()}`}</p>
+                )}
+
+                {/* Items Table */}
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <h3 className="text-sm font-semibold">Order Items</h3>
+                    <span className="text-lg font-bold text-primary-500">₱{parseFloat(viewOrder.total_amount).toFixed(2)}</span>
+                  </div>
+                  <Card className="overflow-hidden">
+                    <table className="w-full text-sm">
+                      <thead className="bg-surface-alt"><tr className="border-b border-border">
+                        <th className="text-left px-4 py-2 font-semibold">Material</th>
+                        <th className="text-left px-4 py-2 font-semibold">SKU</th>
+                        <th className="text-right px-4 py-2 font-semibold">Qty</th>
+                        <th className="text-right px-4 py-2 font-semibold">Unit Price</th>
+                        <th className="text-right px-4 py-2 font-semibold">Total</th>
+                        <th className="text-right px-4 py-2 font-semibold">Received</th>
+                      </tr></thead>
+                      <tbody>
+                        {viewOrder.items?.map(item => (
+                          <tr key={item.id} className="border-b border-border/50">
+                            <td className="px-4 py-2 font-medium">{item.material_name}</td>
+                            <td className="px-4 py-2 text-muted-foreground">{item.material_sku}</td>
+                            <td className="px-4 py-2 text-right">{item.quantity}</td>
+                            <td className="px-4 py-2 text-right">₱{parseFloat(item.unit_price).toFixed(2)}</td>
+                            <td className="px-4 py-2 text-right font-medium">₱{parseFloat(item.total_price).toFixed(2)}</td>
+                            <td className="px-4 py-2 text-right">
+                              <span className={item.received_quantity && item.received_quantity >= item.quantity ? 'text-success-600 dark:text-success-400 font-medium' : item.received_quantity && item.received_quantity > 0 ? 'text-purple-600 dark:text-purple-400 font-medium' : ''}>
+                                {item.received_quantity || 0}
+                              </span>
+                              {item.received_quantity !== undefined && item.received_quantity > 0 && item.received_quantity < item.quantity && (
+                                <div className="text-xs text-purple-500 dark:text-purple-400">{item.quantity - item.received_quantity} remaining</div>
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </Card>
                 </div>
               </div>
-            </div>
-          </div>
-        </div>
-      )}
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
 
       {/* Form Modal */}
       {formOpen && (
@@ -388,96 +394,96 @@ export default function PurchaseOrderList() {
         onConfirm={handleAction} onCancel={() => setActionDialog(null)} />
 
       {/* Per-item receive dialog */}
-      {actionDialog === 'receive' && viewOrder && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/50" onClick={() => setActionDialog(null)} />
-          <div className="relative bg-surface rounded-xl border border-border shadow-xl w-full max-w-lg">
-            <div className="flex items-center justify-between p-4 border-b border-border">
-              <h2 className="font-semibold">{viewOrder.status === 'partial' ? 'Record Remaining Delivery' : 'Confirm Received Items'}</h2>
-              <button onClick={() => setActionDialog(null)} className="p-1 rounded hover:bg-surface-alt"><HiOutlineX size={18} /></button>
-            </div>
-            <div className="flex items-start gap-2 p-3 rounded-lg bg-info-50 dark:bg-info-500/10 border border-info-200 dark:border-info-500/30 text-xs text-info-700 dark:text-info-300 mb-3">
-              <span className="shrink-0 font-semibold">ℹ️</span>
-              <span>Clicking "Mark as Received" will update material stock. For materials with a purchase unit, quantities are automatically converted to the stock unit (e.g. 2 boxes × 50 = 100 pcs). Items with 0 are skipped.</span>
-            </div>
-            {viewOrder.status === 'partial' && (
-              <div className="flex items-start gap-2 mx-4 mb-1 p-3 rounded-lg bg-purple-50 dark:bg-purple-500/10 border border-purple-200 dark:border-purple-500/30 text-xs text-purple-700 dark:text-purple-300">
-                <span className="shrink-0 font-semibold">📦</span>
-                <span>This order has an outstanding partial delivery. Quantities below show <strong>remaining items to receive</strong>. Already-received items are shown for reference.</span>
+      <Dialog open={actionDialog === 'receive' && !!viewOrder} onOpenChange={(open) => { if (!open) setActionDialog(null); }}>
+        <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-hidden flex flex-col">
+          {viewOrder && (
+            <>
+              <DialogHeader>
+                <DialogTitle>{viewOrder.status === 'partial' ? 'Record Remaining Delivery' : 'Confirm Received Items'}</DialogTitle>
+              </DialogHeader>
+              <div className="flex items-start gap-2 p-3 rounded-lg bg-info-50 dark:bg-info-500/10 border border-info-200 dark:border-info-500/30 text-xs text-info-700 dark:text-info-300">
+                <span className="shrink-0 font-semibold">ℹ️</span>
+                <span>Clicking "Mark as Received" will update material stock. For materials with a purchase unit, quantities are automatically converted to the stock unit (e.g. 2 boxes × 50 = 100 pcs). Items with 0 are skipped.</span>
               </div>
-            )}
-            <p className="text-sm text-text-secondary px-4">Adjust quantities for this delivery. Items with 0 will be skipped.</p>
-            <div className="p-4 space-y-3 max-h-[60vh] overflow-y-auto">
-              <table className="w-full text-sm">
-                    <thead className="bg-surface-alt">
-                  <tr className="border-b border-border">
-                    <th className="text-left px-3 py-2 font-semibold">Material</th>
-                    <th className="text-right px-3 py-2 font-semibold">Current Stock</th>
-                    <th className="text-right px-3 py-2 font-semibold">Receive qty</th>
-                    <th className="text-right px-3 py-2 font-semibold text-success-600 dark:text-success-400">Stock Impact</th>
-                    <th className="text-right px-3 py-2 font-semibold text-success-600 dark:text-success-400">New Total</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {(viewOrder.items ?? []).map(item => {
-                    const currentStock = materialStocks[item.id] ?? 0;
-                    const alreadyReceived = item.received_quantity || 0;
-                    const remaining = Math.max(0, item.quantity - alreadyReceived);
-                    const receivedQty = parseFloat(receiveQtys[item.id] ?? String(remaining)) || 0;
-                    const convFactor = item.conversion_factor ?? 1;
-                    const stockImpact = receivedQty * convFactor;
-                    const newTotal = currentStock + stockImpact;
-                    const isOverReceiving = receivedQty > remaining + 0.0001;
-                    const isAlreadyDone = remaining <= 0;
-                    return (
-                      <tr key={item.id} className={`border-b border-border/50 ${isAlreadyDone ? 'opacity-50' : ''}`}>
-                        <td className="px-3 py-2">
-                          <div className="font-medium">{item.material_name}</div>
-                          <div className="text-xs text-text-secondary">{item.material_sku}</div>
-                          {item.purchase_unit && convFactor > 1 && (
-                            <div className="text-xs text-info-600 dark:text-info-400">📦 {item.purchase_unit} × {convFactor} = {item.material_unit ?? 'units'}</div>
-                          )}
-                          {alreadyReceived > 0 && (
-                            <div className="text-xs text-purple-600 dark:text-purple-400 mt-0.5">Already received: {alreadyReceived} / {item.quantity}</div>
-                          )}
-                          {isAlreadyDone && <div className="text-xs text-success-600 dark:text-success-400 font-semibold">✓ Fully received</div>}
-                        </td>
-                        <td className="px-3 py-2 text-right text-text-secondary">{currentStock}</td>
-                        <td className="px-3 py-2">
-                          <input
-                            type="number" min="0" max={remaining} step="any"
-                            disabled={isAlreadyDone}
-                            value={receiveQtys[item.id] ?? remaining}
-                            onChange={e => setReceiveQtys(prev => ({ ...prev, [item.id]: e.target.value }))}
-                            className={`w-20 ml-auto block rounded-lg border px-2 py-1 text-right text-sm focus:ring-1 focus:ring-primary-500 focus:border-primary-500 ${
-                              isOverReceiving ? 'border-error-500 bg-error-100/50 dark:bg-error-500/10' : 'border-border bg-surface-alt'
-                            } disabled:opacity-40 disabled:cursor-not-allowed`}
-                          />
-                          {item.purchase_unit && <div className="text-xs text-text-secondary text-right mt-0.5">{item.purchase_unit}</div>}
-                          {isOverReceiving && <div className="text-xs text-error-500 text-right mt-0.5">Exceeds remaining ({remaining})</div>}
-                        </td>
-                        <td className="px-3 py-2 text-right">
-                          <span className="font-medium text-info-600 dark:text-info-400">
-                            +{stockImpact % 1 === 0 ? stockImpact : stockImpact.toFixed(3)}
-                            {item.material_unit ? ` ${item.material_unit}` : ''}
-                          </span>
-                        </td>
-                        <td className="px-3 py-2 text-right font-semibold text-success-600 dark:text-success-400">{newTotal % 1 === 0 ? newTotal : newTotal.toFixed(3)}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-            <div className="flex justify-end gap-2 p-4 border-t border-border">
-              <button onClick={() => setActionDialog(null)} className="px-4 py-2 rounded-lg border border-border text-sm hover:bg-surface-alt">Cancel</button>
-              <button onClick={handleAction} className="px-4 py-2 rounded-lg bg-success-500 text-white text-sm font-medium hover:bg-success-600 inline-flex items-center gap-1.5">
-                <HiOutlineTruck size={16} /> Mark as Received
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+              {viewOrder.status === 'partial' && (
+                <div className="flex items-start gap-2 p-3 rounded-lg bg-purple-50 dark:bg-purple-500/10 border border-purple-200 dark:border-purple-500/30 text-xs text-purple-700 dark:text-purple-300">
+                  <span className="shrink-0 font-semibold">📦</span>
+                  <span>This order has an outstanding partial delivery. Quantities below show <strong>remaining items to receive</strong>. Already-received items are shown for reference.</span>
+                </div>
+              )}
+              <p className="text-sm text-muted-foreground">Adjust quantities for this delivery. Items with 0 will be skipped.</p>
+              <div className="space-y-3 max-h-[60vh] overflow-y-auto">
+                <table className="w-full text-sm">
+                  <thead className="bg-surface-alt">
+                    <tr className="border-b border-border">
+                      <th className="text-left px-3 py-2 font-semibold">Material</th>
+                      <th className="text-right px-3 py-2 font-semibold">Current Stock</th>
+                      <th className="text-right px-3 py-2 font-semibold">Receive qty</th>
+                      <th className="text-right px-3 py-2 font-semibold text-success-600 dark:text-success-400">Stock Impact</th>
+                      <th className="text-right px-3 py-2 font-semibold text-success-600 dark:text-success-400">New Total</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(viewOrder.items ?? []).map(item => {
+                      const currentStock = materialStocks[item.id] ?? 0;
+                      const alreadyReceived = item.received_quantity || 0;
+                      const remaining = Math.max(0, item.quantity - alreadyReceived);
+                      const receivedQty = parseFloat(receiveQtys[item.id] ?? String(remaining)) || 0;
+                      const convFactor = item.conversion_factor ?? 1;
+                      const stockImpact = receivedQty * convFactor;
+                      const newTotal = currentStock + stockImpact;
+                      const isOverReceiving = receivedQty > remaining + 0.0001;
+                      const isAlreadyDone = remaining <= 0;
+                      return (
+                        <tr key={item.id} className={`border-b border-border/50 ${isAlreadyDone ? 'opacity-50' : ''}`}>
+                          <td className="px-3 py-2">
+                            <div className="font-medium">{item.material_name}</div>
+                            <div className="text-xs text-muted-foreground">{item.material_sku}</div>
+                            {item.purchase_unit && convFactor > 1 && (
+                              <div className="text-xs text-info-600 dark:text-info-400">📦 {item.purchase_unit} × {convFactor} = {item.material_unit ?? 'units'}</div>
+                            )}
+                            {alreadyReceived > 0 && (
+                              <div className="text-xs text-purple-600 dark:text-purple-400 mt-0.5">Already received: {alreadyReceived} / {item.quantity}</div>
+                            )}
+                            {isAlreadyDone && <div className="text-xs text-success-600 dark:text-success-400 font-semibold">✓ Fully received</div>}
+                          </td>
+                          <td className="px-3 py-2 text-right text-muted-foreground">{currentStock}</td>
+                          <td className="px-3 py-2">
+                            <Input
+                              type="number" min={0} max={remaining} step="any"
+                              disabled={isAlreadyDone}
+                              value={receiveQtys[item.id] ?? remaining}
+                              onChange={e => setReceiveQtys(prev => ({ ...prev, [item.id]: e.target.value }))}
+                              className={cn('w-20 ml-auto block text-right',
+                                isOverReceiving && 'border-error-500 bg-error-100/50 dark:bg-error-500/10'
+                              )}
+                            />
+                            {item.purchase_unit && <div className="text-xs text-muted-foreground text-right mt-0.5">{item.purchase_unit}</div>}
+                            {isOverReceiving && <div className="text-xs text-error-500 text-right mt-0.5">Exceeds remaining ({remaining})</div>}
+                          </td>
+                          <td className="px-3 py-2 text-right">
+                            <span className="font-medium text-info-600 dark:text-info-400">
+                              +{stockImpact % 1 === 0 ? stockImpact : stockImpact.toFixed(3)}
+                              {item.material_unit ? ` ${item.material_unit}` : ''}
+                            </span>
+                          </td>
+                          <td className="px-3 py-2 text-right font-semibold text-success-600 dark:text-success-400">{newTotal % 1 === 0 ? newTotal : newTotal.toFixed(3)}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setActionDialog(null)}>Cancel</Button>
+                <Button variant="success" onClick={handleAction}>
+                  <Truck className="size-4" /> Mark as Received
+                </Button>
+              </DialogFooter>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
       <PasswordConfirmGate />
     </div>
   );

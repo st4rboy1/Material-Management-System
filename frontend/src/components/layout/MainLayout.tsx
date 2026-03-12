@@ -2,46 +2,58 @@ import { useState } from 'react';
 import { Outlet, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useThemeContext } from '../../context/ThemeContext';
-import clsx from 'clsx';
+import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Sheet, SheetContent, SheetTitle, SheetDescription } from '@/components/ui/sheet';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import NotificationBell from '../common/NotificationBell';
 import {
-  HiOutlineViewGrid, HiOutlineCube, HiOutlineTag, HiOutlineTruck,
-  HiOutlineSwitchHorizontal, HiOutlineShoppingCart, HiOutlineOfficeBuilding,
-  HiOutlineUsers, HiOutlineClipboardList, HiOutlineMenu, HiOutlineX,
-  HiOutlineSun, HiOutlineMoon, HiOutlineLogout, HiOutlineChevronDown,
-  HiOutlineCog, HiOutlineBriefcase,
-} from 'react-icons/hi';
+  LayoutDashboard, Package, Tag, Truck, ArrowLeftRight,
+  ShoppingCart, Building2, Users, ClipboardList, Menu,
+  Sun, Moon, LogOut, Settings, ChevronDown, Briefcase, Box,
+} from 'lucide-react';
 
 const navSections = [
   {
     label: 'Overview',
     items: [
-      { path: '/', icon: HiOutlineViewGrid, label: 'Dashboard' },
+      { path: '/', icon: LayoutDashboard, label: 'Dashboard' },
     ],
   },
   {
-    label: 'Inventory Management',
+    label: 'Inventory',
     items: [
-      { path: '/materials', icon: HiOutlineCube, label: 'Materials' },
-      { path: '/categories', icon: HiOutlineTag, label: 'Categories' },
-      { path: '/warehouses', icon: HiOutlineOfficeBuilding, label: 'Warehouses', roles: ['admin', 'manager'] },
-      { path: '/departments', icon: HiOutlineBriefcase, label: 'Departments', roles: ['admin', 'manager'] },
+      { path: '/materials', icon: Package, label: 'Materials' },
+      { path: '/categories', icon: Tag, label: 'Categories' },
+      { path: '/warehouses', icon: Building2, label: 'Warehouses', roles: ['admin', 'manager'] },
+      { path: '/departments', icon: Briefcase, label: 'Departments', roles: ['admin', 'manager'] },
     ],
   },
   {
     label: 'Supply Chain',
     items: [
-      { path: '/suppliers', icon: HiOutlineTruck, label: 'Suppliers' },
-      { path: '/purchase-orders', icon: HiOutlineShoppingCart, label: 'Purchase Orders' },
-      { path: '/transactions', icon: HiOutlineSwitchHorizontal, label: 'Transactions' },
+      { path: '/suppliers', icon: Truck, label: 'Suppliers' },
+      { path: '/purchase-orders', icon: ShoppingCart, label: 'Purchase Orders' },
+      { path: '/transactions', icon: ArrowLeftRight, label: 'Transactions' },
     ],
   },
   {
     label: 'Administration',
     items: [
-      { path: '/users', icon: HiOutlineUsers, label: 'Users', roles: ['admin', 'manager'] },
-      { path: '/audit', icon: HiOutlineClipboardList, label: 'Audit Log', roles: ['admin'] },
-      { path: '/settings', icon: HiOutlineCog, label: 'Settings', roles: ['admin'] },
+      { path: '/users', icon: Users, label: 'Users', roles: ['admin', 'manager'] },
+      { path: '/audit', icon: ClipboardList, label: 'Audit Log', roles: ['admin'] },
+      { path: '/settings', icon: Settings, label: 'Settings', roles: ['admin'] },
     ],
   },
 ];
@@ -51,11 +63,9 @@ export default function MainLayout() {
   const { mode, toggleTheme } = useThemeContext();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [dropdownOpen, setDropdownOpen] = useState(false);
 
   const handleLogout = () => { logout(); navigate('/login'); };
   const initials = user ? (user.first_name[0] + user.last_name[0]).toUpperCase() : '?';
-  // Display avatar from user object (backend) or localStorage fallback
   const avatarUrl = user?.avatar_url || (user?.id ? (localStorage.getItem(`user_${user.id}_avatar`) || '') : '');
 
   const filteredSections = navSections
@@ -65,114 +75,157 @@ export default function MainLayout() {
     }))
     .filter(section => section.items.length > 0);
 
+  const roleBadgeVariant = user?.role === 'admin' ? 'destructive' as const
+    : user?.role === 'manager' ? 'warning' as const
+    : 'default' as const;
+
   const SidebarContent = () => (
     <div className="flex flex-col h-full">
-      <div className="p-5 border-b border-border">
-        <h2 className="text-lg font-bold flex items-center gap-2">
-          <HiOutlineCube className="text-primary-500" size={24} />
-          <span>MMS</span>
-        </h2>
+      {/* Logo */}
+      <div className="px-5 py-5 border-b border-border">
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-lg bg-primary-500 flex items-center justify-center">
+            <Box className="text-white" size={18} />
+          </div>
+          <div>
+            <h2 className="text-sm font-bold tracking-tight">Material Management</h2>
+            <p className="text-[10px] text-muted-foreground">Inventory System</p>
+          </div>
+        </div>
       </div>
-      <nav className="flex-1 p-3 overflow-y-auto">
+
+      {/* Navigation */}
+      <ScrollArea className="flex-1 px-3 py-3">
         {filteredSections.map((section, si) => (
-          <div key={section.label} className={si > 0 ? 'mt-4' : ''}>
-            <p className="px-3 mb-1.5 text-[10px] font-semibold uppercase tracking-widest text-text-secondary/60 select-none">
+          <div key={section.label} className={cn(si > 0 && 'mt-5')}>
+            <p className="px-3 mb-2 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/70 select-none">
               {section.label}
             </p>
             <div className="space-y-0.5">
               {section.items.map(item => (
-                <NavLink key={item.path} to={item.path} end={item.path === '/'}
+                <NavLink
+                  key={item.path}
+                  to={item.path}
+                  end={item.path === '/'}
                   onClick={() => setMobileOpen(false)}
-                  className={({ isActive }) => clsx(
-                    'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors',
-                    isActive ? 'bg-primary-500 text-white' : 'text-text-secondary hover:bg-surface-alt hover:text-text-primary'
-                  )}>
-                  <item.icon size={20} />
+                  className={({ isActive }) => cn(
+                    'flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors',
+                    isActive
+                      ? 'bg-primary-500 text-white shadow-sm'
+                      : 'text-muted-foreground hover:bg-surface-alt hover:text-foreground'
+                  )}
+                >
+                  <item.icon size={18} />
                   {item.label}
                 </NavLink>
               ))}
             </div>
           </div>
         ))}
-      </nav>
+      </ScrollArea>
+
+      {/* User Mini Card at Bottom */}
+      <div className="px-3 py-3 border-t border-border">
+        <div className="flex items-center gap-3 px-2 py-2 rounded-lg bg-surface-alt/50">
+          <Avatar className="h-8 w-8">
+            {avatarUrl && <AvatarImage src={avatarUrl} alt="avatar" />}
+            <AvatarFallback className="text-[10px]">{initials}</AvatarFallback>
+          </Avatar>
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-medium truncate">{user?.first_name} {user?.last_name}</p>
+            <p className="text-[10px] text-muted-foreground truncate">{user?.email}</p>
+          </div>
+        </div>
+      </div>
     </div>
   );
 
   return (
-    <div className="flex h-screen bg-surface-alt overflow-hidden">
-      {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:w-[260px] lg:flex-col bg-surface border-r border-border shrink-0">
-        <SidebarContent />
-      </aside>
+    <TooltipProvider>
+      <div className="flex h-screen bg-surface-alt overflow-hidden">
+        {/* Desktop Sidebar */}
+        <aside className="hidden lg:flex lg:w-[260px] lg:flex-col bg-surface border-r border-border shrink-0">
+          <SidebarContent />
+        </aside>
 
-      {/* Mobile Overlay */}
-      {mobileOpen && (
-        <div className="fixed inset-0 z-40 lg:hidden">
-          <div className="absolute inset-0 bg-black/50" onClick={() => setMobileOpen(false)} />
-          <aside className="absolute inset-y-0 left-0 w-[260px] bg-surface border-r border-border z-50">
-            <div className="flex justify-end p-2">
-              <button onClick={() => setMobileOpen(false)} className="p-2 rounded-lg hover:bg-surface-alt"><HiOutlineX size={20} /></button>
-            </div>
+        {/* Mobile Sidebar (Sheet) */}
+        <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+          <SheetContent side="left" className="w-[260px] p-0">
+            <SheetTitle className="sr-only">Navigation Menu</SheetTitle>
+            <SheetDescription className="sr-only">Main navigation sidebar</SheetDescription>
             <SidebarContent />
-          </aside>
-        </div>
-      )}
+          </SheetContent>
+        </Sheet>
 
-      {/* Main Content */}
-      <div className="flex-1 flex flex-col min-w-0">
-        {/* Top Bar */}
-        <header className="h-16 bg-surface border-b border-border flex items-center justify-between px-4 shrink-0">
-          <button onClick={() => setMobileOpen(true)} className="lg:hidden p-2 rounded-lg hover:bg-surface-alt">
-            <HiOutlineMenu size={22} />
-          </button>
-          <div className="flex-1" />
-          <div className="flex items-center gap-2">
-            <NotificationBell />
-            <button onClick={toggleTheme} className="p-2 rounded-lg hover:bg-surface-alt" title="Toggle theme">
-              {mode === 'dark' ? <HiOutlineSun size={20} /> : <HiOutlineMoon size={20} />}
-            </button>
-            {user && (
-              <span className={clsx('px-2 py-0.5 rounded-full text-xs font-medium',
-                user.role === 'admin' ? 'bg-error-100 text-error-700 dark:bg-error-500/20 dark:text-error-400'
-                  : user.role === 'manager' ? 'bg-warning-100 text-warning-700 dark:bg-warning-500/20 dark:text-warning-400'
-                    : 'bg-primary-100 text-primary-700 dark:bg-primary-500/20 dark:text-primary-400'
-              )}>{user.role}</span>
-            )}
-            <div className="relative">
-              <button onClick={() => setDropdownOpen(!dropdownOpen)}
-                className="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-surface-alt">
-                {avatarUrl
-                  ? <img src={avatarUrl} alt="avatar" className="w-8 h-8 rounded-full object-cover" />
-                  : <div className="w-8 h-8 rounded-full bg-primary-500 text-white flex items-center justify-center text-xs font-medium">{initials}</div>
-                }
-                <HiOutlineChevronDown size={16} className="text-text-secondary" />
-              </button>
-              {dropdownOpen && (
-                <>
-                  <div className="fixed inset-0 z-30" onClick={() => setDropdownOpen(false)} />
-                  <div className="absolute right-0 mt-1 w-48 bg-surface rounded-lg border border-border shadow-lg z-40 py-1">
-                    <div className="px-3 py-2 border-b border-border">
-                      <p className="text-sm font-medium">{user?.first_name} {user?.last_name}</p>
-                      <p className="text-xs text-text-secondary">{user?.email}</p>
-                    </div>
-                    <button onClick={() => { setDropdownOpen(false); navigate('/profile'); }} className="w-full flex items-center gap-2 px-3 py-2 text-sm text-text-secondary hover:bg-surface-alt">
-                      <HiOutlineCog size={16} /> Profile Settings
-                    </button>
-                    <button onClick={handleLogout} className="w-full flex items-center gap-2 px-3 py-2 text-sm text-error-500 hover:bg-surface-alt">
-                      <HiOutlineLogout size={16} /> Logout
-                    </button>
-                  </div>
-                </>
+        {/* Main Content */}
+        <div className="flex-1 flex flex-col min-w-0">
+          {/* Top Bar */}
+          <header className="h-14 bg-surface border-b border-border flex items-center justify-between px-4 shrink-0">
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              className="lg:hidden"
+              onClick={() => setMobileOpen(true)}
+            >
+              <Menu size={20} />
+            </Button>
+            <div className="flex-1" />
+            <div className="flex items-center gap-1.5">
+              <NotificationBell />
+
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button variant="ghost" size="icon-sm" onClick={toggleTheme}>
+                    {mode === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Toggle theme</TooltipContent>
+              </Tooltip>
+
+              {user && (
+                <Badge variant={roleBadgeVariant} className="hidden sm:inline-flex">
+                  {user.role}
+                </Badge>
               )}
-            </div>
-          </div>
-        </header>
 
-        {/* Page Content */}
-        <main className="flex-1 overflow-y-auto p-4 lg:p-6">
-          <Outlet />
-        </main>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" className="gap-2 px-2 h-9">
+                    <Avatar className="h-7 w-7">
+                      {avatarUrl && <AvatarImage src={avatarUrl} alt="avatar" />}
+                      <AvatarFallback className="text-[10px]">{initials}</AvatarFallback>
+                    </Avatar>
+                    <ChevronDown size={14} className="text-muted-foreground" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-52">
+                  <DropdownMenuLabel className="font-normal">
+                    <div className="flex flex-col space-y-1">
+                      <p className="text-sm font-medium">{user?.first_name} {user?.last_name}</p>
+                      <p className="text-xs text-muted-foreground">{user?.email}</p>
+                    </div>
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={() => navigate('/profile')}>
+                    <Settings size={14} />
+                    Profile Settings
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={handleLogout} className="text-error-500 focus:text-error-500">
+                    <LogOut size={14} />
+                    Logout
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          </header>
+
+          {/* Page Content */}
+          <main className="flex-1 overflow-y-auto p-4 lg:p-6">
+            <Outlet />
+          </main>
+        </div>
       </div>
-    </div>
+    </TooltipProvider>
   );
 }

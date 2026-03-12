@@ -1,9 +1,13 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
-import { HiOutlineBell, HiOutlineExclamation, HiOutlineCheckCircle, HiOutlineX } from 'react-icons/hi';
+import { useState, useEffect, useCallback } from 'react';
+import { Bell, AlertTriangle, CheckCircle, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import clsx from 'clsx';
+import { cn } from '@/lib/utils';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
+import { Button } from '@/components/ui/button';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Separator } from '@/components/ui/separator';
 
 /* ─── Types ─────────────────────────────────────────────────── */
 interface LowStockAlert {
@@ -87,7 +91,6 @@ function loadReadIds(): Set<number> {
 export default function NotificationBell() {
   const { user }   = useAuth();
   const navigate   = useNavigate();
-  const wrapperRef = useRef<HTMLDivElement>(null);
 
   const [open, setOpen]         = useState(false);
   const [tab, setTab]           = useState<'alerts' | 'activity' | 'inbox'>('alerts');
@@ -125,16 +128,6 @@ export default function NotificationBell() {
     return () => clearInterval(t);
   }, [fetchAlerts, fetchActivity, fetchNotifications]);
 
-  // Close on outside click
-  useEffect(() => {
-    if (!open) return;
-    const handler = (e: MouseEvent) => {
-      if (wrapperRef.current && !wrapperRef.current.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
-  }, [open]);
-
   // Derived counts
   const unreadActivity = activity.filter(e => !readIds.has(e.id)).length;
   const unreadNotif    = notifications.filter(n => !n.is_read).length;
@@ -168,247 +161,256 @@ export default function NotificationBell() {
   };
 
   return (
-    <div ref={wrapperRef} className="relative">
+    <Popover open={open} onOpenChange={setOpen}>
       {/* Bell button */}
-      <button
-        onClick={() => setOpen(v => !v)}
-        className="relative p-2 rounded-lg hover:bg-surface-alt text-text-secondary hover:text-text-primary transition-colors"
-        title="Notifications"
-      >
-        <HiOutlineBell size={20} />
-        {totalBadge > 0 && (
-          <span className="absolute top-1 right-1 min-w-[16px] h-4 px-0.5 rounded-full bg-error-500 text-white text-[10px] font-bold flex items-center justify-center leading-none">
-            {totalBadge > 99 ? '99+' : totalBadge}
-          </span>
-        )}
-      </button>
+      <PopoverTrigger asChild>
+        <Button variant="ghost" size="icon-sm" className="relative" title="Notifications">
+          <Bell className="size-5" />
+          {totalBadge > 0 && (
+            <span className="absolute top-1 right-1 min-w-[16px] h-4 px-0.5 rounded-full bg-error-500 text-white text-[10px] font-bold flex items-center justify-center leading-none">
+              {totalBadge > 99 ? '99+' : totalBadge}
+            </span>
+          )}
+        </Button>
+      </PopoverTrigger>
 
       {/* Panel */}
-      {open && (
-        <div className="absolute right-0 mt-1 w-96 bg-surface rounded-xl border border-border shadow-xl z-[60] flex flex-col overflow-hidden">
+      <PopoverContent align="end" className="w-96 p-0 flex flex-col overflow-hidden">
 
-          {/* Panel header */}
-          <div className="flex items-center justify-between px-4 py-3 border-b border-border shrink-0">
-            <span className="text-sm font-semibold">Notifications</span>
-            {tab === 'activity' && unreadActivity > 0 && (
-              <button
-                onClick={markAllRead}
-                className="flex items-center gap-1 text-xs text-primary-500 hover:text-primary-600 font-medium transition-colors"
-              >
-                <HiOutlineCheckCircle size={14} />
-                Mark all as read
-              </button>
-            )}
-            {tab === 'inbox' && unreadNotif > 0 && (
-              <button
-                onClick={markAllNotifsRead}
-                className="flex items-center gap-1 text-xs text-primary-500 hover:text-primary-600 font-medium transition-colors"
-              >
-                <HiOutlineCheckCircle size={14} />
-                Mark all as read
-              </button>
-            )}
-          </div>
-
-          {/* Tabs */}
-          <div className="flex border-b border-border shrink-0">
-            {(['alerts', 'activity', 'inbox'] as const).map(t => (
-              <button
-                key={t}
-                onClick={() => setTab(t)}
-                className={clsx(
-                  'flex-1 py-2.5 text-xs font-medium transition-colors',
-                  tab === t
-                    ? 'text-primary-500 border-b-2 border-primary-500'
-                    : 'text-text-secondary hover:text-text-primary',
-                )}
-              >
-                {t === 'alerts' ? 'Low Stock' : t === 'activity' ? 'Activity' : 'Inbox'}
-                {t === 'alerts' && alerts.length > 0 && (
-                  <span className="ml-1.5 px-1.5 py-0.5 rounded-full bg-error-100 text-error-700 dark:bg-error-500/20 dark:text-error-400 text-[10px] font-bold">
-                    {alerts.length}
-                  </span>
-                )}
-                {t === 'activity' && unreadActivity > 0 && (
-                  <span className="ml-1.5 px-1.5 py-0.5 rounded-full bg-primary-100 text-primary-700 dark:bg-primary-500/20 dark:text-primary-400 text-[10px] font-bold">
-                    {unreadActivity}
-                  </span>
-                )}
-                {t === 'inbox' && unreadNotif > 0 && (
-                  <span className="ml-1.5 px-1.5 py-0.5 rounded-full bg-primary-100 text-primary-700 dark:bg-primary-500/20 dark:text-primary-400 text-[10px] font-bold">
-                    {unreadNotif}
-                  </span>
-                )}
-              </button>
-            ))}
-          </div>
-
-          {/* Tab body */}
-          <div className="max-h-80 overflow-y-auto">
-
-            {/* ── Low Stock tab ── */}
-            {tab === 'alerts' && (
-              alerts.length === 0
-                ? (
-                  <div className="flex flex-col items-center gap-2 py-10 text-text-secondary">
-                    <HiOutlineCheckCircle size={28} className="text-success-500" />
-                    <p className="text-sm">All stock levels are healthy</p>
-                  </div>
-                )
-                : alerts.map(alert => {
-                  const pct      = Math.min(100, Math.round(alert.stock_percentage));
-                  const critical = pct <= 25;
-                  return (
-                    <div
-                      key={alert.id}
-                      onClick={() => { setOpen(false); navigate('/materials'); }}
-                      className="px-4 py-3 border-b border-border/50 hover:bg-surface-alt/50 last:border-0 cursor-pointer"
-                    >
-                      <div className="flex items-start justify-between gap-2 mb-1.5">
-                        <div>
-                          <p className="text-sm font-medium leading-tight">{alert.name}</p>
-                          <p className="text-xs text-text-secondary mt-0.5">{alert.sku}</p>
-                        </div>
-                        <span className={clsx(
-                          'flex items-center gap-1 shrink-0 px-2 py-0.5 rounded-full text-xs font-medium',
-                          critical
-                            ? 'bg-error-100 text-error-700 dark:bg-error-500/20 dark:text-error-400'
-                            : 'bg-warning-100 text-warning-700 dark:bg-warning-500/20 dark:text-warning-400',
-                        )}>
-                          <HiOutlineExclamation size={12} />
-                          {critical ? 'Critical' : 'Low'}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <div className="flex-1 h-1.5 rounded-full bg-surface-alt overflow-hidden">
-                          <div
-                            className={clsx('h-full rounded-full', critical ? 'bg-error-500' : 'bg-warning-500')}
-                            style={{ width: `${pct}%` }}
-                          />
-                        </div>
-                        <span className="text-xs text-text-secondary shrink-0">
-                          {alert.quantity} / {alert.minimum_stock} min
-                        </span>
-                      </div>
-                    </div>
-                  );
-                })
-            )}
-
-            {/* ── Recent Activity tab ── */}
-            {tab === 'activity' && (
-              activity.length === 0
-                ? (
-                  <div className="flex flex-col items-center gap-2 py-10 text-text-secondary">
-                    <HiOutlineBell size={28} className="opacity-30" />
-                    <p className="text-sm">No recent activity</p>
-                  </div>
-                )
-                : activity.map(entry => {
-                  const isUnread = !readIds.has(entry.id);
-                  return (
-                    <div
-                      key={entry.id}
-                      onClick={() => {
-                        markOneRead(entry.id);
-                        const route = ENTITY_ROUTES[entry.entity_type];
-                        if (route) { setOpen(false); navigate(route); }
-                      }}
-                      className={clsx(
-                        'px-4 py-3 border-b border-border/50 last:border-0 transition-colors',
-                        ENTITY_ROUTES[entry.entity_type] ? 'cursor-pointer' : 'cursor-default',
-                        isUnread ? 'bg-primary-500/5 hover:bg-primary-500/10' : 'hover:bg-surface-alt/50',
-                      )}
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className={clsx(
-                              'px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide',
-                              ACTION_COLORS[entry.action] ?? 'bg-surface-alt text-text-secondary',
-                            )}>
-                              {entry.action}
-                            </span>
-                            <span className="text-xs text-text-secondary">
-                              {entry.entity_type}{formatEntityId(entry.entity_id)}
-                            </span>
-                          </div>
-                          {entry.details && (
-                            <p className="text-xs text-text-primary mt-1 truncate">{entry.details}</p>
-                          )}
-                          {entry.user_name && (
-                            <p className="text-[11px] text-text-secondary mt-0.5">by {entry.user_name}</p>
-                          )}
-                        </div>
-                        <div className="flex flex-col items-end gap-1 shrink-0">
-                          <span className="text-[11px] text-text-secondary whitespace-nowrap">
-                            {timeAgo(entry.created_at)}
-                          </span>
-                          {isUnread && <span className="w-2 h-2 rounded-full bg-primary-500" />}
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })
-            )}
-            {/* ── Inbox tab ── */}
-            {tab === 'inbox' && (
-              notifications.length === 0
-                ? (
-                  <div className="flex flex-col items-center gap-2 py-10 text-text-secondary">
-                    <HiOutlineCheckCircle size={28} className="text-success-500" />
-                    <p className="text-sm">Your inbox is empty</p>
-                  </div>
-                )
-                : notifications.map(n => (
-                  <div
-                    key={n.id}
-                    onClick={() => {
-                      markOneNotifRead(n.id);
-                      if (n.link) { setOpen(false); navigate(n.link); }
-                    }}
-                    className={clsx(
-                      'px-4 py-3 border-b border-border/50 last:border-0 flex items-start gap-3 transition-colors',
-                      n.link ? 'cursor-pointer' : 'cursor-default',
-                      !n.is_read ? 'bg-primary-500/5 hover:bg-primary-500/10' : 'hover:bg-surface-alt/50',
-                    )}
-                  >
-                    <div className={clsx(
-                      'mt-1.5 shrink-0 w-2.5 h-2.5 rounded-full',
-                      n.type === 'success' ? 'bg-success-500' :
-                      n.type === 'warning' ? 'bg-warning-500' :
-                      n.type === 'error'   ? 'bg-error-500'   : 'bg-info-500'
-                    )} />
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-start justify-between gap-2">
-                        <p className={clsx('text-sm leading-tight', !n.is_read && 'font-semibold')}>{n.title}</p>
-                        <button
-                          onClick={(e) => { e.stopPropagation(); deleteNotif(n.id); }}
-                          className="shrink-0 p-0.5 rounded hover:bg-surface-alt text-text-secondary"
-                          title="Dismiss"
-                        ><HiOutlineX size={12} /></button>
-                      </div>
-                      <p className="text-xs text-text-secondary mt-0.5 line-clamp-2">{n.message}</p>
-                      <p className="text-[11px] text-text-secondary mt-1">{timeAgo(n.created_at)}</p>
-                    </div>
-                    {!n.is_read && <span className="mt-1.5 shrink-0 w-2 h-2 rounded-full bg-primary-500" />}
-                  </div>
-                ))
-            )}
-
-          </div>
-          {user?.role === 'admin' && (
-            <div className="px-4 py-2.5 border-t border-border text-center shrink-0">
-              <button
-                onClick={() => { setOpen(false); navigate('/audit'); }}
-                className="text-xs text-primary-500 hover:text-primary-600 font-medium transition-colors"
-              >
-                View full audit log →
-              </button>
-            </div>
+        {/* Panel header */}
+        <div className="flex items-center justify-between px-4 py-3 border-b border-border shrink-0">
+          <span className="text-sm font-semibold">Notifications</span>
+          {tab === 'activity' && unreadActivity > 0 && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={markAllRead}
+              className="flex items-center gap-1 text-xs text-primary-500 hover:text-primary-600 font-medium h-auto py-1 px-2"
+            >
+              <CheckCircle className="size-3.5" />
+              Mark all as read
+            </Button>
+          )}
+          {tab === 'inbox' && unreadNotif > 0 && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={markAllNotifsRead}
+              className="flex items-center gap-1 text-xs text-primary-500 hover:text-primary-600 font-medium h-auto py-1 px-2"
+            >
+              <CheckCircle className="size-3.5" />
+              Mark all as read
+            </Button>
           )}
         </div>
-      )}
-    </div>
+
+        {/* Tabs */}
+        <div className="flex border-b border-border shrink-0">
+          {(['alerts', 'activity', 'inbox'] as const).map(t => (
+            <button
+              key={t}
+              onClick={() => setTab(t)}
+              className={cn(
+                'flex-1 py-2.5 text-xs font-medium transition-colors',
+                tab === t
+                  ? 'text-primary-500 border-b-2 border-primary-500'
+                  : 'text-muted-foreground hover:text-text-primary',
+              )}
+            >
+              {t === 'alerts' ? 'Low Stock' : t === 'activity' ? 'Activity' : 'Inbox'}
+              {t === 'alerts' && alerts.length > 0 && (
+                <span className="ml-1.5 px-1.5 py-0.5 rounded-full bg-error-100 text-error-700 dark:bg-error-500/20 dark:text-error-400 text-[10px] font-bold">
+                  {alerts.length}
+                </span>
+              )}
+              {t === 'activity' && unreadActivity > 0 && (
+                <span className="ml-1.5 px-1.5 py-0.5 rounded-full bg-primary-100 text-primary-700 dark:bg-primary-500/20 dark:text-primary-400 text-[10px] font-bold">
+                  {unreadActivity}
+                </span>
+              )}
+              {t === 'inbox' && unreadNotif > 0 && (
+                <span className="ml-1.5 px-1.5 py-0.5 rounded-full bg-primary-100 text-primary-700 dark:bg-primary-500/20 dark:text-primary-400 text-[10px] font-bold">
+                  {unreadNotif}
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+
+        {/* Tab body */}
+        <ScrollArea className="max-h-80">
+
+          {/* ── Low Stock tab ── */}
+          {tab === 'alerts' && (
+            alerts.length === 0
+              ? (
+                <div className="flex flex-col items-center gap-2 py-10 text-muted-foreground">
+                  <CheckCircle className="size-7 text-success-500" />
+                  <p className="text-sm">All stock levels are healthy</p>
+                </div>
+              )
+              : alerts.map(alert => {
+                const pct      = Math.min(100, Math.round(alert.stock_percentage));
+                const critical = pct <= 25;
+                return (
+                  <div
+                    key={alert.id}
+                    onClick={() => { setOpen(false); navigate('/materials'); }}
+                    className="px-4 py-3 border-b border-border/50 hover:bg-surface-alt/50 last:border-0 cursor-pointer"
+                  >
+                    <div className="flex items-start justify-between gap-2 mb-1.5">
+                      <div>
+                        <p className="text-sm font-medium leading-tight">{alert.name}</p>
+                        <p className="text-xs text-muted-foreground mt-0.5">{alert.sku}</p>
+                      </div>
+                      <span className={cn(
+                        'flex items-center gap-1 shrink-0 px-2 py-0.5 rounded-full text-xs font-medium',
+                        critical
+                          ? 'bg-error-100 text-error-700 dark:bg-error-500/20 dark:text-error-400'
+                          : 'bg-warning-100 text-warning-700 dark:bg-warning-500/20 dark:text-warning-400',
+                      )}>
+                        <AlertTriangle className="size-3" />
+                        {critical ? 'Critical' : 'Low'}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <div className="flex-1 h-1.5 rounded-full bg-surface-alt overflow-hidden">
+                        <div
+                          className={cn('h-full rounded-full', critical ? 'bg-error-500' : 'bg-warning-500')}
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                      <span className="text-xs text-muted-foreground shrink-0">
+                        {alert.quantity} / {alert.minimum_stock} min
+                      </span>
+                    </div>
+                  </div>
+                );
+              })
+          )}
+
+          {/* ── Recent Activity tab ── */}
+          {tab === 'activity' && (
+            activity.length === 0
+              ? (
+                <div className="flex flex-col items-center gap-2 py-10 text-muted-foreground">
+                  <Bell className="size-7 opacity-30" />
+                  <p className="text-sm">No recent activity</p>
+                </div>
+              )
+              : activity.map(entry => {
+                const isUnread = !readIds.has(entry.id);
+                return (
+                  <div
+                    key={entry.id}
+                    onClick={() => {
+                      markOneRead(entry.id);
+                      const route = ENTITY_ROUTES[entry.entity_type];
+                      if (route) { setOpen(false); navigate(route); }
+                    }}
+                    className={cn(
+                      'px-4 py-3 border-b border-border/50 last:border-0 transition-colors',
+                      ENTITY_ROUTES[entry.entity_type] ? 'cursor-pointer' : 'cursor-default',
+                      isUnread ? 'bg-primary-500/5 hover:bg-primary-500/10' : 'hover:bg-surface-alt/50',
+                    )}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className={cn(
+                            'px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide',
+                            ACTION_COLORS[entry.action] ?? 'bg-surface-alt text-muted-foreground',
+                          )}>
+                            {entry.action}
+                          </span>
+                          <span className="text-xs text-muted-foreground">
+                            {entry.entity_type}{formatEntityId(entry.entity_id)}
+                          </span>
+                        </div>
+                        {entry.details && (
+                          <p className="text-xs text-text-primary mt-1 truncate">{entry.details}</p>
+                        )}
+                        {entry.user_name && (
+                          <p className="text-[11px] text-muted-foreground mt-0.5">by {entry.user_name}</p>
+                        )}
+                      </div>
+                      <div className="flex flex-col items-end gap-1 shrink-0">
+                        <span className="text-[11px] text-muted-foreground whitespace-nowrap">
+                          {timeAgo(entry.created_at)}
+                        </span>
+                        {isUnread && <span className="w-2 h-2 rounded-full bg-primary-500" />}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })
+          )}
+          {/* ── Inbox tab ── */}
+          {tab === 'inbox' && (
+            notifications.length === 0
+              ? (
+                <div className="flex flex-col items-center gap-2 py-10 text-muted-foreground">
+                  <CheckCircle className="size-7 text-success-500" />
+                  <p className="text-sm">Your inbox is empty</p>
+                </div>
+              )
+              : notifications.map(n => (
+                <div
+                  key={n.id}
+                  onClick={() => {
+                    markOneNotifRead(n.id);
+                    if (n.link) { setOpen(false); navigate(n.link); }
+                  }}
+                  className={cn(
+                    'px-4 py-3 border-b border-border/50 last:border-0 flex items-start gap-3 transition-colors',
+                    n.link ? 'cursor-pointer' : 'cursor-default',
+                    !n.is_read ? 'bg-primary-500/5 hover:bg-primary-500/10' : 'hover:bg-surface-alt/50',
+                  )}
+                >
+                  <div className={cn(
+                    'mt-1.5 shrink-0 w-2.5 h-2.5 rounded-full',
+                    n.type === 'success' ? 'bg-success-500' :
+                    n.type === 'warning' ? 'bg-warning-500' :
+                    n.type === 'error'   ? 'bg-error-500'   : 'bg-info-500'
+                  )} />
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className={cn('text-sm leading-tight', !n.is_read && 'font-semibold')}>{n.title}</p>
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        onClick={(e) => { e.stopPropagation(); deleteNotif(n.id); }}
+                        className="shrink-0 size-5 rounded text-muted-foreground"
+                        title="Dismiss"
+                      >
+                        <X className="size-3" />
+                      </Button>
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">{n.message}</p>
+                    <p className="text-[11px] text-muted-foreground mt-1">{timeAgo(n.created_at)}</p>
+                  </div>
+                  {!n.is_read && <span className="mt-1.5 shrink-0 w-2 h-2 rounded-full bg-primary-500" />}
+                </div>
+              ))
+          )}
+
+        </ScrollArea>
+        {user?.role === 'admin' && (
+          <>
+            <Separator />
+            <div className="px-4 py-2.5 text-center shrink-0">
+              <Button
+                variant="link"
+                size="sm"
+                onClick={() => { setOpen(false); navigate('/audit'); }}
+                className="text-xs text-primary-500 hover:text-primary-600 font-medium"
+              >
+                View full audit log →
+              </Button>
+            </div>
+          </>
+        )}
+      </PopoverContent>
+    </Popover>
   );
 }

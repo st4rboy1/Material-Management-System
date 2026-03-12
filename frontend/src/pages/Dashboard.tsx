@@ -4,21 +4,23 @@ import {
   PieChart, Pie, Cell, LineChart, Line, Legend
 } from 'recharts';
 import {
-  HiOutlineCube, HiOutlineExclamation, HiOutlineTruck,
-  HiOutlineSwitchHorizontal, HiOutlineShoppingCart, HiOutlineOfficeBuilding
-} from 'react-icons/hi';
+  Package, AlertTriangle, Truck,
+  ArrowLeftRight, ShoppingCart, Building2,
+} from 'lucide-react';
 import api from '../services/api';
 import StatCard from '../components/common/StatCard';
 import PageHeader from '../components/common/PageHeader';
-import clsx from 'clsx';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const COLORS = ['#1976d2', '#dc004e', '#ff9800', '#4caf50', '#9c27b0', '#00bcd4', '#795548', '#607d8b'];
 
-const typeColors: Record<string, string> = {
-  purchase: 'bg-success-100 text-success-700 dark:bg-success-500/20 dark:text-success-400',
-  issue: 'bg-error-100 text-error-700 dark:bg-error-500/20 dark:text-error-400',
-  return: 'bg-info-100 text-info-700 dark:bg-info-500/20 dark:text-info-400',
-  transfer: 'bg-purple-100 text-purple-700 dark:bg-purple-500/20 dark:text-purple-400',
+const typeColorVariant: Record<string, 'success' | 'destructive' | 'info' | 'purple'> = {
+  purchase: 'success',
+  issue: 'destructive',
+  return: 'info',
+  transfer: 'purple',
 };
 
 interface DashboardStats {
@@ -93,9 +95,9 @@ export default function Dashboard() {
       <div>
         <PageHeader title="Dashboard" />
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 mb-4">
-          {[1, 2, 3, 4, 5, 6].map(i => <div key={i} className="h-[100px] rounded-xl bg-surface border border-border animate-pulse" />)}
+          {[1, 2, 3, 4, 5, 6].map(i => <Skeleton key={i} className="h-[100px] rounded-xl" />)}
         </div>
-        <div className="h-[350px] rounded-xl bg-surface border border-border animate-pulse" />
+        <Skeleton className="h-[350px] rounded-xl" />
       </div>
     );
   }
@@ -106,98 +108,113 @@ export default function Dashboard() {
 
       {/* Stat Cards */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 mb-4">
-        <StatCard title="Total Materials" value={stats?.total_materials || 0} icon={<HiOutlineCube size={20} />} color="#1976d2" />
-        <StatCard title="Low Stock" value={stats?.low_stock_count || 0} icon={<HiOutlineExclamation size={20} />} color="#f44336" subtitle="Below minimum" />
-        <StatCard title="Reorder" value={stats?.reorder_alert_count || 0} icon={<HiOutlineShoppingCart size={20} />} color="#ff9800" subtitle="At reorder point" />
-        <StatCard title="Overstocked" value={stats?.overstock_count || 0} icon={<HiOutlineOfficeBuilding size={20} />} color="#9c27b0" subtitle="Above maximum" />
-        <StatCard title="Suppliers" value={stats?.total_suppliers || 0} icon={<HiOutlineTruck size={20} />} color="#607d8b" />
-        <StatCard title="Pending POs" value={stats?.pending_purchase_orders || 0} icon={<HiOutlineSwitchHorizontal size={20} />} color="#00bcd4" />
+        <StatCard title="Total Materials" value={stats?.total_materials || 0} icon={<Package size={20} />} color="#1976d2" />
+        <StatCard title="Low Stock" value={stats?.low_stock_count || 0} icon={<AlertTriangle size={20} />} color="#f44336" subtitle="Below minimum" />
+        <StatCard title="Reorder" value={stats?.reorder_alert_count || 0} icon={<ShoppingCart size={20} />} color="#ff9800" subtitle="At reorder point" />
+        <StatCard title="Overstocked" value={stats?.overstock_count || 0} icon={<Building2 size={20} />} color="#9c27b0" subtitle="Above maximum" />
+        <StatCard title="Suppliers" value={stats?.total_suppliers || 0} icon={<Truck size={20} />} color="#607d8b" />
+        <StatCard title="Pending POs" value={stats?.pending_purchase_orders || 0} icon={<ArrowLeftRight size={20} />} color="#00bcd4" />
       </div>
 
       {/* Inventory Value Banner */}
-      <div className="rounded-xl bg-primary-500 text-white p-5 mb-4">
-        <p className="text-sm opacity-80">Total Inventory Value</p>
-        <p className="text-3xl font-bold">₱{stats?.total_inventory_value?.toLocaleString('en-US', { minimumFractionDigits: 2 }) || '0.00'}</p>
-      </div>
+      <Card className="bg-primary-500 text-white border-0 mb-4">
+        <CardContent className="p-5">
+          <p className="text-sm opacity-80">Total Inventory Value</p>
+          <p className="text-3xl font-bold tracking-tight">₱{stats?.total_inventory_value?.toLocaleString('en-US', { minimumFractionDigits: 2 }) || '0.00'}</p>
+        </CardContent>
+      </Card>
 
       {/* System Status Overview */}
       {statusSummary && (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
           {/* Purchase Orders Status */}
-          <div className="bg-surface rounded-xl border border-border p-5">
-            <h3 className="text-sm font-semibold mb-4 text-blue-600 dark:text-blue-400">📋 Purchase Orders</h3>
-            <div className="space-y-3">
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-sm font-semibold text-blue-600 dark:text-blue-400">📋 Purchase Orders</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
               <div className="flex justify-between items-center">
-                <span className="text-sm text-text-secondary">Pending</span>
-                <span className="inline-flex px-3 py-1 rounded-full bg-warning-100 text-warning-700 dark:bg-warning-500/20 dark:text-warning-400 font-semibold text-sm">{statusSummary.purchase_orders.pending}</span>
+                <span className="text-sm text-muted-foreground">Pending</span>
+                <Badge variant="warning">{statusSummary.purchase_orders.pending}</Badge>
               </div>
               <div className="flex justify-between items-center">
-                <span className="text-sm text-text-secondary">Approved</span>
-                <span className="inline-flex px-3 py-1 rounded-full bg-info-100 text-info-700 dark:bg-info-500/20 dark:text-info-400 font-semibold text-sm">{statusSummary.purchase_orders.approved}</span>
+                <span className="text-sm text-muted-foreground">Approved</span>
+                <Badge variant="info">{statusSummary.purchase_orders.approved}</Badge>
               </div>
               <div className="flex justify-between items-center">
-                <span className="text-sm text-text-secondary">Partial Received</span>
-                <span className="inline-flex px-3 py-1 rounded-full bg-primary-100 text-primary-700 dark:bg-primary-500/20 dark:text-primary-400 font-semibold text-sm">{statusSummary.purchase_orders.partial_received}</span>
+                <span className="text-sm text-muted-foreground">Partial Received</span>
+                <Badge variant="default">{statusSummary.purchase_orders.partial_received}</Badge>
               </div>
               <div className="flex justify-between items-center border-t border-border pt-2 mt-2">
                 <span className="text-sm font-medium">Received</span>
-                <span className="inline-flex px-3 py-1 rounded-full bg-success-100 text-success-700 dark:bg-success-500/20 dark:text-success-400 font-semibold text-sm">{statusSummary.purchase_orders.received}</span>
+                <Badge variant="success">{statusSummary.purchase_orders.received}</Badge>
               </div>
-            </div>
-          </div>
+            </CardContent>
+          </Card>
 
           {/* Materials Status */}
-          <div className="bg-surface rounded-xl border border-border p-5">
-            <h3 className="text-sm font-semibold mb-4 text-green-600 dark:text-green-400">📦 Materials</h3>
-            <div className="space-y-3">
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-sm font-semibold text-green-600 dark:text-green-400">📦 Materials</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
               <div className="flex justify-between items-center">
-                <span className="text-sm text-text-secondary">Low Stock</span>
-                <span className="inline-flex px-3 py-1 rounded-full bg-warning-100 text-warning-700 dark:bg-warning-500/20 dark:text-warning-400 font-semibold text-sm">{statusSummary.materials.low_stock}</span>
+                <span className="text-sm text-muted-foreground">Low Stock</span>
+                <Badge variant="warning">{statusSummary.materials.low_stock}</Badge>
               </div>
               <div className="flex justify-between items-center">
-                <span className="text-sm text-text-secondary">Out of Stock</span>
-                <span className="inline-flex px-3 py-1 rounded-full bg-error-100 text-error-700 dark:bg-error-500/20 dark:text-error-400 font-semibold text-sm">{statusSummary.materials.out_of_stock}</span>
+                <span className="text-sm text-muted-foreground">Out of Stock</span>
+                <Badge variant="destructive">{statusSummary.materials.out_of_stock}</Badge>
               </div>
               <div className="flex justify-between items-center border-t border-border pt-2 mt-2">
                 <span className="text-sm font-medium">Overstock</span>
-                <span className="inline-flex px-3 py-1 rounded-full bg-purple-100 text-purple-700 dark:bg-purple-500/20 dark:text-purple-400 font-semibold text-sm">{statusSummary.materials.overstock}</span>
+                <Badge variant="purple">{statusSummary.materials.overstock}</Badge>
               </div>
-            </div>
-          </div>
+            </CardContent>
+          </Card>
 
           {/* Transactions Status */}
-          <div className="bg-surface rounded-xl border border-border p-5">
-            <h3 className="text-sm font-semibold mb-4 text-purple-600 dark:text-purple-400">🔄 Transactions</h3>
-            <div className="space-y-3">
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-sm font-semibold text-purple-600 dark:text-purple-400">🔄 Transactions</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
               <div className="flex justify-between items-center">
-                <span className="text-sm text-text-secondary">Issued (Deployed)</span>
-                <span className="inline-flex px-3 py-1 rounded-full bg-error-100 text-error-700 dark:bg-error-500/20 dark:text-error-400 font-semibold text-sm">{statusSummary.transactions.issued}</span>
+                <span className="text-sm text-muted-foreground">Issued (Deployed)</span>
+                <Badge variant="destructive">{statusSummary.transactions.issued}</Badge>
               </div>
               <div className="flex justify-between items-center border-t border-border pt-2 mt-2">
                 <span className="text-sm font-medium">Returned</span>
-                <span className="inline-flex px-3 py-1 rounded-full bg-success-100 text-success-700 dark:bg-success-500/20 dark:text-success-400 font-semibold text-sm">{statusSummary.transactions.returned}</span>
+                <Badge variant="success">{statusSummary.transactions.returned}</Badge>
               </div>
-            </div>
-          </div>
+            </CardContent>
+          </Card>
         </div>
       )}
 
       {/* Charts Row */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-4">
-        <div className="lg:col-span-2 bg-surface rounded-xl border border-border p-5">
-          <h3 className="text-base font-semibold mb-3">Stock Trends (30 Days)</h3>
-          <ResponsiveContainer width="100%" height={300}>
-            <LineChart data={stockTrends}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="date" tickFormatter={(d: string) => d.slice(5)} />
-              <YAxis /><Tooltip /><Legend />
-              <Line type="monotone" dataKey="stock_in" stroke="#4caf50" name="Stock In" strokeWidth={2} />
-              <Line type="monotone" dataKey="stock_out" stroke="#f44336" name="Stock Out" strokeWidth={2} />
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
-        <div className="bg-surface rounded-xl border border-border p-5">
-          <h3 className="text-base font-semibold mb-3">Stock by Category</h3>
+        <Card className="lg:col-span-2">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-base">Stock Trends (30 Days)</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ResponsiveContainer width="100%" height={300}>
+              <LineChart data={stockTrends}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="date" tickFormatter={(d: string) => d.slice(5)} />
+                <YAxis /><Tooltip /><Legend />
+                <Line type="monotone" dataKey="stock_in" stroke="#4caf50" name="Stock In" strokeWidth={2} />
+                <Line type="monotone" dataKey="stock_out" stroke="#f44336" name="Stock Out" strokeWidth={2} />
+              </LineChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-base">Stock by Category</CardTitle>
+          </CardHeader>
+          <CardContent>
           <ResponsiveContainer width="100%" height={300}>
             <PieChart>
               <Pie data={stockByCategory} dataKey="total_value" nameKey="category"
@@ -211,30 +228,36 @@ export default function Dashboard() {
               <Tooltip formatter={(v: any) => `₱${parseFloat(String(v)).toLocaleString()}`} />
             </PieChart>
           </ResponsiveContainer>
-        </div>
+          </CardContent>
+        </Card>
       </div>
 
       {/* Monthly Usage */}
-      <div className="bg-surface rounded-xl border border-border p-5 mb-4">
-        <h3 className="text-base font-semibold mb-3">Monthly Usage</h3>
-        <ResponsiveContainer width="100%" height={300}>
-          <BarChart data={monthlyUsage}>
-            <CartesianGrid strokeDasharray="3 3" />
-            <XAxis dataKey="month" /><YAxis /><Tooltip /><Legend />
-            <Bar dataKey="purchase" fill="#4caf50" name="Purchases" />
-            <Bar dataKey="issue" fill="#f44336" name="Issues" />
-            <Bar dataKey="return" fill="#2196f3" name="Returns" />
-          </BarChart>
-        </ResponsiveContainer>
-      </div>
+      <Card className="mb-4">
+        <CardHeader className="pb-2">
+          <CardTitle className="text-base">Monthly Usage</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <ResponsiveContainer width="100%" height={300}>
+            <BarChart data={monthlyUsage}>
+              <CartesianGrid strokeDasharray="3 3" />
+              <XAxis dataKey="month" /><YAxis /><Tooltip /><Legend />
+              <Bar dataKey="purchase" fill="#4caf50" name="Purchases" />
+              <Bar dataKey="issue" fill="#f44336" name="Issues" />
+              <Bar dataKey="return" fill="#2196f3" name="Returns" />
+            </BarChart>
+          </ResponsiveContainer>
+        </CardContent>
+      </Card>
 
       {/* Bottom: Low Stock + Reorder + Recent Txns */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {/* Low Stock Alerts */}
-        <div className="bg-surface rounded-xl border border-border overflow-hidden">
-          <div className="p-4 border-b border-border">
-            <h3 className="text-base font-semibold text-error-500">⚠️ Low Stock ({lowStockAlerts.length})</h3>
-          </div>
+        <Card className="overflow-hidden">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-base text-error-500">⚠️ Low Stock ({lowStockAlerts.length})</CardTitle>
+          </CardHeader>
+          <CardContent className="p-0">
           <table className="w-full text-sm">
             <thead className="bg-surface-alt"><tr className="border-b border-border">
               <th className="text-left px-4 py-2 font-semibold">Material</th>
@@ -246,13 +269,13 @@ export default function Dashboard() {
                 <tr key={item.id} className="border-b border-border/50">
                   <td className="px-4 py-2">
                     <div className="font-medium">{item.name}</div>
-                    <div className="text-xs text-text-secondary">{item.sku}</div>
+                    <div className="text-xs text-muted-foreground">{item.sku}</div>
                   </td>
                   <td className="px-4 py-2">{item.quantity} {item.unit}</td>
                   <td className="px-4 py-2">
-                    <span className={clsx('px-2 py-0.5 rounded-full text-xs font-medium',
-                      parseFloat(item.quantity) === 0 ? 'bg-error-100 text-error-700 dark:bg-error-500/20 dark:text-error-400' : 'bg-warning-100 text-warning-700 dark:bg-warning-500/20 dark:text-warning-400'
-                    )}>{parseFloat(item.quantity) === 0 ? 'Out of Stock' : `${item.stock_percentage || 0}%`}</span>
+                    <Badge variant={parseFloat(item.quantity) === 0 ? 'destructive' : 'warning'}>
+                      {parseFloat(item.quantity) === 0 ? 'Out of Stock' : `${item.stock_percentage || 0}%`}
+                    </Badge>
                   </td>
                 </tr>
               ))}
@@ -261,13 +284,15 @@ export default function Dashboard() {
               )}
             </tbody>
           </table>
-        </div>
+          </CardContent>
+        </Card>
 
         {/* Reorder Alerts */}
-        <div className="bg-surface rounded-xl border border-border overflow-hidden">
-          <div className="p-4 border-b border-border">
-            <h3 className="text-base font-semibold text-warning-500">🔔 Reorder Alerts ({reorderAlerts.length})</h3>
-          </div>
+        <Card className="overflow-hidden">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-base text-warning-500">🔔 Reorder Alerts ({reorderAlerts.length})</CardTitle>
+          </CardHeader>
+          <CardContent className="p-0">
           <table className="w-full text-sm">
             <thead className="bg-surface-alt"><tr className="border-b border-border">
               <th className="text-left px-4 py-2 font-semibold">Material</th>
@@ -279,13 +304,13 @@ export default function Dashboard() {
                 <tr key={item.id} className="border-b border-border/50">
                   <td className="px-4 py-2">
                     <div className="font-medium">{item.name}</div>
-                    <div className="text-xs text-text-secondary">{item.supplier_name || item.sku}</div>
+                    <div className="text-xs text-muted-foreground">{item.supplier_name || item.sku}</div>
                   </td>
-                  <td className="px-4 py-2">{item.quantity} {item.unit}<div className="text-xs text-text-secondary">Reorder: {item.reorder_point}</div></td>
+                  <td className="px-4 py-2">{item.quantity} {item.unit}<div className="text-xs text-muted-foreground">Reorder: {item.reorder_point}</div></td>
                   <td className="px-4 py-2">
                     {item.pending_pos > 0
-                      ? <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-info-100 text-info-700 dark:bg-info-500/20 dark:text-info-400">{item.pending_pos} PO</span>
-                      : <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-error-100 text-error-700 dark:bg-error-500/20 dark:text-error-400">None</span>}
+                      ? <Badge variant="info">{item.pending_pos} PO</Badge>
+                      : <Badge variant="destructive">None</Badge>}
                   </td>
                 </tr>
               ))}
@@ -304,21 +329,23 @@ export default function Dashboard() {
                   {overstockAlerts.slice(0, 4).map(item => (
                     <tr key={item.id} className="border-b border-border/50">
                       <td className="px-4 py-2 font-medium">{item.name}</td>
-                      <td className="px-4 py-2 text-xs text-text-secondary">{item.quantity} / max {item.maximum_stock} {item.unit}</td>
-                      <td className="px-4 py-2"><span className="px-2 py-0.5 rounded-full text-xs font-medium bg-purple-100 text-purple-700 dark:bg-purple-500/20 dark:text-purple-400">+{item.excess}</span></td>
+                      <td className="px-4 py-2 text-xs text-muted-foreground">{item.quantity} / max {item.maximum_stock} {item.unit}</td>
+                      <td className="px-4 py-2"><Badge variant="purple">+{item.excess}</Badge></td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </>
           )}
-        </div>
+          </CardContent>
+        </Card>
 
         {/* Recent Transactions */}
-        <div className="bg-surface rounded-xl border border-border overflow-hidden">
-          <div className="p-4 border-b border-border">
-            <h3 className="text-base font-semibold">Recent Transactions</h3>
-          </div>
+        <Card className="overflow-hidden">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-base">Recent Transactions</CardTitle>
+          </CardHeader>
+          <CardContent className="p-0">
           <table className="w-full text-sm">
             <thead className="bg-surface-alt"><tr className="border-b border-border">
               <th className="text-left px-4 py-2 font-semibold">Material</th>
@@ -330,17 +357,18 @@ export default function Dashboard() {
                 <tr key={txn.id} className="border-b border-border/50">
                   <td className="px-4 py-2">
                     <div className="font-medium">{txn.material_name}</div>
-                    <div className="text-xs text-text-secondary">{txn.sku}</div>
+                    <div className="text-xs text-muted-foreground">{txn.sku}</div>
                   </td>
                   <td className="px-4 py-2">
-                    <span className={clsx('px-2 py-0.5 rounded-full text-xs font-medium', typeColors[txn.type] || 'bg-gray-100 text-gray-600')}>{txn.type}</span>
+                    <Badge variant={typeColorVariant[txn.type] || 'secondary'}>{txn.type}</Badge>
                   </td>
                   <td className="px-4 py-2">{txn.quantity}</td>
                 </tr>
               ))}
             </tbody>
           </table>
-        </div>
+          </CardContent>
+        </Card>
       </div>
     </div>
   );

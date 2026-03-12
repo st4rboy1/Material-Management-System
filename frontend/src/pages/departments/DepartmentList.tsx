@@ -1,14 +1,20 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useSnackbar } from 'notistack';
-import { HiOutlinePlus, HiOutlinePencil, HiOutlineTrash, HiOutlineSearch, HiOutlineX, HiOutlineEye, HiOutlineCheckCircle } from 'react-icons/hi';
+import { Plus, Pencil, Trash2, Search, Eye, CheckCircle } from 'lucide-react';
 import SortableHeader from '../../components/common/SortableHeader';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import PageHeader from '../../components/common/PageHeader';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import TableSkeleton from '../../components/common/TableSkeleton';
-import clsx from 'clsx';
+import { cn } from '@/lib/utils';
 import { usePasswordConfirm } from '../../hooks/usePasswordConfirm';
+import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 
 interface Department {
   id: number;
@@ -174,48 +180,50 @@ export default function DepartmentList() {
     setSelectedIds(new Set()); setBulkDeleteConfirm(false); fetchDepartments();
   };
 
-  const inputClass = 'w-full px-3 py-2 rounded-lg border border-border bg-surface focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm';
-  const labelClass = 'block text-xs font-medium text-text-secondary mb-1';
-
   return (
     <div>
       <PageHeader
         title="Departments"
         subtitle="Manage departments for tracking material issuance destinations"
         action={hasRole('admin', 'manager') ? (
-          <button
-            onClick={() => openDialog()}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-500 text-white font-medium hover:bg-primary-600"
-          >
-            <HiOutlinePlus size={18} /> Add Department
-          </button>
+          <Button onClick={() => openDialog()}>
+            <Plus className="size-4" /> Add Department
+          </Button>
         ) : undefined}
       />
 
-      <div className="mb-4 flex items-end gap-3">
-        <div className="relative flex-1 max-w-xs">
-          <HiOutlineSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-text-secondary" size={16} />
-          <input
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            placeholder="Search departments..."
-            className="w-full pl-9 pr-3 py-2 rounded-lg border border-border bg-surface focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm"
-          />
+      <Card className="p-4 mb-4">
+        <div className="flex items-end gap-3">
+          <div className="relative flex-1 max-w-xs">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground size-4" />
+            <Input
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              placeholder="Search departments..."
+              className="pl-9"
+            />
+          </div>
+          <Button
+            variant={showArchived ? 'secondary' : 'outline'}
+            size="sm"
+            onClick={() => setShowArchived(!showArchived)}
+          >
+            📦 Show Archived
+          </Button>
         </div>
-        <button onClick={() => { setShowArchived(!showArchived); }} className={clsx('px-3 py-1.5 rounded-full text-sm font-medium border transition', showArchived ? 'bg-surface-alt text-text-secondary border-border' : 'border-border text-text-secondary hover:bg-surface-alt')}>📦 Show Archived</button>
-      </div>
+      </Card>
 
       {selectedIds.size > 0 && hasRole('admin') && (
         <div className="mb-3 flex items-center gap-3 px-4 py-2.5 bg-error-50 dark:bg-error-500/10 border border-error-200 dark:border-error-500/30 rounded-xl text-sm">
           <span className="font-medium text-error-700 dark:text-error-400">{selectedIds.size} selected</span>
-          <button onClick={() => setBulkDeleteConfirm(true)} className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-error-500 text-white hover:bg-error-600 text-xs font-medium">
-            <HiOutlineTrash size={14} /> Deactivate Selected
-          </button>
+          <Button variant="destructive" size="sm" onClick={() => setBulkDeleteConfirm(true)}>
+            <Trash2 className="size-3.5" /> Deactivate Selected
+          </Button>
           <button onClick={() => setSelectedIds(new Set())} className="ml-auto text-xs text-error-600 dark:text-error-400 hover:underline">Clear</button>
         </div>
       )}
 
-      <div className="bg-surface rounded-xl border border-border overflow-hidden">
+      <Card className="overflow-hidden">
         <table className="w-full text-sm">
           <thead className="bg-surface-alt">
             <tr className="border-b border-border">
@@ -231,42 +239,42 @@ export default function DepartmentList() {
           <tbody>
             {loading && <TableSkeleton columns={hasRole('admin', 'manager') ? 7 : 6} />}
             {!loading && filtered.map(dept => (
-              <tr key={dept.id} className={clsx('border-b border-border/50 hover:bg-surface-alt/50', selectedIds.has(dept.id) && 'bg-primary-50/50 dark:bg-primary-500/5')}>
+              <tr key={dept.id} className={cn('border-b border-border/50 hover:bg-surface-alt/50', selectedIds.has(dept.id) && 'bg-primary-50/50 dark:bg-primary-500/5')}>
                 <td className="px-3 py-3"><input type="checkbox" className="rounded border-border cursor-pointer" checked={selectedIds.has(dept.id)} onChange={() => toggleOne(dept.id)} /></td>
                 <td className="px-4 py-3 font-medium">{dept.name}</td>
                 <td className="px-4 py-3">
                   <span className="font-mono text-xs bg-surface-alt px-2 py-0.5 rounded">{dept.code}</span>
                 </td>
-                <td className="px-4 py-3 text-text-secondary">{dept.description || '—'}</td>
+                <td className="px-4 py-3 text-muted-foreground">{dept.description || '—'}</td>
                 <td className="px-4 py-3 text-center">
                   <span className="inline-block px-2 py-0.5 rounded-full bg-surface-alt text-xs font-medium">
                     {dept.transaction_count ?? 0}
                   </span>
                 </td>
                 <td className="px-4 py-3">
-                  <span className={clsx(
-                    'inline-block px-2 py-0.5 rounded-full text-xs font-medium',
-                    dept.is_active
-                      ? 'bg-success-100 text-success-700 dark:bg-success-500/20 dark:text-success-400'
-                      : 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400'
-                  )}>
-                    {dept.is_active ? 'Active' : 'Inactive'}
-                  </span>
+                  {dept.is_active
+                    ? <Badge variant="success">Active</Badge>
+                    : <Badge variant="secondary">Inactive</Badge>
+                  }
                 </td>
                 {hasRole('admin', 'manager') && (
                   <td className="px-4 py-3 text-right">
                     <div className="flex items-center justify-end gap-1">
-                      <button onClick={() => setViewId(dept.id)} className="p-1.5 rounded hover:bg-surface-alt" title="View details">
-                        <HiOutlineEye size={16} />
-                      </button>
-                      <button onClick={() => openDialog(dept)} className="p-1.5 rounded hover:bg-surface-alt" title="Edit">
-                        <HiOutlinePencil size={16} />
-                      </button>
-                      {showArchived && !dept.is_active && <button onClick={() => handleRestore(dept.id)} className="p-1.5 rounded hover:bg-surface-alt text-success-500" title="Restore"><HiOutlineCheckCircle size={16} /></button>}
+                      <Button variant="ghost" size="icon-sm" onClick={() => setViewId(dept.id)} title="View details">
+                        <Eye className="size-4" />
+                      </Button>
+                      <Button variant="ghost" size="icon-sm" onClick={() => openDialog(dept)} title="Edit">
+                        <Pencil className="size-4" />
+                      </Button>
+                      {showArchived && !dept.is_active && (
+                        <Button variant="ghost" size="icon-sm" onClick={() => handleRestore(dept.id)} className="text-success-500" title="Restore">
+                          <CheckCircle className="size-4" />
+                        </Button>
+                      )}
                       {selectedIds.size === 0 && hasRole('admin') && (
-                        <button onClick={() => setDeleteId(dept.id)} className="p-1.5 rounded hover:bg-surface-alt text-error-500" title="Deactivate">
-                          <HiOutlineTrash size={16} />
-                        </button>
+                        <Button variant="ghost" size="icon-sm" onClick={() => setDeleteId(dept.id)} className="text-error-500" title="Deactivate">
+                          <Trash2 className="size-4" />
+                        </Button>
                       )}
                     </div>
                   </td>
@@ -274,81 +282,73 @@ export default function DepartmentList() {
               </tr>
             ))}
             {!loading && filtered.length === 0 && (
-              <tr><td colSpan={7} className="px-4 py-8 text-center text-text-secondary">No departments found</td></tr>
+              <tr><td colSpan={7} className="px-4 py-8 text-center text-muted-foreground">No departments found</td></tr>
             )}
           </tbody>
         </table>
-      </div>
+      </Card>
 
       {/* Create / Edit Dialog */}
-      {dialogOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center">
-          <div className="absolute inset-0 bg-black/50" onClick={() => setDialogOpen(false)} />
-          <div className="relative bg-surface rounded-xl border border-border shadow-xl w-full max-w-md mx-4 p-6">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-semibold">{editItem ? 'Edit Department' : 'New Department'}</h2>
-              <button onClick={() => setDialogOpen(false)} className="p-1 rounded hover:bg-surface-alt">
-                <HiOutlineX size={20} />
-              </button>
+      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{editItem ? 'Edit Department' : 'New Department'}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <Label>Name *</Label>
+              <Input
+                value={form.name}
+                onChange={e => setForm({ ...form, name: e.target.value })}
+                placeholder="e.g. Information Technology"
+              />
             </div>
-            <div className="space-y-4">
-              <div>
-                <label className={labelClass}>Name *</label>
+            <div>
+              <Label>Code *</Label>
+              <Input
+                value={form.code}
+                onChange={e => setForm({ ...form, code: e.target.value.toUpperCase() })}
+                placeholder="e.g. IT"
+                maxLength={50}
+                className="font-mono"
+              />
+              <p className="text-xs text-muted-foreground mt-1">Short unique identifier (auto-uppercased)</p>
+            </div>
+            <div>
+              <Label>Description</Label>
+              <textarea
+                rows={3}
+                value={form.description}
+                onChange={e => setForm({ ...form, description: e.target.value })}
+                className="w-full px-3 py-2 rounded-lg border border-border bg-surface focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm resize-none"
+              />
+            </div>
+            {editItem && (
+              <div className="flex items-center gap-2">
                 <input
-                  value={form.name}
-                  onChange={e => setForm({ ...form, name: e.target.value })}
-                  placeholder="e.g. Information Technology"
-                  className={inputClass}
+                  type="checkbox"
+                  id="dept-active"
+                  checked={(form as DeptForm & { is_active?: boolean }).is_active ?? editItem.is_active}
+                  onChange={e => setForm({ ...form, ...(e.target.checked ? { is_active: true } : { is_active: false }) })}
+                  className="rounded"
                 />
+                <Label htmlFor="dept-active" className="text-sm">Active</Label>
               </div>
-              <div>
-                <label className={labelClass}>Code *</label>
-                <input
-                  value={form.code}
-                  onChange={e => setForm({ ...form, code: e.target.value.toUpperCase() })}
-                  placeholder="e.g. IT"
-                  maxLength={50}
-                  className={inputClass + ' font-mono'}
-                />
-                <p className="text-xs text-text-secondary mt-1">Short unique identifier (auto-uppercased)</p>
-              </div>
-              <div>
-                <label className={labelClass}>Description</label>
-                <textarea
-                  rows={3}
-                  value={form.description}
-                  onChange={e => setForm({ ...form, description: e.target.value })}
-                  className={inputClass + ' resize-none'}
-                />
-              </div>
-              {editItem && (
-                <div className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    id="dept-active"
-                    checked={(form as DeptForm & { is_active?: boolean }).is_active ?? editItem.is_active}
-                    onChange={e => setForm({ ...form, ...(e.target.checked ? { is_active: true } : { is_active: false }) })}
-                    className="rounded"
-                  />
-                  <label htmlFor="dept-active" className="text-sm">Active</label>
-                </div>
-              )}
-            </div>
-            <div className="flex justify-end gap-3 mt-6">
-              <button onClick={() => setDialogOpen(false)} className="px-4 py-2 rounded-lg border border-border hover:bg-surface-alt text-sm">
-                Cancel
-              </button>
-              <button
-                onClick={handleSave}
-                disabled={!form.name || !form.code}
-                className="px-4 py-2 rounded-lg bg-primary-500 text-white font-medium hover:bg-primary-600 disabled:opacity-50 text-sm"
-              >
-                {editItem ? 'Update Department' : 'Create Department'}
-              </button>
-            </div>
+            )}
           </div>
-        </div>
-      )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              onClick={handleSave}
+              disabled={!form.name || !form.code}
+            >
+              {editItem ? 'Update Department' : 'Create Department'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <ConfirmDialog
         open={!!deleteId}
@@ -366,99 +366,94 @@ export default function DepartmentList() {
       />
 
       {/* Department View Modal */}
-      {viewId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/50" onClick={() => setViewId(null)} />
-          <div className="relative bg-surface rounded-xl border border-border shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between p-5 border-b border-border">
-              <div>
-                <h2 className="text-base font-semibold">{viewDept?.name || 'Department Details'}</h2>
-                <p className="text-xs text-text-secondary">Code: {viewDept?.code}</p>
+      <Dialog open={!!viewId && !!viewDept} onOpenChange={(open) => { if (!open) setViewId(null); }}>
+        <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{viewDept?.name || 'Department Details'}</DialogTitle>
+            <p className="text-xs text-muted-foreground">Code: {viewDept?.code}</p>
+          </DialogHeader>
+
+          {viewLoading && (
+            <div className="p-8 text-center text-muted-foreground text-sm">Loading details...</div>
+          )}
+
+          {!viewLoading && viewDept && (
+            <div className="space-y-5 text-sm">
+              {/* Header stats */}
+              <div className="flex items-center gap-3 flex-wrap">
+                {viewDept.is_active
+                  ? <Badge variant="success">Active</Badge>
+                  : <Badge variant="secondary">Inactive</Badge>
+                }
+                <span className="text-muted-foreground">{viewDept.transaction_count} total issue(s)</span>
+                {viewDept.description && <span className="text-muted-foreground">{viewDept.description}</span>}
               </div>
-              <button onClick={() => setViewId(null)} className="p-1 rounded hover:bg-surface-alt"><HiOutlineX size={20} /></button>
-            </div>
 
-            {viewLoading && (
-              <div className="p-8 text-center text-text-secondary text-sm">Loading details...</div>
-            )}
-
-            {!viewLoading && viewDept && (
-              <div className="p-5 space-y-5 text-sm">
-                {/* Header stats */}
-                <div className="flex items-center gap-3 flex-wrap">
-                  <span className={clsx('px-2 py-0.5 rounded-full text-xs font-medium', viewDept.is_active ? 'bg-success-100 text-success-700 dark:bg-success-500/20 dark:text-success-400' : 'bg-gray-100 text-gray-600')}>
-                    {viewDept.is_active ? 'Active' : 'Inactive'}
-                  </span>
-                  <span className="text-text-secondary">{viewDept.transaction_count} total issue(s)</span>
-                  {viewDept.description && <span className="text-text-secondary">{viewDept.description}</span>}
-                </div>
-
-                {/* Issued Materials */}
-                <div>
-                  <h3 className="font-semibold mb-2">Materials Issued to this Department</h3>
-                  {viewDept.issued_materials.length === 0 ? (
-                    <p className="text-text-secondary">No materials have been issued to this department yet.</p>
-                  ) : (
-                    <div className="rounded-lg border border-border overflow-hidden">
-                      <table className="w-full text-xs">
-                        <thead className="bg-surface-alt">
-                          <tr className="border-b border-border">
-                            <th className="text-left px-3 py-2 font-semibold">Material</th>
-                            <th className="text-left px-3 py-2 font-semibold">SKU</th>
-                            <th className="text-right px-3 py-2 font-semibold">Total Issued</th>
-                            <th className="text-right px-3 py-2 font-semibold">Transactions</th>
-                            <th className="text-right px-3 py-2 font-semibold">Last Issued</th>
+              {/* Issued Materials */}
+              <div>
+                <h3 className="font-semibold mb-2">Materials Issued to this Department</h3>
+                {viewDept.issued_materials.length === 0 ? (
+                  <p className="text-muted-foreground">No materials have been issued to this department yet.</p>
+                ) : (
+                  <Card className="overflow-hidden p-0">
+                    <table className="w-full text-xs">
+                      <thead className="bg-surface-alt">
+                        <tr className="border-b border-border">
+                          <th className="text-left px-3 py-2 font-semibold">Material</th>
+                          <th className="text-left px-3 py-2 font-semibold">SKU</th>
+                          <th className="text-right px-3 py-2 font-semibold">Total Issued</th>
+                          <th className="text-right px-3 py-2 font-semibold">Transactions</th>
+                          <th className="text-right px-3 py-2 font-semibold">Last Issued</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {viewDept.issued_materials.map((m, i) => (
+                          <tr key={i} className="border-b border-border/50 hover:bg-surface-alt/50">
+                            <td className="px-3 py-2 font-medium">{m.material_name || '—'}</td>
+                            <td className="px-3 py-2 font-mono text-muted-foreground">{m.material_sku}</td>
+                            <td className="px-3 py-2 text-right">{m.total_issued} {m.unit}</td>
+                            <td className="px-3 py-2 text-right">{m.transaction_count}</td>
+                            <td className="px-3 py-2 text-right text-muted-foreground">{m.last_issued ? new Date(m.last_issued).toLocaleDateString() : '—'}</td>
                           </tr>
-                        </thead>
-                        <tbody>
-                          {viewDept.issued_materials.map((m, i) => (
-                            <tr key={i} className="border-b border-border/50 hover:bg-surface-alt/50">
-                              <td className="px-3 py-2 font-medium">{m.material_name || '—'}</td>
-                              <td className="px-3 py-2 font-mono text-text-secondary">{m.material_sku}</td>
-                              <td className="px-3 py-2 text-right">{m.total_issued} {m.unit}</td>
-                              <td className="px-3 py-2 text-right">{m.transaction_count}</td>
-                              <td className="px-3 py-2 text-right text-text-secondary">{m.last_issued ? new Date(m.last_issued).toLocaleDateString() : '—'}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
-                </div>
-
-                {/* Recent Transactions */}
-                {viewDept.recent_transactions.length > 0 && (
-                  <div>
-                    <h3 className="font-semibold mb-2">Recent Issue Transactions (last 20)</h3>
-                    <div className="rounded-lg border border-border overflow-hidden">
-                      <table className="w-full text-xs">
-                        <thead className="bg-surface-alt">
-                          <tr className="border-b border-border">
-                            <th className="text-left px-3 py-2 font-semibold">Material</th>
-                            <th className="text-right px-3 py-2 font-semibold">Qty</th>
-                            <th className="text-left px-3 py-2 font-semibold">Performed By</th>
-                            <th className="text-right px-3 py-2 font-semibold">Date</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {viewDept.recent_transactions.map(t => (
-                            <tr key={t.id} className="border-b border-border/50 hover:bg-surface-alt/50">
-                              <td className="px-3 py-2">{t.material_name || '—'}</td>
-                              <td className="px-3 py-2 text-right">{t.quantity} {t.unit}</td>
-                              <td className="px-3 py-2">{t.performer_name || t.performer_email || '—'}</td>
-                              <td className="px-3 py-2 text-right text-text-secondary">{new Date(t.created_at).toLocaleDateString()}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
+                        ))}
+                      </tbody>
+                    </table>
+                  </Card>
                 )}
               </div>
-            )}
-          </div>
-        </div>
-      )}
+
+              {/* Recent Transactions */}
+              {viewDept.recent_transactions.length > 0 && (
+                <div>
+                  <h3 className="font-semibold mb-2">Recent Issue Transactions (last 20)</h3>
+                  <Card className="overflow-hidden p-0">
+                    <table className="w-full text-xs">
+                      <thead className="bg-surface-alt">
+                        <tr className="border-b border-border">
+                          <th className="text-left px-3 py-2 font-semibold">Material</th>
+                          <th className="text-right px-3 py-2 font-semibold">Qty</th>
+                          <th className="text-left px-3 py-2 font-semibold">Performed By</th>
+                          <th className="text-right px-3 py-2 font-semibold">Date</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {viewDept.recent_transactions.map(t => (
+                          <tr key={t.id} className="border-b border-border/50 hover:bg-surface-alt/50">
+                            <td className="px-3 py-2">{t.material_name || '—'}</td>
+                            <td className="px-3 py-2 text-right">{t.quantity} {t.unit}</td>
+                            <td className="px-3 py-2">{t.performer_name || t.performer_email || '—'}</td>
+                            <td className="px-3 py-2 text-right text-muted-foreground">{new Date(t.created_at).toLocaleDateString()}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </Card>
+                </div>
+              )}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
       <PasswordConfirmGate />
     </div>
   );
