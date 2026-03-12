@@ -1,7 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { useSnackbar } from 'notistack';
-import { HiOutlineSave, HiOutlineX } from 'react-icons/hi';
-import clsx from 'clsx';
+import { Save, Loader2 } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import api from '../../services/api';
 import { usePasswordConfirm } from '../../hooks/usePasswordConfirm';
 
@@ -294,22 +298,20 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
   };
 
   const inputClass = "w-full px-3 py-2 rounded-lg border border-border bg-surface focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm";
-  const labelClass = "block text-xs font-medium text-text-secondary mb-1";
+  const labelClass = "text-xs text-muted-foreground mb-1";
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/50" onClick={onClose} />
-      <div className="relative bg-surface rounded-xl border border-border shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
-        <div className="flex items-center justify-between p-5 border-b border-border">
-          <h2 className="text-base font-semibold">{isEdit ? `Edit Transaction` : 'New Transaction'}</h2>
-          <button onClick={onClose} className="p-1 rounded hover:bg-surface-alt"><HiOutlineX size={20} /></button>
-        </div>
-        <div className="p-5">
+    <Dialog open={true} onOpenChange={(open) => { if (!open) onClose(); }}>
+      <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>{isEdit ? 'Edit Transaction' : 'New Transaction'}</DialogTitle>
+        </DialogHeader>
+        <div>
           <form onSubmit={handleSubmit}>
             <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
               {/* Type selector - always first */}
               <div className="md:col-span-4">
-                <label className={labelClass}>Type *</label>
+                <Label className={labelClass}>Type *</Label>
                 <select required value={form.type} onChange={handleChange('type')} className={inputClass}>
                   <option value="">Select type...</option>
                   <option value="issue">Issue (Stock Out)</option>
@@ -322,7 +324,7 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
               {form.type === 'transfer' && (
                 <>
                   <div className="md:col-span-4">
-                    <label className={labelClass}>From Warehouse *</label>
+                    <Label className={labelClass}>From Warehouse *</Label>
                     <select required value={form.from_warehouse_id} onChange={handleChange('from_warehouse_id')} className={inputClass}>
                       <option value="">Select source warehouse...</option>
                       {warehouses.map(w => <option key={w.id} value={w.id}>{w.name} ({w.code})</option>)}
@@ -330,14 +332,14 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
                   </div>
 
                   <div className="md:col-span-4">
-                    <label className={labelClass}>Quantity *</label>
-                    <input type="number" required min={0.001} step="0.001" value={form.quantity} disabled={!form.from_warehouse_id} onChange={handleChange('quantity')} className={clsx(inputClass, !form.from_warehouse_id && 'opacity-50 cursor-not-allowed')} />
-                    <p className="text-xs text-text-secondary mt-1">Amount to transfer</p>
+                    <Label className={labelClass}>Quantity *</Label>
+                    <Input type="number" required min={0.001} step={0.001} value={form.quantity} disabled={!form.from_warehouse_id} onChange={handleChange('quantity')} className={cn(inputClass, !form.from_warehouse_id && 'opacity-50 cursor-not-allowed')} />
+                    <p className="text-xs text-muted-foreground mt-1">Amount to transfer</p>
                   </div>
 
                   <div className="md:col-span-6">
-                    <label className={labelClass}>Material *</label>
-                    <select required disabled={!form.from_warehouse_id} value={form.material_id} onChange={handleChange('material_id')} className={clsx(inputClass, !form.from_warehouse_id && 'opacity-50 cursor-not-allowed')}>
+                    <Label className={labelClass}>Material *</Label>
+                    <select required disabled={!form.from_warehouse_id} value={form.material_id} onChange={handleChange('material_id')} className={cn(inputClass, !form.from_warehouse_id && 'opacity-50 cursor-not-allowed')}>
                       <option value="">{!form.from_warehouse_id ? 'Select source warehouse first...' : 'Select material...'}</option>
                       {availableMaterials.map(m => (
                         <option key={m.id} value={m.id}>
@@ -354,8 +356,8 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
                   </div>
 
                   <div className="md:col-span-6">
-                    <label className={labelClass}>To Warehouse *</label>
-                    <select required disabled={!form.material_id} value={form.to_warehouse_id} onChange={handleChange('to_warehouse_id')} className={clsx(inputClass, !form.material_id && 'opacity-50 cursor-not-allowed')}>
+                    <Label className={labelClass}>To Warehouse *</Label>
+                    <select required disabled={!form.material_id} value={form.to_warehouse_id} onChange={handleChange('to_warehouse_id')} className={cn(inputClass, !form.material_id && 'opacity-50 cursor-not-allowed')}>
                       <option value="">{!form.material_id ? 'Select material first...' : 'Select destination warehouse...'}</option>
                       {warehouses.filter(w => String(w.id) !== form.from_warehouse_id).map(w => <option key={w.id} value={w.id}>{w.name} ({w.code})</option>)}
                     </select>
@@ -370,7 +372,7 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
               {/* For issue: select warehouse first */}
               {form.type === 'issue' && (
                 <div className="md:col-span-6">
-                  <label className={labelClass}>Warehouse (to issue from) *</label>
+                  <Label className={labelClass}>Warehouse (to issue from) *</Label>
                   <select required value={form.from_warehouse_id} onChange={handleChange('from_warehouse_id')} className={inputClass}>
                     <option value="">Select warehouse...</option>
                     {warehouses.map(w => (
@@ -384,8 +386,8 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
               {form.type !== 'transfer' && form.type && (
                 <>
                   <div className="md:col-span-6">
-                    <label className={labelClass}>Material *</label>
-                    <select required disabled={form.type === 'issue' && !form.from_warehouse_id} value={form.material_id} onChange={handleChange('material_id')} className={clsx(inputClass, form.type === 'issue' && !form.from_warehouse_id && 'opacity-50 cursor-not-allowed')}>
+                    <Label className={labelClass}>Material *</Label>
+                    <select required disabled={form.type === 'issue' && !form.from_warehouse_id} value={form.material_id} onChange={handleChange('material_id')} className={cn(inputClass, form.type === 'issue' && !form.from_warehouse_id && 'opacity-50 cursor-not-allowed')}>
                       <option value="">
                         {form.type === 'return' && form.department_id
                           ? 'Select material from issued list...'
@@ -433,7 +435,7 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
                   </div>
 
                   <div className="md:col-span-6">
-                    <label className={labelClass}>Quantity *</label>
+                    <Label className={labelClass}>Quantity *</Label>
                     {(() => {
                       const isDisabled = !!(form.type === 'return' 
                         && form.department_id 
@@ -441,19 +443,19 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
                         && (issuedMaterials.find(m => m.id === parseInt(form.material_id))?.available_to_return || 0) < 0);
                       
                       return (
-                        <input 
+                        <Input 
                           type="number" 
                           required 
                           min={0.001} 
-                          step="0.001" 
+                          step={0.001} 
                           value={form.quantity} 
                           onChange={handleChange('quantity')} 
                           disabled={isDisabled}
-                          className={clsx(inputClass, isDisabled && 'opacity-50 cursor-not-allowed')} 
+                          className={cn(inputClass, isDisabled && 'opacity-50 cursor-not-allowed')} 
                         />
                       );
                     })()}
-                    <p className="text-xs text-text-secondary mt-1">Amount to add/remove</p>
+                    <p className="text-xs text-muted-foreground mt-1">Amount to add/remove</p>
                     {form.type === 'issue' && form.material_id && issueWarehouseStock !== null && (() => {
                       const currentQty = parseFloat(form.quantity) || 0;
                       const maxQty = issueWarehouseStock;
@@ -482,7 +484,7 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
 
               {form.type === 'issue' && (
                 <div className="md:col-span-12">
-                  <label className={labelClass}>Department * <span className="text-text-secondary font-normal">(required for issues)</span></label>
+                  <Label className={labelClass}>Department * <span className="text-muted-foreground font-normal">(required for issues)</span></Label>
                   <select
                     required
                     value={form.department_id}
@@ -499,7 +501,7 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
                   {form.department_id && (
                     <div className="mt-4">
                       {materialsHeldLoading && (
-                        <p className="text-xs text-text-secondary">⏳ Loading materials held by department...</p>
+                        <p className="text-xs text-muted-foreground">⏳ Loading materials held by department...</p>
                       )}
                       {materialsHeldError && (
                         <p className="text-xs text-error-600">{materialsHeldError}</p>
@@ -508,7 +510,7 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
                         <div className="bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/30 rounded p-3">
                           <p className="text-sm font-medium text-blue-900 dark:text-blue-300 mb-2">📦 Materials Currently Held by This Department:</p>
                           <div className="overflow-x-auto">
-                            <table className="w-full text-xs text-left text-text-secondary dark:text-text-secondary-dark">
+                            <table className="w-full text-xs text-left text-muted-foreground">
                               <thead>
                                 <tr className="border-b border-blue-200 dark:border-blue-500/30">
                                   <th className="px-2 py-1 font-semibold text-blue-900 dark:text-blue-300">Material</th>
@@ -530,7 +532,7 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
                         </div>
                       )}
                       {!materialsHeldLoading && materialsHeld.length === 0 && !materialsHeldError && (
-                        <p className="text-xs text-text-secondary mt-2">ℹ️ This department has no materials in stock. This will be their first issue.</p>
+                        <p className="text-xs text-muted-foreground mt-2">ℹ️ This department has no materials in stock. This will be their first issue.</p>
                       )}
                     </div>
                   )}
@@ -540,7 +542,7 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
               {form.type === 'return' && (
                 <div className="md:col-span-12 grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label className={labelClass}>Department * <span className="text-text-secondary font-normal">(who is returning)</span></label>
+                    <Label className={labelClass}>Department * <span className="text-muted-foreground font-normal">(who is returning)</span></Label>
                     <select
                       required
                       value={form.department_id}
@@ -555,12 +557,12 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
                         ))}
                     </select>
                     {departmentsWithIssues.length === 0 && (
-                      <p className="text-xs text-text-secondary mt-1">⚠️ No departments have received issued materials yet.</p>
+                      <p className="text-xs text-muted-foreground mt-1">⚠️ No departments have received issued materials yet.</p>
                     )}
                   </div>
 
                   <div>
-                    <label className={labelClass}>Return to Warehouse * <span className="text-text-secondary font-normal">(where to put materials back)</span></label>
+                    <Label className={labelClass}>Return to Warehouse * <span className="text-muted-foreground font-normal">(where to put materials back)</span></Label>
                     <select
                       required
                       value={form.to_warehouse_id}
@@ -577,7 +579,7 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
                   {/* Show table of issued materials for selected department */}
                   {form.department_id && issuedMaterials.length > 0 && (
                     <div className="col-span-2 p-3 rounded-lg border border-border bg-surface-alt">
-                      <p className="text-xs font-semibold text-text-secondary mb-3">📦 Materials Held by {departments.find(d => d.id === parseInt(form.department_id))?.name}</p>
+                      <p className="text-xs font-semibold text-muted-foreground mb-3">📦 Materials Held by {departments.find(d => d.id === parseInt(form.department_id))?.name}</p>
                       <div className="overflow-x-auto">
                         <table className="w-full text-xs">
                           <thead>
@@ -603,12 +605,12 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
                                   >
                                     {m.name}
                                   </button>
-                                  <div className="text-text-secondary">{m.sku}</div>
+                                  <div className="text-muted-foreground">{m.sku}</div>
                                 </td>
-                                <td className="py-2 px-2 text-text-secondary">
+                                <td className="py-2 px-2 text-muted-foreground">
                                   {m.from_warehouse_name
                                     ? <span className="font-mono bg-surface px-1.5 py-0.5 rounded border border-border">{m.from_warehouse_code}</span>
-                                    : <span className="text-text-secondary">—</span>}
+                                    : <span className="text-muted-foreground">—</span>}
                                   {m.from_warehouse_name && <span className="ml-1">{m.from_warehouse_name}</span>}
                                 </td>
                                 <td className="py-2 px-2 text-center font-medium">{m.issued_quantity} {m.unit}</td>
@@ -619,7 +621,7 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
                           </tbody>
                         </table>
                       </div>
-                      <p className="text-xs text-text-secondary mt-2">💡 Click a material name to select it for return</p>
+                      <p className="text-xs text-muted-foreground mt-2">💡 Click a material name to select it for return</p>
                     </div>
                   )}
 
@@ -647,30 +649,31 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
               )}
 
               <div className="md:col-span-6">
-                <label className={labelClass}>Reference Number</label>
-                <input type="text" value={form.reference_number} onChange={handleChange('reference_number')} placeholder="Auto-generated if empty" className={inputClass} />
+                <Label className={labelClass}>Reference Number</Label>
+                <Input type="text" value={form.reference_number} onChange={handleChange('reference_number')} placeholder="Auto-generated if empty" className={inputClass} />
               </div>
               <div className="md:col-span-6">
-                <label className={labelClass}>Unit Price</label>
-                <input type="number" min={0} step="0.01" value={form.unit_price} onChange={handleChange('unit_price')} placeholder="Uses material price if empty" className={inputClass} />
+                <Label className={labelClass}>Unit Price</Label>
+                <Input type="number" min={0} step={0.01} value={form.unit_price} onChange={handleChange('unit_price')} placeholder="Uses material price if empty" className={inputClass} />
               </div>
 
               <div className="md:col-span-12">
-                <label className={labelClass}>Notes</label>
+                <Label className={labelClass}>Notes</Label>
                 <textarea rows={3} value={form.notes} onChange={handleChange('notes')} className={inputClass + ' resize-none'} />
               </div>
             </div>
 
-            <div className="flex justify-end gap-3 mt-6">
-              <button type="button" onClick={onClose} className="px-4 py-2 rounded-lg border border-border hover:bg-surface-alt text-sm">Cancel</button>
-              <button type="submit" disabled={loading} className="inline-flex items-center gap-2 px-5 py-2 rounded-lg bg-primary-500 text-white font-medium hover:bg-primary-600 disabled:opacity-50 text-sm">
-                <HiOutlineSave size={16} /> {loading ? 'Processing...' : (isEdit ? 'Update Transaction' : 'Create Transaction')}
-              </button>
-            </div>
+            <DialogFooter className="mt-6">
+              <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
+              <Button type="submit" disabled={loading}>
+                {loading ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
+                {loading ? 'Processing...' : (isEdit ? 'Update Transaction' : 'Create Transaction')}
+              </Button>
+            </DialogFooter>
           </form>
         </div>
-      </div>
+      </DialogContent>
       <PasswordConfirmGate />
-    </div>
+    </Dialog>
   );
 }

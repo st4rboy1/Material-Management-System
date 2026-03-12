@@ -1,8 +1,12 @@
 import React, { useState } from 'react';
 import { useSnackbar } from 'notistack';
-import { HiOutlineSave, HiOutlineLockClosed } from 'react-icons/hi';
+import { Lock, Save, Loader2 } from 'lucide-react';
 import api from '../services/api';
 import PageHeader from '../components/common/PageHeader';
+import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 
 export default function ChangePassword() {
   const { enqueueSnackbar } = useSnackbar();
@@ -36,38 +40,34 @@ export default function ChangePassword() {
     }
   };
 
-  const inputClass = "w-full px-3 py-2 rounded-lg border border-border bg-surface focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm";
-  const labelClass = "block text-xs font-medium text-text-secondary mb-1";
-
   return (
     <div>
       <PageHeader title="Change Password" />
 
-      <div className="max-w-md bg-surface rounded-xl border border-border p-6">
-        <div className="flex items-center gap-3 mb-6 text-text-secondary">
-          <HiOutlineLockClosed size={24} />
+      <Card className="max-w-md p-6">
+        <div className="flex items-center gap-3 mb-6 text-muted-foreground">
+          <Lock className="h-5 w-5" />
           <p className="text-sm">Update your account password. Your new password must be at least 8 characters with uppercase, lowercase, number, and symbol.</p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className={labelClass}>Current Password *</label>
-            <input type="password" required value={form.current_password} onChange={handleChange('current_password')} className={inputClass} />
+            <Label>Current Password *</Label>
+            <Input type="password" required value={form.current_password} onChange={handleChange('current_password')} className="mt-1" />
           </div>
           <div>
-            <label className={labelClass}>New Password *</label>
-            <input type="password" required minLength={8} value={form.new_password} onChange={handleChange('new_password')} className={inputClass} />
+            <Label>New Password *</Label>
+            <Input type="password" required minLength={8} value={form.new_password} onChange={handleChange('new_password')} className="mt-1" />
           </div>
           <div>
-            <label className={labelClass}>Confirm New Password *</label>
-            <input type="password" required minLength={8} value={form.confirm_password} onChange={handleChange('confirm_password')} className={inputClass} />
+            <Label>Confirm New Password *</Label>
+            <Input type="password" required minLength={8} value={form.confirm_password} onChange={handleChange('confirm_password')} className="mt-1" />
           </div>
-          <button type="submit" disabled={loading}
-            className="w-full inline-flex items-center justify-center gap-2 px-5 py-2 rounded-lg bg-primary-500 text-white font-medium hover:bg-primary-600 disabled:opacity-50 text-sm">
-            <HiOutlineSave size={16} /> {loading ? 'Changing...' : 'Change Password'}
-          </button>
+          <Button type="submit" disabled={loading} className="w-full">
+            {loading ? <><Loader2 className="h-4 w-4 animate-spin" /> Changing...</> : <><Save className="h-4 w-4" /> Change Password</>}
+          </Button>
         </form>
-      </div>
+      </Card>
     </div>
   );
 }

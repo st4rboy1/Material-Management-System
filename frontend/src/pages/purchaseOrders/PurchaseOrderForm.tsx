@@ -1,7 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { useSnackbar } from 'notistack';
-import { HiOutlineSave, HiOutlinePlus, HiOutlineTrash, HiOutlineX, HiOutlineInformationCircle } from 'react-icons/hi';
-import clsx from 'clsx';
+import { Save, Plus, Trash2, Info, Loader2 } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Card } from '@/components/ui/card';
 import api from '../../services/api';
 import { usePasswordConfirm } from '../../hooks/usePasswordConfirm';
 
@@ -98,23 +103,20 @@ export default function PurchaseOrderForm({ id, onClose, onSaved }: Props) {
     finally { setLoading(false); }
   };
 
-  const inputClass = "w-full px-3 py-2 rounded-lg border border-border bg-surface focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm";
-  const labelClass = "block text-xs font-medium text-text-secondary mb-1";
+  const selectClass = "w-full px-3 py-2 rounded-lg border border-border bg-surface focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm";
   const detailsComplete = !!(form.supplier_id && form.warehouse_id);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/50" onClick={onClose} />
-      <div className="relative bg-surface rounded-xl border border-border shadow-xl w-full max-w-4xl max-h-[90vh] overflow-y-auto">
-        <div className="flex items-center justify-between p-5 border-b border-border">
-          <h2 className="text-base font-semibold">{isEdit ? 'Edit Purchase Order' : 'New Purchase Order'}</h2>
-          <button onClick={onClose} className="p-1 rounded hover:bg-surface-alt"><HiOutlineX size={20} /></button>
-        </div>
-        <div className="p-5">
-      {loadingData ? <div className="py-8 text-center text-text-secondary">Loading...</div> : (
+    <Dialog open={true} onOpenChange={(open) => { if (!open) onClose(); }}>
+      <DialogContent className="sm:max-w-4xl max-h-[90vh] overflow-y-auto p-0">
+        <DialogHeader className="px-5 pt-5">
+          <DialogTitle>{isEdit ? 'Edit Purchase Order' : 'New Purchase Order'}</DialogTitle>
+        </DialogHeader>
+        <div className="px-5 pb-5">
+      {loadingData ? <div className="py-8 text-center text-muted-foreground">Loading...</div> : (
       <div className="space-y-5">
         <div className="flex items-start gap-3 p-4 rounded-lg bg-success-50 dark:bg-success-500/10 border border-success-200 dark:border-success-500/30">
-          <HiOutlineInformationCircle className="text-success-500 shrink-0 mt-0.5" size={20} />
+          <Info className="text-success-500 shrink-0 mt-0.5 size-5" />
           <div className="text-xs leading-relaxed">
             <p className="font-semibold text-success-700 dark:text-success-300 mb-1">📦 When to use Purchase Orders</p>
             <p className="text-success-600 dark:text-success-300">
@@ -130,17 +132,17 @@ export default function PurchaseOrderForm({ id, onClose, onSaved }: Props) {
           <div>
             <h3 className="text-base font-semibold mb-3">Order Details</h3>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div><label className={labelClass}>Supplier *</label><select required value={form.supplier_id} onChange={e => setForm({...form, supplier_id: e.target.value})} className={inputClass}><option value="">Select supplier...</option>{suppliers.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></div>
-              <div><label className={labelClass}>Warehouse *</label><select required value={form.warehouse_id} onChange={e => { setForm({...form, warehouse_id: e.target.value}); setItems(items.map(i => ({ ...i, material_id: '', unit_price: '' }))); }} className={inputClass}><option value="">Select warehouse...</option>{warehouses.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select></div>
-              <div><label className={labelClass}>Expected Delivery</label><input type="date" value={form.expected_delivery} onChange={e => setForm({...form, expected_delivery: e.target.value})} className={inputClass} /></div>
+              <div><Label className="text-xs">Supplier *</Label><select required value={form.supplier_id} onChange={e => setForm({...form, supplier_id: e.target.value})} className={selectClass}><option value="">Select supplier...</option>{suppliers.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></div>
+              <div><Label className="text-xs">Warehouse *</Label><select required value={form.warehouse_id} onChange={e => { setForm({...form, warehouse_id: e.target.value}); setItems(items.map(i => ({ ...i, material_id: '', unit_price: '' }))); }} className={selectClass}><option value="">Select warehouse...</option>{warehouses.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select></div>
+              <div><Label className="text-xs">Expected Delivery</Label><Input type="date" value={form.expected_delivery} onChange={e => setForm({...form, expected_delivery: e.target.value})} /></div>
             </div>
           </div>
 
           <div>
             <h3 className="text-base font-semibold mb-3">Order Items</h3>
-            {!detailsComplete && <p className="text-xs text-text-secondary mb-2">Select a supplier and warehouse above first.</p>}
-            <div className={clsx(!detailsComplete && 'opacity-50 pointer-events-none select-none')}>
-            <div className="border border-border rounded-lg overflow-hidden mb-3">
+            {!detailsComplete && <p className="text-xs text-muted-foreground mb-2">Select a supplier and warehouse above first.</p>}
+            <div className={cn(!detailsComplete && 'opacity-50 pointer-events-none select-none')}>
+            <Card className="overflow-hidden mb-3 py-0 gap-0">
               <table className="w-full text-sm">
                 <thead className="bg-surface-alt"><tr className="border-b border-border">
                   <th className="text-left px-4 py-2 font-semibold w-36">Category</th>
@@ -161,13 +163,13 @@ export default function PurchaseOrderForm({ id, onClose, onSaved }: Props) {
                     return (
                     <tr key={idx} className="border-b border-border/50">
                       <td className="px-3 py-2">
-                        <select value={item.category_id} onChange={e => updateItem(idx, 'category_id', e.target.value)} className={inputClass}>
+                        <select value={item.category_id} onChange={e => updateItem(idx, 'category_id', e.target.value)} className={selectClass}>
                           <option value="">All</option>
                           {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                         </select>
                       </td>
                       <td className="px-3 py-2">
-                        <select value={item.material_id} onChange={e => updateItem(idx,'material_id',e.target.value)} className={inputClass}>
+                        <select value={item.material_id} onChange={e => updateItem(idx,'material_id',e.target.value)} className={selectClass}>
                           <option value="">Select...</option>
                           {materials
                             .filter(m => 
@@ -184,43 +186,43 @@ export default function PurchaseOrderForm({ id, onClose, onSaved }: Props) {
                         )}
                       </td>
                       <td className="px-3 py-2">
-                        <input type="number" min={0} value={item.quantity} onChange={e => updateItem(idx,'quantity',e.target.value)} className={inputClass} />
+                        <Input type="number" min={0} value={item.quantity} onChange={e => updateItem(idx,'quantity',e.target.value)} />
                         {stockImpact !== null && item.quantity && (
                           <p className="text-xs text-success-600 dark:text-success-400 mt-0.5">
                             ⇒ {stockImpact.toFixed(3)} {selectedMat!.unit} added to stock
                           </p>
                         )}
                       </td>
-                      <td className="px-3 py-2"><input type="number" min={0} step="0.01" value={item.unit_price} onChange={e => updateItem(idx,'unit_price',e.target.value)} className={inputClass} /></td>
+                      <td className="px-3 py-2"><Input type="number" min={0} step="0.01" value={item.unit_price} onChange={e => updateItem(idx,'unit_price',e.target.value)} /></td>
                       <td className="px-3 py-2 text-right font-medium">₱{(parseFloat(item.quantity||'0') * parseFloat(item.unit_price||'0')).toFixed(2)}</td>
-                      <td className="px-3 py-2">{items.length > 1 && <button type="button" onClick={() => removeItem(idx)} className="p-1 rounded hover:bg-surface-alt text-error-500"><HiOutlineTrash size={16} /></button>}</td>
+                      <td className="px-3 py-2">{items.length > 1 && <Button type="button" variant="ghost" size="icon-sm" onClick={() => removeItem(idx)} className="text-error-500"><Trash2 className="size-4" /></Button>}</td>
                     </tr>
                     );
                   })}
                 </tbody>
               </table>
-            </div>
+            </Card>
             <div className="flex items-center justify-between">
-              <button type="button" onClick={addItem} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm text-primary-500 hover:bg-primary-50 dark:hover:bg-primary-500/10 rounded-lg"><HiOutlinePlus size={16} /> Add Item</button>
+              <Button type="button" variant="ghost" onClick={addItem} className="text-primary-500"><Plus className="size-4" /> Add Item</Button>
               <span className="text-lg font-semibold">Total: ₱{total.toFixed(2)}</span>
             </div>
             </div>
           </div>
 
-          <div><label className={labelClass}>Notes</label><textarea rows={2} value={form.notes} onChange={e => setForm({...form, notes: e.target.value})} className={inputClass + ' resize-none'} /></div>
+          <div><Label className="text-xs">Notes</Label><textarea rows={2} value={form.notes} onChange={e => setForm({...form, notes: e.target.value})} className={selectClass + ' resize-none'} /></div>
 
-          <div className="flex justify-end gap-3">
-            <button type="button" onClick={onClose} className="px-4 py-2 rounded-lg border border-border hover:bg-surface-alt text-sm">Cancel</button>
-            <button type="submit" disabled={loading} className="inline-flex items-center gap-2 px-5 py-2 rounded-lg bg-primary-500 text-white font-medium hover:bg-primary-600 disabled:opacity-50 text-sm">
-              <HiOutlineSave size={16} /> {loading ? 'Saving...' : isEdit ? 'Update Order' : 'Create Order'}
-            </button>
-          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
+            <Button type="submit" disabled={loading}>
+              {loading ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />} {loading ? 'Saving...' : isEdit ? 'Update Order' : 'Create Order'}
+            </Button>
+          </DialogFooter>
         </form>
       </div>
       )}
         </div>
-      </div>
-      <PasswordConfirmGate />
-    </div>
+        <PasswordConfirmGate />
+      </DialogContent>
+    </Dialog>
   );
 }

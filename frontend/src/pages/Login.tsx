@@ -1,8 +1,12 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSnackbar } from 'notistack';
-import { HiOutlineEye, HiOutlineEyeOff, HiOutlineCube } from 'react-icons/hi';
+import { Eye, EyeOff, Box, Loader2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { Card, CardContent } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 
 export default function Login() {
   const [email, setEmail] = useState('');
@@ -30,31 +34,53 @@ export default function Login() {
     <div className="min-h-screen flex items-center justify-center bg-surface-alt p-4">
       <div className="w-full max-w-sm">
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-14 h-14 rounded-xl bg-primary-500 text-white mb-4"><HiOutlineCube size={28} /></div>
-          <h1 className="text-2xl font-bold">Material Management</h1>
-          <p className="text-text-secondary text-sm mt-1">Sign in to your account</p>
+          <div className="inline-flex items-center justify-center w-14 h-14 rounded-xl bg-primary-500 text-white mb-4 shadow-lg">
+            <Box size={28} />
+          </div>
+          <h1 className="text-2xl font-bold tracking-tight">Material Management</h1>
+          <p className="text-muted-foreground text-sm mt-1">Sign in to your account</p>
         </div>
-        <form onSubmit={handleSubmit} className="bg-surface rounded-xl border border-border p-6 space-y-4">
-          <div>
-            <label className="block text-xs font-medium text-text-secondary mb-1">Email</label>
-            <input type="email" required value={email} onChange={e => setEmail(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg border border-border bg-surface focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm" placeholder="you@example.com" />
-          </div>
-          <div>
-            <label className="block text-xs font-medium text-text-secondary mb-1">Password</label>
-            <div className="relative">
-              <input type={showPassword ? 'text' : 'password'} required value={password} onChange={e => setPassword(e.target.value)}
-                className="w-full px-3 py-2 pr-10 rounded-lg border border-border bg-surface focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm" />
-              <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-text-secondary">
-                {showPassword ? <HiOutlineEyeOff size={18} /> : <HiOutlineEye size={18} />}
-              </button>
-            </div>
-          </div>
-          <button type="submit" disabled={loading}
-            className="w-full py-2.5 rounded-lg bg-primary-500 text-white font-medium hover:bg-primary-600 disabled:opacity-50 text-sm">
-            {loading ? 'Signing in...' : 'Sign In'}
-          </button>
-        </form>
+        <Card>
+          <CardContent className="pt-6">
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="email">Email</Label>
+                <Input
+                  id="email"
+                  type="email"
+                  required
+                  value={email}
+                  onChange={e => setEmail(e.target.value)}
+                  placeholder="you@example.com"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="password">Password</Label>
+                <div className="relative">
+                  <Input
+                    id="password"
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    value={password}
+                    onChange={e => setPassword(e.target.value)}
+                    className="pr-10"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                    tabIndex={-1}
+                  >
+                    {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  </button>
+                </div>
+              </div>
+              <Button type="submit" disabled={loading} className="w-full">
+                {loading ? <><Loader2 className="animate-spin" size={16} /> Signing in...</> : 'Sign In'}
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
       </div>
     </div>
   );

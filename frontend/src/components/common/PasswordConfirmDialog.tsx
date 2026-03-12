@@ -1,5 +1,15 @@
 import { useState } from 'react';
-import { HiEye, HiEyeOff } from 'react-icons/hi';
+import { Eye, EyeOff, Loader2 } from 'lucide-react';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import api from '@/services/api';
 
 interface PasswordConfirmDialogProps {
@@ -13,8 +23,6 @@ export default function PasswordConfirmDialog({ open, onSuccess, onCancel }: Pas
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-
-  if (!open) return null;
 
   const handleConfirm = async () => {
     if (!password) {
@@ -49,55 +57,42 @@ export default function PasswordConfirmDialog({ open, onSuccess, onCancel }: Pas
   };
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/50" onClick={handleCancel} />
-      <div className="relative bg-surface rounded-xl border border-border shadow-xl w-full max-w-sm mx-4 p-6">
-        <h3 className="text-lg font-semibold mb-1">Confirm Your Password</h3>
-        <p className="text-sm text-text-secondary mb-4">Enter your password to continue with this action.</p>
-        <div className="relative mb-1">
-          <input
-            type={showPassword ? 'text' : 'password'}
-            value={password}
-            onChange={e => { setPassword(e.target.value); setError(''); }}
-            onKeyDown={handleKeyDown}
-            placeholder="Your password"
-            autoFocus
-            className="w-full px-3 py-2 pr-10 rounded-lg border border-border bg-surface-alt text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
-          />
-          <button
-            type="button"
-            onClick={() => setShowPassword(v => !v)}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-text-secondary hover:text-text"
-            tabIndex={-1}
-          >
-            {showPassword ? <HiEyeOff size={16} /> : <HiEye size={16} />}
-          </button>
+    <Dialog open={open} onOpenChange={(isOpen) => { if (!isOpen) handleCancel(); }}>
+      <DialogContent className="sm:max-w-sm">
+        <DialogHeader>
+          <DialogTitle>Confirm Your Password</DialogTitle>
+          <DialogDescription>Enter your password to continue with this action.</DialogDescription>
+        </DialogHeader>
+        <div className="space-y-3">
+          <div className="relative">
+            <Input
+              type={showPassword ? 'text' : 'password'}
+              value={password}
+              onChange={e => { setPassword(e.target.value); setError(''); }}
+              onKeyDown={handleKeyDown}
+              placeholder="Your password"
+              autoFocus
+              className="pr-10"
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword(v => !v)}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              tabIndex={-1}
+            >
+              {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+            </button>
+          </div>
+          {error && <p className="text-xs text-error-500">{error}</p>}
         </div>
-        {error && <p className="text-xs text-error-500 mb-3">{error}</p>}
-        {!error && <div className="mb-3" />}
-        <div className="flex justify-end gap-3">
-          <button
-            onClick={handleCancel}
-            disabled={loading}
-            className="px-4 py-2 rounded-lg border border-border hover:bg-surface-alt text-sm disabled:opacity-50"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={handleConfirm}
-            disabled={loading}
-            className="px-4 py-2 rounded-lg bg-primary-500 hover:bg-primary-600 text-white font-medium text-sm disabled:opacity-60 flex items-center gap-2"
-          >
-            {loading && (
-              <svg className="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
-              </svg>
-            )}
+        <DialogFooter className="gap-2 sm:gap-0">
+          <Button variant="outline" onClick={handleCancel} disabled={loading}>Cancel</Button>
+          <Button onClick={handleConfirm} disabled={loading}>
+            {loading && <Loader2 className="animate-spin" size={16} />}
             Confirm
-          </button>
-        </div>
-      </div>
-    </div>
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
