@@ -1,46 +1,10 @@
 const prisma = require('../config/prisma');
 const { formatPaginationResponse } = require('../utils/pagination');
 
-const SKIP = new Set(['id','created_at','updated_at','createdAt','updatedAt','password','password_hash','passwordHash','is_active','isActive']);
-
-function buildDetails(action, entityType, oldValues, newValues) {
-  const vals = newValues || oldValues;
-  // Extract a human-readable label from the values
-  const label = vals?.name || vals?.order_number || vals?.reference_number ||
-    vals?.username || vals?.sku || vals?.code || null;
-
-  if (!vals && !label) return null;
-
-  if (action === 'LOGIN') return label ? `Login: ${label}` : null;
-
-  if (action === 'CREATE') return label ? `Created "${label}"` : `New ${entityType} created`;
-
-  if (action === 'DELETE') return label ? `Deleted "${label}"` : `${entityType} deleted`;
-
-  if (['APPROVE','REJECT','RECEIVE','CANCEL'].includes(action)) {
-    return label ? `${action.charAt(0)+action.slice(1).toLowerCase()} order "${label}"` : null;
-  }
-
-  if (action === 'UPDATE' && oldValues && newValues) {
-    const changes = [];
-    for (const key of Object.keys(newValues)) {
-      if (SKIP.has(key)) continue;
-      const o = JSON.stringify(oldValues[key]);
-      const n = JSON.stringify(newValues[key]);
-      if (o !== n) changes.push(`${key}: ${oldValues[key]} → ${newValues[key]}`);
-    }
-    if (!changes.length) return 'No fields changed';
-    const preview = changes.slice(0, 3).join(' | ');
-    return changes.length > 3 ? `${preview} (+${changes.length - 3} more)` : preview;
-  }
-
-  return label || null;
-}
-
 // GET /api/audit
 exports.getAll = async (req, res, next) => {
   try {
-    const { page = 1, limit = 50, user_id, action, entity_type, date_from, date_to } = req.query;
+    const { page = 1, limit = 50, user_id, action, entity_type, date_from, date_to, search } = req.query;
     const pg = parseInt(page);
     const lim = parseInt(limit);
     const skip = (pg - 1) * lim;
@@ -54,12 +18,23 @@ exports.getAll = async (req, res, next) => {
       if (date_from) where.createdAt.gte = new Date(date_from);
       if (date_to)   where.createdAt.lte = new Date(date_to);
     }
+    if (search) {
+      where.OR = [
+        { user: { firstName: { contains: search, mode: 'insensitive' } } },
+        { user: { lastName:  { contains: search, mode: 'insensitive' } } },
+        { entityType: { contains: search, mode: 'insensitive' } },
+        { entityId:   { contains: search, mode: 'insensitive' } },
+      ];
+    }
 
     const [total, logs] = await Promise.all([
       prisma.auditLog.count({ where }),
       prisma.auditLog.findMany({
         where,
-        include: {
+        select: {
+          id: true, userId: true, action: true,
+          entityType: true, entityId: true, details: true,
+          ipAddress: true, createdAt: true,
           user: { select: { username: true, firstName: true, lastName: true } },
         },
         orderBy: { createdAt: 'desc' },
@@ -72,9 +47,8 @@ exports.getAll = async (req, res, next) => {
       id: Number(a.id),
       user_id: a.userId, action: a.action,
       entity_type: a.entityType, entity_id: a.entityId,
-      old_values: a.oldValues, new_values: a.newValues,
-      details: buildDetails(a.action, a.entityType, a.oldValues, a.newValues),
-      ip_address: a.ipAddress, user_agent: a.userAgent,
+      details: a.details,
+      ip_address: a.ipAddress,
       created_at: a.createdAt,
       username: a.user ? a.user.username : null,
       user_name: a.user ? a.user.firstName + ' ' + a.user.lastName : null,
@@ -89,7 +63,11 @@ exports.getRecent = async (req, res, next) => {
   try {
     const limit = Math.min(parseInt(req.query.limit) || 15, 30);
     const logs = await prisma.auditLog.findMany({
-      include: { user: { select: { firstName: true, lastName: true } } },
+      select: {
+        id: true, action: true, entityType: true, entityId: true,
+        details: true, createdAt: true,
+        user: { select: { firstName: true, lastName: true } },
+      },
       orderBy: { createdAt: 'desc' },
       take: limit,
     });
@@ -98,7 +76,7 @@ exports.getRecent = async (req, res, next) => {
       action:      a.action,
       entity_type: a.entityType,
       entity_id:   a.entityId,
-      details:     buildDetails(a.action, a.entityType, a.oldValues, a.newValues),
+      details:     a.details,
       created_at:  a.createdAt,
       user_name:   a.user ? a.user.firstName + ' ' + a.user.lastName : null,
     }));

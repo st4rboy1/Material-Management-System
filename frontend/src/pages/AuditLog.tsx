@@ -30,10 +30,11 @@ export default function AuditLog() {
   const [logs, setLogs] = useState<AuditLogEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
-  const [limit] = useState(25);
+  const [limit] = useState(50);
   const [total, setTotal] = useState(0);
   const [filters, setFilters] = useState<Filters>({ action:'', entity_type:'', search:'' });
   const [viewLog, setViewLog] = useState<AuditLogEntry | null>(null);
+  const debounceTimer = React.useRef<NodeJS.Timeout | null>(null);
 
   const loadLogs = useCallback(async () => {
     setLoading(true);
@@ -48,7 +49,11 @@ export default function AuditLog() {
     finally { setLoading(false); }
   }, [page, limit, filters, enqueueSnackbar]);
 
-  useEffect(() => { const t = setTimeout(loadLogs, 300); return () => clearTimeout(t); }, [loadLogs]);
+  useEffect(() => {
+    if (debounceTimer.current) clearTimeout(debounceTimer.current);
+    debounceTimer.current = setTimeout(loadLogs, 400);
+    return () => { if (debounceTimer.current) clearTimeout(debounceTimer.current); };
+  }, [loadLogs, page]);
 
   const handleFilterChange = (key: keyof Filters) => (e: React.ChangeEvent<HTMLInputElement|HTMLSelectElement>) => {
     setFilters(prev => ({ ...prev, [key]: e.target.value })); setPage(1);
@@ -61,25 +66,29 @@ export default function AuditLog() {
       <PageHeader title="Audit Log" subtitle="Track all system activities" />
 
       <Card className="p-4 mb-4">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
-          <div className="md:col-span-5 relative">
+        <div className="space-y-4">
+          <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={18} />
             <Input value={filters.search} onChange={handleFilterChange('search')} placeholder="Search by user or details..."
-              className="pl-10" />
+              className="pl-10 w-full" />
           </div>
-          <div className="md:col-span-3">
-            <select value={filters.action} onChange={handleFilterChange('action')}
-              className="w-full px-3 py-2 rounded-lg border border-input bg-transparent text-sm focus:outline-none focus:ring-2 focus:ring-ring">
-              <option value="">All Actions</option>
-              {['CREATE','UPDATE','DELETE','LOGIN','APPROVE','REJECT'].map(a => <option key={a} value={a}>{a}</option>)}
-            </select>
-          </div>
-          <div className="md:col-span-3">
-            <select value={filters.entity_type} onChange={handleFilterChange('entity_type')}
-              className="w-full px-3 py-2 rounded-lg border border-input bg-transparent text-sm focus:outline-none focus:ring-2 focus:ring-ring">
-              <option value="">All Entities</option>
-              {['material','category','supplier','transaction','purchase_order','warehouse','user'].map(e => <option key={e} value={e}>{e}</option>)}
-            </select>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-2 items-end">
+            <div>
+              <label className="text-xs font-medium text-muted-foreground block mb-2">Action</label>
+              <select value={filters.action} onChange={handleFilterChange('action')}
+                className="w-full px-3 py-2 rounded-lg border border-border bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
+                <option value="">All Actions</option>
+                {['CREATE','UPDATE','DELETE','LOGIN','LOGOUT','APPROVE','REJECT','ARCHIVE','RESTORE'].map(a => <option key={a} value={a}>{a}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="text-xs font-medium text-muted-foreground block mb-2">Entity Type</label>
+              <select value={filters.entity_type} onChange={handleFilterChange('entity_type')}
+                className="w-full px-3 py-2 rounded-lg border border-border bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
+                <option value="">All Entities</option>
+                {['material','category','supplier','transaction','purchase_order','warehouse','user','department'].map(e => <option key={e} value={e}>{e}</option>)}
+              </select>
+            </div>
           </div>
         </div>
       </Card>
