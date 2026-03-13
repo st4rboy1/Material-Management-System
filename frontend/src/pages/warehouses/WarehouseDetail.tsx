@@ -1,0 +1,501 @@
+import { useState, useEffect } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { useSnackbar } from 'notistack';
+import { ArrowLeft, Edit2, Package, AlertCircle, MapPin, User } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import api from '../../services/api';
+import { usePasswordConfirm } from '../../hooks/usePasswordConfirm';
+
+interface Material {
+  id: number;
+  name: string;
+  sku: string;
+  warehouse_location: string;
+  category_name: string;
+  quantity: number;
+  unit: string;
+  is_low_stock: boolean;
+}
+
+interface Warehouse {
+  id: number;
+  name: string;
+  code: string;
+  address: string;
+  city: string;
+  state: string;
+  country: string;
+  manager_id: number | null;
+  manager_name: string | null;
+  capacity: number | null;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+interface WarehouseDetails extends Warehouse {
+  materials: Material[];
+  total_items: number;
+  low_stock_count: number;
+}
+
+interface WarehouseForm {
+  name: string;
+  code: string;
+  address: string;
+  city: string;
+  state: string;
+  country: string;
+  manager_id: string;
+  capacity: string;
+}
+
+export default function WarehouseDetail() {
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const { enqueueSnackbar } = useSnackbar();
+  const { confirm, PasswordConfirmGate } = usePasswordConfirm();
+  const [warehouse, setWarehouse] = useState<WarehouseDetails | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [editForm, setEditForm] = useState<WarehouseForm>({
+    name: '',
+    code: '',
+    address: '',
+    city: '',
+    state: '',
+    country: 'Philippines',
+    manager_id: '',
+    capacity: '',
+  });
+  const [editLoading, setEditLoading] = useState(false);
+
+  useEffect(() => {
+    if (id) {
+      api
+        .get(`/warehouses/${id}/materials`)
+        .then((res) => {
+          setWarehouse(res.data.data || res.data);
+        })
+        .catch(() => {
+          enqueueSnackbar('Failed to load warehouse', { variant: 'error' });
+          navigate('/warehouses');
+        })
+        .finally(() => setLoading(false));
+    }
+  }, [id, navigate, enqueueSnackbar]);
+
+  const handleEditOpen = () => {
+    if (warehouse) {
+      setEditForm({
+        name: warehouse.name,
+        code: warehouse.code,
+        address: warehouse.address,
+        city: warehouse.city,
+        state: warehouse.state,
+        country: warehouse.country,
+        manager_id: warehouse.manager_id ? String(warehouse.manager_id) : '',
+        capacity: warehouse.capacity ? String(warehouse.capacity) : '',
+      });
+      setEditDialogOpen(true);
+    }
+  };
+
+  const handleEditSave = async () => {
+    if (!await confirm()) return;
+    setEditLoading(true);
+    try {
+      const payload: any = { ...editForm };
+      if (!payload.manager_id) delete payload.manager_id;
+      if (payload.capacity) payload.capacity = parseInt(payload.capacity);
+      else delete payload.capacity;
+
+      await api.put(`/warehouses/${id}`, payload);
+      enqueueSnackbar('Warehouse updated', { variant: 'success' });
+      setEditDialogOpen(false);
+      // Refresh the page
+      api
+        .get(`/warehouses/${id}/materials`)
+        .then((res) => setWarehouse(res.data.data || res.data))
+        .catch(() => enqueueSnackbar('Failed to refresh warehouse', { variant: 'error' }));
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { error?: string } } };
+      enqueueSnackbar(axiosErr.response?.data?.error || 'Failed to update warehouse', {
+        variant: 'error',
+      });
+    } finally {
+      setEditLoading(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-screen">
+        <div className="text-muted-foreground">Loading...</div>
+      </div>
+    );
+  }
+
+  if (!warehouse) {
+    return (
+      <div className="flex items-center justify-center h-screen">
+        <div className="text-destructive">Warehouse not found</div>
+      </div>
+    );
+  }
+
+  const statusColor = warehouse.is_active ? 'text-success-600 dark:text-success-400' : 'text-muted-foreground';
+  const statusBg = warehouse.is_active ? 'bg-success-50 dark:bg-success-500/10' : 'bg-muted/50';
+  const capacityPercent = warehouse.capacity ? (warehouse.total_items / warehouse.capacity) * 100 : null;
+
+  return (
+    <div className="min-h-screen bg-background dark:bg-background">
+      {/* Header */}
+      <div className="sticky top-0 z-40 border-b border-border bg-surface dark:bg-surface/95 backdrop-blur-sm">
+        <div className="px-6 py-4 flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => navigate('/warehouses')}
+              className="h-8 w-8 p-0 hover:bg-muted"
+            >
+              <ArrowLeft size={16} />
+            </Button>
+            <div>
+              <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
+                {warehouse.name}{' '}
+                <span className="text-sm font-semibold bg-primary/10 dark:bg-primary/20 text-primary-600 dark:text-primary-400 px-2.5 py-0.5 rounded-full">
+                  {warehouse.code}
+                </span>
+              </h1>
+              <p className="text-sm text-muted-foreground mt-1 flex items-center gap-1">
+                <MapPin size={14} /> {warehouse.city}, {warehouse.state}
+              </p>
+            </div>
+          </div>
+          <Button
+            size="sm"
+            onClick={handleEditOpen}
+            className="gap-2 bg-primary hover:bg-primary/90"
+          >
+            <Edit2 size={14} />
+            Edit
+          </Button>
+        </div>
+      </div>
+
+      {/* Main content - 3 column grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 p-6 max-w-7xl mx-auto">
+        {/* Main content area (2 columns) */}
+        <div className="lg:col-span-2 space-y-6">
+          {/* Status banner */}
+          {!warehouse.is_active && (
+            <div className="p-4 bg-warning-50 dark:bg-warning-500/10 border border-warning-200 dark:border-warning-500/30 rounded-lg flex gap-3">
+              <AlertCircle className="h-5 w-5 shrink-0 mt-0.5 text-warning-600 dark:text-warning-400" />
+              <div>
+                <p className="font-medium text-warning-900 dark:text-warning-200">Inactive Warehouse</p>
+                <p className="text-sm text-warning-800 dark:text-warning-300 mt-0.5">
+                  This warehouse is archived and cannot receive new materials.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* Location & Details card */}
+          <div className="bg-surface dark:bg-surface/50 border border-border rounded-lg p-5 space-y-4">
+            <div>
+              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">
+                Address
+              </p>
+              <p className="text-foreground leading-relaxed">{warehouse.address}</p>
+              <p className="text-sm text-muted-foreground mt-2">
+                {warehouse.city}, {warehouse.state} • {warehouse.country}
+              </p>
+            </div>
+
+            {warehouse.manager_name && (
+              <>
+                <hr className="border-border" />
+                <div className="flex items-center gap-3">
+                  <User className="h-5 w-5 text-muted-foreground" />
+                  <div>
+                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+                      Manager
+                    </p>
+                    <p className="text-foreground font-medium">{warehouse.manager_name}</p>
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
+
+          {/* Capacity card */}
+          {warehouse.capacity && (
+            <div className="bg-surface dark:bg-surface/50 border border-border rounded-lg p-5">
+              <h2 className="text-sm font-semibold text-muted-foreground mb-3 uppercase tracking-wide">
+                Capacity Utilization
+              </h2>
+              <div className="space-y-3">
+                <div className="flex items-end justify-between mb-2">
+                  <div>
+                    <p className="text-sm text-muted-foreground">Used / Total</p>
+                    <p className="text-lg font-bold text-foreground">
+                      {warehouse.total_items} / {warehouse.capacity} units
+                    </p>
+                  </div>
+                  <p className={`text-2xl font-bold ${capacityPercent! > 80 ? 'text-destructive' : capacityPercent! > 60 ? 'text-warning-600' : 'text-success-600'}`}>
+                    {capacityPercent?.toFixed(1)}%
+                  </p>
+                </div>
+                <div className="w-full bg-muted/30 dark:bg-muted/10 rounded-full h-3 overflow-hidden">
+                  <div
+                    className={`h-full rounded-full transition-all ${
+                      capacityPercent! > 80
+                        ? 'bg-destructive'
+                        : capacityPercent! > 60
+                          ? 'bg-warning-500'
+                          : 'bg-success-600'
+                    }`}
+                    style={{ width: `${Math.min(capacityPercent || 0, 100)}%` }}
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Materials table */}
+          <div className="bg-surface dark:bg-surface/50 border border-border rounded-lg overflow-hidden">
+            <div className="border-b border-border p-5 bg-muted/30 dark:bg-muted/10">
+              <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
+                Materials in Warehouse ({warehouse.materials.length})
+              </h2>
+            </div>
+
+            {warehouse.materials.length === 0 ? (
+              <div className="p-12 text-center">
+                <Package className="h-12 w-12 text-muted-foreground/30 mx-auto mb-3" />
+                <p className="text-muted-foreground">No materials in this warehouse</p>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead className="border-b border-border">
+                    <tr className="bg-muted/20 dark:bg-muted/5">
+                      <th className="text-left px-5 py-3 font-semibold text-muted-foreground">
+                        Material
+                      </th>
+                      <th className="text-left px-5 py-3 font-semibold text-muted-foreground">SKU</th>
+                      <th className="text-left px-5 py-3 font-semibold text-muted-foreground">
+                        Location
+                      </th>
+                      <th className="text-left px-5 py-3 font-semibold text-muted-foreground">
+                        Category
+                      </th>
+                      <th className="text-right px-5 py-3 font-semibold text-muted-foreground">
+                        Stock
+                      </th>
+                      <th className="text-center px-5 py-3 font-semibold text-muted-foreground">
+                        Status
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {warehouse.materials.map((mat) => (
+                      <tr
+                        key={mat.id}
+                        className="border-b border-border hover:bg-muted/30 dark:hover:bg-muted/10 transition-colors cursor-pointer"
+                        onClick={() => navigate(`/materials/${mat.id}`)}
+                      >
+                        <td className="px-5 py-4 font-medium text-foreground">{mat.name}</td>
+                        <td className="px-5 py-4 text-muted-foreground">{mat.sku}</td>
+                        <td className="px-5 py-4 text-sm text-muted-foreground">{mat.warehouse_location}</td>
+                        <td className="px-5 py-4 text-muted-foreground">{mat.category_name}</td>
+                        <td className="text-right px-5 py-4">
+                          <span className={mat.is_low_stock ? 'text-destructive font-medium' : ''}>
+                            {mat.quantity} {mat.unit}
+                          </span>
+                        </td>
+                        <td className="text-center px-5 py-4">
+                          <span
+                            className={`inline-block px-2 py-1 rounded text-xs font-medium ${
+                              mat.is_low_stock
+                                ? 'bg-destructive/10 dark:bg-destructive/20 text-destructive'
+                                : 'bg-success/10 dark:bg-success/20 text-success-600'
+                            }`}
+                          >
+                            {mat.is_low_stock ? 'Low' : 'OK'}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Sidebar */}
+        <div className="space-y-6">
+          {/* Warehouse info card */}
+          <div className="bg-surface dark:bg-surface/50 border border-border rounded-lg p-5">
+            <div className="space-y-4">
+              <div>
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">
+                  Warehouse Code
+                </p>
+                <p className="text-lg font-bold text-foreground">{warehouse.code}</p>
+              </div>
+
+              <hr className="border-border" />
+
+              <div>
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">
+                  Status
+                </p>
+                <div className={`inline-block px-3 py-1 rounded-full text-sm font-medium ${statusBg} ${statusColor}`}>
+                  {warehouse.is_active ? 'Active' : 'Inactive'}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Statistics card */}
+          <div className="grid grid-cols-2 gap-4">
+            <div className="bg-surface dark:bg-surface/50 border border-border rounded-lg p-5 text-center">
+              <p className="text-3xl font-bold text-primary-500">{warehouse.total_items}</p>
+              <p className="text-xs text-muted-foreground mt-2 uppercase tracking-wide font-medium">
+                Total Materials
+              </p>
+            </div>
+            <div className="bg-surface dark:bg-surface/50 border border-border rounded-lg p-5 text-center">
+              <p className={`text-3xl font-bold ${warehouse.low_stock_count > 0 ? 'text-destructive' : 'text-success-600'}`}>
+                {warehouse.low_stock_count}
+              </p>
+              <p className="text-xs text-muted-foreground mt-2 uppercase tracking-wide font-medium">
+                Low Stock
+              </p>
+            </div>
+          </div>
+
+          {/* Metadata card */}
+          <div className="bg-surface dark:bg-surface/50 border border-border rounded-lg p-5">
+            <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-4">
+              Metadata
+            </h3>
+            <div className="space-y-3 text-sm">
+              <div>
+                <p className="text-xs text-muted-foreground mb-1">Created</p>
+                <p className="text-foreground font-medium">
+                  {new Date(warehouse.created_at).toLocaleDateString('en-US', {
+                    year: 'numeric',
+                    month: 'short',
+                    day: 'numeric',
+                  })}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground mb-1">Updated</p>
+                <p className="text-foreground font-medium">
+                  {new Date(warehouse.updated_at).toLocaleDateString('en-US', {
+                    year: 'numeric',
+                    month: 'short',
+                    day: 'numeric',
+                  })}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Edit Dialog */}
+      <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
+        <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Edit Warehouse</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label>Name *</Label>
+                <Input
+                  value={editForm.name}
+                  onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
+                  className="mt-1"
+                />
+              </div>
+              <div>
+                <Label>Code *</Label>
+                <Input
+                  value={editForm.code}
+                  onChange={(e) => setEditForm({ ...editForm, code: e.target.value })}
+                  className="mt-1"
+                />
+              </div>
+            </div>
+            <div>
+              <Label>Address</Label>
+              <Input
+                value={editForm.address}
+                onChange={(e) => setEditForm({ ...editForm, address: e.target.value })}
+                className="mt-1"
+              />
+            </div>
+            <div className="grid grid-cols-3 gap-3">
+              <div>
+                <Label>City</Label>
+                <Input
+                  value={editForm.city}
+                  onChange={(e) => setEditForm({ ...editForm, city: e.target.value })}
+                  className="mt-1"
+                />
+              </div>
+              <div>
+                <Label>State</Label>
+                <Input
+                  value={editForm.state}
+                  onChange={(e) => setEditForm({ ...editForm, state: e.target.value })}
+                  className="mt-1"
+                />
+              </div>
+              <div>
+                <Label>Country</Label>
+                <Input
+                  value={editForm.country}
+                  onChange={(e) => setEditForm({ ...editForm, country: e.target.value })}
+                  className="mt-1"
+                />
+              </div>
+            </div>
+            <div>
+              <Label>Capacity (units)</Label>
+              <Input
+                type="number"
+                value={editForm.capacity}
+                onChange={(e) => setEditForm({ ...editForm, capacity: e.target.value })}
+                className="mt-1"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              onClick={handleEditSave}
+              disabled={!editForm.name || !editForm.code || editLoading}
+            >
+              {editLoading ? 'Saving...' : 'Update'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <PasswordConfirmGate />
+    </div>
+  );
+}

@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useSnackbar } from 'notistack';
 import { Plus, SquarePen, Trash2, Search, Eye, CheckCircle } from 'lucide-react';
 import SortableHeader from '../../components/common/SortableHeader';
@@ -20,17 +21,6 @@ interface Warehouse {
   id: number; name: string; code: string; address?: string; city?: string; state?: string; country?: string;
   manager_id?: string; manager_name?: string; is_active: boolean; capacity?: number; created_at?: string; updated_at?: string;
 }
-interface WarehouseMaterial {
-  id: number; name: string; sku: string; barcode?: string;
-  quantity: number; minimum_stock: number; unit: string; unit_price: number;
-  warehouse_location?: string; is_low_stock: boolean;
-  category_name?: string; supplier_name?: string;
-}
-interface WarehouseDetails extends Warehouse {
-  materials: WarehouseMaterial[];
-  total_items: number;
-  low_stock_count: number;
-}
 interface UserOption { id: string; first_name: string; last_name: string; }
 interface WarehouseForm {
   name: string; code: string; address: string; city: string; state: string; country: string;
@@ -42,6 +32,7 @@ export default function WarehouseList() {
   const { hasRole } = useAuth();
   const { enqueueSnackbar } = useSnackbar();
   const { confirm, PasswordConfirmGate } = usePasswordConfirm();
+  const navigate = useNavigate();
   const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
   const [users, setUsers] = useState<UserOption[]>([]);
   const [loading, setLoading] = useState(true);
@@ -55,8 +46,6 @@ export default function WarehouseList() {
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   const [bulkDeleteConfirm, setBulkDeleteConfirm] = useState(false);
-  const [viewId, setViewId] = useState<number | null>(null);
-  const [viewWh, setViewWh] = useState<WarehouseDetails | null>(null);
 
   const handleSort = (field: string) => {
     if (sortBy === field) setSortDir(d => d === 'asc' ? 'desc' : 'asc');
@@ -90,10 +79,7 @@ export default function WarehouseList() {
 
   useEffect(() => { loadWarehouses(); loadUsers(); }, [loadWarehouses, loadUsers]);
 
-  useEffect(() => {
-    if (!viewId) { setViewWh(null); return; }
-    api.get(`/warehouses/${viewId}/materials`).then(r => setViewWh(r.data)).catch(() => setViewId(null));
-  }, [viewId]);
+
 
   const handleOpen = (wh: Warehouse | null = null) => {
     if (wh) { setEditing(wh); setForm({ name: wh.name, code: wh.code || '', address: wh.address || '', city: wh.city || '', state: wh.state || '', country: wh.country || 'Philippines', manager_id: wh.manager_id ? String(wh.manager_id) : '', capacity: wh.capacity ? String(wh.capacity) : '' }); }
@@ -191,7 +177,7 @@ export default function WarehouseList() {
                 </td>
                 <td className="px-4 py-3 text-right">
                   <div className="flex items-center justify-end gap-1">
-                    <Button variant="ghost" size="icon-sm" onClick={() => setViewId(wh.id)} title="View"><Eye className="size-4" /></Button>
+                    <Button variant="ghost" size="icon-sm" onClick={() => navigate(`/warehouses/${wh.id}`)} title="View"><Eye className="size-4" /></Button>
                     {canEdit && !showArchived && <Button variant="ghost" size="icon-sm" onClick={() => handleOpen(wh)} title="Edit"><SquarePen className="size-4" /></Button>}
                     {selectedIds.size === 0 && canEdit && !showArchived && <Button variant="ghost" size="icon-sm" onClick={() => setDeleteTarget(wh)} title="Delete" className="text-error-500"><Trash2 className="size-4" /></Button>}
                     {selectedIds.size === 0 && canEdit && showArchived && wh.is_active === false && <Button variant="ghost" size="icon-sm" onClick={() => handleRestore(wh.id)} title="Restore" className="text-success-500"><CheckCircle className="size-4" /></Button>}
@@ -239,98 +225,7 @@ export default function WarehouseList() {
         message={`Archive ${selectedIds.size} selected warehouses? Materials inside them will be preserved.`}
         onConfirm={handleBulkArchive} onCancel={() => setBulkDeleteConfirm(false)} />
 
-      {/* View Modal */}
-      <Dialog open={!!viewId && !!viewWh} onOpenChange={(open) => { if (!open) setViewId(null); }}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>{viewWh?.name}</DialogTitle>
-            <p className="text-xs text-muted-foreground">Code: {viewWh?.code} {viewWh?.city ? `• ${viewWh.city}` : ''}</p>
-          </DialogHeader>
-          {canEdit && (
-            <div className="flex justify-end mt-1">
-              <Button size="sm" onClick={() => { setViewId(null); if (viewWh) handleOpen(viewWh); }}>
-                <SquarePen className="size-3.5" /> Edit
-              </Button>
-            </div>
-          )}
-          <div className="space-y-5 text-sm">
-            {/* Stats row */}
-            <div className="grid grid-cols-3 gap-3">
-              <Card className="p-3 text-center">
-                <p className="text-2xl font-bold">{viewWh?.total_items}</p>
-                <p className="text-xs text-muted-foreground mt-1">Total Materials</p>
-              </Card>
-              <Card className="p-3 text-center">
-                <p className={`text-2xl font-bold ${viewWh && viewWh.low_stock_count > 0 ? 'text-warning-500' : ''}`}>{viewWh?.low_stock_count}</p>
-                <p className="text-xs text-muted-foreground mt-1">Low Stock</p>
-              </Card>
-              <Card className="p-3 text-center">
-                <p className="text-2xl font-bold">{viewWh?.manager_name ? viewWh.manager_name.split(' ')[0] : '—'}</p>
-                <p className="text-xs text-muted-foreground mt-1">Manager</p>
-              </Card>
-            </div>
 
-            {/* Capacity utilization */}
-            {viewWh && viewWh.capacity != null && viewWh.capacity > 0 && (() => {
-              const pct = Math.min(100, Math.round((viewWh.total_items / viewWh.capacity) * 100));
-              const color = pct >= 90 ? 'bg-error-500' : pct >= 70 ? 'bg-warning-500' : 'bg-success-500';
-              return (
-                <Card className="p-3">
-                  <div className="flex justify-between text-xs mb-1.5">
-                    <span className="font-medium">Capacity Utilization</span>
-                    <span className="text-muted-foreground">{viewWh.total_items} / {viewWh.capacity} items ({pct}%)</span>
-                  </div>
-                  <div className="w-full h-2.5 rounded-full bg-surface overflow-hidden">
-                    <div className={`h-2.5 rounded-full transition-all ${color}`} style={{ width: `${pct}%` }} />
-                  </div>
-                  {pct >= 90 && <p className="text-xs text-error-500 mt-1">⚠ Near capacity — consider redistributing stock</p>}
-                </Card>
-              );
-            })()}
-
-            {/* Materials Table */}
-            <div>
-              <h3 className="font-semibold mb-2">Materials in this Warehouse</h3>
-              {viewWh && viewWh.materials.length === 0 ? (
-                <p className="text-muted-foreground">No materials stored in this warehouse.</p>
-              ) : (
-                <div className="rounded-lg border border-border overflow-hidden">
-                  <table className="w-full text-xs">
-                    <thead className="bg-surface-alt">
-                      <tr className="border-b border-border">
-                        <th className="text-left px-3 py-2 font-semibold">Material</th>
-                        <th className="text-left px-3 py-2 font-semibold">SKU</th>
-                        <th className="text-left px-3 py-2 font-semibold">Category</th>
-                        <th className="text-right px-3 py-2 font-semibold">Stock</th>
-                        <th className="text-right px-3 py-2 font-semibold">Status</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {viewWh?.materials.map(m => (
-                        <tr key={m.id} className="border-b border-border/50 hover:bg-surface-alt/50">
-                          <td className="px-3 py-2 font-medium">
-                            {m.name}
-                            {m.warehouse_location && <span className="ml-1 text-muted-foreground">({m.warehouse_location})</span>}
-                          </td>
-                          <td className="px-3 py-2 font-mono text-muted-foreground">{m.sku}</td>
-                          <td className="px-3 py-2 text-muted-foreground">{m.category_name || '—'}</td>
-                          <td className="px-3 py-2 text-right">{m.quantity} {m.unit}</td>
-                          <td className="px-3 py-2 text-right">
-                            {m.is_low_stock
-                              ? <Badge variant="warning">Low</Badge>
-                              : <Badge variant="success">OK</Badge>
-                            }
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
       <PasswordConfirmGate />
     </div>
   );

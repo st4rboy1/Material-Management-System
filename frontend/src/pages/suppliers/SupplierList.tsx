@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useSnackbar } from 'notistack';
+import { useNavigate } from 'react-router-dom';
 import { Plus, SquarePen, Trash2, Eye, Search, CheckCircle, Star } from 'lucide-react';
 import SortableHeader from '../../components/common/SortableHeader';
 import api from '../../services/api';
@@ -13,12 +14,10 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { usePasswordConfirm } from '../../hooks/usePasswordConfirm';
 
 interface Supplier { id:number; name:string; code:string; contact_person?:string; email?:string; phone?:string; city?:string; state?:string; country?:string; address?:string; website?:string; tax_id?:string; payment_terms?:string; rating:string; material_count?:number; is_active?:boolean; notes?:string; created_at?:string; updated_at?:string }
 interface Pagination { total:number; page:number; limit:number }
-interface SupplierPerformance { total_orders:number; received_orders:number; pending_orders:number; on_time_rate:number|null; avg_lead_days:number|null; total_received_value:number; recent_orders:{ id:string; status:string; total_amount:string; expected_delivery?:string; actual_delivery?:string; on_time?:boolean }[] }
 
 function StarRating({ value }: { value: number }) {
   return (
@@ -41,14 +40,12 @@ export default function SupplierList() {
   const [showArchived, setShowArchived] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   const [bulkDeleteConfirm, setBulkDeleteConfirm] = useState(false);
-  const [viewId, setViewId] = useState<number|null>(null);
-  const [viewSupplier, setViewSupplier] = useState<Supplier|null>(null);
-  const [supplierPerf, setSupplierPerf] = useState<SupplierPerformance|null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [formEditId, setFormEditId] = useState<number|null>(null);
   const { hasRole } = useAuth();
   const { enqueueSnackbar } = useSnackbar();
   const { confirm, PasswordConfirmGate } = usePasswordConfirm();
+  const navigate = useNavigate();
 
   const fetchSuppliers = useCallback(async () => {
     setLoading(true);
@@ -67,12 +64,6 @@ export default function SupplierList() {
   };
 
   useEffect(() => { fetchSuppliers(); }, [fetchSuppliers]);
-
-  useEffect(() => {
-    if (!viewId) { setViewSupplier(null); setSupplierPerf(null); return; }
-    api.get(`/suppliers/${viewId}`).then(r => setViewSupplier(r.data)).catch(() => setViewId(null));
-    api.get(`/suppliers/${viewId}/performance`).then(r => setSupplierPerf(r.data)).catch(() => setSupplierPerf(null));
-  }, [viewId]);
 
   const handleArchive = async () => {
     if (!await confirm()) return;
@@ -169,7 +160,7 @@ export default function SupplierList() {
                     </Badge>
                   </td>
                   <td className="px-4 py-3 text-right">
-                    <Button variant="ghost" size="icon-sm" onClick={() => setViewId(s.id)} title="View"><Eye size={16} /></Button>
+                    <Button variant="ghost" size="icon-sm" onClick={() => navigate(`/suppliers/${s.id}`)} title="View"><Eye size={16} /></Button>
                     {hasRole('admin','manager') && !showArchived && <Button variant="ghost" size="icon-sm" onClick={() => { setFormEditId(s.id); setFormOpen(true); }} title="Edit"><SquarePen size={16} /></Button>}
                     {selectedIds.size === 0 && hasRole('admin') && !showArchived && <Button variant="ghost" size="icon-sm" onClick={() => setDeleteId(s.id)} className="text-error-500" title="Delete"><Trash2 size={16} /></Button>}
                     {selectedIds.size === 0 && hasRole('admin') && showArchived && s.is_active === false && <Button variant="ghost" size="icon-sm" onClick={() => handleRestore(s.id)} className="text-success-500" title="Restore"><CheckCircle size={16} /></Button>}
@@ -195,111 +186,6 @@ export default function SupplierList() {
       <ConfirmDialog open={bulkDeleteConfirm} title={`Archive ${selectedIds.size} Suppliers`}
         message={`Archive ${selectedIds.size} selected suppliers? They can be restored later.`}
         onConfirm={handleBulkArchive} onCancel={() => setBulkDeleteConfirm(false)} />
-
-      {/* View Modal */}
-      <Dialog open={!!viewId && !!viewSupplier} onOpenChange={(open) => { if (!open) setViewId(null); }}>
-        <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>{viewSupplier?.name}</DialogTitle>
-            <p className="text-xs text-muted-foreground">Code: {viewSupplier?.code}</p>
-          </DialogHeader>
-          <div className="space-y-4 text-sm">
-            <div className="flex items-center gap-2">
-              <StarRating value={parseFloat(viewSupplier?.rating || '0')||0} />
-              {viewSupplier?.is_active != null && (
-                <Badge variant={viewSupplier.is_active ? 'success' : 'secondary'}>
-                  {viewSupplier.is_active ? 'Active' : 'Inactive'}
-                </Badge>
-              )}
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              {[['Contact Person', viewSupplier?.contact_person],['Email', viewSupplier?.email],['Phone', viewSupplier?.phone],['Website', viewSupplier?.website],['Tax ID', viewSupplier?.tax_id],['Payment Terms', viewSupplier?.payment_terms]].map(([label, val]) => (
-                <div key={label as string}><p className="text-xs text-muted-foreground">{label}</p><p className="font-medium">{val || '—'}</p></div>
-              ))}
-            </div>
-            {(viewSupplier?.address || viewSupplier?.city) && (
-              <div><p className="text-xs text-muted-foreground mb-1">Address</p>
-                <p>{[viewSupplier.address, viewSupplier.city, viewSupplier.state, viewSupplier.country].filter(Boolean).join(', ')}</p>
-              </div>
-            )}
-            {viewSupplier?.notes && <div><p className="text-xs text-muted-foreground mb-1">Notes</p><p>{viewSupplier.notes}</p></div>}
-
-            {/* Performance analytics */}
-            {supplierPerf && (
-              <div className="border-t border-border pt-4">
-                <h3 className="font-semibold mb-3">Supplier Performance</h3>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
-                  <div className="rounded-lg bg-surface-alt p-3 text-center">
-                    <p className="text-xl font-bold">{supplierPerf.total_orders}</p>
-                    <p className="text-xs text-muted-foreground mt-1">Total Orders</p>
-                  </div>
-                  <div className="rounded-lg bg-surface-alt p-3 text-center">
-                    <p className="text-xl font-bold">{supplierPerf.received_orders}</p>
-                    <p className="text-xs text-muted-foreground mt-1">Received</p>
-                  </div>
-                  <div className="rounded-lg bg-surface-alt p-3 text-center">
-                    <p className={`text-xl font-bold ${supplierPerf.on_time_rate != null && supplierPerf.on_time_rate >= 80 ? 'text-success-500' : supplierPerf.on_time_rate != null ? 'text-warning-500' : ''}`}>
-                      {supplierPerf.on_time_rate != null ? `${supplierPerf.on_time_rate}%` : '—'}
-                    </p>
-                    <p className="text-xs text-muted-foreground mt-1">On-Time Rate</p>
-                  </div>
-                  <div className="rounded-lg bg-surface-alt p-3 text-center">
-                    <p className="text-xl font-bold">{supplierPerf.avg_lead_days != null ? `${supplierPerf.avg_lead_days}d` : '—'}</p>
-                    <p className="text-xs text-muted-foreground mt-1">Avg Lead Time</p>
-                  </div>
-                </div>
-                {supplierPerf.recent_orders.length > 0 && (
-                  <div className="rounded-lg border border-border overflow-hidden">
-                    <div className="px-3 py-2 bg-surface-alt text-xs font-semibold border-b border-border">Recent Orders</div>
-                    <table className="w-full text-xs">
-                      <thead className="bg-surface-alt">
-                        <tr className="border-b border-border">
-                          <th className="text-left px-3 py-1.5 font-semibold">Order ID</th>
-                          <th className="text-left px-3 py-1.5 font-semibold">Status</th>
-                          <th className="text-right px-3 py-1.5 font-semibold">Amount</th>
-                          <th className="text-center px-3 py-1.5 font-semibold">On-Time</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {supplierPerf.recent_orders.map(o => (
-                          <tr key={o.id} className="border-b border-border/50">
-                            <td className="px-3 py-1.5 font-mono">{o.id.slice(0,8)}…</td>
-                            <td className="px-3 py-1.5">
-                              <Badge variant={
-                                o.status === 'received' ? 'success' :
-                                o.status === 'pending' ? 'warning' :
-                                'secondary'
-                              }>{o.status}</Badge>
-                            </td>
-                            <td className="px-3 py-1.5 text-right">${parseFloat(o.total_amount).toLocaleString()}</td>
-                            <td className="px-3 py-1.5 text-center">
-                              {o.on_time == null ? <span className="text-muted-foreground">—</span>
-                                : o.on_time ? <span className="text-success-500">✓</span>
-                                : <span className="text-error-500">✗</span>}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </div>
-            )}
-
-            <div className="grid grid-cols-2 gap-3 text-xs text-muted-foreground">
-              {viewSupplier?.created_at && <div>Created: {new Date(viewSupplier.created_at).toLocaleString()}</div>}
-              {viewSupplier?.updated_at && <div>Updated: {new Date(viewSupplier.updated_at).toLocaleString()}</div>}
-            </div>
-          </div>
-          {hasRole('admin','manager') && viewSupplier && (
-            <DialogFooter>
-              <Button onClick={() => { setViewId(null); setFormEditId(viewSupplier.id); setFormOpen(true); }}>
-                <SquarePen size={14} /> Edit
-              </Button>
-            </DialogFooter>
-          )}
-        </DialogContent>
-      </Dialog>
 
       {/* Form Modal */}
       {formOpen && (
