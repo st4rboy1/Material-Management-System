@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useSnackbar } from 'notistack';
-import { ArrowLeft, AlertTriangle, SquarePen } from 'lucide-react';
+import { ArrowLeft, AlertTriangle, SquarePen, TrendingUp, TrendingDown, Clock, Link } from 'lucide-react';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { Card } from '@/components/ui/card';
@@ -19,12 +19,26 @@ interface MaterialDetail {
   created_at?: string; updated_at?: string;
 }
 
+interface Transaction {
+  id: string;
+  reference_number?: string;
+  type: string;
+  quantity: number;
+  unit_price?: number;
+  total_price?: number;
+  created_at: string;
+  performed_by_name: string;
+  from_warehouse_name?: string;
+  to_warehouse_name?: string;
+}
+
 export default function MaterialDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { enqueueSnackbar } = useSnackbar();
   const { hasRole } = useAuth();
   const [material, setMaterial] = useState<MaterialDetail | null>(null);
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(true);
   const [formOpen, setFormOpen] = useState(false);
 
@@ -42,6 +56,14 @@ export default function MaterialDetail() {
 
   useEffect(() => { fetchMaterial(); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Fetch transaction history for this material
+  useEffect(() => {
+    if (!material?.sku) return;
+    api.get(`/transactions?search=${encodeURIComponent(material.sku)}&limit=10&sort_by=created_at&sort_order=desc`)
+      .then(r => setTransactions(r.data.data || []))
+      .catch(() => setTransactions([]));
+  }, [material?.sku]);
+
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
@@ -53,9 +75,24 @@ export default function MaterialDetail() {
   if (!material) return null;
 
   const totalValue = parseFloat(String(material.quantity)) * parseFloat(String(material.unit_price));
+  const stockPercentage = material.maximum_stock 
+    ? Math.round((parseFloat(String(material.quantity)) / material.maximum_stock) * 100)
+    : 0;
+
+  const getTransactionBadgeVariant = (type: string): 'success' | 'destructive' | 'info' | 'purple' | 'warning' => {
+    const variants: Record<string, 'success' | 'destructive' | 'info' | 'purple' | 'warning'> = {
+      purchase: 'success',
+      issue: 'destructive',
+      return: 'info',
+      transfer: 'purple',
+      adjustment: 'warning',
+    };
+    return variants[type] || 'secondary' as any;
+  };
 
   return (
-    <div className="max-w-3xl mx-auto space-y-6">
+    <div className="max-w-6xl mx-auto space-y-6">
+      {/* Header */}
       <div className="flex items-center justify-between">
         <Button variant="ghost" size="sm" onClick={() => navigate('/materials')}>
           <ArrowLeft className="size-4" /> Back to Materials
@@ -67,80 +104,224 @@ export default function MaterialDetail() {
         )}
       </div>
 
-      <div className="flex items-start justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold">{material.name}</h1>
-          <p className="text-sm text-muted-foreground mt-1">SKU: {material.sku}</p>
+      {/* Title Section */}
+      <div className="flex items-start justify-between gap-4">
+        <div className="flex-1">
+          <h1 className="text-3xl font-bold">{material.name}</h1>
+          <div className="flex items-center gap-3 mt-2">
+            <Badge variant="outline">SKU: {material.sku}</Badge>
+            {material.barcode && <Badge variant="outline">Barcode: {material.barcode}</Badge>}
+          </div>
         </div>
-        <div className="flex gap-2">
-          {material.is_low_stock && <Badge variant="warning">Low Stock</Badge>}
-          {material.is_active === false && <Badge variant="secondary">Archived</Badge>}
+        <div className="flex flex-col gap-2">
+          {material.is_low_stock && <Badge variant="warning" className="h-fit">Low Stock</Badge>}
+          {material.is_active === false && <Badge variant="secondary" className="h-fit">Archived</Badge>}
         </div>
       </div>
 
+      {/* Low Stock Warning */}
       {material.is_low_stock && (
-        <div className="flex items-center gap-2 p-3 rounded-lg bg-warning-50 dark:bg-warning-500/10 border border-warning-200 dark:border-warning-500/30 text-warning-700 dark:text-warning-400 text-sm">
-          <AlertTriangle className="h-4 w-4 shrink-0" /> Low stock warning — reorder soon
+        <div className="flex items-center gap-3 p-4 rounded-lg bg-warning-50 dark:bg-warning-500/10 border border-warning-200 dark:border-warning-500/30">
+          <AlertTriangle className="h-5 w-5 text-warning-600 dark:text-warning-400 shrink-0" />
+          <div className="flex-1">
+            <p className="font-semibold text-warning-900 dark:text-warning-300">Low Stock Warning</p>
+            <p className="text-sm text-warning-800 dark:text-warning-400">Current stock is below minimum reorder point. Consider placing a new purchase order.</p>
+          </div>
         </div>
       )}
 
-      <Card className="p-6 space-y-5">
-        <div className="grid grid-cols-3 gap-4 text-sm">
-          <div>
-            <p className="text-xs text-muted-foreground">Quantity</p>
-            <p className="font-semibold text-2xl">{material.quantity} <span className="text-sm font-normal text-muted-foreground">{material.unit}</span></p>
-          </div>
-          <div>
-            <p className="text-xs text-muted-foreground">Unit Price</p>
-            <p className="font-semibold text-2xl">₱{parseFloat(String(material.unit_price)).toFixed(2)}</p>
-          </div>
-          <div>
-            <p className="text-xs text-muted-foreground">Total Value</p>
-            <p className="font-semibold text-2xl">₱{isNaN(totalValue) ? '0.00' : totalValue.toFixed(2)}</p>
-          </div>
-        </div>
-
-        <Separator />
-
-        <div className="grid grid-cols-2 gap-4 text-sm">
-          {[
-            ['Category', material.category_name],
-            ['Supplier', material.supplier_name],
-            ['Warehouse', material.warehouse_name],
-            ['Location', material.warehouse_location],
-            ['Barcode', material.barcode],
-            ['Unit', material.unit],
-          ].map(([label, val]) => (
-            <div key={label as string}>
-              <p className="text-xs text-muted-foreground">{label}</p>
-              <p className="font-medium">{val || '—'}</p>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        {/* Main Content */}
+        <div className="lg:col-span-2 space-y-5">
+          {/* Key Metrics */}
+          <Card className="p-6 space-y-5">
+            <div className="space-y-3">
+              <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Stock Levels</h2>
+              <div className="grid grid-cols-3 gap-4">
+                <div className="p-4 rounded-lg bg-surface-alt border border-border">
+                  <p className="text-xs text-muted-foreground mb-2">Current Stock</p>
+                  <p className="text-3xl font-bold text-primary-600 dark:text-primary-400">{material.quantity}</p>
+                  <p className="text-xs text-muted-foreground mt-1">{material.unit}</p>
+                </div>
+                <div className="p-4 rounded-lg bg-surface-alt border border-border">
+                  <p className="text-xs text-muted-foreground mb-2">Unit Price</p>
+                  <p className="text-2xl font-bold">₱{parseFloat(String(material.unit_price)).toFixed(2)}</p>
+                </div>
+                <div className="p-4 rounded-lg bg-surface-alt border border-primary-200 dark:border-primary-500/30">
+                  <p className="text-xs text-muted-foreground mb-2">Total Value</p>
+                  <p className="text-2xl font-bold text-primary-600 dark:text-primary-400">₱{isNaN(totalValue) ? '0.00' : totalValue.toFixed(2)}</p>
+                </div>
+              </div>
             </div>
-          ))}
+
+            {material.maximum_stock && (
+              <>
+                <Separator />
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-semibold text-muted-foreground">Capacity: {stockPercentage}%</h3>
+                    <span className="text-xs text-muted-foreground">{material.quantity} / {material.maximum_stock}</span>
+                  </div>
+                  <div className="w-full h-3 bg-surface-alt rounded-full overflow-hidden border border-border">
+                    <div
+                      className={`h-full transition-all ${
+                        stockPercentage < 25
+                          ? 'bg-destructive'
+                          : stockPercentage < 50
+                          ? 'bg-warning'
+                          : stockPercentage < 75
+                          ? 'bg-info'
+                          : 'bg-success'
+                      }`}
+                      style={{ width: `${Math.min(stockPercentage, 100)}%` }}
+                    />
+                  </div>
+                </div>
+              </>
+            )}
+          </Card>
+
+          {/* Information Grid */}
+          <Card className="p-6 space-y-5">
+            <div>
+              <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-4">Details</h2>
+              <div className="grid grid-cols-2 gap-4 text-sm">
+                {[
+                  ['Category', material.category_name],
+                  ['Supplier', material.supplier_name],
+                  ['Warehouse', material.warehouse_name],
+                  ['Location', material.warehouse_location],
+                ].map(([label, val]) => (
+                  <div key={label as string} className="p-3 rounded-lg bg-surface-alt">
+                    <p className="text-xs text-muted-foreground mb-1">{label}</p>
+                    <p className="font-semibold">{val || '—'}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </Card>
+
+          {/* Stock Levels (Min/Max/Reorder) */}
+          {(material.minimum_stock != null || material.maximum_stock != null || material.reorder_point != null) && (
+            <Card className="p-6 space-y-4">
+              <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Stock Configuration</h2>
+              <div className="grid grid-cols-3 gap-4">
+                <div className="p-4 rounded-lg bg-surface-alt border border-border">
+                  <p className="text-xs text-muted-foreground mb-2">Minimum Stock</p>
+                  <p className="text-xl font-bold">{material.minimum_stock ?? '—'}</p>
+                </div>
+                <div className="p-4 rounded-lg bg-surface-alt border border-info-200 dark:border-info-500/30">
+                  <p className="text-xs text-muted-foreground mb-2">Reorder Point</p>
+                  <p className="text-xl font-bold text-info-600 dark:text-info-400">{material.reorder_point ?? '—'}</p>
+                </div>
+                <div className="p-4 rounded-lg bg-surface-alt border border-border">
+                  <p className="text-xs text-muted-foreground mb-2">Maximum Stock</p>
+                  <p className="text-xl font-bold">{material.maximum_stock ?? '—'}</p>
+                </div>
+              </div>
+            </Card>
+          )}
+
+          {/* Description */}
+          {material.description && (
+            <Card className="p-6 space-y-3">
+              <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Description</h2>
+              <p className="text-sm leading-relaxed text-foreground">{material.description}</p>
+            </Card>
+          )}
+
+          {/* Recent Transactions */}
+          {transactions.length > 0 && (
+            <Card className="p-6 space-y-4">
+              <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Recent Activity</h2>
+              <div className="space-y-3">
+                {transactions.slice(0, 5).map((txn) => (
+                  <Button
+                    key={txn.id}
+                    variant="ghost"
+                    className="w-full h-auto justify-start p-3 rounded-lg hover:bg-surface-alt border border-border"
+                    onClick={() => navigate(`/transactions/${txn.id}`)}
+                  >
+                    <div className="flex items-center gap-3 w-full">
+                      <Badge variant={getTransactionBadgeVariant(txn.type)} className="shrink-0">
+                        {txn.type}
+                      </Badge>
+                      <div className="flex-1 text-left">
+                        <p className="text-sm font-medium">
+                          {txn.quantity > 0 ? <TrendingUp className="inline h-3 w-3 mr-1" /> : <TrendingDown className="inline h-3 w-3 mr-1" />}
+                          {txn.quantity > 0 ? '+' : ''}{txn.quantity}
+                        </p>
+                        <p className="text-xs text-muted-foreground">{txn.reference_number || 'No reference'}</p>
+                      </div>
+                      <div className="text-right text-xs text-muted-foreground shrink-0">
+                        <p>{new Date(txn.created_at).toLocaleDateString()}</p>
+                      </div>
+                    </div>
+                  </Button>
+                ))}
+              </div>
+              {transactions.length > 5 && (
+                <Button
+                  variant="outline"
+                  className="w-full"
+                  onClick={() => navigate(`/transactions?search=${encodeURIComponent(material.sku)}`)}
+                >
+                  <Clock className="size-3.5 mr-2" /> View All Transactions
+                </Button>
+              )}
+            </Card>
+          )}
         </div>
 
-        {(material.minimum_stock != null || material.maximum_stock != null || material.reorder_point != null) && (
-          <>
+        {/* Sidebar */}
+        <div className="space-y-5">
+          {/* Quick Info */}
+          <Card className="p-5 space-y-4">
+            <div>
+              <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3">Status</h3>
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-sm p-2 rounded bg-surface-alt">
+                  <span className="text-muted-foreground">Stock Status</span>
+                  <Badge variant={material.is_low_stock ? 'warning' : 'success'}>
+                    {material.is_low_stock ? 'Low' : 'OK'}
+                  </Badge>
+                </div>
+              </div>
+            </div>
             <Separator />
-            <div className="grid grid-cols-3 gap-4 text-sm">
-              <div><p className="text-xs text-muted-foreground">Min Stock</p><p>{material.minimum_stock ?? '—'}</p></div>
-              <div><p className="text-xs text-muted-foreground">Max Stock</p><p>{material.maximum_stock ?? '—'}</p></div>
-              <div><p className="text-xs text-muted-foreground">Reorder Point</p><p>{material.reorder_point ?? '—'}</p></div>
+            <div>
+              <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3">Timestamps</h3>
+              <div className="space-y-2 text-xs">
+                {material.created_at && (
+                  <div>
+                    <p className="text-muted-foreground">Created</p>
+                    <p className="font-medium">{new Date(material.created_at).toLocaleDateString()}</p>
+                  </div>
+                )}
+                {material.updated_at && (
+                  <div>
+                    <p className="text-muted-foreground">Last Updated</p>
+                    <p className="font-medium">{new Date(material.updated_at).toLocaleDateString()}</p>
+                  </div>
+                )}
+              </div>
             </div>
-          </>
-        )}
+          </Card>
 
-        {material.description && (
-          <div className="text-sm">
-            <p className="text-xs text-muted-foreground mb-1">Description</p>
-            <p className="p-3 rounded-lg bg-surface-alt">{material.description}</p>
-          </div>
-        )}
-
-        <div className="grid grid-cols-2 gap-4 text-xs text-muted-foreground">
-          {material.created_at && <div>Created: {new Date(material.created_at).toLocaleString()}</div>}
-          {material.updated_at && <div>Updated: {new Date(material.updated_at).toLocaleString()}</div>}
+          {/* Quick Actions */}
+          <Card className="p-5 space-y-3">
+            <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Quick Actions</h3>
+            <Button variant="outline" className="w-full justify-start" onClick={() => navigate(`/transactions?search=${encodeURIComponent(material.sku)}`)}>
+              <Clock className="size-3.5 mr-2" /> View All Transactions
+            </Button>
+            {hasRole('admin', 'manager') && (
+              <Button variant="outline" className="w-full justify-start" onClick={() => navigate(`/purchase-orders?material=${material.id}`)}>
+                <Link className="size-3.5 mr-2" /> Related Purchase Orders
+              </Button>
+            )}
+          </Card>
         </div>
-      </Card>
+      </div>
 
       {formOpen && (
         <MaterialForm

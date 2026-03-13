@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useSnackbar } from 'notistack';
 import { Plus, SquarePen, Trash2, Search, Eye, CheckCircle } from 'lucide-react';
 import SortableHeader from '../../components/common/SortableHeader';
@@ -18,15 +19,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 
 interface Category { id: number; name: string; description?: string; color?: string; material_count?: number; is_active: boolean; created_at?: string; updated_at?: string; parent_name?: string }
 interface CategoryForm { name: string; description: string; color: string }
-interface CategoryMaterial {
-  id: number; name: string; sku: string; barcode?: string;
-  quantity: number; minimum_stock: number; unit: string; unit_price: number;
-  is_low_stock: boolean; supplier_name?: string; warehouse_name?: string;
-}
-interface CategoryDetails {
-  id: number; name: string; description?: string; parent_name?: string;
-  materials: CategoryMaterial[]; total_items: number; low_stock_count: number;
-}
 
 export default function CategoryList() {
   const [categories, setCategories] = useState<Category[]>([]);
@@ -36,13 +28,12 @@ export default function CategoryList() {
   const [form, setForm] = useState<CategoryForm>({ name: '', description: '', color: '' });
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const [showArchived, setShowArchived] = useState(false);
-  const [viewId, setViewId] = useState<number | null>(null);
-  const [viewCat, setViewCat] = useState<CategoryDetails | null>(null);
   const [search, setSearch] = useState('');
   const [sortBy, setSortBy] = useState('name');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   const [bulkDeleteConfirm, setBulkDeleteConfirm] = useState(false);
+  const navigate = useNavigate();
   const { hasRole } = useAuth();
   const { enqueueSnackbar } = useSnackbar();
   const { confirm, PasswordConfirmGate } = usePasswordConfirm();
@@ -59,11 +50,6 @@ export default function CategoryList() {
     finally { setLoading(false); }
   };
   useEffect(() => { fetchCategories(); }, [showArchived]);
-
-  useEffect(() => {
-    if (!viewId) { setViewCat(null); return; }
-    api.get(`/categories/${viewId}/materials`).then(r => setViewCat(r.data)).catch(() => setViewId(null));
-  }, [viewId]);
 
   const filtered = useMemo(() => {
     let result = categories;
@@ -193,7 +179,7 @@ export default function CategoryList() {
                 </td>
                 <td className="px-4 py-3 text-right">
                   <div className="flex items-center justify-end gap-1">
-                    <Button variant="ghost" size="icon-sm" onClick={() => setViewId(cat.id)} title="View"><Eye className="h-4 w-4" /></Button>
+                    <Button variant="ghost" size="icon-sm" onClick={() => navigate(`/categories/${cat.id}`)} title="View"><Eye className="h-4 w-4" /></Button>
                     {hasRole('admin', 'manager') && !showArchived && <Button variant="ghost" size="icon-sm" onClick={() => openDialog(cat)} title="Edit"><SquarePen className="h-4 w-4" /></Button>}
                     {selectedIds.size === 0 && hasRole('admin') && !showArchived && <Button variant="ghost" size="icon-sm" className="text-error-500" onClick={() => setDeleteId(cat.id)} title="Delete"><Trash2 className="h-4 w-4" /></Button>}
                     {selectedIds.size === 0 && hasRole('admin') && showArchived && cat.is_active === false && <Button variant="ghost" size="icon-sm" className="text-success-500" onClick={() => handleRestore(cat.id)} title="Restore"><CheckCircle className="h-4 w-4" /></Button>}
@@ -248,82 +234,7 @@ export default function CategoryList() {
         message={`Archive ${selectedIds.size} selected categories? Categories with active materials cannot be archived.`}
         onConfirm={handleBulkArchive} onCancel={() => setBulkDeleteConfirm(false)} />
 
-      {/* View Modal */}
-      <Dialog open={!!viewId && !!viewCat} onOpenChange={(open) => { if (!open) setViewId(null); }}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-          {viewCat && (
-            <>
-              <DialogHeader>
-                <div className="flex items-center justify-between">
-                  <div>
-                    <DialogTitle>{viewCat.name}</DialogTitle>
-                    {viewCat.parent_name && <p className="text-xs text-muted-foreground mt-1">Parent: {viewCat.parent_name}</p>}
-                  </div>
-                  {hasRole('admin', 'manager') && (
-                    <Button size="sm" onClick={() => {
-                      const cat = categories.find(c => c.id === viewId);
-                      if (cat) { setViewId(null); openDialog(cat); }
-                    }}>
-                      <SquarePen className="h-3.5 w-3.5" /> Edit
-                    </Button>
-                  )}
-                </div>
-              </DialogHeader>
-              <div className="space-y-5 text-sm">
-                <div className="grid grid-cols-2 gap-3">
-                  <Card className="p-3 text-center">
-                    <p className="text-2xl font-bold">{viewCat.total_items}</p>
-                    <p className="text-xs text-muted-foreground mt-1">Total Materials</p>
-                  </Card>
-                  <Card className="p-3 text-center">
-                    <p className={`text-2xl font-bold ${viewCat.low_stock_count > 0 ? 'text-warning-500' : ''}`}>{viewCat.low_stock_count}</p>
-                    <p className="text-xs text-muted-foreground mt-1">Low Stock</p>
-                  </Card>
-                </div>
-                {viewCat.description && <p className="text-muted-foreground">{viewCat.description}</p>}
 
-                <div>
-                  <h3 className="font-semibold mb-2">Materials in this Category</h3>
-                  {viewCat.materials.length === 0 ? (
-                    <p className="text-muted-foreground">No materials in this category yet.</p>
-                  ) : (
-                    <Card className="overflow-hidden">
-                      <table className="w-full text-xs">
-                        <thead className="bg-surface-alt">
-                          <tr className="border-b border-border">
-                            <th className="text-left px-3 py-2 font-semibold">Material</th>
-                            <th className="text-left px-3 py-2 font-semibold">SKU</th>
-                            <th className="text-left px-3 py-2 font-semibold">Warehouse</th>
-                            <th className="text-right px-3 py-2 font-semibold">Stock</th>
-                            <th className="text-right px-3 py-2 font-semibold">Unit Price</th>
-                            <th className="text-right px-3 py-2 font-semibold">Status</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {viewCat.materials.map(m => (
-                            <tr key={m.id} className="border-b border-border/50 hover:bg-surface-alt/50">
-                              <td className="px-3 py-2 font-medium">{m.name}</td>
-                              <td className="px-3 py-2 font-mono text-muted-foreground">{m.sku}</td>
-                              <td className="px-3 py-2 text-muted-foreground">{m.warehouse_name || '—'}</td>
-                              <td className="px-3 py-2 text-right">{m.quantity} {m.unit}</td>
-                              <td className="px-3 py-2 text-right">₱{Number(m.unit_price).toLocaleString()}</td>
-                              <td className="px-3 py-2 text-right">
-                                <Badge variant={m.is_low_stock ? 'warning' : 'success'}>
-                                  {m.is_low_stock ? 'Low Stock' : 'OK'}
-                                </Badge>
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </Card>
-                  )}
-                </div>
-              </div>
-            </>
-          )}
-        </DialogContent>
-      </Dialog>
       <PasswordConfirmGate />
     </div>
   );

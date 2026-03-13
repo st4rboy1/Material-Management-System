@@ -1,0 +1,416 @@
+import { useState, useEffect } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { useSnackbar } from 'notistack';
+import { ArrowLeft, Edit2, Package, AlertCircle } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { cn } from '@/lib/utils';
+import api from '../../services/api';
+import { usePasswordConfirm } from '../../hooks/usePasswordConfirm';
+
+interface Material {
+  id: number;
+  name: string;
+  sku: string;
+  warehouse_name: string;
+  quantity: number;
+  unit: string;
+  unit_price: number;
+  minimum_stock: number;
+  is_low_stock: boolean;
+}
+
+interface Category {
+  id: number;
+  name: string;
+  description: string;
+  color: string;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+interface CategoryDetails extends Category {
+  materials: Material[];
+  total_items: number;
+  low_stock_count: number;
+}
+
+export default function CategoryDetail() {
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const { enqueueSnackbar } = useSnackbar();
+  const { confirm, PasswordConfirmGate } = usePasswordConfirm();
+  const [category, setCategory] = useState<CategoryDetails | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [editForm, setEditForm] = useState({ name: '', description: '', color: '' });
+  const [editLoading, setEditLoading] = useState(false);
+
+  useEffect(() => {
+    if (id) {
+      api
+        .get(`/categories/${id}/materials`)
+        .then((res) => {
+          setCategory(res.data.data || res.data);
+        })
+        .catch(() => {
+          enqueueSnackbar('Failed to load category', { variant: 'error' });
+          navigate('/categories');
+        })
+        .finally(() => setLoading(false));
+    }
+  }, [id, navigate, enqueueSnackbar]);
+
+  const handleEditOpen = () => {
+    if (category) {
+      setEditForm({ name: category.name, description: category.description || '', color: category.color || '' });
+      setEditDialogOpen(true);
+    }
+  };
+
+  const handleEditSave = async () => {
+    if (!await confirm()) return;
+    setEditLoading(true);
+    try {
+      await api.put(`/categories/${id}`, editForm);
+      enqueueSnackbar('Category updated', { variant: 'success' });
+      setEditDialogOpen(false);
+      // Refresh the page
+      api
+        .get(`/categories/${id}/materials`)
+        .then((res) => setCategory(res.data.data || res.data))
+        .catch(() => enqueueSnackbar('Failed to refresh category', { variant: 'error' }));
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { error?: string } } };
+      enqueueSnackbar(axiosErr.response?.data?.error || 'Failed to update category', { variant: 'error' });
+    } finally {
+      setEditLoading(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-screen">
+        <div className="text-muted-foreground">Loading...</div>
+      </div>
+    );
+  }
+
+  if (!category) {
+    return (
+      <div className="flex items-center justify-center h-screen">
+        <div className="text-destructive">Category not found</div>
+      </div>
+    );
+  }
+
+  const colorDot = category.color || '#6B7280';
+  const statusColor = category.is_active ? 'text-success-600 dark:text-success-400' : 'text-muted-foreground';
+  const statusBg = category.is_active ? 'bg-success-50 dark:bg-success-500/10' : 'bg-muted/50';
+
+  return (
+    <div className="min-h-screen bg-background dark:bg-background">
+      {/* Header */}
+      <div className="sticky top-0 z-40 border-b border-border bg-surface dark:bg-surface/95 backdrop-blur-sm">
+        <div className="px-6 py-4 flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => navigate('/categories')}
+              className="h-8 w-8 p-0 hover:bg-muted"
+            >
+              <ArrowLeft size={16} />
+            </Button>
+            <div>
+              <h1 className="text-2xl font-bold text-foreground flex items-center gap-3">
+                <div
+                  className="w-4 h-4 rounded-full border border-border"
+                  style={{ backgroundColor: colorDot }}
+                  title={`Color: ${category.color}`}
+                />
+                {category.name}
+              </h1>
+              <p className="text-sm text-muted-foreground mt-1">Category details & materials</p>
+            </div>
+          </div>
+          <Button
+            size="sm"
+            onClick={handleEditOpen}
+            className="gap-2 bg-primary hover:bg-primary/90"
+          >
+            <Edit2 size={14} />
+            Edit
+          </Button>
+        </div>
+      </div>
+
+      {/* Main content - 3 column grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 p-6 max-w-7xl mx-auto">
+        {/* Main content area (2 columns) */}
+        <div className="lg:col-span-2 space-y-6">
+          {/* Status banner */}
+          {!category.is_active && (
+            <div className="p-4 bg-warning-50 dark:bg-warning-500/10 border border-warning-200 dark:border-warning-500/30 rounded-lg flex gap-3">
+              <AlertCircle className="h-5 w-5 shrink-0 mt-0.5 text-warning-600 dark:text-warning-400" />
+              <div>
+                <p className="font-medium text-warning-900 dark:text-warning-200">Inactive Category</p>
+                <p className="text-sm text-warning-800 dark:text-warning-300 mt-0.5">
+                  This category is archived and cannot be assigned to new materials.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* Description card */}
+          <div className="bg-surface dark:bg-surface/50 border border-border rounded-lg p-5">
+            <h2 className="text-sm font-semibold text-muted-foreground mb-3 uppercase tracking-wide">
+              Description
+            </h2>
+            <p className="text-foreground leading-relaxed">
+              {category.description || (
+                <span className="text-muted-foreground italic">No description provided</span>
+              )}
+            </p>
+          </div>
+
+          {/* Materials table */}
+          <div className="bg-surface dark:bg-surface/50 border border-border rounded-lg overflow-hidden">
+            <div className="border-b border-border p-5 bg-muted/30 dark:bg-muted/10">
+              <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
+                Materials ({category.materials.length})
+              </h2>
+            </div>
+
+            {category.materials.length === 0 ? (
+              <div className="p-12 text-center">
+                <Package className="h-12 w-12 text-muted-foreground/30 mx-auto mb-3" />
+                <p className="text-muted-foreground">No materials in this category</p>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead className="border-b border-border">
+                    <tr className="bg-muted/20 dark:bg-muted/5">
+                      <th className="text-left px-5 py-3 font-semibold text-muted-foreground">
+                        Material
+                      </th>
+                      <th className="text-left px-5 py-3 font-semibold text-muted-foreground">SKU</th>
+                      <th className="text-left px-5 py-3 font-semibold text-muted-foreground">
+                        Warehouse
+                      </th>
+                      <th className="text-right px-5 py-3 font-semibold text-muted-foreground">
+                        Stock
+                      </th>
+                      <th className="text-right px-5 py-3 font-semibold text-muted-foreground">
+                        Unit Price
+                      </th>
+                      <th className="text-center px-5 py-3 font-semibold text-muted-foreground">
+                        Status
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {category.materials.map((mat) => (
+                      <tr
+                        key={mat.id}
+                        className="border-b border-border hover:bg-muted/30 dark:hover:bg-muted/10 transition-colors cursor-pointer"
+                        onClick={() => navigate(`/materials/${mat.id}`)}
+                      >
+                        <td className="px-5 py-4 font-medium text-foreground">{mat.name}</td>
+                        <td className="px-5 py-4 text-muted-foreground">{mat.sku}</td>
+                        <td className="px-5 py-4 text-muted-foreground">{mat.warehouse_name}</td>
+                        <td className="text-right px-5 py-4">
+                          <span className={mat.is_low_stock ? 'text-destructive font-medium' : ''}>
+                            {mat.quantity} {mat.unit}
+                          </span>
+                        </td>
+                        <td className="text-right px-5 py-4 text-muted-foreground">
+                          ₱{(mat.unit_price || 0).toFixed(2)}
+                        </td>
+                        <td className="text-center px-5 py-4">
+                          <span
+                            className={`inline-block px-2 py-1 rounded text-xs font-medium ${
+                              mat.is_low_stock
+                                ? 'bg-destructive/10 dark:bg-destructive/20 text-destructive'
+                                : 'bg-success/10 dark:bg-success/20 text-success-600'
+                            }`}
+                          >
+                            {mat.is_low_stock ? 'Low' : 'OK'}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Sidebar */}
+        <div className="space-y-6">
+          {/* Category info card */}
+          <div className="bg-surface dark:bg-surface/50 border border-border rounded-lg p-5">
+            <div className="space-y-4">
+              <div>
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">
+                  Category Color
+                </p>
+                <div className="flex items-center gap-3">
+                  <div
+                    className="w-12 h-12 rounded-lg border-2 border-border shadow-sm"
+                    style={{ backgroundColor: colorDot }}
+                  />
+                  <div>
+                    <p className="font-mono text-sm text-foreground">{category.color}</p>
+                    <p className="text-xs text-muted-foreground mt-1">Hex color code</p>
+                  </div>
+                </div>
+              </div>
+
+              <hr className="border-border" />
+
+              <div>
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">
+                  Status
+                </p>
+                <div className={`inline-block px-3 py-1 rounded-full text-sm font-medium ${statusBg} ${statusColor}`}>
+                  {category.is_active ? 'Active' : 'Inactive'}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Statistics card */}
+          <div className="grid grid-cols-2 gap-4">
+            <div className="bg-surface dark:bg-surface/50 border border-border rounded-lg p-5 text-center">
+              <p className="text-3xl font-bold text-primary-500">{category.total_items}</p>
+              <p className="text-xs text-muted-foreground mt-2 uppercase tracking-wide font-medium">
+                Total Materials
+              </p>
+            </div>
+            <div className="bg-surface dark:bg-surface/50 border border-border rounded-lg p-5 text-center">
+              <p className={`text-3xl font-bold ${category.low_stock_count > 0 ? 'text-destructive' : 'text-success-600'}`}>
+                {category.low_stock_count}
+              </p>
+              <p className="text-xs text-muted-foreground mt-2 uppercase tracking-wide font-medium">
+                Low Stock
+              </p>
+            </div>
+          </div>
+
+          {/* Metadata card */}
+          <div className="bg-surface dark:bg-surface/50 border border-border rounded-lg p-5">
+            <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-4">
+              Metadata
+            </h3>
+            <div className="space-y-3 text-sm">
+              <div>
+                <p className="text-xs text-muted-foreground mb-1">Created</p>
+                <p className="text-foreground font-medium">
+                  {new Date(category.created_at).toLocaleDateString('en-US', {
+                    year: 'numeric',
+                    month: 'short',
+                    day: 'numeric',
+                  })}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground mb-1">Updated</p>
+                <p className="text-foreground font-medium">
+                  {new Date(category.updated_at).toLocaleDateString('en-US', {
+                    year: 'numeric',
+                    month: 'short',
+                    day: 'numeric',
+                  })}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Edit Dialog */}
+      <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Edit Category</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <Label>Name *</Label>
+              <Input
+                value={editForm.name}
+                onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
+                className="mt-1"
+              />
+            </div>
+            <div>
+              <Label>Description</Label>
+              <textarea
+                rows={3}
+                value={editForm.description}
+                onChange={(e) => setEditForm({ ...editForm, description: e.target.value })}
+                className="mt-1 w-full px-3 py-2 rounded-md border border-border bg-surface focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm resize-none"
+              />
+            </div>
+            <div>
+              <Label>Color Badge</Label>
+              <div className="flex flex-wrap gap-2 mt-2">
+                {['#ef4444', '#f97316', '#eab308', '#22c55e', '#14b8a6', '#3b82f6', '#6366f1', '#a855f7', '#ec4899', '#64748b'].map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    onClick={() => setEditForm({ ...editForm, color: editForm.color === c ? '' : c })}
+                    className={cn(
+                      'w-7 h-7 rounded-full border-2 transition-transform hover:scale-110 cursor-pointer',
+                      editForm.color === c ? 'border-gray-800 dark:border-white scale-110' : 'border-transparent'
+                    )}
+                    style={{ backgroundColor: c }}
+                    title={c}
+                  />
+                ))}
+                <button
+                  type="button"
+                  onClick={() => setEditForm({ ...editForm, color: '' })}
+                  className={cn(
+                    'w-7 h-7 rounded-full border-2 border-dashed border-border flex items-center justify-center text-muted-foreground text-xs hover:border-gray-400 cursor-pointer',
+                    !editForm.color && 'border-gray-800 dark:border-white'
+                  )}
+                  title="No color"
+                >
+                  ✕
+                </button>
+              </div>
+              {editForm.color && (
+                <p className="text-xs text-muted-foreground mt-1.5">
+                  Preview:{' '}
+                  <span className="inline-flex items-center gap-1">
+                    <span
+                      className="w-2.5 h-2.5 rounded-full"
+                      style={{ backgroundColor: editForm.color }}
+                    />
+                    {editForm.name || 'Category'}
+                  </span>
+                </p>
+              )}
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button onClick={handleEditSave} disabled={!editForm.name || editLoading}>
+              {editLoading ? 'Saving...' : 'Update'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <PasswordConfirmGate />
+    </div>
+  );
+}

@@ -170,3 +170,34 @@ body {
 
 /* ─── Transition defaults ─── */
 * { transition-property: color, background-color, border-color, box-shadow; transition-duration: 150ms; }
+
+/* ─── Dark mode select & option styling ─── */
+select {
+  color-scheme: light dark;
+}
+
+.dark select {
+  color-scheme: dark;
+}
+
+select option {
+  background-color: white;
+  color: black;
+}
+
+.dark select option {
+  background-color: #1e293b;
+  color: #f1f5f9;
+}
+
+select option:checked {
+  background: linear-gradient(#0d47a1, #0d47a1);
+  background-color: #0d47a1;
+  color: white;
+}
+
+.dark select option:checked {
+  background: linear-gradient(#4f46e5, #4f46e5);
+  background-color: #4f46e5;
+  color: #f1f5f9;
+}
