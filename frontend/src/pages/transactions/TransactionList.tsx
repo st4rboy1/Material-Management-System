@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useSnackbar } from 'notistack';
-import { Plus, SquarePen, Trash2, Eye, X, Search } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Plus, Trash2, Eye, X, Search } from 'lucide-react';
 import SortableHeader from '../../components/common/SortableHeader';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
@@ -14,8 +15,6 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Separator } from '@/components/ui/separator';
 
 const typeBadgeVariant: Record<string, 'success' | 'destructive' | 'info' | 'purple' | 'warning'> = {
   purchase: 'success',
@@ -47,17 +46,15 @@ export default function TransactionList() {
   const [dateTo, setDateTo] = useState('');
   const [sortBy, setSortBy] = useState('created_at');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
-  const [deleteId, setDeleteId] = useState<string|null>(null);
+  const [deleteId, setDeleteId] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [bulkDeleteConfirm, setBulkDeleteConfirm] = useState(false);
-  const [viewId, setViewId] = useState<string|null>(null);
-  const [viewTxn, setViewTxn] = useState<Transaction|null>(null);
   const [formOpen, setFormOpen] = useState(false);
-  const [formEditId, setFormEditId] = useState<string|null>(null);
   const { hasRole } = useAuth();
   const { enqueueSnackbar } = useSnackbar();
   const { confirm, PasswordConfirmGate } = usePasswordConfirm();
   const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const navigate = useNavigate();
 
   const fetchTransactions = useCallback(async () => {
     setLoading(true);
@@ -88,13 +85,8 @@ export default function TransactionList() {
   }, [fetchTransactions]);
 
   useEffect(() => {
-    api.get('/departments?limit=200').then(r => setDepartments(r.data.data || [])).catch(() => {});
+    api.get('/departments?limit=200').then(r => setDepartments(r.data.data || [])).catch(() => { });
   }, []);
-
-  useEffect(() => {
-    if (!viewId) { setViewTxn(null); return; }
-    api.get(`/transactions/${viewId}`).then(r => setViewTxn(r.data)).catch(() => setViewId(null));
-  }, [viewId]);
 
   const handleDelete = async (id: string) => {
     if (!await confirm()) return;
@@ -151,7 +143,7 @@ export default function TransactionList() {
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 items-end">
             <div>
               <label className="text-xs font-medium text-muted-foreground block mb-2">Type</label>
-              <select value={typeFilter} onChange={e => { setTypeFilter(e.target.value); setPagination(p=>({...p,page:1})); }}
+              <select value={typeFilter} onChange={e => { setTypeFilter(e.target.value); setPagination(p => ({ ...p, page: 1 })); }}
                 className="w-full px-3 py-2 rounded-lg border border-border bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
                 <option value="">All Types</option>
                 <option value="purchase">Purchase</option>
@@ -164,7 +156,7 @@ export default function TransactionList() {
             {departments.length > 0 && (
               <div>
                 <label className="text-xs font-medium text-muted-foreground block mb-2">Department</label>
-                <select value={departmentFilter} onChange={e => { setDepartmentFilter(e.target.value); setPagination(p=>({...p,page:1})); }}
+                <select value={departmentFilter} onChange={e => { setDepartmentFilter(e.target.value); setPagination(p => ({ ...p, page: 1 })); }}
                   className="w-full px-3 py-2 rounded-lg border border-border bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
                   <option value="">All Departments</option>
                   {departments.map(d => <option key={d.id} value={d.id}>{d.name} ({d.code})</option>)}
@@ -232,12 +224,12 @@ export default function TransactionList() {
                     {txn.type === 'transfer'
                       ? <span className="text-xs font-medium">{txn.from_warehouse_name || '?'} <span className="text-muted-foreground">→</span> {txn.to_warehouse_name || '?'}</span>
                       : txn.type === 'issue' && txn.from_warehouse_name
-                      ? <span className="text-xs font-medium">From: {txn.from_warehouse_name}</span>
-                      : txn.type === 'return' && txn.to_warehouse_name
-                      ? <span className="text-xs font-medium">To: {txn.to_warehouse_name}</span>
-                      : txn.type === 'purchase' && txn.to_warehouse_name
-                      ? <span className="text-xs font-medium">{txn.to_warehouse_name}</span>
-                      : <span className="text-muted-foreground text-xs">—</span>}
+                        ? <span className="text-xs font-medium">From: {txn.from_warehouse_name}</span>
+                        : txn.type === 'return' && txn.to_warehouse_name
+                          ? <span className="text-xs font-medium">To: {txn.to_warehouse_name}</span>
+                          : txn.type === 'purchase' && txn.to_warehouse_name
+                            ? <span className="text-xs font-medium">{txn.to_warehouse_name}</span>
+                            : <span className="text-muted-foreground text-xs">—</span>}
                   </td>
                   <td className="px-4 py-3">
                     {txn.department_name
@@ -251,8 +243,7 @@ export default function TransactionList() {
                   <td className="px-4 py-3">{txn.performed_by_name}</td>
                   <td className="px-4 py-3">{new Date(txn.created_at).toLocaleDateString()}</td>
                   <td className="px-4 py-3 text-right flex gap-1 justify-end">
-                    <Button variant="ghost" size="icon-sm" onClick={() => setViewId(txn.id)} title="View"><Eye className="size-4" /></Button>
-                    {hasRole('admin','manager') && <Button variant="ghost" size="icon-sm" onClick={() => { setFormEditId(String(txn.id)); setFormOpen(true); }} title="Edit"><SquarePen className="size-4" /></Button>}
+                    <Button variant="ghost" size="icon-sm" onClick={() => navigate(`/transactions/${txn.id}`)} title="View"><Eye className="size-4" /></Button>
                     {selectedIds.size === 0 && hasRole('admin') && <Button variant="ghost" size="icon-sm" onClick={() => setDeleteId(txn.id)} className="text-error-500 hover:bg-error-100" title="Delete"><Trash2 className="size-4" /></Button>}
                   </td>
                 </tr>
@@ -267,8 +258,8 @@ export default function TransactionList() {
           <div className="flex items-center justify-between px-4 py-3 border-t border-border text-sm">
             <span className="text-muted-foreground">Page {pagination.page} of {totalPages} ({pagination.total} items)</span>
             <div className="flex gap-1">
-              <Button variant="outline" size="sm" disabled={pagination.page <= 1} onClick={() => setPagination(p=>({...p,page:p.page-1}))}>Prev</Button>
-              <Button variant="outline" size="sm" disabled={pagination.page >= totalPages} onClick={() => setPagination(p=>({...p,page:p.page+1}))}>Next</Button>
+              <Button variant="outline" size="sm" disabled={pagination.page <= 1} onClick={() => setPagination(p => ({ ...p, page: p.page - 1 }))}>Prev</Button>
+              <Button variant="outline" size="sm" disabled={pagination.page >= totalPages} onClick={() => setPagination(p => ({ ...p, page: p.page + 1 }))}>Next</Button>
             </div>
           </div>
         )}
@@ -279,64 +270,12 @@ export default function TransactionList() {
         onConfirm={() => deleteId && handleDelete(deleteId)}
         onCancel={() => setDeleteId(null)} />
 
-      {/* View Modal */}
-      <Dialog open={!!viewId && !!viewTxn} onOpenChange={(open) => { if (!open) setViewId(null); }}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-          {viewTxn && (
-            <>
-              <DialogHeader className="flex flex-row items-start justify-between gap-4">
-                <div>
-                  <DialogTitle>{viewTxn.material_name}</DialogTitle>
-                  <p className="text-xs text-muted-foreground mt-1">{viewTxn.reference_number || 'No reference'}</p>
-                </div>
-                {hasRole('admin','manager') && (
-                  <Button size="sm" onClick={() => { setViewId(null); setFormEditId(String(viewTxn.id)); setFormOpen(true); }}>
-                    <SquarePen className="size-3.5" /> Edit
-                  </Button>
-                )}
-              </DialogHeader>
-              <Separator />
-              <div className="space-y-4 text-sm">
-                <div className="flex flex-wrap gap-3">
-                  <Badge variant={typeBadgeVariant[viewTxn.type] || 'secondary'}>{viewTxn.type}</Badge>
-                  <Badge variant="outline">SKU: {viewTxn.material_sku}</Badge>
-                </div>
-                <div className="grid grid-cols-3 gap-3">
-                  <div><p className="text-xs text-muted-foreground">Quantity</p><p className="font-medium">{viewTxn.quantity}</p></div>
-                  <div><p className="text-xs text-muted-foreground">Previous Stock</p><p className="font-medium">{viewTxn.previous_quantity}</p></div>
-                  <div><p className="text-xs text-muted-foreground">New Stock</p><p className="font-medium">{viewTxn.new_quantity}</p></div>
-                  {viewTxn.unit_price != null && <div><p className="text-xs text-muted-foreground">Unit Price</p><p className="font-medium">₱{parseFloat(String(viewTxn.unit_price)).toFixed(2)}</p></div>}
-                  <div><p className="text-xs text-muted-foreground">Total</p><p className="font-medium">₱{parseFloat(String(viewTxn.total_price||0)).toFixed(2)}</p></div>
-                </div>
-                {(viewTxn.from_warehouse_name || viewTxn.to_warehouse_name) && (
-                  <div className="grid grid-cols-2 gap-3">
-                    {viewTxn.from_warehouse_name && <div><p className="text-xs text-muted-foreground">From Warehouse</p><p className="font-medium">{viewTxn.from_warehouse_name}</p></div>}
-                    {viewTxn.to_warehouse_name && <div><p className="text-xs text-muted-foreground">To Warehouse</p><p className="font-medium">{viewTxn.to_warehouse_name}</p></div>}
-                  </div>
-                )}
-                {viewTxn.department_name && (
-                  <div><p className="text-xs text-muted-foreground">Issued to Department</p>
-                    <p className="font-medium">{viewTxn.department_name} <span className="font-mono text-xs text-muted-foreground">({viewTxn.department_code})</span></p>
-                  </div>
-                )}
-                <Separator />
-                <div className="grid grid-cols-2 gap-3">
-                  <div><p className="text-xs text-muted-foreground">Performed By</p><p className="font-medium">{viewTxn.performed_by_name}</p></div>
-                  <div><p className="text-xs text-muted-foreground">Date</p><p className="font-medium">{new Date(viewTxn.created_at).toLocaleString()}</p></div>
-                </div>
-                {viewTxn.notes && <div><p className="text-xs text-muted-foreground mb-1">Notes</p><p>{viewTxn.notes}</p></div>}
-              </div>
-            </>
-          )}
-        </DialogContent>
-      </Dialog>
-
       {/* Form Modal */}
       {formOpen && (
         <TransactionForm
-          id={formEditId}
-          onClose={() => { setFormOpen(false); setFormEditId(null); }}
-          onSaved={() => { setFormOpen(false); setFormEditId(null); fetchTransactions(); }}
+          id={null}
+          onClose={() => setFormOpen(false)}
+          onSaved={() => { setFormOpen(false); fetchTransactions(); }}
         />
       )}
       <ConfirmDialog open={bulkDeleteConfirm} title={`Delete ${selectedIds.size} Transactions`}
