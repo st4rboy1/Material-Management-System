@@ -101,7 +101,7 @@ export default function MaterialList() {
   useEffect(() => { fetchMaterials(); }, [fetchMaterials]);
   useEffect(() => { api.get('/categories').then(r => setCategories(r.data)).catch(() => { }); }, []);
 
-  const handleArchive= async () => {
+  const handleArchive = async () => {
     if (!deleteId) return;
     if (!await confirm()) return;
     try {
