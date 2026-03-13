@@ -29,7 +29,7 @@ exports.getAll = async (req, res, next) => {
       where.OR = [
         { referenceNumber: { contains: search, mode: 'insensitive' } },
         { material: { name: { contains: search, mode: 'insensitive' } } },
-        { material: { sku:  { contains: search, mode: 'insensitive' } } },
+        { material: { sku: { contains: search, mode: 'insensitive' } } },
       ];
     }
 
@@ -207,13 +207,13 @@ exports.create = async (req, res, next) => {
 
         let newDestinationQuantity;
         let destinationMaterial;
-        
+
         if (destMaterials && destMaterials.length > 0) {
           // Update existing destination material
           destinationMaterial = destMaterials[0];
           const prevDestQuantity = parseFloat(destinationMaterial.quantity);
           newDestinationQuantity = prevDestQuantity + transferQty;
-          
+
           await tx.material.update({
             where: { id: destinationMaterial.id },
             data: { quantity: newDestinationQuantity },
@@ -262,18 +262,18 @@ exports.create = async (req, res, next) => {
           },
         });
 
-        return { 
-          txn, 
-          sourceMaterial, 
-          destinationMaterial, 
-          newQuantity: newSourceQuantity, 
+        return {
+          txn,
+          sourceMaterial,
+          destinationMaterial,
+          newQuantity: newSourceQuantity,
           previousQuantity,
           transferQuantity: transferQty,
         };
       } else {
         // Original logic for non-transfer transactions
         // For issue transactions, we'll validate in the switch statement after fetching material
-        
+
         // For return transactions, validate that quantity doesn't exceed available to return
         if (type === 'return' && department_id) {
           const txns = await tx.transaction.findMany({
@@ -283,7 +283,7 @@ exports.create = async (req, res, next) => {
               type: { in: ['issue', 'return'] },
             },
           });
-          
+
           const issued = txns
             .filter(t => t.type === 'issue')
             .reduce((sum, t) => sum + parseFloat(t.quantity), 0);
@@ -291,7 +291,7 @@ exports.create = async (req, res, next) => {
             .filter(t => t.type === 'return')
             .reduce((sum, t) => sum + parseFloat(t.quantity), 0);
           const availableToReturn = issued - returned;
-          
+
           const returnQty = parseFloat(quantity);
           if (returnQty > availableToReturn) {
             throw { status: 400, message: `Cannot return ${returnQty} pcs. Only ${availableToReturn} pcs available to return.` };
@@ -303,11 +303,11 @@ exports.create = async (req, res, next) => {
           where: { id: parseInt(material_id) }
         });
         if (!material) throw { status: 404, message: 'Material not found.' };
-        
+
         const previousQuantity = parseFloat(String(material.quantity));
         let newQuantity;
         let returnWarehouseMaterial = null; // For return type: the material in the return warehouse
-        
+
         console.log(`[CREATE TXN] Material ${material_id} (SKU: ${material.sku}): previousQty=${previousQuantity}, type=${type}, quantity=${quantity}`);
 
         switch (type) {
@@ -363,7 +363,7 @@ exports.create = async (req, res, next) => {
             notes, performedBy: req.user.id,
           },
         });
-        
+
         console.log(`[CREATE TXN] Transaction created: ID=${txn.id}, type=${type}, quantity=${quantity}, previousQty=${previousQuantity}, newQty=${newQuantity}`);
 
         // Update the material's quantity
@@ -374,7 +374,7 @@ exports.create = async (req, res, next) => {
         const updatePrevQty = (type === 'return' && returnWarehouseMaterial)
           ? parseFloat(String(returnWarehouseMaterial.quantity))
           : previousQuantity;
-        
+
         console.log(`[CREATE TXN] Updating material ID ${updateTargetId}: ${updatePrevQty} → ${newQuantity}`);
         await tx.material.update({
           where: { id: updateTargetId },
@@ -387,9 +387,9 @@ exports.create = async (req, res, next) => {
 
     await auditLog(req.user.id, 'CREATE', 'transaction', result.txn.id,
       { quantity: result.previousQuantity },
-      { 
-        quantity: result.newQuantity, 
-        type, 
+      {
+        quantity: result.newQuantity,
+        type,
         ...(type === 'transfer' ? { destination_quantity: result.transferQuantity } : {})
       }, req);
 
@@ -400,7 +400,7 @@ exports.create = async (req, res, next) => {
         title: 'Low Stock Alert',
         message: `${mat.name} is running low (${result.newQuantity} ${mat.unit} remaining — minimum: ${mat.minimum_stock}).`,
         type: 'warning', link: '/materials',
-      }).catch(() => {});
+      }).catch(() => { });
     }
 
     res.status(201).json({
@@ -429,31 +429,7 @@ exports.create = async (req, res, next) => {
   }
 };
 
-// PUT /api/transactions/:id (Update notes/type only - audit-safe)
-exports.update = async (req, res, next) => {
-  try {
-    const { notes, type } = req.body;
-    const txn = await prisma.transaction.findUnique({ where: { id: req.params.id } });
-    if (!txn) return res.status(404).json({ error: 'Transaction not found.' });
-
-    const oldData = { notes: txn.notes, type: txn.type };
-    const updateData = {};
-    if (notes !== undefined) updateData.notes = notes;
-    if (type && ['purchase', 'issue', 'return', 'transfer'].includes(type)) {
-      updateData.type = type;
-    }
-
-    const updated = await prisma.transaction.update({
-      where: { id: req.params.id },
-      data: updateData,
-    });
-
-    await auditLog(req.user.id, 'UPDATE', 'transaction', req.params.id, oldData, updateData, req);
-    res.json({ message: 'Transaction updated.', transaction: updated });
-  } catch (err) { next(err); }
-};
-
-// DELETE /api/transactions/:id (Soft delete - Admin only)
+// DELETE/api/transactions/:id (Soft delete - Admin only)
 exports.delete = async (req, res, next) => {
   try {
     const txn = await prisma.transaction.findUnique({ where: { id: req.params.id } });
@@ -471,7 +447,7 @@ exports.getMaterialsHeldByDepartment = async (req, res, next) => {
   try {
     const { departmentId } = req.params;
     const deptId = parseInt(departmentId);
-    
+
     // Validate departmentId
     if (!departmentId || isNaN(deptId) || deptId <= 0) {
       return res.status(400).json({ error: 'Valid department_id required (must be positive integer).' });
@@ -497,10 +473,10 @@ exports.getMaterialsHeldByDepartment = async (req, res, next) => {
 
     // Aggregate by material: quantity_held = issued - returned
     const materialMap = new Map();
-    
+
     for (const txn of transactions) {
       if (!txn.material) continue;
-      
+
       const key = txn.material.id;
       if (!materialMap.has(key)) {
         materialMap.set(key, {
@@ -512,10 +488,10 @@ exports.getMaterialsHeldByDepartment = async (req, res, next) => {
           returned_quantity: 0,
         });
       }
-      
+
       const item = materialMap.get(key);
       const qty = parseFloat(txn.quantity);
-      
+
       if (txn.type === 'issue') {
         item.issued_quantity += qty;
       } else if (txn.type === 'return') {
@@ -533,8 +509,8 @@ exports.getMaterialsHeldByDepartment = async (req, res, next) => {
       issued_quantity: item.issued_quantity,
       returned_quantity: item.returned_quantity,
     }))
-    .filter(item => item.quantity_held > 0) // Only show materials they actually hold
-    .sort((a, b) => b.quantity_held - a.quantity_held); // Sort by quantity descending
+      .filter(item => item.quantity_held > 0) // Only show materials they actually hold
+      .sort((a, b) => b.quantity_held - a.quantity_held); // Sort by quantity descending
 
     console.log(`[API] Department ${deptId} holds ${result.length} material types`);
     res.json(result);
@@ -549,7 +525,7 @@ exports.getMaterialsIssuedToDepartment = async (req, res, next) => {
   try {
     const { departmentId } = req.params;
     const deptId = parseInt(departmentId);
-    
+
     // Validate departmentId
     if (!departmentId || isNaN(deptId) || deptId <= 0) {
       return res.status(400).json({ error: 'Valid department_id required (must be positive integer).' });
@@ -578,10 +554,10 @@ exports.getMaterialsIssuedToDepartment = async (req, res, next) => {
 
     // Aggregate by material — track issued warehouse too
     const materialMap = new Map();
-    
+
     for (const txn of transactions) {
       if (!txn.material) continue;
-      
+
       const matKey = txn.material.id;
       if (!materialMap.has(matKey)) {
         materialMap.set(matKey, {

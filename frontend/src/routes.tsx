@@ -6,10 +6,13 @@ import MainLayout from './components/layout/MainLayout';
 const Login = lazy(() => import('./pages/Login'));
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const MaterialList = lazy(() => import('./pages/materials/MaterialList'));
+const MaterialDetail = lazy(() => import('./pages/materials/MaterialDetail'));
 const CategoryList = lazy(() => import('./pages/categories/CategoryList'));
 const SupplierList = lazy(() => import('./pages/suppliers/SupplierList'));
 const TransactionList = lazy(() => import('./pages/transactions/TransactionList'));
+const TransactionDetail = lazy(() => import('./pages/transactions/TransactionDetail'));
 const PurchaseOrderList = lazy(() => import('./pages/purchaseOrders/PurchaseOrderList'));
+const PurchaseOrderDetail = lazy(() => import('./pages/purchaseOrders/PurchaseOrderDetail'));
 const WarehouseList = lazy(() => import('./pages/warehouses/WarehouseList'));
 const UserList = lazy(() => import('./pages/users/UserList'));
 const AuditLog = lazy(() => import('./pages/AuditLog'));
@@ -46,10 +49,13 @@ export default function AppRoutes() {
         <Route path="/" element={<PrivateRoute><MainLayout /></PrivateRoute>}>
           <Route index element={<Dashboard />} />
           <Route path="materials" element={<MaterialList />} />
+          <Route path="materials/:id" element={<MaterialDetail />} />
           <Route path="categories" element={<CategoryList />} />
           <Route path="suppliers" element={<SupplierList />} />
           <Route path="transactions" element={<TransactionList />} />
+          <Route path="transactions/:id" element={<TransactionDetail />} />
           <Route path="purchase-orders" element={<PurchaseOrderList />} />
+          <Route path="purchase-orders/:id" element={<PurchaseOrderDetail />} />
           <Route path="warehouses" element={<PrivateRoute roles={['admin', 'manager']}><WarehouseList /></PrivateRoute>} />
           <Route path="departments" element={<PrivateRoute roles={['admin', 'manager']}><DepartmentList /></PrivateRoute>} />
           <Route path="users" element={<PrivateRoute roles={['admin', 'manager']}><UserList /></PrivateRoute>} />

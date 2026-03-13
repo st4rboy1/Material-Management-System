@@ -17,18 +17,18 @@ import { Input } from '@/components/ui/input';
 
 interface Material { id: number; name: string; sku: string; category_name?: string; supplier_name?: string; warehouse_name?: string; warehouse_location?: string; quantity: number | string; unit: string; unit_price: string | number; is_low_stock: boolean; is_active?: boolean }
 interface Pagination { total: number; page: number; limit: number }
-interface MaterialGroup { 
-  sku: string; 
-  name: string; 
-  category_name?: string; 
-  supplier_name?: string; 
-  unit: string; 
-  unit_price: string | number; 
-  total_quantity: number; 
-  total_value: number; 
-  locations: Material[]; 
-  is_low_stock: boolean; 
-  expanded?: boolean; 
+interface MaterialGroup {
+  sku: string;
+  name: string;
+  category_name?: string;
+  supplier_name?: string;
+  unit: string;
+  unit_price: string | number;
+  total_quantity: number;
+  total_value: number;
+  locations: Material[];
+  is_low_stock: boolean;
+  expanded?: boolean;
 }
 
 export default function MaterialList() {
@@ -66,7 +66,7 @@ export default function MaterialList() {
       const res = await api.get('/materials', { params });
       const materialData = res.data.data;
       setMaterials(materialData);
-      
+
       // Group materials by SKU for the grouped view
       const grouped: MaterialGroup[] = Object.values(
         materialData.reduce((acc: Record<string, MaterialGroup>, material: Material) => {
@@ -255,7 +255,7 @@ export default function MaterialList() {
             </thead>
             <tbody>
               {loading && <TableSkeleton columns={8} />}
-              
+
               {/* Grouped View */}
               {!loading && viewMode === 'grouped' && groupedMaterials.map(group => (
                 <React.Fragment key={group.sku}>
@@ -309,7 +309,7 @@ export default function MaterialList() {
                       </div>
                     </td>
                   </tr>
-                  
+
                   {/* Expanded warehouse details */}
                   {expandedGroups.has(group.sku) && group.locations.map(location => (
                     <tr key={`${group.sku}-${location.id}`} className="bg-surface-alt/30 border-b border-border/30">
@@ -375,7 +375,7 @@ export default function MaterialList() {
                   </td>
                 </tr>
               ))}
-              
+
               {!loading && ((viewMode === 'grouped' && groupedMaterials.length === 0) || (viewMode === 'detailed' && materials.length === 0)) && (
                 <tr><td colSpan={8} className="px-4 py-8 text-center text-muted-foreground">No materials found</td></tr>
               )}
