@@ -16,7 +16,6 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 
 interface Material { id: number; name: string; sku: string; category_name?: string; supplier_name?: string; warehouse_name?: string; warehouse_location?: string; quantity: number | string; unit: string; unit_price: string | number; is_low_stock: boolean; is_active?: boolean }
-interface MaterialDetail extends Material { description?: string; barcode?: string; minimum_stock?: number; maximum_stock?: number; reorder_point?: number; category_id?: number; supplier_id?: number; warehouse_id?: number; created_at?: string; updated_at?: string }
 interface Pagination { total: number; page: number; limit: number }
 interface MaterialGroup {
   sku: string;
