@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useSnackbar } from 'notistack';
-import { Plus, Pencil, Trash2, Eye, AlertTriangle, Download, Search, CheckCircle, FolderOpen, Folder, ChevronDown, ChevronRight } from 'lucide-react';
+import { Plus, SquarePen, Trash2, Eye, AlertTriangle, Download, Search, CheckCircle, FolderOpen, Folder, ChevronDown, ChevronRight, MapPin } from 'lucide-react';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import PageHeader from '../../components/common/PageHeader';
@@ -209,7 +209,7 @@ export default function MaterialList() {
           </Button>
           <Button variant="outline" size="sm"
             onClick={() => setViewMode(viewMode === 'grouped' ? 'detailed' : 'grouped')}>
-            {viewMode === 'grouped' ? '📋 Detailed View' : '📦 Grouped View'}
+            {viewMode === 'grouped' ? 'Detailed View' : 'Grouped View'}
           </Button>
           <select value={sortBy} onChange={e => { setSortBy(e.target.value); setPagination(p => ({ ...p, page: 1 })); }}
             className="h-9 px-3 py-2 rounded-md border border-border bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
@@ -226,7 +226,7 @@ export default function MaterialList() {
           </select>
           <Button variant={showArchived ? 'secondary' : 'outline'} size="sm"
             onClick={() => { setShowArchived(!showArchived); setPagination(p => ({ ...p, page: 1 })); }}>
-            📦 Show Archived
+            Show Archived
           </Button>
           <Button variant="outline" size="icon-sm" onClick={() => handleExport('excel')} title="Export Excel">
             <Download className="h-4 w-4" />
@@ -311,7 +311,7 @@ export default function MaterialList() {
                           {expandedGroups.has(group.sku) ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                         </Button>
                         <Button variant="ghost" size="icon-sm" onClick={() => { setFormEditId(group.locations[0].id); setFormOpen(true); }} title="Quick Edit">
-                          <Pencil className="h-4 w-4" />
+                          <SquarePen className="h-4 w-4" />
                         </Button>
                       </div>
                     </td>
@@ -322,7 +322,7 @@ export default function MaterialList() {
                     <tr key={`${group.sku}-${location.id}`} className="bg-surface-alt/30 border-b border-border/30">
                       <td className="px-3 py-2"></td>
                       <td className="px-4 py-2 pl-12">
-                        <div className="text-sm text-muted-foreground">📍 {location.warehouse_name}</div>
+                        <div className="text-sm text-muted-foreground inline-flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5" /> {location.warehouse_name}</div>
                       </td>
                       <td className="px-4 py-2 text-sm text-muted-foreground">{location.sku}</td>
                       <td className="px-4 py-2 text-sm text-muted-foreground">{location.category_name}</td>
@@ -338,7 +338,7 @@ export default function MaterialList() {
                           {hasRole('admin', 'manager') && (
                             <>
                               <Button variant="ghost" size="icon-sm" onClick={() => { setFormEditId(location.id); setFormOpen(true); }} title="Edit">
-                                <Pencil className="h-3.5 w-3.5" />
+                                <SquarePen className="h-3.5 w-3.5" />
                               </Button>
                               <Button variant="ghost" size="icon-sm" className="text-error-500" onClick={() => setDeleteId(location.id)} title="Archive">
                                 <Trash2 className="h-3.5 w-3.5" />
@@ -374,7 +374,7 @@ export default function MaterialList() {
                       {showArchived && !m.is_active && <Button variant="ghost" size="icon-sm" className="text-success-500" onClick={() => handleRestore(m.id)} title="Restore"><CheckCircle className="h-4 w-4" /></Button>}
                       {selectedIds.size === 0 && hasRole('admin', 'manager') && (
                         <>
-                          <Button variant="ghost" size="icon-sm" onClick={() => { setFormEditId(m.id); setFormOpen(true); }} title="Edit"><Pencil className="h-4 w-4" /></Button>
+                          <Button variant="ghost" size="icon-sm" onClick={() => { setFormEditId(m.id); setFormOpen(true); }} title="Edit"><SquarePen className="h-4 w-4" /></Button>
                           <Button variant="ghost" size="icon-sm" className="text-error-500" onClick={() => setDeleteId(m.id)} title="Archive"><Trash2 className="h-4 w-4" /></Button>
                         </>
                       )}
@@ -418,7 +418,7 @@ export default function MaterialList() {
                   </div>
                   {hasRole('admin', 'manager') && (
                     <Button size="sm" onClick={() => { setViewId(null); setFormEditId(viewMaterial.id); setFormOpen(true); }}>
-                      <Pencil className="h-3.5 w-3.5" /> Edit
+                      <SquarePen className="h-3.5 w-3.5" /> Edit
                     </Button>
                   )}
                 </div>

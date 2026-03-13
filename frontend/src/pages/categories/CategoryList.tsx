@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useSnackbar } from 'notistack';
-import { Plus, Pencil, Trash2, Search, Eye, CheckCircle } from 'lucide-react';
+import { Plus, SquarePen, Trash2, Search, Eye, CheckCircle } from 'lucide-react';
 import SortableHeader from '../../components/common/SortableHeader';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
@@ -146,7 +146,7 @@ export default function CategoryList() {
             <Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search categories..." className="pl-9" />
           </div>
           <Button variant={showArchived ? 'secondary' : 'outline'} size="sm" onClick={() => setShowArchived(!showArchived)}>
-            📦 Show Archived
+            Show Archived
           </Button>
         </div>
       </Card>
@@ -194,7 +194,7 @@ export default function CategoryList() {
                 <td className="px-4 py-3 text-right">
                   <div className="flex items-center justify-end gap-1">
                     <Button variant="ghost" size="icon-sm" onClick={() => setViewId(cat.id)} title="View"><Eye className="h-4 w-4" /></Button>
-                    {hasRole('admin', 'manager') && !showArchived && <Button variant="ghost" size="icon-sm" onClick={() => openDialog(cat)} title="Edit"><Pencil className="h-4 w-4" /></Button>}
+                    {hasRole('admin', 'manager') && !showArchived && <Button variant="ghost" size="icon-sm" onClick={() => openDialog(cat)} title="Edit"><SquarePen className="h-4 w-4" /></Button>}
                     {selectedIds.size === 0 && hasRole('admin') && !showArchived && <Button variant="ghost" size="icon-sm" className="text-error-500" onClick={() => setDeleteId(cat.id)} title="Delete"><Trash2 className="h-4 w-4" /></Button>}
                     {selectedIds.size === 0 && hasRole('admin') && showArchived && cat.is_active === false && <Button variant="ghost" size="icon-sm" className="text-success-500" onClick={() => handleRestore(cat.id)} title="Restore"><CheckCircle className="h-4 w-4" /></Button>}
                   </div>
@@ -264,7 +264,7 @@ export default function CategoryList() {
                       const cat = categories.find(c => c.id === viewId);
                       if (cat) { setViewId(null); openDialog(cat); }
                     }}>
-                      <Pencil className="h-3.5 w-3.5" /> Edit
+                      <SquarePen className="h-3.5 w-3.5" /> Edit
                     </Button>
                   )}
                 </div>

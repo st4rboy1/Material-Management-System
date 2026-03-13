@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useSnackbar } from 'notistack';
-import { UserPlus, Pencil, Ban, CheckCircle, Eye, EyeOff, Search, X, User } from 'lucide-react';
+import { UserPlus, SquarePen, Ban, CheckCircle, Eye, EyeOff, Search, X, User } from 'lucide-react';
 import SortableHeader from '../../components/common/SortableHeader';
 import api from '../../services/api';
 import PageHeader from '../../components/common/PageHeader';
@@ -213,7 +213,7 @@ export default function UserList() {
                 <td className="px-4 py-3">{new Date(user.created_at).toLocaleDateString()}</td>
                 <td className="px-4 py-3 text-right">
                   <Button variant="ghost" size="icon-sm" onClick={() => setViewingUser(user)} title="View Profile"><User className="size-4" /></Button>
-                  {canManageUser(user) && <Button variant="ghost" size="icon-sm" onClick={() => handleOpen(user)} title="Edit"><Pencil className="size-4" /></Button>}
+                  {canManageUser(user) && <Button variant="ghost" size="icon-sm" onClick={() => handleOpen(user)} title="Edit"><SquarePen className="size-4" /></Button>}
                   {selectedIds.size === 0 && canManageUser(user) && <Button variant="ghost" size="icon-sm" onClick={() => toggleStatus(user)} className={cn(user.is_active ? 'text-error-500' : 'text-success-500')} title={user.is_active ? 'Deactivate' : 'Activate'}>
                     {user.is_active ? <Ban className="size-4" /> : <CheckCircle className="size-4" />}
                   </Button>}

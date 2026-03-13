@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useSnackbar } from 'notistack';
-import { Plus, Pencil, Trash2, Eye, Search, CheckCircle, Star } from 'lucide-react';
+import { Plus, SquarePen, Trash2, Eye, Search, CheckCircle, Star } from 'lucide-react';
 import SortableHeader from '../../components/common/SortableHeader';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
@@ -120,7 +120,7 @@ export default function SupplierList() {
               placeholder="Search suppliers..." className="pl-10" />
           </div>
           <Button variant={showArchived ? 'secondary' : 'outline'} size="sm" onClick={() => { setShowArchived(!showArchived); setPagination(p => ({...p, page: 1})); }}>
-            📦 Show Archived
+            Show Archived
           </Button>
         </div>
       </Card>
@@ -170,7 +170,7 @@ export default function SupplierList() {
                   </td>
                   <td className="px-4 py-3 text-right">
                     <Button variant="ghost" size="icon-sm" onClick={() => setViewId(s.id)} title="View"><Eye size={16} /></Button>
-                    {hasRole('admin','manager') && !showArchived && <Button variant="ghost" size="icon-sm" onClick={() => { setFormEditId(s.id); setFormOpen(true); }} title="Edit"><Pencil size={16} /></Button>}
+                    {hasRole('admin','manager') && !showArchived && <Button variant="ghost" size="icon-sm" onClick={() => { setFormEditId(s.id); setFormOpen(true); }} title="Edit"><SquarePen size={16} /></Button>}
                     {selectedIds.size === 0 && hasRole('admin') && !showArchived && <Button variant="ghost" size="icon-sm" onClick={() => setDeleteId(s.id)} className="text-error-500" title="Delete"><Trash2 size={16} /></Button>}
                     {selectedIds.size === 0 && hasRole('admin') && showArchived && s.is_active === false && <Button variant="ghost" size="icon-sm" onClick={() => handleRestore(s.id)} className="text-success-500" title="Restore"><CheckCircle size={16} /></Button>}
                   </td>
@@ -294,7 +294,7 @@ export default function SupplierList() {
           {hasRole('admin','manager') && viewSupplier && (
             <DialogFooter>
               <Button onClick={() => { setViewId(null); setFormEditId(viewSupplier.id); setFormOpen(true); }}>
-                <Pencil size={14} /> Edit
+                <SquarePen size={14} /> Edit
               </Button>
             </DialogFooter>
           )}

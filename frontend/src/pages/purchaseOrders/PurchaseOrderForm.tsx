@@ -118,13 +118,13 @@ export default function PurchaseOrderForm({ id, onClose, onSaved }: Props) {
         <div className="flex items-start gap-3 p-4 rounded-lg bg-success-50 dark:bg-success-500/10 border border-success-200 dark:border-success-500/30">
           <Info className="text-success-500 shrink-0 mt-0.5 size-5" />
           <div className="text-xs leading-relaxed">
-            <p className="font-semibold text-success-700 dark:text-success-300 mb-1">📦 When to use Purchase Orders</p>
+            <p className="font-semibold text-success-700 dark:text-success-300 mb-1">When to use Purchase Orders</p>
             <p className="text-success-600 dark:text-success-300">
               Use POs for <span className="font-medium">formal supplier orders</span> that require approval and tracked receipting. 
               Record the full order, approve it, then receive items at delivery.
             </p>
             <p className="text-success-600 dark:text-success-300 mt-1">
-              ⚠️ <span className="font-medium">Never double-record:</span> Once you receive a PO, don't create a Purchase Transaction for the same items.
+              <span className="font-medium">Important:</span> Once you receive a PO, don't create a Purchase Transaction for the same items.
             </p>
           </div>
         </div>
@@ -180,7 +180,7 @@ export default function PurchaseOrderForm({ id, onClose, onSaved }: Props) {
                         </select>
                         {hasPurchaseUnit && (
                           <p className="text-xs text-info-600 dark:text-info-400 mt-0.5">
-                            📦 Ordering in <span className="font-medium">{selectedMat!.purchase_unit}</span>
+                            Ordering in <span className="font-medium">{selectedMat!.purchase_unit}</span>
                             {convFactor > 1 && <> • 1 {selectedMat!.purchase_unit} = {convFactor} {selectedMat!.unit}</>}
                           </p>
                         )}

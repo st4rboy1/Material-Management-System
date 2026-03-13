@@ -41,11 +41,11 @@
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
+  --background: oklch(0.12 0 0);
   --foreground: oklch(0.985 0 0);
-  --card: oklch(0.145 0 0);
+  --card: oklch(0.19 0 0);
   --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.145 0 0);
+  --popover: oklch(0.19 0 0);
   --popover-foreground: oklch(0.985 0 0);
   --primary: oklch(0.985 0 0);
   --primary-foreground: oklch(0.205 0 0);
@@ -112,12 +112,12 @@
   --color-info-500: #0288d1;
   --color-info-700: #0369a1;
 
-  --color-surface: #ffffff;
-  --color-surface-alt: #f5f5f5;
-  --color-surface-hover: #f0f0f0;
-  --color-border: #e0e0e0;
-  --color-text-primary: #212121;
-  --color-text-secondary: #757575;
+  --color-surface: var(--card);
+  --color-surface-alt: var(--background);
+  --color-surface-hover: var(--accent);
+  --color-border: var(--border);
+  --color-text-primary: var(--foreground);
+  --color-text-secondary: var(--muted-foreground);
 
   --font-sans: "Inter", "Roboto", "Helvetica", "Arial", sans-serif;
   --radius-default: 0.5rem;
@@ -154,16 +154,6 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
-}
-
-/* ─── Dark mode overrides (MMS custom) ─── */
-.dark {
-  --color-surface: #1a2332;
-  --color-surface-alt: #0a1929;
-  --color-surface-hover: #243447;
-  --color-border: #2d3f52;
-  --color-text-primary: #e0e0e0;
-  --color-text-secondary: #9e9e9e;
 }
 
 /* ─── Base styles ─── */

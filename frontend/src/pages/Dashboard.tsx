@@ -4,8 +4,9 @@ import {
   PieChart, Pie, Cell, LineChart, Line, Legend
 } from 'recharts';
 import {
-  Package, AlertTriangle, Truck,
-  ArrowLeftRight, ShoppingCart, Building2,
+  Archive, AlertTriangle, Truck,
+  ArrowRightLeft, FileText, Warehouse,
+  Bell, Boxes, CheckCircle2,
 } from 'lucide-react';
 import api from '../services/api';
 import StatCard from '../components/common/StatCard';
@@ -108,12 +109,12 @@ export default function Dashboard() {
 
       {/* Stat Cards */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 mb-4">
-        <StatCard title="Total Materials" value={stats?.total_materials || 0} icon={<Package size={20} />} color="#1976d2" />
+        <StatCard title="Total Materials" value={stats?.total_materials || 0} icon={<Archive size={20} />} color="#1976d2" />
         <StatCard title="Low Stock" value={stats?.low_stock_count || 0} icon={<AlertTriangle size={20} />} color="#f44336" subtitle="Below minimum" />
-        <StatCard title="Reorder" value={stats?.reorder_alert_count || 0} icon={<ShoppingCart size={20} />} color="#ff9800" subtitle="At reorder point" />
-        <StatCard title="Overstocked" value={stats?.overstock_count || 0} icon={<Building2 size={20} />} color="#9c27b0" subtitle="Above maximum" />
+        <StatCard title="Reorder" value={stats?.reorder_alert_count || 0} icon={<FileText size={20} />} color="#ff9800" subtitle="At reorder point" />
+        <StatCard title="Overstocked" value={stats?.overstock_count || 0} icon={<Warehouse size={20} />} color="#9c27b0" subtitle="Above maximum" />
         <StatCard title="Suppliers" value={stats?.total_suppliers || 0} icon={<Truck size={20} />} color="#607d8b" />
-        <StatCard title="Pending POs" value={stats?.pending_purchase_orders || 0} icon={<ArrowLeftRight size={20} />} color="#00bcd4" />
+        <StatCard title="Pending POs" value={stats?.pending_purchase_orders || 0} icon={<ArrowRightLeft size={20} />} color="#00bcd4" />
       </div>
 
       {/* Inventory Value Banner */}
@@ -130,7 +131,10 @@ export default function Dashboard() {
           {/* Purchase Orders Status */}
           <Card>
             <CardHeader className="pb-3">
-              <CardTitle className="text-sm font-semibold text-blue-600 dark:text-blue-400">📋 Purchase Orders</CardTitle>
+              <CardTitle className="text-sm font-semibold text-blue-600 dark:text-blue-400 flex items-center gap-2">
+                <FileText className="size-4" />
+                Purchase Orders
+              </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
               <div className="flex justify-between items-center">
@@ -155,7 +159,10 @@ export default function Dashboard() {
           {/* Materials Status */}
           <Card>
             <CardHeader className="pb-3">
-              <CardTitle className="text-sm font-semibold text-green-600 dark:text-green-400">📦 Materials</CardTitle>
+              <CardTitle className="text-sm font-semibold text-green-600 dark:text-green-400 flex items-center gap-2">
+                <Archive className="size-4" />
+                Materials
+              </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
               <div className="flex justify-between items-center">
@@ -176,7 +183,10 @@ export default function Dashboard() {
           {/* Transactions Status */}
           <Card>
             <CardHeader className="pb-3">
-              <CardTitle className="text-sm font-semibold text-purple-600 dark:text-purple-400">🔄 Transactions</CardTitle>
+              <CardTitle className="text-sm font-semibold text-purple-600 dark:text-purple-400 flex items-center gap-2">
+                <ArrowRightLeft className="size-4" />
+                Transactions
+              </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
               <div className="flex justify-between items-center">
@@ -255,11 +265,14 @@ export default function Dashboard() {
         {/* Low Stock Alerts */}
         <Card className="overflow-hidden">
           <CardHeader className="pb-2">
-            <CardTitle className="text-base text-error-500">⚠️ Low Stock ({lowStockAlerts.length})</CardTitle>
+            <CardTitle className="text-base flex items-center gap-2 text-foreground">
+              <AlertTriangle className="size-4 text-error-500" />
+              Low Stock ({lowStockAlerts.length})
+            </CardTitle>
           </CardHeader>
           <CardContent className="p-0">
           <table className="w-full text-sm">
-            <thead className="bg-surface-alt"><tr className="border-b border-border">
+            <thead className="bg-muted/40"><tr className="border-b border-border">
               <th className="text-left px-4 py-2 font-semibold">Material</th>
               <th className="text-left px-4 py-2 font-semibold">Stock</th>
               <th className="text-left px-4 py-2 font-semibold">Status</th>
@@ -280,7 +293,14 @@ export default function Dashboard() {
                 </tr>
               ))}
               {lowStockAlerts.length === 0 && (
-                <tr><td colSpan={3} className="px-4 py-6 text-center text-success-500">All materials stocked ✅</td></tr>
+                <tr>
+                  <td colSpan={3} className="px-4 py-6 text-center text-success-600 dark:text-success-500">
+                    <span className="inline-flex items-center gap-2">
+                      <CheckCircle2 className="size-4" />
+                      All materials stocked
+                    </span>
+                  </td>
+                </tr>
               )}
             </tbody>
           </table>
@@ -290,11 +310,14 @@ export default function Dashboard() {
         {/* Reorder Alerts */}
         <Card className="overflow-hidden">
           <CardHeader className="pb-2">
-            <CardTitle className="text-base text-warning-500">🔔 Reorder Alerts ({reorderAlerts.length})</CardTitle>
+            <CardTitle className="text-base flex items-center gap-2 text-foreground">
+              <Bell className="size-4 text-warning-500" />
+              Reorder Alerts ({reorderAlerts.length})
+            </CardTitle>
           </CardHeader>
           <CardContent className="p-0">
           <table className="w-full text-sm">
-            <thead className="bg-surface-alt"><tr className="border-b border-border">
+            <thead className="bg-muted/40"><tr className="border-b border-border">
               <th className="text-left px-4 py-2 font-semibold">Material</th>
               <th className="text-left px-4 py-2 font-semibold">Stock</th>
               <th className="text-left px-4 py-2 font-semibold">PO?</th>
@@ -315,14 +338,24 @@ export default function Dashboard() {
                 </tr>
               ))}
               {reorderAlerts.length === 0 && (
-                <tr><td colSpan={3} className="px-4 py-6 text-center text-success-500">No reorder needed ✅</td></tr>
+                <tr>
+                  <td colSpan={3} className="px-4 py-6 text-center text-success-600 dark:text-success-500">
+                    <span className="inline-flex items-center gap-2">
+                      <CheckCircle2 className="size-4" />
+                      No reorder needed
+                    </span>
+                  </td>
+                </tr>
               )}
             </tbody>
           </table>
           {overstockAlerts.length > 0 && (
             <>
               <div className="p-4 border-t border-b border-border">
-                <h3 className="text-base font-semibold text-purple-500">📦 Overstocked ({overstockAlerts.length})</h3>
+                <h3 className="text-base font-semibold text-foreground inline-flex items-center gap-2">
+                  <Boxes className="size-4 text-purple-500" />
+                  Overstocked ({overstockAlerts.length})
+                </h3>
               </div>
               <table className="w-full text-sm">
                 <tbody>
@@ -347,7 +380,7 @@ export default function Dashboard() {
           </CardHeader>
           <CardContent className="p-0">
           <table className="w-full text-sm">
-            <thead className="bg-surface-alt"><tr className="border-b border-border">
+            <thead className="bg-muted/40"><tr className="border-b border-border">
               <th className="text-left px-4 py-2 font-semibold">Material</th>
               <th className="text-left px-4 py-2 font-semibold">Type</th>
               <th className="text-left px-4 py-2 font-semibold">Qty</th>

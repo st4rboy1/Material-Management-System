@@ -215,8 +215,8 @@ export default function MaterialForm({ id, onClose, onSaved }: Props) {
                   </div>
                 </div>
               </div>
-              {isEdit && <p className="text-xs text-warning-600 dark:text-warning-400 mt-2 p-2 bg-warning-50 dark:bg-warning-500/10 border border-warning-200 dark:border-warning-500/30 rounded">⚠️ Quantity is locked. To adjust stock, use Transactions (Purchase, Issue, Return, or Transfer).</p>}
-              {!isEdit && <p className="text-xs text-muted-foreground mt-2">💡 {getUnitPriceStep(form.unit).hint} | To adjust stock quantity later, use Transactions (Purchase, Issue, Return, or Transfer).</p>}
+              {isEdit && <p className="text-xs text-warning-600 dark:text-warning-400 mt-2 p-2 bg-warning-50 dark:bg-warning-500/10 border border-warning-200 dark:border-warning-500/30 rounded">Quantity is locked. To adjust stock, use Transactions (Purchase, Issue, Return, or Transfer).</p>}
+              {!isEdit && <p className="text-xs text-muted-foreground mt-2">{getUnitPriceStep(form.unit).hint} | To adjust stock quantity later, use Transactions (Purchase, Issue, Return, or Transfer).</p>}
             </div>
 
             <hr className="border-border" />
@@ -240,7 +240,7 @@ export default function MaterialForm({ id, onClose, onSaved }: Props) {
                 </div>
                 <div className="md:col-span-8"><Label className={labelClass}>Image URL</Label><Input value={form.image_url} onChange={handleChange('image_url')} /></div>
               </div>
-              <p className="text-xs text-muted-foreground mt-2">💡 Location is auto-prefixed with warehouse code (e.g., JPZ-A-01-01 for J-PLAZA). Just enter the location suffix (A-01-01)</p>
+              <p className="text-xs text-muted-foreground mt-2">Location is auto-prefixed with warehouse code (e.g., JPZ-A-01-01 for J-PLAZA). Just enter the location suffix (A-01-01).</p>
             </div>
 
             <DialogFooter>

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSnackbar } from 'notistack';
-import { Eye, EyeOff, Box, Loader2 } from 'lucide-react';
+import { Eye, EyeOff, Layers, Loader2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -31,11 +31,11 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-surface-alt p-4">
+    <div className="min-h-screen flex items-center justify-center bg-background p-4">
       <div className="w-full max-w-sm">
         <div className="text-center mb-8">
           <div className="inline-flex items-center justify-center w-14 h-14 rounded-xl bg-primary-500 text-white mb-4 shadow-lg">
-            <Box size={28} />
+            <Layers size={28} />
           </div>
           <h1 className="text-2xl font-bold tracking-tight">Material Management</h1>
           <p className="text-muted-foreground text-sm mt-1">Sign in to your account</p>

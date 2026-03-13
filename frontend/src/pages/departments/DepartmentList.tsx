@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useSnackbar } from 'notistack';
-import { Plus, Pencil, Trash2, Search, Eye, CheckCircle } from 'lucide-react';
+import { Plus, SquarePen, Trash2, Search, Eye, CheckCircle } from 'lucide-react';
 import SortableHeader from '../../components/common/SortableHeader';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
@@ -208,7 +208,7 @@ export default function DepartmentList() {
             size="sm"
             onClick={() => setShowArchived(!showArchived)}
           >
-            📦 Show Archived
+            Show Archived
           </Button>
         </div>
       </Card>
@@ -264,7 +264,7 @@ export default function DepartmentList() {
                         <Eye className="size-4" />
                       </Button>
                       <Button variant="ghost" size="icon-sm" onClick={() => openDialog(dept)} title="Edit">
-                        <Pencil className="size-4" />
+                        <SquarePen className="size-4" />
                       </Button>
                       {showArchived && !dept.is_active && (
                         <Button variant="ghost" size="icon-sm" onClick={() => handleRestore(dept.id)} className="text-success-500" title="Restore">

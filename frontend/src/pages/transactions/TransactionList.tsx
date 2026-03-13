@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useSnackbar } from 'notistack';
-import { Plus, Pencil, Trash2, Eye, X, Search } from 'lucide-react';
+import { Plus, SquarePen, Trash2, Eye, X, Search } from 'lucide-react';
 import SortableHeader from '../../components/common/SortableHeader';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
@@ -252,7 +252,7 @@ export default function TransactionList() {
                   <td className="px-4 py-3">{new Date(txn.created_at).toLocaleDateString()}</td>
                   <td className="px-4 py-3 text-right flex gap-1 justify-end">
                     <Button variant="ghost" size="icon-sm" onClick={() => setViewId(txn.id)} title="View"><Eye className="size-4" /></Button>
-                    {hasRole('admin','manager') && <Button variant="ghost" size="icon-sm" onClick={() => { setFormEditId(String(txn.id)); setFormOpen(true); }} title="Edit"><Pencil className="size-4" /></Button>}
+                    {hasRole('admin','manager') && <Button variant="ghost" size="icon-sm" onClick={() => { setFormEditId(String(txn.id)); setFormOpen(true); }} title="Edit"><SquarePen className="size-4" /></Button>}
                     {selectedIds.size === 0 && hasRole('admin') && <Button variant="ghost" size="icon-sm" onClick={() => setDeleteId(txn.id)} className="text-error-500 hover:bg-error-100" title="Delete"><Trash2 className="size-4" /></Button>}
                   </td>
                 </tr>
@@ -291,7 +291,7 @@ export default function TransactionList() {
                 </div>
                 {hasRole('admin','manager') && (
                   <Button size="sm" onClick={() => { setViewId(null); setFormEditId(String(viewTxn.id)); setFormOpen(true); }}>
-                    <Pencil className="size-3.5" /> Edit
+                    <SquarePen className="size-3.5" /> Edit
                   </Button>
                 )}
               </DialogHeader>
