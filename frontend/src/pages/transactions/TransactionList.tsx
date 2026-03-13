@@ -129,7 +129,7 @@ export default function TransactionList() {
     <div>
       <PageHeader title="Transactions" subtitle="Record and track stock movements"
         action={
-          <Button onClick={() => { setFormEditId(null); setFormOpen(true); }}>
+          <Button onClick={() => setFormOpen(true)}>
             <Plus className="size-4" /> New Transaction
           </Button>
         } />

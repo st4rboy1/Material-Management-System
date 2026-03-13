@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useSnackbar } from 'notistack';
+import { useNavigate } from 'react-router-dom';
 import { Plus, SquarePen, Trash2, Eye, AlertTriangle, Download, Search, CheckCircle, FolderOpen, Folder, ChevronDown, ChevronRight, MapPin } from 'lucide-react';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
@@ -13,11 +14,8 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Separator } from '@/components/ui/separator';
 
 interface Material { id: number; name: string; sku: string; category_name?: string; supplier_name?: string; warehouse_name?: string; warehouse_location?: string; quantity: number | string; unit: string; unit_price: string | number; is_low_stock: boolean; is_active?: boolean }
-interface MaterialDetail extends Material { description?: string; barcode?: string; minimum_stock?: number; maximum_stock?: number; reorder_point?: number; category_id?: number; supplier_id?: number; warehouse_id?: number; created_at?: string; updated_at?: string }
 interface Pagination { total: number; page: number; limit: number }
 interface MaterialGroup { 
   sku: string; 
@@ -50,13 +48,12 @@ export default function MaterialList() {
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<number | string>>(new Set());
   const [bulkDeleteConfirm, setBulkDeleteConfirm] = useState(false);
-  const [viewId, setViewId] = useState<number | null>(null);
-  const [viewMaterial, setViewMaterial] = useState<MaterialDetail | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [formEditId, setFormEditId] = useState<number | null>(null);
   const { hasRole } = useAuth();
   const { enqueueSnackbar } = useSnackbar();
   const { confirm, PasswordConfirmGate } = usePasswordConfirm();
+  const navigate = useNavigate();
 
   const fetchMaterials = useCallback(async () => {
     setLoading(true);
@@ -103,10 +100,6 @@ export default function MaterialList() {
 
   useEffect(() => { fetchMaterials(); }, [fetchMaterials]);
   useEffect(() => { api.get('/categories').then(r => setCategories(r.data)).catch(() => { }); }, []);
-  useEffect(() => {
-    if (!viewId) { setViewMaterial(null); return; }
-    api.get(`/materials/${viewId}`).then(r => setViewMaterial(r.data)).catch(() => setViewId(null));
-  }, [viewId]);
 
   const handleArchive = async () => {
     if (!deleteId) return;
@@ -331,7 +324,7 @@ export default function MaterialList() {
                       <td className="px-4 py-2 text-right text-sm">₱{(parseFloat(String(location.quantity)) * parseFloat(String(location.unit_price))).toFixed(2)}</td>
                       <td className="px-4 py-2 text-right">
                         <div className="flex items-center justify-end gap-1">
-                          <Button variant="ghost" size="icon-sm" onClick={() => setViewId(location.id)} title="View">
+                          <Button variant="ghost" size="icon-sm" onClick={() => navigate(`/materials/${location.id}`)} title="View">
                             <Eye className="h-3.5 w-3.5" />
                           </Button>
                           {showArchived && !location.is_active && <Button variant="ghost" size="icon-sm" className="text-success-500" onClick={() => handleRestore(location.id)} title="Restore"><CheckCircle className="h-3.5 w-3.5" /></Button>}
@@ -370,7 +363,7 @@ export default function MaterialList() {
                   <td className="px-4 py-3 text-right">₱{parseFloat(String(m.unit_price)).toFixed(2)}</td>
                   <td className="px-4 py-3 text-right">
                     <div className="flex items-center justify-end gap-1">
-                      <Button variant="ghost" size="icon-sm" onClick={() => setViewId(m.id)} title="View"><Eye className="h-4 w-4" /></Button>
+                      <Button variant="ghost" size="icon-sm" onClick={() => navigate(`/materials/${m.id}`)} title="View"><Eye className="h-4 w-4" /></Button>
                       {showArchived && !m.is_active && <Button variant="ghost" size="icon-sm" className="text-success-500" onClick={() => handleRestore(m.id)} title="Restore"><CheckCircle className="h-4 w-4" /></Button>}
                       {selectedIds.size === 0 && hasRole('admin', 'manager') && (
                         <>
@@ -404,59 +397,6 @@ export default function MaterialList() {
       <ConfirmDialog open={bulkDeleteConfirm} title={`Archive ${selectedIds.size} Materials`}
         message={`Archive ${selectedIds.size} selected materials? They can be restored later.`}
         onConfirm={handleBulkArchive} onCancel={() => setBulkDeleteConfirm(false)} />
-
-      {/* View Modal */}
-      <Dialog open={!!viewId && !!viewMaterial} onOpenChange={(open) => { if (!open) setViewId(null); }}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-          {viewMaterial && (
-            <>
-              <DialogHeader>
-                <div className="flex items-center justify-between">
-                  <div>
-                    <DialogTitle>{viewMaterial.name}</DialogTitle>
-                    <p className="text-xs text-muted-foreground mt-1">SKU: {viewMaterial.sku}</p>
-                  </div>
-                  {hasRole('admin', 'manager') && (
-                    <Button size="sm" onClick={() => { setViewId(null); setFormEditId(viewMaterial.id); setFormOpen(true); }}>
-                      <SquarePen className="h-3.5 w-3.5" /> Edit
-                    </Button>
-                  )}
-                </div>
-              </DialogHeader>
-              <div className="space-y-4">
-                {viewMaterial.is_low_stock && (
-                  <div className="flex items-center gap-2 p-3 rounded-lg bg-warning-50 dark:bg-warning-500/10 border border-warning-200 dark:border-warning-500/30 text-warning-700 dark:text-warning-400 text-sm">
-                    <AlertTriangle className="h-4 w-4" /> Low stock warning
-                  </div>
-                )}
-                <div className="grid grid-cols-2 gap-3 text-sm">
-                  {[['Category', viewMaterial.category_name],['Supplier', viewMaterial.supplier_name],['Warehouse', viewMaterial.warehouse_name],['Location', viewMaterial.warehouse_location],['Barcode', viewMaterial.barcode],['Unit', viewMaterial.unit]].map(([label, val]) => (
-                    <div key={label as string}><p className="text-xs text-muted-foreground">{label}</p><p className="font-medium">{val || '—'}</p></div>
-                  ))}
-                </div>
-                <Separator />
-                <div className="grid grid-cols-3 gap-3 text-sm">
-                  <div><p className="text-xs text-muted-foreground">Quantity</p><p className="font-semibold text-lg">{viewMaterial.quantity} {viewMaterial.unit}</p></div>
-                  <div><p className="text-xs text-muted-foreground">Unit Price</p><p className="font-semibold text-lg">₱{parseFloat(String(viewMaterial.unit_price)).toFixed(2)}</p></div>
-                  <div><p className="text-xs text-muted-foreground">Total Value</p><p className="font-semibold text-lg">₱{(parseFloat(String(viewMaterial.quantity)) * parseFloat(String(viewMaterial.unit_price))).toFixed(2)}</p></div>
-                </div>
-                {(viewMaterial.minimum_stock != null || viewMaterial.maximum_stock != null) && (
-                  <div className="grid grid-cols-3 gap-3 text-sm">
-                    <div><p className="text-xs text-muted-foreground">Min Stock</p><p>{viewMaterial.minimum_stock ?? '—'}</p></div>
-                    <div><p className="text-xs text-muted-foreground">Max Stock</p><p>{viewMaterial.maximum_stock ?? '—'}</p></div>
-                    <div><p className="text-xs text-muted-foreground">Reorder Point</p><p>{viewMaterial.reorder_point ?? '—'}</p></div>
-                  </div>
-                )}
-                {viewMaterial.description && <div className="text-sm"><p className="text-xs text-muted-foreground mb-1">Description</p><p>{viewMaterial.description}</p></div>}
-                <div className="grid grid-cols-2 gap-3 text-xs text-muted-foreground">
-                  {viewMaterial.created_at && <div>Created: {new Date(viewMaterial.created_at).toLocaleString()}</div>}
-                  {viewMaterial.updated_at && <div>Updated: {new Date(viewMaterial.updated_at).toLocaleString()}</div>}
-                </div>
-              </div>
-            </>
-          )}
-        </DialogContent>
-      </Dialog>
 
       {/* Form Modal */}
       {formOpen && (
