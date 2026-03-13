@@ -175,14 +175,14 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
       setIssuedMaterialsError(null);
       api.get(`/transactions/materials-issued-to-department/${deptId}`)
         .then(res => {
-          console.log('✅ Issued materials loaded:', res.data);
+          console.log('Issued materials loaded:', res.data);
           setIssuedMaterials(res.data);
           if (!res.data || res.data.length === 0) {
             setIssuedMaterialsError('No transactions found. Check the department has issue/return transactions.');
           }
         })
         .catch(err => {
-          console.error('❌ Failed to load issued materials:', err);
+          console.error('Failed to load issued materials:', err);
           setIssuedMaterials([]);
           setIssuedMaterialsError(err.response?.data?.error || 'Failed to load materials');
         })
@@ -201,11 +201,11 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
       setMaterialsHeldError(null);
       api.get(`/transactions/materials-held-by-department/${deptId}`)
         .then(res => {
-          console.log('✅ Materials held loaded:', res.data);
+          console.log('Materials held loaded:', res.data);
           setMaterialsHeld(res.data || []);
         })
         .catch(err => {
-          console.error('❌ Failed to load materials held:', err);
+          console.error('Failed to load materials held:', err);
           setMaterialsHeld([]);
           setMaterialsHeldError(err.response?.data?.error || 'Failed to load materials held');
         })
@@ -286,7 +286,7 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
       // Handle double-entry conflict (409)
       if (e.response?.status === 409 && errorData?.po_number) {
         enqueueSnackbar(
-          `⚠️ Open PO: ${errorData.po_number} already pending for this material. Receiving from that PO is recommended to avoid double-counting.`,
+          `Open PO ${errorData.po_number} is already pending for this material. Receive from that PO to avoid double-counting.`,
           { variant: 'warning', persist: true }
         );
         return;
@@ -344,13 +344,13 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
                       {availableMaterials.map(m => (
                         <option key={m.id} value={m.id}>
                           {m.name} ({m.sku}) — Stock: {m.quantity} {m.unit}
-                          {m.is_low_stock ? ' ⚠️' : ''}
+                          {m.is_low_stock ? ' (low stock)' : ''}
                         </option>
                       ))}
                     </select>
                     {form.from_warehouse_id && form.material_id && fromWarehouseStock !== null && (
                       <p className="text-xs mt-2 p-2 bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/30 rounded text-blue-700 dark:text-blue-300">
-                        📦 Available: <span className="font-semibold">{fromWarehouseStock} {selectedMaterial?.unit || 'units'}</span>
+                        Available: <span className="font-semibold">{fromWarehouseStock} {selectedMaterial?.unit || 'units'}</span>
                       </p>
                     )}
                   </div>
@@ -363,7 +363,7 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
                     </select>
                     {form.to_warehouse_id && form.material_id && toWarehouseStock !== null && (
                       <p className="text-xs mt-2 p-2 bg-green-50 dark:bg-green-500/10 border border-green-200 dark:border-green-500/30 rounded text-green-700 dark:text-green-300">
-                        📦 Current stock: <span className="font-semibold">{toWarehouseStock} {selectedMaterial?.unit || 'units'}</span>
+                        Current stock: <span className="font-semibold">{toWarehouseStock} {selectedMaterial?.unit || 'units'}</span>
                       </p>
                     )}
                   </div>
@@ -406,7 +406,7 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
                         : availableMaterials.map(m => (
                             <option key={m.id} value={m.id}>
                               {m.name} ({m.sku}) — Stock: {m.quantity} {m.unit}
-                              {m.is_low_stock ? ' ⚠️' : ''}
+                              {m.is_low_stock ? ' (low stock)' : ''}
                             </option>
                           ))}
                     </select>
@@ -417,7 +417,7 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
                       if (availableQty < 0) {
                         return (
                           <div className="text-xs mt-2 p-2 bg-error-50 dark:bg-error-500/10 border border-error-200 dark:border-error-500/30 rounded text-error-700 dark:text-error-300">
-                            ⚠️ <span className="font-semibold">Data Issue:</span> More was returned ({selectedIssued?.returned_quantity}) than issued ({selectedIssued?.issued_quantity}). Cannot return this material. Please contact your administrator.
+                            <span className="font-semibold">Data issue:</span> More was returned ({selectedIssued?.returned_quantity}) than issued ({selectedIssued?.issued_quantity}). Cannot return this material. Please contact your administrator.
                           </div>
                         );
                       }
@@ -428,7 +428,7 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
                             ? 'bg-green-50 dark:bg-green-500/10 border-green-200 dark:border-green-500/30 text-green-700 dark:text-green-300'
                             : 'bg-warning-50 dark:bg-warning-500/10 border-warning-200 dark:border-warning-500/30 text-warning-700 dark:text-warning-300'
                         }`}>
-                          {availableQty > 0 ? '✅' : '⚠️'} Available to return: <span className="font-semibold">{availableQty} {selectedMaterial?.unit}</span>
+                          {availableQty > 0 ? 'Available to return:' : 'Limited return availability:'} <span className="font-semibold">{availableQty} {selectedMaterial?.unit}</span>
                         </p>
                       );
                     })()}
@@ -462,7 +462,7 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
                       const exceedsMax = currentQty > maxQty && maxQty > 0;
                       return (
                         <p className={`text-xs mt-1 font-medium ${exceedsMax ? 'text-error-600' : 'text-success-600'}`}>
-                          {exceedsMax ? `❌ Exceeds stock: max ${maxQty} ${selectedMaterial?.unit}` : `✅ Max available: ${maxQty} ${selectedMaterial?.unit}`}
+                          {exceedsMax ? `Exceeds stock: max ${maxQty} ${selectedMaterial?.unit}` : `Max available: ${maxQty} ${selectedMaterial?.unit}`}
                         </p>
                       );
                     })()}
@@ -474,7 +474,7 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
                       const exceedsMax = currentQty > maxQty && maxQty > 0;
                       return (
                         <p className={`text-xs mt-1 font-medium ${exceedsMax ? 'text-error-600' : 'text-success-600'}`}>
-                          {exceedsMax ? `❌ Exceeds available: max ${maxQty} ${selectedMat.unit}` : `✅ Max available: ${maxQty} ${selectedMat.unit}`}
+                          {exceedsMax ? `Exceeds available: max ${maxQty} ${selectedMat.unit}` : `Max available: ${maxQty} ${selectedMat.unit}`}
                         </p>
                       );
                     })()}
@@ -501,14 +501,14 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
                   {form.department_id && (
                     <div className="mt-4">
                       {materialsHeldLoading && (
-                        <p className="text-xs text-muted-foreground">⏳ Loading materials held by department...</p>
+                        <p className="text-xs text-muted-foreground">Loading materials held by department...</p>
                       )}
                       {materialsHeldError && (
                         <p className="text-xs text-error-600">{materialsHeldError}</p>
                       )}
                       {!materialsHeldLoading && materialsHeld.length > 0 && (
                         <div className="bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/30 rounded p-3">
-                          <p className="text-sm font-medium text-blue-900 dark:text-blue-300 mb-2">📦 Materials Currently Held by This Department:</p>
+                          <p className="text-sm font-medium text-blue-900 dark:text-blue-300 mb-2">Materials currently held by this department:</p>
                           <div className="overflow-x-auto">
                             <table className="w-full text-xs text-left text-muted-foreground">
                               <thead>
@@ -532,7 +532,7 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
                         </div>
                       )}
                       {!materialsHeldLoading && materialsHeld.length === 0 && !materialsHeldError && (
-                        <p className="text-xs text-muted-foreground mt-2">ℹ️ This department has no materials in stock. This will be their first issue.</p>
+                        <p className="text-xs text-muted-foreground mt-2">This department has no materials in stock. This will be their first issue.</p>
                       )}
                     </div>
                   )}
@@ -557,7 +557,7 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
                         ))}
                     </select>
                     {departmentsWithIssues.length === 0 && (
-                      <p className="text-xs text-muted-foreground mt-1">⚠️ No departments have received issued materials yet.</p>
+                      <p className="text-xs text-muted-foreground mt-1">No departments have received issued materials yet.</p>
                     )}
                   </div>
 
@@ -579,7 +579,7 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
                   {/* Show table of issued materials for selected department */}
                   {form.department_id && issuedMaterials.length > 0 && (
                     <div className="col-span-2 p-3 rounded-lg border border-border bg-surface-alt">
-                      <p className="text-xs font-semibold text-muted-foreground mb-3">📦 Materials Held by {departments.find(d => d.id === parseInt(form.department_id))?.name}</p>
+                      <p className="text-xs font-semibold text-muted-foreground mb-3">Materials held by {departments.find(d => d.id === parseInt(form.department_id))?.name}</p>
                       <div className="overflow-x-auto">
                         <table className="w-full text-xs">
                           <thead>
@@ -621,28 +621,28 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
                           </tbody>
                         </table>
                       </div>
-                      <p className="text-xs text-muted-foreground mt-2">💡 Click a material name to select it for return</p>
+                      <p className="text-xs text-muted-foreground mt-2">Click a material name to select it for return.</p>
                     </div>
                   )}
 
                   {/* Loading state */}
                   {form.department_id && issuedMaterialsLoading && (
                     <div className="col-span-2 p-3 rounded-lg border border-info-200 dark:border-info-500/30 bg-info-50 dark:bg-info-500/10">
-                      <p className="text-xs text-info-700 dark:text-info-300">⏳ Loading materials...</p>
+                      <p className="text-xs text-info-700 dark:text-info-300">Loading materials...</p>
                     </div>
                   )}
 
                   {/* Error state */}
                   {form.department_id && issuedMaterialsError && !issuedMaterialsLoading && (
                     <div className="col-span-2 p-3 rounded-lg border border-error-200 dark:border-error-500/30 bg-error-50 dark:bg-error-500/10">
-                      <p className="text-xs font-semibold text-error-700 dark:text-error-300 mb-1">⚠️ Issue Loading Materials</p>
+                      <p className="text-xs font-semibold text-error-700 dark:text-error-300 mb-1">Issue loading materials</p>
                       <p className="text-xs text-error-600 dark:text-error-300">{issuedMaterialsError}</p>
                     </div>
                   )}
 
                   {form.department_id && issuedMaterials.length === 0 && !issuedMaterialsLoading && !issuedMaterialsError && (
                     <div className="col-span-2 p-3 rounded-lg border border-warning-200 dark:border-warning-500/30 bg-warning-50 dark:bg-warning-500/10">
-                      <p className="text-xs text-warning-700 dark:text-warning-300">⚠️ No materials found for this department to return.</p>
+                      <p className="text-xs text-warning-700 dark:text-warning-300">No materials found for this department to return.</p>
                     </div>
                   )}
                 </div>

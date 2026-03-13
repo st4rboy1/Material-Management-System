@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useSnackbar } from 'notistack';
-import { Box } from 'lucide-react';
+import { Layers } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -30,10 +30,10 @@ export default function Register() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-surface-alt p-4">
+    <div className="min-h-screen flex items-center justify-center bg-background p-4">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-14 h-14 rounded-xl bg-primary-500 text-white mb-4"><Box className="h-7 w-7" /></div>
+          <div className="inline-flex items-center justify-center w-14 h-14 rounded-xl bg-primary-500 text-white mb-4"><Layers className="h-7 w-7" /></div>
           <h1 className="text-2xl font-bold">Create Account</h1>
           <p className="text-muted-foreground text-sm mt-1">Join the Material Management System</p>
         </div>

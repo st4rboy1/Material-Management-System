@@ -19,9 +19,9 @@ import { Sheet, SheetContent, SheetTitle, SheetDescription } from '@/components/
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import NotificationBell from '../common/NotificationBell';
 import {
-  LayoutDashboard, Package, Tag, Truck, ArrowLeftRight,
-  ShoppingCart, Building2, Users, ClipboardList, Menu,
-  Sun, Moon, LogOut, Settings, ChevronDown, Briefcase, Box,
+  LayoutDashboard, Archive, FolderTree, Truck, ArrowRightLeft,
+  FileText, Warehouse, Users, ClipboardList, Menu,
+  Sun, Moon, LogOut, Settings, ChevronDown, Building, Layers,
 } from 'lucide-react';
 
 const navSections = [
@@ -34,18 +34,18 @@ const navSections = [
   {
     label: 'Inventory',
     items: [
-      { path: '/materials', icon: Package, label: 'Materials' },
-      { path: '/categories', icon: Tag, label: 'Categories' },
-      { path: '/warehouses', icon: Building2, label: 'Warehouses', roles: ['admin', 'manager'] },
-      { path: '/departments', icon: Briefcase, label: 'Departments', roles: ['admin', 'manager'] },
+      { path: '/materials', icon: Archive, label: 'Materials' },
+      { path: '/categories', icon: FolderTree, label: 'Categories' },
+      { path: '/warehouses', icon: Warehouse, label: 'Warehouses', roles: ['admin', 'manager'] },
+      { path: '/departments', icon: Building, label: 'Departments', roles: ['admin', 'manager'] },
     ],
   },
   {
     label: 'Supply Chain',
     items: [
       { path: '/suppliers', icon: Truck, label: 'Suppliers' },
-      { path: '/purchase-orders', icon: ShoppingCart, label: 'Purchase Orders' },
-      { path: '/transactions', icon: ArrowLeftRight, label: 'Transactions' },
+      { path: '/purchase-orders', icon: FileText, label: 'Purchase Orders' },
+      { path: '/transactions', icon: ArrowRightLeft, label: 'Transactions' },
     ],
   },
   {
@@ -85,7 +85,7 @@ export default function MainLayout() {
       <div className="px-5 py-5 border-b border-border">
         <div className="flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-lg bg-primary-500 flex items-center justify-center">
-            <Box className="text-white" size={18} />
+            <Layers className="text-white" size={18} />
           </div>
           <div>
             <h2 className="text-sm font-bold tracking-tight">Material Management</h2>
@@ -112,7 +112,7 @@ export default function MainLayout() {
                     'flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors',
                     isActive
                       ? 'bg-primary-500 text-white shadow-sm'
-                      : 'text-muted-foreground hover:bg-surface-alt hover:text-foreground'
+                      : 'text-muted-foreground hover:bg-background hover:text-foreground'
                   )}
                 >
                   <item.icon size={18} />
@@ -129,7 +129,7 @@ export default function MainLayout() {
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <div className="flex items-center gap-3 px-2 py-2 rounded-lg bg-primary-50/50 dark:bg-primary-500/10 hover:bg-primary-100 dark:hover:bg-primary-500/20 border border-primary-200 dark:border-primary-500/30 cursor-pointer transition-colors">
-              <Avatar className="h-8 w-8">
+              <Avatar className="h-8 w-8 bg-white dark:bg-card border border-border">
                 {avatarUrl && <AvatarImage src={avatarUrl} alt="avatar" />}
                 <AvatarFallback className="text-[10px]">{initials}</AvatarFallback>
               </Avatar>
@@ -146,9 +146,11 @@ export default function MainLayout() {
             <DropdownMenuItem onClick={() => navigate('/profile')}>
               My Profile
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => navigate('/settings')}>
-              Settings
-            </DropdownMenuItem>
+            {user?.role === 'admin' && (
+              <DropdownMenuItem onClick={() => navigate('/settings')}>
+                Settings
+              </DropdownMenuItem>
+            )}
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={handleLogout} className="text-error-600 dark:text-error-400">
               <LogOut className="size-3.5 mr-2" /> Sign Out
@@ -161,9 +163,9 @@ export default function MainLayout() {
 
   return (
     <TooltipProvider>
-      <div className="flex h-screen bg-surface-alt overflow-hidden">
+      <div className="flex h-screen bg-background overflow-hidden">
         {/* Desktop Sidebar */}
-        <aside className="hidden lg:flex lg:w-[260px] lg:flex-col bg-surface border-r border-border shrink-0">
+        <aside className="hidden lg:flex lg:w-[260px] lg:flex-col bg-card border-r border-border shrink-0">
           <SidebarContent />
         </aside>
 
@@ -179,7 +181,7 @@ export default function MainLayout() {
         {/* Main Content */}
         <div className="flex-1 flex flex-col min-w-0">
           {/* Top Bar */}
-          <header className="h-14 bg-surface border-b border-border flex items-center justify-between px-4 shrink-0">
+          <header className="h-14 bg-card border-b border-border flex items-center justify-between px-4 shrink-0">
             <Button
               variant="ghost"
               size="icon-sm"
@@ -210,7 +212,7 @@ export default function MainLayout() {
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" className="gap-2 px-2 h-9">
-                    <Avatar className="h-7 w-7">
+                    <Avatar className="h-7 w-7 bg-white dark:bg-card border border-border">
                       {avatarUrl && <AvatarImage src={avatarUrl} alt="avatar" />}
                       <AvatarFallback className="text-[10px]">{initials}</AvatarFallback>
                     </Avatar>

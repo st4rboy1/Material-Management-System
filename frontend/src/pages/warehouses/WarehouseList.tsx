@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useSnackbar } from 'notistack';
-import { Plus, Pencil, Trash2, Search, Eye, CheckCircle } from 'lucide-react';
+import { Plus, SquarePen, Trash2, Search, Eye, CheckCircle } from 'lucide-react';
 import SortableHeader from '../../components/common/SortableHeader';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
@@ -152,7 +152,7 @@ export default function WarehouseList() {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground size-4" />
             <Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search warehouses..." className="pl-9" />
           </div>
-          <Button variant={showArchived ? 'secondary' : 'outline'} size="sm" onClick={() => setShowArchived(!showArchived)}>📦 Show Archived</Button>
+          <Button variant={showArchived ? 'secondary' : 'outline'} size="sm" onClick={() => setShowArchived(!showArchived)}>Show Archived</Button>
         </div>
       </Card>
 
@@ -192,7 +192,7 @@ export default function WarehouseList() {
                 <td className="px-4 py-3 text-right">
                   <div className="flex items-center justify-end gap-1">
                     <Button variant="ghost" size="icon-sm" onClick={() => setViewId(wh.id)} title="View"><Eye className="size-4" /></Button>
-                    {canEdit && !showArchived && <Button variant="ghost" size="icon-sm" onClick={() => handleOpen(wh)} title="Edit"><Pencil className="size-4" /></Button>}
+                    {canEdit && !showArchived && <Button variant="ghost" size="icon-sm" onClick={() => handleOpen(wh)} title="Edit"><SquarePen className="size-4" /></Button>}
                     {selectedIds.size === 0 && canEdit && !showArchived && <Button variant="ghost" size="icon-sm" onClick={() => setDeleteTarget(wh)} title="Delete" className="text-error-500"><Trash2 className="size-4" /></Button>}
                     {selectedIds.size === 0 && canEdit && showArchived && wh.is_active === false && <Button variant="ghost" size="icon-sm" onClick={() => handleRestore(wh.id)} title="Restore" className="text-success-500"><CheckCircle className="size-4" /></Button>}
                   </div>
@@ -247,9 +247,9 @@ export default function WarehouseList() {
             <p className="text-xs text-muted-foreground">Code: {viewWh?.code} {viewWh?.city ? `• ${viewWh.city}` : ''}</p>
           </DialogHeader>
           {canEdit && (
-            <div className="flex justify-end -mt-2">
+            <div className="flex justify-end mt-1">
               <Button size="sm" onClick={() => { setViewId(null); if (viewWh) handleOpen(viewWh); }}>
-                <Pencil className="size-3.5" /> Edit
+                <SquarePen className="size-3.5" /> Edit
               </Button>
             </div>
           )}

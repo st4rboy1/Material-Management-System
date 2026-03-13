@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useSnackbar } from 'notistack';
-import { Plus, Eye, Pencil, Trash2, X, Check, Truck, Ban, CheckCircle } from 'lucide-react';
+import { Plus, Eye, SquarePen, Trash2, X, Check, Truck, Ban, CheckCircle } from 'lucide-react';
 import SortableHeader from '../../components/common/SortableHeader';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
@@ -209,7 +209,7 @@ export default function PurchaseOrderList() {
             <option value="">All Suppliers</option>
             {suppliers.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
           </select>
-          <Button variant={showArchived ? 'secondary' : 'outline'} size="sm" onClick={() => { setShowArchived(!showArchived); setPagination(p => ({...p, page: 1})); }}>📦 Show Archived</Button>
+          <Button variant={showArchived ? 'secondary' : 'outline'} size="sm" onClick={() => { setShowArchived(!showArchived); setPagination(p => ({...p, page: 1})); }}>Show Archived</Button>
         </div>
       </Card>
 
@@ -260,7 +260,7 @@ export default function PurchaseOrderList() {
                   <td className="px-4 py-3 text-right">
                     <Button variant="ghost" size="icon-sm" onClick={() => setViewId(po.id)} title="View"><Eye className="size-4" /></Button>
                     {showArchived && <Button variant="ghost" size="icon-sm" onClick={() => handleRestore(po.id)} className="text-success-500" title="Restore"><CheckCircle className="size-4" /></Button>}
-                    {po.status === 'pending' && hasRole('admin','manager') && <Button variant="ghost" size="icon-sm" onClick={() => { setFormEditId(String(po.id)); setFormOpen(true); }} title="Edit"><Pencil className="size-4" /></Button>}
+                    {po.status === 'pending' && hasRole('admin','manager') && <Button variant="ghost" size="icon-sm" onClick={() => { setFormEditId(String(po.id)); setFormOpen(true); }} title="Edit"><SquarePen className="size-4" /></Button>}
                     {po.status === 'pending' && selectedIds.size === 0 && hasRole('admin') && <Button variant="ghost" size="icon-sm" onClick={() => setDeleteId(po.id)} className="text-error-500 hover:bg-error-100" title="Delete"><Trash2 className="size-4" /></Button>}
                   </td>
                 </tr>
@@ -296,7 +296,7 @@ export default function PurchaseOrderList() {
               </DialogHeader>
               {viewOrder.status === 'pending' && hasRole('admin','manager') && (
                 <Button variant="outline" size="sm" className="w-fit" onClick={() => { setViewId(null); setFormEditId(String(viewOrder.id)); setFormOpen(true); }}>
-                  <Pencil className="size-3.5" /> Edit
+                  <SquarePen className="size-3.5" /> Edit
                 </Button>
               )}
               <div className="space-y-5">
@@ -402,12 +402,12 @@ export default function PurchaseOrderList() {
                 <DialogTitle>{viewOrder.status === 'partial' ? 'Record Remaining Delivery' : 'Confirm Received Items'}</DialogTitle>
               </DialogHeader>
               <div className="flex items-start gap-2 p-3 rounded-lg bg-info-50 dark:bg-info-500/10 border border-info-200 dark:border-info-500/30 text-xs text-info-700 dark:text-info-300">
-                <span className="shrink-0 font-semibold">ℹ️</span>
+                <span className="shrink-0 font-semibold">Info</span>
                 <span>Clicking "Mark as Received" will update material stock. For materials with a purchase unit, quantities are automatically converted to the stock unit (e.g. 2 boxes × 50 = 100 pcs). Items with 0 are skipped.</span>
               </div>
               {viewOrder.status === 'partial' && (
                 <div className="flex items-start gap-2 p-3 rounded-lg bg-purple-50 dark:bg-purple-500/10 border border-purple-200 dark:border-purple-500/30 text-xs text-purple-700 dark:text-purple-300">
-                  <span className="shrink-0 font-semibold">📦</span>
+                  <span className="shrink-0 font-semibold">Note</span>
                   <span>This order has an outstanding partial delivery. Quantities below show <strong>remaining items to receive</strong>. Already-received items are shown for reference.</span>
                 </div>
               )}
@@ -440,7 +440,7 @@ export default function PurchaseOrderList() {
                             <div className="font-medium">{item.material_name}</div>
                             <div className="text-xs text-muted-foreground">{item.material_sku}</div>
                             {item.purchase_unit && convFactor > 1 && (
-                              <div className="text-xs text-info-600 dark:text-info-400">📦 {item.purchase_unit} × {convFactor} = {item.material_unit ?? 'units'}</div>
+                              <div className="text-xs text-info-600 dark:text-info-400">{item.purchase_unit} × {convFactor} = {item.material_unit ?? 'units'}</div>
                             )}
                             {alreadyReceived > 0 && (
                               <div className="text-xs text-purple-600 dark:text-purple-400 mt-0.5">Already received: {alreadyReceived} / {item.quantity}</div>
