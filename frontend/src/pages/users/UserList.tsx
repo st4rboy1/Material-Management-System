@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useSnackbar } from 'notistack';
 import { UserPlus, SquarePen, Ban, CheckCircle, Eye, EyeOff, Search, X, User } from 'lucide-react';
 import SortableHeader from '../../components/common/SortableHeader';
+import PasswordPolicyHint from '../../components/common/PasswordPolicyHint';
 import api from '../../services/api';
 import PageHeader from '../../components/common/PageHeader';
 import TableSkeleton from '../../components/common/TableSkeleton';
@@ -87,7 +88,7 @@ export default function UserList() {
   };
 
   const handleSave = async () => {
-    if (!editing && form.password !== form.confirm_password) {
+    if (form.password && form.password !== form.confirm_password) {
       enqueueSnackbar('Passwords do not match', { variant: 'error' });
       return;
     }
@@ -96,6 +97,7 @@ export default function UserList() {
       const { confirm_password, ...rest } = form;
       const payload: any = { ...rest };
       if (!payload.password) delete payload.password;
+      if (!isAdmin) delete payload.role_id;
       // auto-generate username from email if creating
       if (!editing) payload.username = payload.email.split('@')[0];
       if (editing) { await api.put(`/users/${editing.id}`, payload); enqueueSnackbar('User updated', { variant: 'success' }); }
@@ -262,13 +264,17 @@ export default function UserList() {
                   {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                 </button>
               </div>
-              {!editing && <p className="mt-1 text-[11px] text-muted-foreground">Min 8 chars · uppercase · lowercase · number · symbol</p>}
+              {form.password && (editing || !editing) ? (
+                <PasswordPolicyHint password={form.password} compact />
+              ) : (
+                !editing && <p className="mt-1 text-[11px] text-muted-foreground">Min 8 chars · uppercase · lowercase · number · symbol</p>
+              )}
             </div>
-            {!editing && (
+            {(!editing || !!form.password) && (
               <div className="col-span-2">
-                <Label className="text-xs mb-1">Confirm Password *</Label>
+                <Label className="text-xs mb-1">Confirm Password {editing ? '' : '*'}</Label>
                 <div className="relative">
-                  <Input type={showConfirm ? 'text' : 'password'} required value={form.confirm_password} onChange={e => setForm({ ...form, confirm_password: e.target.value })} className={cn('pr-9', form.confirm_password && form.password !== form.confirm_password ? 'border-error-400 focus:ring-error-400' : '')} />
+                  <Input type={showConfirm ? 'text' : 'password'} required={!editing} value={form.confirm_password} onChange={e => setForm({ ...form, confirm_password: e.target.value })} className={cn('pr-9', form.confirm_password && form.password !== form.confirm_password ? 'border-error-400 focus:ring-error-400' : '')} />
                   <button type="button" onClick={() => setShowConfirm(v => !v)} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
                     {showConfirm ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                   </button>

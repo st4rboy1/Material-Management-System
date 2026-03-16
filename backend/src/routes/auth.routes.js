@@ -87,6 +87,9 @@ router.get('/me', auth, authController.getMe);
  */
 router.put('/change-password', auth, validators.changePassword, validate, authController.changePassword);
 
+router.get('/password-policy', auth, authController.getPasswordPolicy);
+router.put('/password-policy', auth, roleCheck('admin'), validators.passwordPolicy, validate, authController.updatePasswordPolicy);
+
 /**
  * @swagger
  * /api/auth/verify-password:

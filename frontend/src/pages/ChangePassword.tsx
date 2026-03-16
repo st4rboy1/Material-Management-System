@@ -33,7 +33,10 @@ export default function ChangePassword() {
       setForm({ current_password: '', new_password: '', confirm_password: '' });
     } catch (err: unknown) {
       const e = err as any;
-      const msg = e.response?.data?.error || e.response?.data?.errors?.[0]?.msg || 'Failed to change password';
+      const details = e.response?.data?.details;
+      const msg = Array.isArray(details) && details.length > 0
+        ? details.map((d: { message: string }) => d.message).join(' | ')
+        : (e.response?.data?.error || e.response?.data?.errors?.[0]?.msg || 'Failed to change password');
       enqueueSnackbar(msg, { variant: 'error' });
     } finally {
       setLoading(false);

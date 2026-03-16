@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import {
     Settings as SettingsIcon, ShieldCheck, Sparkles,
     Info, KeyRound, Clock,
@@ -11,7 +12,10 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import { useSnackbar } from 'notistack';
 import { useThemeContext } from '../../context/ThemeContext';
+import { useAuth } from '../../context/AuthContext';
+import api from '../../services/api';
 import PageHeader from '../../components/common/PageHeader';
 
 const THEMES = [
@@ -23,6 +27,69 @@ const THEMES = [
 
 export default function Settings() {
     const { palette, setPalette, mode } = useThemeContext();
+    const { user } = useAuth();
+    const { enqueueSnackbar } = useSnackbar();
+    const isAdmin = user?.role === 'admin';
+
+    const [policyLoading, setPolicyLoading] = useState(true);
+    const [policySaving, setPolicySaving] = useState(false);
+    const [policyEdit, setPolicyEdit] = useState(false);
+    const [policy, setPolicy] = useState({
+        min_length: 8,
+        min_lowercase: 1,
+        min_uppercase: 1,
+        min_numbers: 1,
+        min_symbols: 1,
+    });
+    const [policyForm, setPolicyForm] = useState(policy);
+
+    useEffect(() => {
+        const loadPolicy = async () => {
+            try {
+                const res = await api.get('/auth/password-policy');
+                const data = res.data;
+                const normalized = {
+                    min_length: Number(data.min_length ?? 8),
+                    min_lowercase: Number(data.min_lowercase ?? 1),
+                    min_uppercase: Number(data.min_uppercase ?? 1),
+                    min_numbers: Number(data.min_numbers ?? 1),
+                    min_symbols: Number(data.min_symbols ?? 1),
+                };
+                setPolicy(normalized);
+                setPolicyForm(normalized);
+            } catch {
+                enqueueSnackbar('Failed to load password policy', { variant: 'error' });
+            } finally {
+                setPolicyLoading(false);
+            }
+        };
+        loadPolicy();
+    }, [enqueueSnackbar]);
+
+    const setPolicyField = (field: keyof typeof policyForm) => (value: string) => {
+        const next = Number.parseInt(value, 10);
+        setPolicyForm((prev) => ({ ...prev, [field]: Number.isNaN(next) ? 0 : next }));
+    };
+
+    const handleSavePolicy = async () => {
+        setPolicySaving(true);
+        try {
+            const res = await api.put('/auth/password-policy', policyForm);
+            setPolicy(res.data.policy);
+            setPolicyForm(res.data.policy);
+            setPolicyEdit(false);
+            enqueueSnackbar('Password policy updated', { variant: 'success' });
+        } catch (err: unknown) {
+            const e = err as { response?: { data?: { error?: string; details?: Array<{ message: string }> } } };
+            const details = e.response?.data?.details;
+            const msg = Array.isArray(details) && details.length > 0
+                ? details.map((d) => d.message).join(' | ')
+                : (e.response?.data?.error || 'Failed to update password policy');
+            enqueueSnackbar(msg, { variant: 'error' });
+        } finally {
+            setPolicySaving(false);
+        }
+    };
 
     return (
         <div>
@@ -128,32 +195,110 @@ export default function Settings() {
                         {/* Password Policy */}
                         <Card>
                             <CardHeader>
-                                <CardTitle className="text-base flex items-center gap-2">
-                                    <KeyRound className="size-[18px] text-primary-500" />
-                                    Password Policy
-                                </CardTitle>
+                                <div className="flex items-center justify-between gap-3">
+                                    <CardTitle className="text-base flex items-center gap-2">
+                                        <KeyRound className="size-[18px] text-primary-500" />
+                                        Password Policy
+                                    </CardTitle>
+                                    {isAdmin && (
+                                        <div className="flex items-center gap-2">
+                                            {policyEdit && (
+                                                <Button
+                                                    variant="outline"
+                                                    size="sm"
+                                                    onClick={() => {
+                                                        setPolicyForm(policy);
+                                                        setPolicyEdit(false);
+                                                    }}
+                                                >
+                                                    Cancel
+                                                </Button>
+                                            )}
+                                            <Button
+                                                size="sm"
+                                                onClick={() => {
+                                                    if (policyEdit) {
+                                                        handleSavePolicy();
+                                                    } else {
+                                                        setPolicyEdit(true);
+                                                    }
+                                                }}
+                                                disabled={policySaving || policyLoading}
+                                            >
+                                                {policyEdit ? 'Save Policy' : 'Edit Policy'}
+                                            </Button>
+                                        </div>
+                                    )}
+                                </div>
                                 <p className="text-xs text-muted-foreground">
                                     Enforced password requirements for all system users.
                                 </p>
                             </CardHeader>
                             <CardContent>
-                                <div className="space-y-3">
-                                    {[
-                                        { rule: 'Minimum length', value: '8 characters', status: 'enforced' },
-                                        { rule: 'Uppercase letter', value: 'At least 1 required', status: 'enforced' },
-                                        { rule: 'Lowercase letter', value: 'At least 1 required', status: 'enforced' },
-                                        { rule: 'Number', value: 'At least 1 required', status: 'enforced' },
-                                        { rule: 'Special character', value: 'At least 1 required', status: 'enforced' },
-                                    ].map(item => (
-                                        <div key={item.rule} className="flex items-center justify-between py-2.5 border-b border-border/60 last:border-0">
-                                            <div>
-                                                <p className="text-sm font-medium">{item.rule}</p>
-                                                <p className="text-xs text-muted-foreground">{item.value}</p>
+                                {policyLoading ? (
+                                    <p className="text-sm text-muted-foreground">Loading policy...</p>
+                                ) : (
+                                    <div className="space-y-3">
+                                        {[
+                                            {
+                                                key: 'min_length' as const,
+                                                rule: 'Minimum length',
+                                                value: `${policy.min_length} characters`,
+                                                min: 6,
+                                                max: 128,
+                                            },
+                                            {
+                                                key: 'min_uppercase' as const,
+                                                rule: 'Uppercase letter',
+                                                value: `At least ${policy.min_uppercase} required`,
+                                                min: 0,
+                                                max: 32,
+                                            },
+                                            {
+                                                key: 'min_lowercase' as const,
+                                                rule: 'Lowercase letter',
+                                                value: `At least ${policy.min_lowercase} required`,
+                                                min: 0,
+                                                max: 32,
+                                            },
+                                            {
+                                                key: 'min_numbers' as const,
+                                                rule: 'Number',
+                                                value: `At least ${policy.min_numbers} required`,
+                                                min: 0,
+                                                max: 32,
+                                            },
+                                            {
+                                                key: 'min_symbols' as const,
+                                                rule: 'Special character',
+                                                value: `At least ${policy.min_symbols} required`,
+                                                min: 0,
+                                                max: 32,
+                                            },
+                                        ].map((item) => (
+                                            <div key={item.rule} className="flex items-center justify-between py-2.5 border-b border-border/60 last:border-0 gap-4">
+                                                <div>
+                                                    <p className="text-sm font-medium">{item.rule}</p>
+                                                    <p className="text-xs text-muted-foreground">
+                                                        {policyEdit && isAdmin ? 'Set required count' : item.value}
+                                                    </p>
+                                                </div>
+                                                {policyEdit && isAdmin ? (
+                                                    <Input
+                                                        type="number"
+                                                        min={item.min}
+                                                        max={item.max}
+                                                        value={policyForm[item.key]}
+                                                        onChange={(e) => setPolicyField(item.key)(e.target.value)}
+                                                        className="w-24"
+                                                    />
+                                                ) : (
+                                                    <Badge variant="success">enforced</Badge>
+                                                )}
                                             </div>
-                                            <Badge variant="success">{item.status}</Badge>
-                                        </div>
-                                    ))}
-                                </div>
+                                        ))}
+                                    </div>
+                                )}
                             </CardContent>
                         </Card>
 
