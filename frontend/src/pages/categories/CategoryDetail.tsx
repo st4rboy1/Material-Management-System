@@ -262,11 +262,10 @@ export default function CategoryDetail() {
                         </td>
                         <td className="text-center px-5 py-4">
                           <span
-                            className={`inline-block px-2 py-1 rounded text-xs font-medium ${
-                              mat.is_low_stock
+                            className={`inline-block px-2 py-1 rounded text-xs font-medium ${mat.is_low_stock
                                 ? 'bg-destructive/10 dark:bg-destructive/20 text-destructive'
                                 : 'bg-success/10 dark:bg-success/20 text-success-600'
-                            }`}
+                              }`}
                           >
                             {mat.is_low_stock ? 'Low' : 'OK'}
                           </span>

@@ -288,13 +288,12 @@ export default function WarehouseDetail() {
                 </div>
                 <div className="w-full bg-muted/30 dark:bg-muted/10 rounded-full h-3 overflow-hidden">
                   <div
-                    className={`h-full rounded-full transition-all ${
-                      capacityPercent! > 80
+                    className={`h-full rounded-full transition-all ${capacityPercent! > 80
                         ? 'bg-destructive'
                         : capacityPercent! > 60
                           ? 'bg-warning-500'
                           : 'bg-success-600'
-                    }`}
+                      }`}
                     style={{ width: `${Math.min(capacityPercent || 0, 100)}%` }}
                   />
                 </div>
@@ -356,11 +355,10 @@ export default function WarehouseDetail() {
                         </td>
                         <td className="text-center px-5 py-4">
                           <span
-                            className={`inline-block px-2 py-1 rounded text-xs font-medium ${
-                              mat.is_low_stock
+                            className={`inline-block px-2 py-1 rounded text-xs font-medium ${mat.is_low_stock
                                 ? 'bg-destructive/10 dark:bg-destructive/20 text-destructive'
                                 : 'bg-success/10 dark:bg-success/20 text-success-600'
-                            }`}
+                              }`}
                           >
                             {mat.is_low_stock ? 'Low' : 'OK'}
                           </span>

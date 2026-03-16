@@ -67,10 +67,10 @@ export default function TransactionDetail() {
                       setWarehouseStocks(matRes.data.warehouse_stocks);
                     }
                   })
-                  .catch(() => {});
+                  .catch(() => { });
               }
             })
-            .catch(() => {});
+            .catch(() => { });
         }
       })
       .catch(() => {

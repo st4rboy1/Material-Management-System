@@ -251,23 +251,20 @@ export default function SupplierDetail() {
                   </p>
                   <p className="text-3xl font-bold text-success-600 dark:text-success-400">{performance.received_orders}</p>
                 </div>
-                <div className={`p-4 rounded-lg border ${
-                  performance.on_time_rate != null && performance.on_time_rate >= 80
+                <div className={`p-4 rounded-lg border ${performance.on_time_rate != null && performance.on_time_rate >= 80
                     ? 'bg-success-50 dark:bg-success-500/10 border-success-200 dark:border-success-500/30'
                     : 'bg-warning-50 dark:bg-warning-500/10 border-warning-200 dark:border-warning-500/30'
-                }`}>
-                  <p className={`text-xs mb-2 flex items-center gap-1 ${
-                    performance.on_time_rate != null && performance.on_time_rate >= 80
+                  }`}>
+                  <p className={`text-xs mb-2 flex items-center gap-1 ${performance.on_time_rate != null && performance.on_time_rate >= 80
                       ? 'text-success-700 dark:text-success-300'
                       : 'text-warning-700 dark:text-warning-300'
-                  }`}>
+                    }`}>
                     <TrendingUp className="h-3 w-3" /> On-Time Rate
                   </p>
-                  <p className={`text-3xl font-bold ${
-                    performance.on_time_rate != null && performance.on_time_rate >= 80
+                  <p className={`text-3xl font-bold ${performance.on_time_rate != null && performance.on_time_rate >= 80
                       ? 'text-success-600 dark:text-success-400'
                       : 'text-warning-600 dark:text-warning-400'
-                  }`}>
+                    }`}>
                     {performance.on_time_rate != null ? `${Math.round(performance.on_time_rate)}%` : '—'}
                   </p>
                 </div>
@@ -315,9 +312,9 @@ export default function SupplierDetail() {
                               <td className="px-4 py-3">
                                 <Badge variant={
                                   order.status === 'received' ? 'success' :
-                                  order.status === 'approved' ? 'info' :
-                                  order.status === 'pending' ? 'warning' :
-                                  'secondary'
+                                    order.status === 'approved' ? 'info' :
+                                      order.status === 'pending' ? 'warning' :
+                                        'secondary'
                                 }>
                                   {order.status}
                                 </Badge>
@@ -327,8 +324,8 @@ export default function SupplierDetail() {
                                 {order.actual_delivery
                                   ? formatDate(order.actual_delivery, undefined, undefined, '—')
                                   : order.expected_delivery
-                                  ? formatDate(order.expected_delivery, undefined, undefined, '—')
-                                  : '—'}
+                                    ? formatDate(order.expected_delivery, undefined, undefined, '—')
+                                    : '—'}
                               </td>
                               <td className="px-4 py-3 text-center">
                                 {order.on_time == null ? (
@@ -399,23 +396,20 @@ export default function SupplierDetail() {
                   </span>
                 </div>
                 {performance.on_time_rate != null && (
-                  <div className={`flex items-center justify-between p-2 rounded ${
-                    performance.on_time_rate >= 80
+                  <div className={`flex items-center justify-between p-2 rounded ${performance.on_time_rate >= 80
                       ? 'bg-success-50 dark:bg-success-500/10'
                       : 'bg-warning-50 dark:bg-warning-500/10'
-                  }`}>
-                    <span className={`text-xs ${
-                      performance.on_time_rate >= 80
+                    }`}>
+                    <span className={`text-xs ${performance.on_time_rate >= 80
                         ? 'text-success-700 dark:text-success-300'
                         : 'text-warning-700 dark:text-warning-300'
-                    }`}>
+                      }`}>
                       On-Time Rate
                     </span>
-                    <span className={`font-semibold ${
-                      performance.on_time_rate >= 80
+                    <span className={`font-semibold ${performance.on_time_rate >= 80
                         ? 'text-success-700 dark:text-success-300'
                         : 'text-warning-700 dark:text-warning-300'
-                    }`}>
+                      }`}>
                       {Math.round(performance.on_time_rate)}%
                     </span>
                   </div>

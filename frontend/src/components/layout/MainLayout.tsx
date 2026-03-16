@@ -77,7 +77,7 @@ export default function MainLayout() {
 
   const roleBadgeVariant = user?.role === 'admin' ? 'destructive' as const
     : user?.role === 'manager' ? 'warning' as const
-    : 'default' as const;
+      : 'default' as const;
 
   const SidebarContent = () => (
     <div className="flex flex-col h-full">

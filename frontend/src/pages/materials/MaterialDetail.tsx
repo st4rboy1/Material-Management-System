@@ -76,7 +76,7 @@ export default function MaterialDetail() {
   if (!material) return null;
 
   const totalValue = parseFloat(String(material.quantity)) * parseFloat(String(material.unit_price));
-  const stockPercentage = material.maximum_stock 
+  const stockPercentage = material.maximum_stock
     ? Math.round((parseFloat(String(material.quantity)) / material.maximum_stock) * 100)
     : 0;
 
@@ -165,15 +165,14 @@ export default function MaterialDetail() {
                   </div>
                   <div className="w-full h-3 bg-surface-alt rounded-full overflow-hidden border border-border">
                     <div
-                      className={`h-full transition-all ${
-                        stockPercentage < 25
+                      className={`h-full transition-all ${stockPercentage < 25
                           ? 'bg-destructive'
                           : stockPercentage < 50
-                          ? 'bg-warning'
-                          : stockPercentage < 75
-                          ? 'bg-info'
-                          : 'bg-success'
-                      }`}
+                            ? 'bg-warning'
+                            : stockPercentage < 75
+                              ? 'bg-info'
+                              : 'bg-success'
+                        }`}
                       style={{ width: `${Math.min(stockPercentage, 100)}%` }}
                     />
                   </div>

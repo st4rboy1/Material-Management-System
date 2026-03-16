@@ -310,8 +310,8 @@ export default function UserList() {
                 {getAvatarUrl(viewingUser)
                   ? <img src={getAvatarUrl(viewingUser)} alt={`${viewingUser.first_name} ${viewingUser.last_name}`} className="w-16 h-16 rounded-full object-cover" />
                   : <div className="w-16 h-16 rounded-full bg-primary-500 text-white flex items-center justify-center text-xl font-semibold select-none">
-                      {`${(viewingUser.first_name || '')[0] || ''}${(viewingUser.last_name || '')[0] || ''}`.toUpperCase()}
-                    </div>
+                    {`${(viewingUser.first_name || '')[0] || ''}${(viewingUser.last_name || '')[0] || ''}`.toUpperCase()}
+                  </div>
                 }
                 <p className="text-base font-semibold">{viewingUser.first_name} {viewingUser.last_name}</p>
                 <Badge variant={roleBadgeVariant[viewingUser.role || ''] || 'default'}>{viewingUser.role || 'staff'}</Badge>
