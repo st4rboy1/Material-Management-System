@@ -204,7 +204,7 @@ export default function PurchaseOrderDetail() {
         </div>
       )}
       {(order.status === 'approved' || order.status === 'partial') && hasRole('admin', 'manager') && (
-        <Button className="bg-info-600 hover:bg-info-700 text-white" onClick={() => setActionDialog('receive')}>
+        <Button className="bg-info-500 hover:bg-info-700 text-white" onClick={() => setActionDialog('receive')}>
           <Truck className="size-4 mr-2" /> {order.status === 'partial' ? 'Record Remaining Delivery' : 'Mark as Received'}
         </Button>
       )}
