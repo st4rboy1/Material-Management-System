@@ -47,8 +47,16 @@ const errorHandler = (err, req, res, next) => {
   }
 
   const statusCode = err.statusCode || 500;
+  
+  // Mask internal error details in production for 5xx errors
+  const isProduction = process.env.NODE_ENV === 'production';
+  const is5xxError = statusCode >= 500;
+  const errorMessage = (isProduction && is5xxError) 
+    ? 'Internal Server Error' 
+    : (err.message || 'Internal Server Error');
+  
   res.status(statusCode).json({
-    error: err.message || 'Internal Server Error',
+    error: errorMessage,
     ...(process.env.NODE_ENV === 'development' && { stack: err.stack })
   });
 };
