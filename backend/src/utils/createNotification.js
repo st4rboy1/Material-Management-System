@@ -17,7 +17,7 @@ async function createNotification(userId, { title, message, type = 'info', link 
 async function notifyAdminsAndManagers({ title, message, type = 'info', link = null }) {
   try {
     const users = await prisma.user.findMany({
-      where: { role: { in: ['admin', 'manager'] }, isActive: true },
+      where: { role: { name: { in: ['admin', 'manager'] } }, isActive: true },
       select: { id: true },
     });
     if (!users.length) return;
