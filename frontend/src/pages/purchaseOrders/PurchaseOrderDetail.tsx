@@ -521,7 +521,7 @@ export default function PurchaseOrderDetail() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setActionDialog(null)}>Cancel</Button>
-            <Button variant="success" onClick={handleAction}>
+            <Button variant="success" className="!text-white" onClick={handleAction}>
               <Truck className="size-4" /> Mark as Received
             </Button>
           </DialogFooter>
