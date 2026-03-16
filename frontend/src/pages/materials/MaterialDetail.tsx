@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import MaterialForm from './MaterialForm';
+import { formatDate } from '../../lib/date';
 
 interface MaterialDetail {
   id: number; name: string; sku: string; category_name?: string; supplier_name?: string;
@@ -254,7 +255,7 @@ export default function MaterialDetail() {
                         <p className="text-xs text-muted-foreground">{txn.reference_number || 'No reference'}</p>
                       </div>
                       <div className="text-right text-xs text-muted-foreground shrink-0">
-                        <p>{new Date(txn.created_at).toLocaleDateString()}</p>
+                        <p>{formatDate(txn.created_at, undefined, undefined, '—')}</p>
                       </div>
                     </div>
                   </Button>
@@ -295,13 +296,13 @@ export default function MaterialDetail() {
                 {material.created_at && (
                   <div>
                     <p className="text-muted-foreground">Created</p>
-                    <p className="font-medium">{new Date(material.created_at).toLocaleDateString()}</p>
+                    <p className="font-medium">{formatDate(material.created_at, undefined, undefined, '—')}</p>
                   </div>
                 )}
                 {material.updated_at && (
                   <div>
                     <p className="text-muted-foreground">Last Updated</p>
-                    <p className="font-medium">{new Date(material.updated_at).toLocaleDateString()}</p>
+                    <p className="font-medium">{formatDate(material.updated_at, undefined, undefined, '—')}</p>
                   </div>
                 )}
               </div>

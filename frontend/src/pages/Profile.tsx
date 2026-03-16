@@ -16,6 +16,7 @@ import { useAuth } from '../context/AuthContext';
 import { useThemeContext } from '../context/ThemeContext';
 import api from '../services/api';
 import PageHeader from '../components/common/PageHeader';
+import { formatDate } from '../lib/date';
 
 type Tab = 'profile' | 'security' | 'preferences';
 
@@ -162,9 +163,12 @@ export default function Profile() {
             : 'default' as const;
 
     const initials = user ? `${(user.first_name || '')[0] || ''}${(user.last_name || '')[0] || ''}`.toUpperCase() : '?';
-    const memberSince = user?.created_at
-        ? new Date(user.created_at).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })
-        : '—';
+    const memberSince = formatDate(
+        user?.created_at,
+        undefined,
+        { year: 'numeric', month: 'long', day: 'numeric' },
+        '—'
+    );
 
     return (
         <div>
@@ -213,7 +217,7 @@ export default function Profile() {
                                             type="button"
                                             size="icon-sm"
                                             onClick={() => fileInputRef.current?.click()}
-                                            className="absolute -bottom-1 -right-1 rounded-full border-2 border-white shadow-md"
+                                            className="absolute -bottom-1 -right-1 rounded-full border-2 border-background shadow-md"
                                             title="Click to upload profile photo"
                                         >
                                             <Camera className="size-3.5" />

@@ -13,6 +13,7 @@ import { cn } from '@/lib/utils';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import { usePasswordConfirm } from '../../hooks/usePasswordConfirm';
 import PurchaseOrderForm from './PurchaseOrderForm';
+import { formatDate } from '../../lib/date';
 
 const statusVariant: Record<string, 'secondary' | 'warning' | 'info' | 'success' | 'destructive' | 'purple'> = {
   pending: 'warning',
@@ -162,7 +163,7 @@ export default function PurchaseOrderDetail() {
         <div>
           <h1 className="text-3xl font-bold">{order.order_number}</h1>
           <p className="text-sm text-muted-foreground mt-2">
-            {new Date(order.created_at).toLocaleDateString('en-PH', { year: 'numeric', month: 'long', day: 'numeric' })}
+            {formatDate(order.created_at, 'en-PH', { year: 'numeric', month: 'long', day: 'numeric' }, '—')}
           </p>
         </div>
         <Badge variant={statusVariant[order.status] || 'secondary'} className="h-fit text-sm px-3 py-1">
@@ -227,7 +228,7 @@ export default function PurchaseOrderDetail() {
                 <p className="text-xs text-muted-foreground mb-1">Expected Delivery</p>
                 <p className="font-semibold flex items-center gap-2">
                   <Calendar className="h-4 w-4 text-muted-foreground" />
-                  {order.expected_delivery ? new Date(order.expected_delivery).toLocaleDateString('en-PH') : '—'}
+                  {order.expected_delivery ? formatDate(order.expected_delivery, 'en-PH', undefined, '—') : '—'}
                 </p>
               </div>
               <div className="p-3 rounded-lg bg-surface-alt">
@@ -352,7 +353,7 @@ export default function PurchaseOrderDetail() {
                 </div>
                 <div className="pb-6">
                   <p className="text-xs font-medium text-muted-foreground">Created</p>
-                  <p className="text-sm font-semibold">{new Date(order.created_at).toLocaleDateString('en-PH')}</p>
+                  <p className="text-sm font-semibold">{formatDate(order.created_at, 'en-PH', undefined, '—')}</p>
                   <p className="text-xs text-muted-foreground">by {order.created_by_name}</p>
                 </div>
               </div>
@@ -365,7 +366,7 @@ export default function PurchaseOrderDetail() {
                   </div>
                   <div className="pb-6">
                     <p className="text-xs font-medium text-muted-foreground">Approved</p>
-                    <p className="text-sm font-semibold">{new Date(order.approved_at).toLocaleDateString('en-PH')}</p>
+                    <p className="text-sm font-semibold">{formatDate(order.approved_at, 'en-PH', undefined, '—')}</p>
                     {order.approved_by_name && <p className="text-xs text-muted-foreground">by {order.approved_by_name}</p>}
                   </div>
                 </div>

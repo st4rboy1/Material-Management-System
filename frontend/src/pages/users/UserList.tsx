@@ -16,6 +16,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Separator } from '@/components/ui/separator';
+import { formatDate } from '../../lib/date';
 
 const roleBadgeVariant: Record<string, 'destructive' | 'warning' | 'default'> = {
   admin: 'destructive',
@@ -210,7 +211,7 @@ export default function UserList() {
                 <td className="px-4 py-3">
                   {user.is_active ? <Badge variant="success">Active</Badge> : <Badge variant="secondary">Inactive</Badge>}
                 </td>
-                <td className="px-4 py-3">{new Date(user.created_at).toLocaleDateString()}</td>
+                <td className="px-4 py-3">{formatDate(user.created_at, undefined, undefined, '—')}</td>
                 <td className="px-4 py-3 text-right">
                   <Button variant="ghost" size="icon-sm" onClick={() => setViewingUser(user)} title="View Profile"><User className="size-4" /></Button>
                   {canManageUser(user) && <Button variant="ghost" size="icon-sm" onClick={() => handleOpen(user)} title="Edit"><SquarePen className="size-4" /></Button>}
@@ -328,7 +329,7 @@ export default function UserList() {
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Joined</span>
-                  <span className="font-medium">{new Date(viewingUser.created_at).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })}</span>
+                  <span className="font-medium">{formatDate(viewingUser.created_at, undefined, { year: 'numeric', month: 'long', day: 'numeric' }, '—')}</span>
                 </div>
               </div>
               <DialogFooter>

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { formatDate } from '../../lib/date';
 import api from '../../services/api';
 import { usePasswordConfirm } from '../../hooks/usePasswordConfirm';
 
@@ -131,7 +132,7 @@ export default function DepartmentDetail() {
               variant="ghost"
               size="sm"
               onClick={() => navigate('/departments')}
-              className="h-8 w-8 p-0 hover:bg-muted"
+              className="h-8 w-8 p-0 hover:bg-muted text-foreground"
             >
               <ArrowLeft size={16} />
             </Button>
@@ -146,9 +147,10 @@ export default function DepartmentDetail() {
             </div>
           </div>
           <Button
+            variant="default"
             size="sm"
             onClick={handleEditOpen}
-            className="gap-2 bg-primary hover:bg-primary/90"
+            className="gap-2"
           >
             <Edit2 size={14} />
             Edit
@@ -236,11 +238,11 @@ export default function DepartmentDetail() {
                           </span>
                         </td>
                         <td className="px-5 py-4 text-muted-foreground text-sm">
-                          {new Date(mat.last_issued).toLocaleDateString('en-US', {
+                          {formatDate(mat.last_issued, 'en-US', {
                             month: 'short',
                             day: 'numeric',
                             year: 'numeric',
-                          })}
+                          }, 'Not available')}
                         </td>
                       </tr>
                     ))}
@@ -293,11 +295,11 @@ export default function DepartmentDetail() {
                         <td className="text-right px-5 py-4 font-semibold text-foreground">{txn.quantity}</td>
                         <td className="px-5 py-4 text-muted-foreground">{txn.performer_name}</td>
                         <td className="px-5 py-4 text-muted-foreground text-sm">
-                          {new Date(txn.created_at).toLocaleDateString('en-US', {
+                          {formatDate(txn.created_at, 'en-US', {
                             month: 'short',
                             day: 'numeric',
                             year: 'numeric',
-                          })}
+                          }, 'Not available')}
                         </td>
                       </tr>
                     ))}
@@ -358,21 +360,21 @@ export default function DepartmentDetail() {
               <div>
                 <p className="text-xs text-muted-foreground mb-1">Created</p>
                 <p className="text-foreground font-medium">
-                  {new Date(department.created_at).toLocaleDateString('en-US', {
+                  {formatDate(department.created_at, 'en-US', {
                     year: 'numeric',
                     month: 'short',
                     day: 'numeric',
-                  })}
+                  }, 'Not available')}
                 </p>
               </div>
               <div>
                 <p className="text-xs text-muted-foreground mb-1">Updated</p>
                 <p className="text-foreground font-medium">
-                  {new Date(department.updated_at).toLocaleDateString('en-US', {
+                  {formatDate(department.updated_at, 'en-US', {
                     year: 'numeric',
                     month: 'short',
                     day: 'numeric',
-                  })}
+                  }, 'Not available')}
                 </p>
               </div>
             </div>

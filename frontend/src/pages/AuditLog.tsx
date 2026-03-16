@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { formatDateTime } from '../lib/date';
 
 const actionBadgeVariant: Record<string, 'success' | 'info' | 'destructive' | 'purple' | 'secondary' | 'warning' | 'default'> = {
   CREATE: 'success',
@@ -109,7 +110,7 @@ export default function AuditLog() {
               {loading && <TableSkeleton columns={7} />}
               {!loading && logs.map(log => (
                 <tr key={log.id} className="border-b border-border/50 hover:bg-surface-alt/50">
-                  <td className="px-4 py-3 text-xs whitespace-nowrap">{new Date(log.created_at).toLocaleString()}</td>
+                  <td className="px-4 py-3 text-xs whitespace-nowrap">{formatDateTime(log.created_at, undefined, undefined, '—')}</td>
                   <td className="px-4 py-3 font-medium">{log.user_name || log.user_email || '\u2014'}</td>
                   <td className="px-4 py-3"><Badge variant={actionBadgeVariant[log.action] || 'secondary'}>{log.action}</Badge></td>
                   <td className="px-4 py-3"><Badge variant="outline">{log.entity_type}</Badge>{log.entity_id && <span className="ml-1 text-xs text-muted-foreground">#{log.entity_id}</span>}</td>
@@ -146,7 +147,7 @@ export default function AuditLog() {
             <div className="space-y-3 text-sm">
               <div className="grid grid-cols-[120px_1fr] gap-2">
                 <span className="font-medium">Timestamp</span>
-                <span>{new Date(viewLog.created_at).toLocaleString()}</span>
+                <span>{formatDateTime(viewLog.created_at, undefined, undefined, '—')}</span>
                 <span className="font-medium">User</span>
                 <span>{viewLog.user_name || viewLog.user_email || '\u2014'}</span>
                 <span className="font-medium">Action</span>

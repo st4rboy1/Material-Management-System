@@ -14,6 +14,7 @@ import { usePasswordConfirm } from '../../hooks/usePasswordConfirm';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { formatDate } from '../../lib/date';
 
 const statusVariant: Record<string, 'secondary' | 'warning' | 'info' | 'success' | 'destructive' | 'purple'> = {
   pending: 'warning',
@@ -192,7 +193,7 @@ export default function PurchaseOrderList() {
                     <Badge variant={statusVariant[po.status] || 'secondary'}>{po.status}</Badge>
                   </td>
                   <td className="px-4 py-3">{po.created_by_name}</td>
-                  <td className="px-4 py-3">{new Date(po.created_at).toLocaleDateString()}</td>
+                  <td className="px-4 py-3">{formatDate(po.created_at, undefined, undefined, '—')}</td>
                   <td className="px-4 py-3 text-right">
                     <Button variant="ghost" size="icon-sm" onClick={() => navigate(`/purchase-orders/${po.id}`)} title="View"><Eye className="size-4" /></Button>
                     {showArchived && <Button variant="ghost" size="icon-sm" onClick={() => handleRestore(po.id)} className="text-success-500" title="Restore"><CheckCircle className="size-4" /></Button>}

@@ -7,6 +7,7 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
+import { formatDateTime } from '../../lib/date';
 
 const typeBadgeVariant: Record<string, 'success' | 'destructive' | 'info' | 'purple' | 'warning'> = {
   purchase: 'success',
@@ -246,14 +247,14 @@ export default function TransactionDetail() {
             <Separator />
             <div>
               <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Date & Time</h3>
-              <p className="text-sm font-medium">{new Date(transaction.created_at).toLocaleString('en-PH', { 
+              <p className="text-sm font-medium">{formatDateTime(transaction.created_at, 'en-PH', {
                 year: 'numeric',
                 month: 'short',
                 day: '2-digit',
                 hour: '2-digit',
                 minute: '2-digit',
                 second: '2-digit'
-              })}</p>
+              }, 'Not available')}</p>
             </div>
           </Card>
 

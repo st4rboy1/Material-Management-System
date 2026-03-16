@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import SupplierForm from './SupplierForm';
+import { formatDate } from '../../lib/date';
 
 interface Supplier {
   id: number;
@@ -324,9 +325,9 @@ export default function SupplierDetail() {
                               <td className="px-4 py-3 text-right font-semibold">₱{parseFloat(order.total_amount).toLocaleString()}</td>
                               <td className="px-4 py-3 text-center text-xs text-muted-foreground">
                                 {order.actual_delivery
-                                  ? new Date(order.actual_delivery).toLocaleDateString()
+                                  ? formatDate(order.actual_delivery, undefined, undefined, '—')
                                   : order.expected_delivery
-                                  ? new Date(order.expected_delivery).toLocaleDateString()
+                                  ? formatDate(order.expected_delivery, undefined, undefined, '—')
                                   : '—'}
                               </td>
                               <td className="px-4 py-3 text-center">
@@ -430,13 +431,13 @@ export default function SupplierDetail() {
               {supplier.created_at && (
                 <div>
                   <p className="text-muted-foreground mb-1">Created</p>
-                  <p className="font-medium">{new Date(supplier.created_at).toLocaleDateString()}</p>
+                  <p className="font-medium">{formatDate(supplier.created_at, undefined, undefined, '—')}</p>
                 </div>
               )}
               {supplier.updated_at && (
                 <div>
                   <p className="text-muted-foreground mb-1">Last Updated</p>
-                  <p className="font-medium">{new Date(supplier.updated_at).toLocaleDateString()}</p>
+                  <p className="font-medium">{formatDate(supplier.updated_at, undefined, undefined, '—')}</p>
                 </div>
               )}
             </div>
