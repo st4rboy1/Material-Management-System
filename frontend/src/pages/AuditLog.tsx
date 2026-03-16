@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { formatDateTime } from '../lib/date';
 
 const actionBadgeVariant: Record<string, 'success' | 'info' | 'destructive' | 'purple' | 'secondary' | 'warning' | 'default'> = {
   CREATE: 'success',
@@ -22,8 +23,8 @@ const actionBadgeVariant: Record<string, 'success' | 'info' | 'destructive' | 'p
   REJECT: 'destructive',
 };
 
-interface AuditLogEntry { id:number; created_at:string; user_name?:string; user_email?:string; action:string; entity_type:string; entity_id?:string; details?:string|null; ip_address?:string }
-interface Filters { action:string; entity_type:string; search:string }
+interface AuditLogEntry { id: number; created_at: string; user_name?: string; user_email?: string; action: string; entity_type: string; entity_id?: string; details?: string | null; ip_address?: string }
+interface Filters { action: string; entity_type: string; search: string }
 
 export default function AuditLog() {
   const { enqueueSnackbar } = useSnackbar();
@@ -32,20 +33,20 @@ export default function AuditLog() {
   const [page, setPage] = useState(1);
   const [limit] = useState(50);
   const [total, setTotal] = useState(0);
-  const [filters, setFilters] = useState<Filters>({ action:'', entity_type:'', search:'' });
+  const [filters, setFilters] = useState<Filters>({ action: '', entity_type: '', search: '' });
   const [viewLog, setViewLog] = useState<AuditLogEntry | null>(null);
   const debounceTimer = React.useRef<NodeJS.Timeout | null>(null);
 
   const loadLogs = useCallback(async () => {
     setLoading(true);
     try {
-      const params: Record<string,any> = { page, limit };
+      const params: Record<string, any> = { page, limit };
       if (filters.action) params.action = filters.action;
       if (filters.entity_type) params.entity_type = filters.entity_type;
       if (filters.search) params.search = filters.search;
       const res = await api.get('/audit', { params });
       setLogs(res.data.data || res.data); setTotal(res.data.pagination?.total || 0);
-    } catch { enqueueSnackbar('Failed to load audit logs', { variant:'error' }); }
+    } catch { enqueueSnackbar('Failed to load audit logs', { variant: 'error' }); }
     finally { setLoading(false); }
   }, [page, limit, filters, enqueueSnackbar]);
 
@@ -55,7 +56,7 @@ export default function AuditLog() {
     return () => { if (debounceTimer.current) clearTimeout(debounceTimer.current); };
   }, [loadLogs, page]);
 
-  const handleFilterChange = (key: keyof Filters) => (e: React.ChangeEvent<HTMLInputElement|HTMLSelectElement>) => {
+  const handleFilterChange = (key: keyof Filters) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     setFilters(prev => ({ ...prev, [key]: e.target.value })); setPage(1);
   };
 
@@ -78,7 +79,7 @@ export default function AuditLog() {
               <select value={filters.action} onChange={handleFilterChange('action')}
                 className="w-full px-3 py-2 rounded-lg border border-border bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
                 <option value="">All Actions</option>
-                {['CREATE','UPDATE','DELETE','LOGIN','LOGOUT','APPROVE','REJECT','ARCHIVE','RESTORE'].map(a => <option key={a} value={a}>{a}</option>)}
+                {['CREATE', 'UPDATE', 'DELETE', 'LOGIN', 'LOGOUT', 'APPROVE', 'REJECT', 'ARCHIVE', 'RESTORE'].map(a => <option key={a} value={a}>{a}</option>)}
               </select>
             </div>
             <div>
@@ -86,7 +87,7 @@ export default function AuditLog() {
               <select value={filters.entity_type} onChange={handleFilterChange('entity_type')}
                 className="w-full px-3 py-2 rounded-lg border border-border bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
                 <option value="">All Entities</option>
-                {['material','category','supplier','transaction','purchase_order','warehouse','user','department'].map(e => <option key={e} value={e}>{e}</option>)}
+                {['material', 'category', 'supplier', 'transaction', 'purchase_order', 'warehouse', 'user', 'department'].map(e => <option key={e} value={e}>{e}</option>)}
               </select>
             </div>
           </div>
@@ -109,7 +110,7 @@ export default function AuditLog() {
               {loading && <TableSkeleton columns={7} />}
               {!loading && logs.map(log => (
                 <tr key={log.id} className="border-b border-border/50 hover:bg-surface-alt/50">
-                  <td className="px-4 py-3 text-xs whitespace-nowrap">{new Date(log.created_at).toLocaleString()}</td>
+                  <td className="px-4 py-3 text-xs whitespace-nowrap">{formatDateTime(log.created_at, undefined, undefined, '—')}</td>
                   <td className="px-4 py-3 font-medium">{log.user_name || log.user_email || '\u2014'}</td>
                   <td className="px-4 py-3"><Badge variant={actionBadgeVariant[log.action] || 'secondary'}>{log.action}</Badge></td>
                   <td className="px-4 py-3"><Badge variant="outline">{log.entity_type}</Badge>{log.entity_id && <span className="ml-1 text-xs text-muted-foreground">#{log.entity_id}</span>}</td>
@@ -130,8 +131,8 @@ export default function AuditLog() {
           <div className="flex items-center justify-between px-4 py-3 border-t border-border text-sm">
             <span className="text-muted-foreground">Page {page} of {totalPages} ({total} entries)</span>
             <div className="flex gap-1">
-              <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage(p=>p-1)}>Prev</Button>
-              <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => setPage(p=>p+1)}>Next</Button>
+              <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage(p => p - 1)}>Prev</Button>
+              <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => setPage(p => p + 1)}>Next</Button>
             </div>
           </div>
         )}
@@ -146,7 +147,7 @@ export default function AuditLog() {
             <div className="space-y-3 text-sm">
               <div className="grid grid-cols-[120px_1fr] gap-2">
                 <span className="font-medium">Timestamp</span>
-                <span>{new Date(viewLog.created_at).toLocaleString()}</span>
+                <span>{formatDateTime(viewLog.created_at, undefined, undefined, '—')}</span>
                 <span className="font-medium">User</span>
                 <span>{viewLog.user_name || viewLog.user_email || '\u2014'}</span>
                 <span className="font-medium">Action</span>

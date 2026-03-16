@@ -15,6 +15,7 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
+import { formatDate } from '../../lib/date';
 
 const typeBadgeVariant: Record<string, 'success' | 'destructive' | 'info' | 'purple' | 'warning'> = {
   purchase: 'success',
@@ -241,7 +242,7 @@ export default function TransactionList() {
                   <td className="px-4 py-3 text-right">{txn.new_quantity}</td>
                   <td className="px-4 py-3 text-right">₱{parseFloat(String(txn.total_price || 0)).toFixed(2)}</td>
                   <td className="px-4 py-3">{txn.performed_by_name}</td>
-                  <td className="px-4 py-3">{new Date(txn.created_at).toLocaleDateString()}</td>
+                  <td className="px-4 py-3">{formatDate(txn.created_at, undefined, undefined, '—')}</td>
                   <td className="px-4 py-3 text-right flex gap-1 justify-end">
                     <Button variant="ghost" size="icon-sm" onClick={() => navigate(`/transactions/${txn.id}`)} title="View"><Eye className="size-4" /></Button>
                     {selectedIds.size === 0 && hasRole('admin') && <Button variant="ghost" size="icon-sm" onClick={() => setDeleteId(txn.id)} className="text-error-500 hover:bg-error-100" title="Delete"><Trash2 className="size-4" /></Button>}

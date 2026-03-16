@@ -101,8 +101,18 @@ exports.getMaterials = async (req, res, next) => {
     }));
 
     res.json({
-      id: wh.id, name: wh.name, code: wh.code,
-      city: wh.city, capacity: wh.capacity,
+      id: wh.id,
+      name: wh.name,
+      code: wh.code,
+      address: wh.address,
+      city: wh.city,
+      state: wh.state,
+      country: wh.country,
+      manager_id: wh.managerId,
+      capacity: wh.capacity,
+      is_active: wh.isActive,
+      created_at: wh.createdAt,
+      updated_at: wh.updatedAt,
       manager_name: wh.manager ? wh.manager.firstName + ' ' + wh.manager.lastName : null,
       materials: rows,
       total_items: rows.length,

@@ -38,6 +38,30 @@ interface CategoryDetails extends Category {
   low_stock_count: number;
 }
 
+const normalizeCategoryDetails = (raw: Record<string, unknown>): CategoryDetails => ({
+  id: Number(raw.id),
+  name: String(raw.name || ''),
+  description: String(raw.description || ''),
+  color: String(raw.color || ''),
+  is_active: Boolean(raw.is_active ?? raw.isActive),
+  created_at: String(raw.created_at ?? raw.createdAt ?? ''),
+  updated_at: String(raw.updated_at ?? raw.updatedAt ?? ''),
+  materials: Array.isArray(raw.materials) ? (raw.materials as Material[]) : [],
+  total_items: Number(raw.total_items ?? 0),
+  low_stock_count: Number(raw.low_stock_count ?? 0),
+});
+
+const formatDateLabel = (value: string) => {
+  if (!value) return 'Not available';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return 'Not available';
+  return date.toLocaleDateString('en-US', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  });
+};
+
 export default function CategoryDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -54,7 +78,8 @@ export default function CategoryDetail() {
       api
         .get(`/categories/${id}/materials`)
         .then((res) => {
-          setCategory(res.data.data || res.data);
+          const payload = (res.data.data || res.data) as Record<string, unknown>;
+          setCategory(normalizeCategoryDetails(payload));
         })
         .catch(() => {
           enqueueSnackbar('Failed to load category', { variant: 'error' });
@@ -81,7 +106,10 @@ export default function CategoryDetail() {
       // Refresh the page
       api
         .get(`/categories/${id}/materials`)
-        .then((res) => setCategory(res.data.data || res.data))
+        .then((res) => {
+          const payload = (res.data.data || res.data) as Record<string, unknown>;
+          setCategory(normalizeCategoryDetails(payload));
+        })
         .catch(() => enqueueSnackbar('Failed to refresh category', { variant: 'error' }));
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { error?: string } } };
@@ -121,7 +149,7 @@ export default function CategoryDetail() {
               variant="ghost"
               size="sm"
               onClick={() => navigate('/categories')}
-              className="h-8 w-8 p-0 hover:bg-muted"
+              className="h-8 w-8 p-0 hover:bg-muted text-foreground"
             >
               <ArrowLeft size={16} />
             </Button>
@@ -138,9 +166,10 @@ export default function CategoryDetail() {
             </div>
           </div>
           <Button
+            variant="default"
             size="sm"
             onClick={handleEditOpen}
-            className="gap-2 bg-primary hover:bg-primary/90"
+            className="gap-2"
           >
             <Edit2 size={14} />
             Edit
@@ -233,11 +262,10 @@ export default function CategoryDetail() {
                         </td>
                         <td className="text-center px-5 py-4">
                           <span
-                            className={`inline-block px-2 py-1 rounded text-xs font-medium ${
-                              mat.is_low_stock
+                            className={`inline-block px-2 py-1 rounded text-xs font-medium ${mat.is_low_stock
                                 ? 'bg-destructive/10 dark:bg-destructive/20 text-destructive'
                                 : 'bg-success/10 dark:bg-success/20 text-success-600'
-                            }`}
+                              }`}
                           >
                             {mat.is_low_stock ? 'Low' : 'OK'}
                           </span>
@@ -312,21 +340,13 @@ export default function CategoryDetail() {
               <div>
                 <p className="text-xs text-muted-foreground mb-1">Created</p>
                 <p className="text-foreground font-medium">
-                  {new Date(category.created_at).toLocaleDateString('en-US', {
-                    year: 'numeric',
-                    month: 'short',
-                    day: 'numeric',
-                  })}
+                  {formatDateLabel(category.created_at)}
                 </p>
               </div>
               <div>
                 <p className="text-xs text-muted-foreground mb-1">Updated</p>
                 <p className="text-foreground font-medium">
-                  {new Date(category.updated_at).toLocaleDateString('en-US', {
-                    year: 'numeric',
-                    month: 'short',
-                    day: 'numeric',
-                  })}
+                  {formatDateLabel(category.updated_at)}
                 </p>
               </div>
             </div>

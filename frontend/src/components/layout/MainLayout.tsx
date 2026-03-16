@@ -77,7 +77,7 @@ export default function MainLayout() {
 
   const roleBadgeVariant = user?.role === 'admin' ? 'destructive' as const
     : user?.role === 'manager' ? 'warning' as const
-    : 'default' as const;
+      : 'default' as const;
 
   const SidebarContent = () => (
     <div className="flex flex-col h-full">
@@ -129,7 +129,7 @@ export default function MainLayout() {
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <div className="flex items-center gap-3 px-2 py-2 rounded-lg bg-primary-50/50 dark:bg-primary-500/10 hover:bg-primary-100 dark:hover:bg-primary-500/20 border border-primary-200 dark:border-primary-500/30 cursor-pointer transition-colors">
-              <Avatar className="h-8 w-8 bg-white dark:bg-card border border-border">
+              <Avatar className="h-8 w-8">
                 {avatarUrl && <AvatarImage src={avatarUrl} alt="avatar" />}
                 <AvatarFallback className="text-[10px]">{initials}</AvatarFallback>
               </Avatar>
@@ -212,7 +212,7 @@ export default function MainLayout() {
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" className="gap-2 px-2 h-9">
-                    <Avatar className="h-7 w-7 bg-white dark:bg-card border border-border">
+                    <Avatar className="h-7 w-7">
                       {avatarUrl && <AvatarImage src={avatarUrl} alt="avatar" />}
                       <AvatarFallback className="text-[10px]">{initials}</AvatarFallback>
                     </Avatar>

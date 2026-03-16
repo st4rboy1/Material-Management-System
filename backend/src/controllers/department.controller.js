@@ -169,6 +169,8 @@ exports.getDetails = async (req, res, next) => {
     res.json({
       id: dept.id, name: dept.name, code: dept.code,
       description: dept.description, is_active: dept.isActive,
+      created_at: dept.createdAt,
+      updated_at: dept.updatedAt,
       transaction_count: dept._count.transactions,
       issued_materials: materialRows,
       recent_transactions: txnRows,

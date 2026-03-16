@@ -82,7 +82,14 @@ exports.getMaterials = async (req, res, next) => {
     }));
 
     res.json({
-      id: cat.id, name: cat.name, description: cat.description,
+      id: cat.id,
+      name: cat.name,
+      description: cat.description,
+      color: cat.color,
+      parent_id: cat.parentId,
+      is_active: cat.isActive,
+      created_at: cat.createdAt,
+      updated_at: cat.updatedAt,
       parent_name: cat.parent?.name || null,
       materials: rows,
       total_items: rows.length,
