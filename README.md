@@ -557,6 +557,8 @@ Automated security scanning is integrated into the CI/CD pipeline via GitHub Act
 | Trivy dependency scan | `.github/workflows/trivy.yml` | Push/PR to `main`/`develop`, weekly Monday 08:00 UTC |
 | Gitleaks secret scan | `.github/workflows/gitleaks.yml` | Push/PR to `main`/`develop`, weekly Monday 08:30 UTC |
 | Dependabot | `.github/dependabot.yml` | Weekly Monday 09:00 UTC per package ecosystem |
+| Dependabot auto-merge (patch/minor only) | `.github/workflows/dependabot-automerge.yml` | On Dependabot PR open/update to `main`/`develop` |
+| Dependabot triage labels (major updates) | `.github/workflows/dependabot-triage.yml` | On Dependabot PR open/update to `main`/`develop` |
 | Security lint (ESLint) | `.github/workflows/ci.yml` | Every PR (part of the standard CI validate job) |
 
 ### Running the security lint locally
@@ -578,5 +580,7 @@ Configured to scan three package ecosystems weekly:
 - GitHub Actions — keeps action versions up to date
 
 Minor and patch updates are grouped into a single PR per ecosystem to reduce noise.
+
+Major updates are automatically labeled with `dependencies-major` and `manual-review` to route them for manual validation.
 
 ---
