@@ -32,7 +32,7 @@ jobs:
 
       - name: Generate Prisma client
         working-directory: backend
-        run: npx prisma generate
+        run: npm run db:generate
 
       - name: Backend security lint (eslint-plugin-security)
         working-directory: backend
