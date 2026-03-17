@@ -294,6 +294,11 @@ npm run seed           # Re-seed sample data
 
 > **Detailed guide:** See [Development Guide](./docs/development-guide.md) for when and how to use each command.
 
+### Deployment
+
+- Recommended production setup: Frontend on Vercel, Backend on Railway (or Render), and managed PostgreSQL.
+- Full step-by-step instructions: [Deployment Guide](./docs/deployment-guide.md)
+
 ---
 
 ## Scripts & Commands Reference
