@@ -2,6 +2,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const prisma = require('../config/prisma');
 const auditLog = require('../utils/auditLog');
+const { getPasswordPolicy, savePasswordPolicy } = require('../config/passwordPolicy');
 
 // Generate JWT token
 const generateToken = (userId) => {
@@ -170,6 +171,51 @@ exports.verifyPassword = async (req, res, next) => {
     const isValid = await bcrypt.compare(password, user.passwordHash);
     if (!isValid) return res.status(401).json({ error: 'Incorrect password.' });
     res.json({ valid: true });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// GET /api/auth/password-policy
+exports.getPasswordPolicy = async (req, res, next) => {
+  try {
+    const policy = getPasswordPolicy();
+    res.json({
+      min_length: policy.minLength,
+      min_lowercase: policy.minLowercase,
+      min_uppercase: policy.minUppercase,
+      min_numbers: policy.minNumbers,
+      min_symbols: policy.minSymbols,
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// PUT /api/auth/password-policy
+exports.updatePasswordPolicy = async (req, res, next) => {
+  try {
+    const current = getPasswordPolicy();
+    const updated = savePasswordPolicy({
+      minLength: req.body.min_length ?? current.minLength,
+      minLowercase: req.body.min_lowercase ?? current.minLowercase,
+      minUppercase: req.body.min_uppercase ?? current.minUppercase,
+      minNumbers: req.body.min_numbers ?? current.minNumbers,
+      minSymbols: req.body.min_symbols ?? current.minSymbols,
+    });
+
+    await auditLog(req.user.id, 'UPDATE_PASSWORD_POLICY', 'security', 'password_policy', current, updated, req);
+
+    res.json({
+      message: 'Password policy updated.',
+      policy: {
+        min_length: updated.minLength,
+        min_lowercase: updated.minLowercase,
+        min_uppercase: updated.minUppercase,
+        min_numbers: updated.minNumbers,
+        min_symbols: updated.minSymbols,
+      },
+    });
   } catch (err) {
     next(err);
   }

@@ -108,8 +108,13 @@
   --color-error-500: #d32f2f;
   --color-error-600: #dc2626;
   --color-error-700: #b91c1c;
+  --color-info-50: #f0f9ff;
   --color-info-100: #e1f5fe;
+  --color-info-200: #bae6fd;
+  --color-info-300: #7dd3fc;
+  --color-info-400: #38bdf8;
   --color-info-500: #0288d1;
+  --color-info-600: #0277bd;
   --color-info-700: #0369a1;
 
   --color-surface: var(--card);

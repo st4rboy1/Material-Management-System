@@ -308,7 +308,7 @@ exports.reject = async (req, res, next) => {
 exports.receive = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { received_items } = req.body; // optional: [{ item_id, received_quantity }]
+    const { received_items } = req.body || {}; // optional: [{ item_id, received_quantity }]
 
     let finalStatus = 'received';
 
