@@ -1,12 +1,21 @@
 const { body, param, query } = require('express-validator');
+const { validatePasswordAgainstPolicy } = require('../config/passwordPolicy');
+
+const passwordPolicyValidator = (fieldName = 'password') => body(fieldName)
+  .custom((value) => {
+    const { valid, errors } = validatePasswordAgainstPolicy(value);
+    if (!valid) {
+      throw new Error(`Password ${errors.join(', ')}`);
+    }
+    return true;
+  });
 
 const validators = {
   // Auth validators
   register: [
     body('username').trim().isLength({ min: 3, max: 100 }).withMessage('Username must be 3-100 characters'),
     body('email').isEmail().normalizeEmail().withMessage('Valid email required'),
-    body('password').isStrongPassword({ minLength: 8, minLowercase: 1, minUppercase: 1, minNumbers: 1, minSymbols: 1 })
-      .withMessage('Password must be 8+ chars with upper, lower, number, and symbol'),
+    passwordPolicyValidator('password'),
     body('first_name').trim().notEmpty().withMessage('First name required'),
     body('last_name').trim().notEmpty().withMessage('Last name required'),
   ],
@@ -18,8 +27,7 @@ const validators = {
 
   changePassword: [
     body('current_password').notEmpty().withMessage('Current password is required'),
-    body('new_password').isStrongPassword({ minLength: 8, minLowercase: 1, minUppercase: 1, minNumbers: 1, minSymbols: 1 })
-      .withMessage('New password must be 8+ chars with upper, lower, number, and symbol'),
+    passwordPolicyValidator('new_password'),
   ],
 
   // Material validators
@@ -149,8 +157,7 @@ const validators = {
   createUser: [
     body('username').trim().isLength({ min: 3, max: 100 }).withMessage('Username must be 3-100 characters'),
     body('email').isEmail().normalizeEmail().withMessage('Valid email required'),
-    body('password').isStrongPassword({ minLength: 8, minLowercase: 1, minUppercase: 1, minNumbers: 1, minSymbols: 1 })
-      .withMessage('Password must be 8+ chars with upper, lower, number, and symbol'),
+    passwordPolicyValidator('password'),
     body('first_name').trim().notEmpty().withMessage('First name required'),
     body('last_name').trim().notEmpty().withMessage('Last name required'),
     body('role_id').optional().isInt().withMessage('Valid role ID required'),
@@ -162,8 +169,23 @@ const validators = {
     body('email').optional().isEmail().normalizeEmail(),
     body('first_name').optional().trim().notEmpty(),
     body('last_name').optional().trim().notEmpty(),
+    body('password').optional({ checkFalsy: true }).custom((value) => {
+      const { valid, errors } = validatePasswordAgainstPolicy(value);
+      if (!valid) {
+        throw new Error(`Password ${errors.join(', ')}`);
+      }
+      return true;
+    }),
     body('role_id').optional().isInt(),
     body('is_active').optional().isBoolean(),
+  ],
+
+  passwordPolicy: [
+    body('min_length').optional().isInt({ min: 6, max: 128 }).withMessage('min_length must be between 6 and 128'),
+    body('min_lowercase').optional().isInt({ min: 0, max: 32 }).withMessage('min_lowercase must be between 0 and 32'),
+    body('min_uppercase').optional().isInt({ min: 0, max: 32 }).withMessage('min_uppercase must be between 0 and 32'),
+    body('min_numbers').optional().isInt({ min: 0, max: 32 }).withMessage('min_numbers must be between 0 and 32'),
+    body('min_symbols').optional().isInt({ min: 0, max: 32 }).withMessage('min_symbols must be between 0 and 32'),
   ],
 
   // Pagination

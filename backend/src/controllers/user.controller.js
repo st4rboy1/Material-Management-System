@@ -75,7 +75,7 @@ exports.getById = async (req, res, next) => {
 // PUT /api/users/:id
 exports.update = async (req, res, next) => {
   try {
-    const { first_name, last_name, email, role_id, is_active, avatar_url } = req.body;
+    const { first_name, last_name, email, role_id, is_active, avatar_url, password } = req.body;
     const { id } = req.params;
 
     const existing = await prisma.user.findUnique({ where: { id }, include: { role: true } });
@@ -97,6 +97,9 @@ exports.update = async (req, res, next) => {
     if (last_name !== undefined) data.lastName = last_name;
     if (email !== undefined) data.email = email;
     if (avatar_url !== undefined) data.avatarUrl = avatar_url;
+    if (password !== undefined && password !== '') {
+      data.passwordHash = await bcrypt.hash(password, 12);
+    }
     if (role_id !== undefined) {
       // Only admins can change roles
       if (req.user.role !== 'admin') {
