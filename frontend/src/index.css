@@ -1,7 +1,8 @@
-@import "tailwindcss";
 @import "tw-animate-css";
 
-@custom-variant dark (&:is(.dark *));
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
 /* ─── shadcn/ui CSS variables ─── */
 :root {
@@ -76,7 +77,7 @@
 }
 
 /* ─── Custom MMS theme tokens (preserved from original) ─── */
-@theme {
+:root {
   --color-primary-50: #e3f2fd;
   --color-primary-100: #bbdefb;
   --color-primary-200: #90caf9;
