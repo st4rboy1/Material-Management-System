@@ -87,6 +87,14 @@ function loadReadIds(): Set<number> {
   catch { return new Set(); }
 }
 
+function normalizeList<T>(payload: unknown): T[] {
+  if (Array.isArray(payload)) return payload as T[];
+  if (payload && typeof payload === 'object' && Array.isArray((payload as { data?: unknown }).data)) {
+    return (payload as { data: T[] }).data;
+  }
+  return [];
+}
+
 /* ─── Component ──────────────────────────────────────────────── */
 export default function NotificationBell() {
   const { user }   = useAuth();
@@ -98,26 +106,53 @@ export default function NotificationBell() {
   const [activity, setActivity] = useState<ActivityEntry[]>([]);
   const [notifications, setNotifications] = useState<DbNotification[]>([]);
   const [readIds, setReadIds]   = useState<Set<number>>(loadReadIds);
+  const [loadingAlerts, setLoadingAlerts] = useState(true);
+  const [loadingActivity, setLoadingActivity] = useState(true);
+  const [loadingInbox, setLoadingInbox] = useState(true);
+  const [alertsError, setAlertsError] = useState<string | null>(null);
+  const [activityError, setActivityError] = useState<string | null>(null);
+  const [inboxError, setInboxError] = useState<string | null>(null);
 
   const fetchAlerts = useCallback(async () => {
+    setLoadingAlerts(true);
+    setAlertsError(null);
     try {
       const res = await api.get('/dashboard/low-stock-alerts');
-      setAlerts(res.data || []);
-    } catch { /* non-critical */ }
+      setAlerts(normalizeList<LowStockAlert>(res.data));
+    } catch {
+      setAlerts([]);
+      setAlertsError('Unable to load low stock alerts.');
+    } finally {
+      setLoadingAlerts(false);
+    }
   }, []);
 
   const fetchActivity = useCallback(async () => {
+    setLoadingActivity(true);
+    setActivityError(null);
     try {
       const res = await api.get('/audit/recent', { params: { limit: 15 } });
-      setActivity(res.data || []);
-    } catch { /* non-critical */ }
+      setActivity(normalizeList<ActivityEntry>(res.data));
+    } catch {
+      setActivity([]);
+      setActivityError('Unable to load recent activity.');
+    } finally {
+      setLoadingActivity(false);
+    }
   }, []);
 
   const fetchNotifications = useCallback(async () => {
+    setLoadingInbox(true);
+    setInboxError(null);
     try {
       const res = await api.get('/notifications', { params: { limit: 20 } });
-      setNotifications(res.data?.data || []);
-    } catch { /* non-critical */ }
+      setNotifications(normalizeList<DbNotification>(res.data));
+    } catch {
+      setNotifications([]);
+      setInboxError('Unable to load inbox notifications.');
+    } finally {
+      setLoadingInbox(false);
+    }
   }, []);
 
   useEffect(() => {
@@ -242,7 +277,19 @@ export default function NotificationBell() {
 
           {/* ── Low Stock tab ── */}
           {tab === 'alerts' && (
-            alerts.length === 0
+            loadingAlerts
+              ? (
+                <div className="flex flex-col items-center gap-2 py-10 text-muted-foreground">
+                  <p className="text-sm">Loading low stock alerts...</p>
+                </div>
+              )
+              : alertsError
+              ? (
+                <div className="flex flex-col items-center gap-2 py-10 text-error-600 dark:text-error-400 px-4 text-center">
+                  <p className="text-sm">{alertsError}</p>
+                </div>
+              )
+              : alerts.length === 0
               ? (
                 <div className="flex flex-col items-center gap-2 py-10 text-muted-foreground">
                   <CheckCircle className="size-7 text-success-500" />
@@ -291,7 +338,19 @@ export default function NotificationBell() {
 
           {/* ── Recent Activity tab ── */}
           {tab === 'activity' && (
-            activity.length === 0
+            loadingActivity
+              ? (
+                <div className="flex flex-col items-center gap-2 py-10 text-muted-foreground">
+                  <p className="text-sm">Loading recent activity...</p>
+                </div>
+              )
+              : activityError
+              ? (
+                <div className="flex flex-col items-center gap-2 py-10 text-error-600 dark:text-error-400 px-4 text-center">
+                  <p className="text-sm">{activityError}</p>
+                </div>
+              )
+              : activity.length === 0
               ? (
                 <div className="flex flex-col items-center gap-2 py-10 text-muted-foreground">
                   <Bell className="size-7 opacity-30" />
@@ -347,7 +406,19 @@ export default function NotificationBell() {
           )}
           {/* ── Inbox tab ── */}
           {tab === 'inbox' && (
-            notifications.length === 0
+            loadingInbox
+              ? (
+                <div className="flex flex-col items-center gap-2 py-10 text-muted-foreground">
+                  <p className="text-sm">Loading inbox notifications...</p>
+                </div>
+              )
+              : inboxError
+              ? (
+                <div className="flex flex-col items-center gap-2 py-10 text-error-600 dark:text-error-400 px-4 text-center">
+                  <p className="text-sm">{inboxError}</p>
+                </div>
+              )
+              : notifications.length === 0
               ? (
                 <div className="flex flex-col items-center gap-2 py-10 text-muted-foreground">
                   <CheckCircle className="size-7 text-success-500" />

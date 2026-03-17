@@ -74,11 +74,12 @@ export default function SupplierForm({ id, onClose, onSaved }: Props) {
 
   return (
     <Dialog open={true} onOpenChange={(open) => { if (!open) onClose(); }}>
-      <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-2xl w-[min(92vw,56rem)] max-h-[90vh] overflow-hidden bg-surface border-border text-text-primary">
         <DialogHeader>
           <DialogTitle>{isEdit ? 'Edit Supplier' : 'New Supplier'}</DialogTitle>
         </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-5">
+        <div className="max-h-[calc(90vh-5rem)] overflow-y-auto pr-1">
+        <form onSubmit={handleSubmit} className="space-y-5 pb-2">
           <div>
             <h3 className="text-base font-semibold mb-3">Basic Information</h3>
             <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
@@ -134,6 +135,7 @@ export default function SupplierForm({ id, onClose, onSaved }: Props) {
             </Button>
           </DialogFooter>
         </form>
+        </div>
       </DialogContent>
       <PasswordConfirmGate />
     </Dialog>

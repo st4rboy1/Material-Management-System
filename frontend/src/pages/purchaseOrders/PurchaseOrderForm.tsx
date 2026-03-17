@@ -108,11 +108,11 @@ export default function PurchaseOrderForm({ id, onClose, onSaved }: Props) {
 
   return (
     <Dialog open={true} onOpenChange={(open) => { if (!open) onClose(); }}>
-      <DialogContent className="sm:max-w-4xl max-h-[90vh] overflow-y-auto p-0">
+      <DialogContent className="sm:max-w-4xl w-[min(95vw,72rem)] max-h-[90vh] overflow-hidden p-0 bg-surface border-border text-text-primary">
         <DialogHeader className="px-5 pt-5">
           <DialogTitle>{isEdit ? 'Edit Purchase Order' : 'New Purchase Order'}</DialogTitle>
         </DialogHeader>
-        <div className="px-5 pb-5">
+        <div className="px-5 pb-5 max-h-[calc(90vh-5rem)] overflow-y-auto">
       {loadingData ? <div className="py-8 text-center text-muted-foreground">Loading...</div> : (
       <div className="space-y-5">
         <div className="flex items-start gap-3 p-4 rounded-lg bg-success-50 dark:bg-success-500/10 border border-success-200 dark:border-success-500/30">

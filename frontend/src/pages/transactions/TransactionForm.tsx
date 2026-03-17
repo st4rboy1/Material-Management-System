@@ -302,11 +302,11 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
 
   return (
     <Dialog open={true} onOpenChange={(open) => { if (!open) onClose(); }}>
-      <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-2xl w-[min(92vw,56rem)] max-h-[90vh] overflow-hidden bg-surface border-border text-text-primary">
         <DialogHeader>
           <DialogTitle>{isEdit ? 'Edit Transaction' : 'New Transaction'}</DialogTitle>
         </DialogHeader>
-        <div>
+        <div className="max-h-[calc(90vh-5rem)] overflow-y-auto pr-1">
           <form onSubmit={handleSubmit}>
             <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
               {/* Type selector - always first */}

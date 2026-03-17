@@ -53,18 +53,27 @@ export default function MaterialForm({ id, onClose, onSaved }: Props) {
   const [suppliers, setSuppliers] = useState<LookupItem[]>([]);
   const [warehouses, setWarehouses] = useState<LookupItem[]>([]);
   const [loading, setLoading] = useState(false);
+  const [loadingData, setLoadingData] = useState(isEdit);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const barcodeManuallyEdited = useRef(false);
 
   useEffect(() => {
+    let active = true;
     Promise.all([api.get('/categories'), api.get('/suppliers'), api.get('/warehouses')])
       .then(([catRes, supRes, whRes]) => {
+        if (!active) return;
         setCategories(catRes.data);
         setSuppliers(supRes.data.data || supRes.data);
         setWarehouses(whRes.data);
+      })
+      .catch(() => {
+        if (!active) return;
+        enqueueSnackbar('Failed to load form options', { variant: 'error' });
       });
     if (isEdit) {
       barcodeManuallyEdited.current = true; // Don't auto-update barcode when editing
       api.get(`/materials/${id}`).then(res => {
+        if (!active) return;
         const m = res.data;
         setForm({
           name: m.name || '', description: m.description || '', sku: m.sku || '', barcode: m.barcode || '',
@@ -75,8 +84,21 @@ export default function MaterialForm({ id, onClose, onSaved }: Props) {
           reorder_point: m.reorder_point || '', warehouse_location: m.warehouse_location || '', image_url: m.image_url || '',
           purchase_unit: m.purchase_unit || '', conversion_factor: m.conversion_factor !== null && m.conversion_factor !== undefined ? m.conversion_factor : '',
         });
-      }).catch(() => enqueueSnackbar('Failed to load material', { variant: 'error' }));
+      }).catch(() => {
+        if (!active) return;
+        setLoadError('Failed to load material details.');
+        enqueueSnackbar('Failed to load material', { variant: 'error' });
+      }).finally(() => {
+        if (!active) return;
+        setLoadingData(false);
+      });
+    } else {
+      setLoadingData(false);
     }
+
+    return () => {
+      active = false;
+    };
   }, [id, isEdit, enqueueSnackbar]);
 
   const handleChange = (field: keyof MaterialFormState) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
@@ -117,11 +139,24 @@ export default function MaterialForm({ id, onClose, onSaved }: Props) {
 
   return (
     <Dialog open={true} onOpenChange={(open) => { if (!open) onClose(); }}>
-      <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-2xl w-[min(92vw,56rem)] max-h-[90vh] overflow-hidden bg-surface border-border text-text-primary">
         <DialogHeader>
           <DialogTitle>{isEdit ? 'Edit Material' : 'New Material'}</DialogTitle>
         </DialogHeader>
-          <form onSubmit={handleSubmit} className="space-y-5">
+        {loadingData ? (
+          <div className="max-h-[calc(90vh-5rem)] overflow-y-auto pr-1 py-8 text-center text-muted-foreground">
+            Loading material details...
+          </div>
+        ) : loadError ? (
+          <div className="max-h-[calc(90vh-5rem)] overflow-y-auto pr-1 space-y-4">
+            <p className="text-sm text-error-600 dark:text-error-400">{loadError}</p>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={onClose}>Close</Button>
+            </DialogFooter>
+          </div>
+        ) : (
+          <div className="max-h-[calc(90vh-5rem)] overflow-y-auto pr-1">
+          <form onSubmit={handleSubmit} className="space-y-5 pb-2">
             {/* Basic Information */}
             <div>
               <h3 className="text-base font-semibold mb-3">Basic Information</h3>
@@ -250,6 +285,8 @@ export default function MaterialForm({ id, onClose, onSaved }: Props) {
               </Button>
             </DialogFooter>
           </form>
+          </div>
+        )}
       </DialogContent>
       <PasswordConfirmGate />
     </Dialog>
