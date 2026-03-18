@@ -1,8 +1,8 @@
 const { body, param, query } = require('express-validator');
 const { validatePasswordAgainstPolicy } = require('../config/passwordPolicy');
 
-const passwordPolicyValidator = (fieldName = 'password') => body(fieldName)
-  .custom((value) => {
+const passwordPolicyValidator = (fieldName = 'password') =>
+  body(fieldName).custom((value) => {
     const { valid, errors } = validatePasswordAgainstPolicy(value);
     if (!valid) {
       throw new Error(`Password ${errors.join(', ')}`);
@@ -13,7 +13,10 @@ const passwordPolicyValidator = (fieldName = 'password') => body(fieldName)
 const validators = {
   // Auth validators
   register: [
-    body('username').trim().isLength({ min: 3, max: 100 }).withMessage('Username must be 3-100 characters'),
+    body('username')
+      .trim()
+      .isLength({ min: 3, max: 100 })
+      .withMessage('Username must be 3-100 characters'),
     body('email').isEmail().normalizeEmail().withMessage('Valid email required'),
     passwordPolicyValidator('password'),
     body('first_name').trim().notEmpty().withMessage('First name required'),
@@ -32,7 +35,10 @@ const validators = {
 
   // Material validators
   createMaterial: [
-    body('name').trim().isLength({ min: 1, max: 200 }).withMessage('Material name required (max 200 chars)'),
+    body('name')
+      .trim()
+      .isLength({ min: 1, max: 200 })
+      .withMessage('Material name required (max 200 chars)'),
     body('sku').trim().isLength({ min: 1, max: 100 }).withMessage('SKU required'),
     body('unit').trim().notEmpty().withMessage('Unit required'),
     body('quantity').optional().isFloat({ min: 0 }).withMessage('Quantity must be >= 0'),
@@ -42,7 +48,10 @@ const validators = {
     body('supplier_id').optional().isInt().withMessage('Valid supplier ID required'),
     body('warehouse_id').optional().isInt().withMessage('Valid warehouse ID required'),
     body('purchase_unit').optional({ checkFalsy: true }).trim().isLength({ max: 50 }),
-    body('conversion_factor').optional({ checkFalsy: true }).isFloat({ gt: 0 }).withMessage('Conversion factor must be greater than 0'),
+    body('conversion_factor')
+      .optional({ checkFalsy: true })
+      .isFloat({ gt: 0 })
+      .withMessage('Conversion factor must be greater than 0'),
   ],
 
   updateMaterial: [
@@ -53,7 +62,10 @@ const validators = {
     body('unit_price').optional().isFloat({ min: 0 }),
     body('minimum_stock').optional().isFloat({ min: 0 }),
     body('purchase_unit').optional({ nullable: true }).trim().isLength({ max: 50 }),
-    body('conversion_factor').optional({ nullable: true }).isFloat({ gt: 0 }).withMessage('Conversion factor must be greater than 0'),
+    body('conversion_factor')
+      .optional({ nullable: true })
+      .isFloat({ gt: 0 })
+      .withMessage('Conversion factor must be greater than 0'),
   ],
 
   // Category validators
@@ -108,7 +120,9 @@ const validators = {
   // Transaction validators
   createTransaction: [
     body('material_id').isInt().withMessage('Material ID required'),
-    body('type').isIn(['issue', 'return', 'purchase', 'transfer']).withMessage('Valid transaction type required'),
+    body('type')
+      .isIn(['issue', 'return', 'purchase', 'transfer'])
+      .withMessage('Valid transaction type required'),
     body('quantity').isFloat({ gt: 0 }).withMessage('Quantity must be greater than 0'),
     body('notes').optional().trim(),
   ],
@@ -155,7 +169,10 @@ const validators = {
 
   // User validators
   createUser: [
-    body('username').trim().isLength({ min: 3, max: 100 }).withMessage('Username must be 3-100 characters'),
+    body('username')
+      .trim()
+      .isLength({ min: 3, max: 100 })
+      .withMessage('Username must be 3-100 characters'),
     body('email').isEmail().normalizeEmail().withMessage('Valid email required'),
     passwordPolicyValidator('password'),
     body('first_name').trim().notEmpty().withMessage('First name required'),
@@ -169,23 +186,40 @@ const validators = {
     body('email').optional().isEmail().normalizeEmail(),
     body('first_name').optional().trim().notEmpty(),
     body('last_name').optional().trim().notEmpty(),
-    body('password').optional({ checkFalsy: true }).custom((value) => {
-      const { valid, errors } = validatePasswordAgainstPolicy(value);
-      if (!valid) {
-        throw new Error(`Password ${errors.join(', ')}`);
-      }
-      return true;
-    }),
+    body('password')
+      .optional({ checkFalsy: true })
+      .custom((value) => {
+        const { valid, errors } = validatePasswordAgainstPolicy(value);
+        if (!valid) {
+          throw new Error(`Password ${errors.join(', ')}`);
+        }
+        return true;
+      }),
     body('role_id').optional().isInt(),
     body('is_active').optional().isBoolean(),
   ],
 
   passwordPolicy: [
-    body('min_length').optional().isInt({ min: 6, max: 128 }).withMessage('min_length must be between 6 and 128'),
-    body('min_lowercase').optional().isInt({ min: 0, max: 32 }).withMessage('min_lowercase must be between 0 and 32'),
-    body('min_uppercase').optional().isInt({ min: 0, max: 32 }).withMessage('min_uppercase must be between 0 and 32'),
-    body('min_numbers').optional().isInt({ min: 0, max: 32 }).withMessage('min_numbers must be between 0 and 32'),
-    body('min_symbols').optional().isInt({ min: 0, max: 32 }).withMessage('min_symbols must be between 0 and 32'),
+    body('min_length')
+      .optional()
+      .isInt({ min: 6, max: 128 })
+      .withMessage('min_length must be between 6 and 128'),
+    body('min_lowercase')
+      .optional()
+      .isInt({ min: 0, max: 32 })
+      .withMessage('min_lowercase must be between 0 and 32'),
+    body('min_uppercase')
+      .optional()
+      .isInt({ min: 0, max: 32 })
+      .withMessage('min_uppercase must be between 0 and 32'),
+    body('min_numbers')
+      .optional()
+      .isInt({ min: 0, max: 32 })
+      .withMessage('min_numbers must be between 0 and 32'),
+    body('min_symbols')
+      .optional()
+      .isInt({ min: 0, max: 32 })
+      .withMessage('min_symbols must be between 0 and 32'),
   ],
 
   // Pagination
@@ -198,9 +232,7 @@ const validators = {
   ],
 
   // ID param
-  idParam: [
-    param('id').notEmpty().withMessage('ID required'),
-  ],
+  idParam: [param('id').notEmpty().withMessage('ID required')],
 };
 
 module.exports = validators;

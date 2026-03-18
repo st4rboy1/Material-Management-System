@@ -27,7 +27,9 @@ export default function Login() {
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { error?: string } } };
       enqueueSnackbar(axiosErr.response?.data?.error || 'Login failed', { variant: 'error' });
-    } finally { setLoading(false); }
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -50,7 +52,7 @@ export default function Login() {
                   type="email"
                   required
                   value={email}
-                  onChange={e => setEmail(e.target.value)}
+                  onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@example.com"
                 />
               </div>
@@ -62,7 +64,7 @@ export default function Login() {
                     type={showPassword ? 'text' : 'password'}
                     required
                     value={password}
-                    onChange={e => setPassword(e.target.value)}
+                    onChange={(e) => setPassword(e.target.value)}
                     className="pr-10"
                   />
                   <button
@@ -76,7 +78,13 @@ export default function Login() {
                 </div>
               </div>
               <Button type="submit" disabled={loading} className="w-full">
-                {loading ? <><Loader2 className="animate-spin" size={16} /> Signing in...</> : 'Sign In'}
+                {loading ? (
+                  <>
+                    <Loader2 className="animate-spin" size={16} /> Signing in...
+                  </>
+                ) : (
+                  'Sign In'
+                )}
               </Button>
             </form>
           </CardContent>

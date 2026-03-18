@@ -1,4 +1,7 @@
-const buildPaginationQuery = (baseQuery, { page = 1, limit = 20, sort_by, sort_order = 'asc', allowedSortFields = [] }) => {
+const buildPaginationQuery = (
+  baseQuery,
+  { page = 1, limit = 20, sort_by, sort_order = 'asc', allowedSortFields = [] },
+) => {
   const offset = (page - 1) * limit;
   let orderClause = '';
 
@@ -11,7 +14,7 @@ const buildPaginationQuery = (baseQuery, { page = 1, limit = 20, sort_by, sort_o
     query: `${baseQuery}${orderClause} LIMIT $LIMIT OFFSET $OFFSET`,
     limit,
     offset,
-    page
+    page,
   };
 };
 
@@ -25,8 +28,8 @@ const formatPaginationResponse = (rows, totalCount, page, limit) => {
       limit,
       totalPages,
       hasNext: page < totalPages,
-      hasPrev: page > 1
-    }
+      hasPrev: page > 1,
+    },
   };
 };
 

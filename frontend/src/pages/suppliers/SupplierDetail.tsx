@@ -1,7 +1,19 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useSnackbar } from 'notistack';
-import { ArrowLeft, SquarePen, MapPin, Mail, Phone, Globe, Star, TrendingUp, CheckCircle, Clock, AlertCircle } from 'lucide-react';
+import {
+  ArrowLeft,
+  SquarePen,
+  MapPin,
+  Mail,
+  Phone,
+  Globe,
+  Star,
+  TrendingUp,
+  CheckCircle,
+  Clock,
+  AlertCircle,
+} from 'lucide-react';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { Card } from '@/components/ui/card';
@@ -53,11 +65,15 @@ interface SupplierPerformance {
 function StarRating({ value }: { value: number }) {
   return (
     <div className="flex gap-0.5">
-      {[1, 2, 3, 4, 5].map(i => (
+      {[1, 2, 3, 4, 5].map((i) => (
         <Star
           key={i}
           size={16}
-          className={i <= Math.round(value) ? 'text-yellow-400 fill-yellow-400' : 'text-gray-300 dark:text-gray-600'}
+          className={
+            i <= Math.round(value)
+              ? 'text-yellow-400 fill-yellow-400'
+              : 'text-gray-300 dark:text-gray-600'
+          }
         />
       ))}
     </div>
@@ -77,10 +93,7 @@ export default function SupplierDetail() {
   const fetchSupplier = () => {
     if (!id) return;
     setLoading(true);
-    Promise.all([
-      api.get(`/suppliers/${id}`),
-      api.get(`/suppliers/${id}/performance`),
-    ])
+    Promise.all([api.get(`/suppliers/${id}`), api.get(`/suppliers/${id}/performance`)])
       .then(([supplierRes, perfRes]) => {
         setSupplier(supplierRes.data);
         setPerformance(perfRes.data);
@@ -93,6 +106,7 @@ export default function SupplierDetail() {
   };
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchSupplier();
   }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -147,7 +161,9 @@ export default function SupplierDetail() {
         <div className="lg:col-span-2 space-y-5">
           {/* Contact Information */}
           <Card className="p-6 space-y-4">
-            <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Contact Information</h2>
+            <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
+              Contact Information
+            </h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {supplier.contact_person && (
                 <div className="p-4 rounded-lg bg-surface-alt">
@@ -159,7 +175,7 @@ export default function SupplierDetail() {
                 <Button
                   variant="outline"
                   className="h-auto p-4 justify-start flex-col items-start rounded-lg hover:bg-surface-alt"
-                  onClick={() => window.location.href = `mailto:${supplier.email}`}
+                  onClick={() => (window.location.href = `mailto:${supplier.email}`)}
                 >
                   <div className="flex items-center gap-2 w-full">
                     <Mail className="h-4 w-4 text-primary-500 shrink-0" />
@@ -172,7 +188,7 @@ export default function SupplierDetail() {
                 <Button
                   variant="outline"
                   className="h-auto p-4 justify-start flex-col items-start rounded-lg hover:bg-surface-alt"
-                  onClick={() => window.location.href = `tel:${supplier.phone}`}
+                  onClick={() => (window.location.href = `tel:${supplier.phone}`)}
                 >
                   <div className="flex items-center gap-2 w-full">
                     <Phone className="h-4 w-4 text-primary-500 shrink-0" />
@@ -200,7 +216,9 @@ export default function SupplierDetail() {
           {/* Address & Location */}
           {(supplier.address || supplier.city) && (
             <Card className="p-6 space-y-4">
-              <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Address & Location</h2>
+              <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
+                Address & Location
+              </h2>
               <div className="flex items-start gap-3 p-4 rounded-lg bg-surface-alt border border-border">
                 <MapPin className="h-5 w-5 text-primary-500 shrink-0 mt-0.5" />
                 <div>
@@ -217,7 +235,9 @@ export default function SupplierDetail() {
 
           {/* Terms & Details */}
           <Card className="p-6 space-y-4">
-            <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Business Details</h2>
+            <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
+              Business Details
+            </h2>
             <div className="grid grid-cols-2 gap-4">
               {supplier.payment_terms && (
                 <div className="p-4 rounded-lg bg-surface-alt">
@@ -228,7 +248,9 @@ export default function SupplierDetail() {
               {supplier.material_count != null && (
                 <div className="p-4 rounded-lg bg-surface-alt">
                   <p className="text-xs text-muted-foreground mb-1">Materials Supplied</p>
-                  <p className="text-2xl font-bold text-primary-600 dark:text-primary-400">{supplier.material_count}</p>
+                  <p className="text-2xl font-bold text-primary-600 dark:text-primary-400">
+                    {supplier.material_count}
+                  </p>
                 </div>
               )}
             </div>
@@ -237,35 +259,52 @@ export default function SupplierDetail() {
           {/* Performance Analytics */}
           {performance && (
             <Card className="p-6 space-y-5">
-              <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Performance Metrics</h2>
+              <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
+                Performance Metrics
+              </h2>
 
               {/* Key Metrics Grid */}
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 <div className="p-4 rounded-lg bg-surface-alt border border-border">
                   <p className="text-xs text-muted-foreground mb-2">Total Orders</p>
-                  <p className="text-3xl font-bold text-primary-600 dark:text-primary-400">{performance.total_orders}</p>
+                  <p className="text-3xl font-bold text-primary-600 dark:text-primary-400">
+                    {performance.total_orders}
+                  </p>
                 </div>
                 <div className="p-4 rounded-lg bg-success-50 dark:bg-success-500/10 border border-success-200 dark:border-success-500/30">
                   <p className="text-xs text-success-700 dark:text-success-300 mb-2 flex items-center gap-1">
                     <CheckCircle className="h-3 w-3" /> Received
                   </p>
-                  <p className="text-3xl font-bold text-success-600 dark:text-success-400">{performance.received_orders}</p>
+                  <p className="text-3xl font-bold text-success-600 dark:text-success-400">
+                    {performance.received_orders}
+                  </p>
                 </div>
-                <div className={`p-4 rounded-lg border ${performance.on_time_rate != null && performance.on_time_rate >= 80
-                    ? 'bg-success-50 dark:bg-success-500/10 border-success-200 dark:border-success-500/30'
-                    : 'bg-warning-50 dark:bg-warning-500/10 border-warning-200 dark:border-warning-500/30'
-                  }`}>
-                  <p className={`text-xs mb-2 flex items-center gap-1 ${performance.on_time_rate != null && performance.on_time_rate >= 80
-                      ? 'text-success-700 dark:text-success-300'
-                      : 'text-warning-700 dark:text-warning-300'
-                    }`}>
+                <div
+                  className={`p-4 rounded-lg border ${
+                    performance.on_time_rate != null && performance.on_time_rate >= 80
+                      ? 'bg-success-50 dark:bg-success-500/10 border-success-200 dark:border-success-500/30'
+                      : 'bg-warning-50 dark:bg-warning-500/10 border-warning-200 dark:border-warning-500/30'
+                  }`}
+                >
+                  <p
+                    className={`text-xs mb-2 flex items-center gap-1 ${
+                      performance.on_time_rate != null && performance.on_time_rate >= 80
+                        ? 'text-success-700 dark:text-success-300'
+                        : 'text-warning-700 dark:text-warning-300'
+                    }`}
+                  >
                     <TrendingUp className="h-3 w-3" /> On-Time Rate
                   </p>
-                  <p className={`text-3xl font-bold ${performance.on_time_rate != null && performance.on_time_rate >= 80
-                      ? 'text-success-600 dark:text-success-400'
-                      : 'text-warning-600 dark:text-warning-400'
-                    }`}>
-                    {performance.on_time_rate != null ? `${Math.round(performance.on_time_rate)}%` : '—'}
+                  <p
+                    className={`text-3xl font-bold ${
+                      performance.on_time_rate != null && performance.on_time_rate >= 80
+                        ? 'text-success-600 dark:text-success-400'
+                        : 'text-warning-600 dark:text-warning-400'
+                    }`}
+                  >
+                    {performance.on_time_rate != null
+                      ? `${Math.round(performance.on_time_rate)}%`
+                      : '—'}
                   </p>
                 </div>
                 <div className="p-4 rounded-lg bg-surface-alt border border-border">
@@ -273,7 +312,9 @@ export default function SupplierDetail() {
                     <Clock className="h-3 w-3" /> Avg Lead Time
                   </p>
                   <p className="text-3xl font-bold text-primary-600 dark:text-primary-400">
-                    {performance.avg_lead_days != null ? `${Math.round(performance.avg_lead_days)}d` : '—'}
+                    {performance.avg_lead_days != null
+                      ? `${Math.round(performance.avg_lead_days)}d`
+                      : '—'}
                   </p>
                 </div>
               </div>
@@ -282,9 +323,15 @@ export default function SupplierDetail() {
 
               {/* Total Value */}
               <div className="flex items-center justify-between p-4 rounded-lg bg-primary-50 dark:bg-primary-500/10 border border-primary-200 dark:border-primary-500/30">
-                <span className="text-sm font-medium text-primary-700 dark:text-primary-300">Total Received Value</span>
+                <span className="text-sm font-medium text-primary-700 dark:text-primary-300">
+                  Total Received Value
+                </span>
                 <span className="text-2xl font-bold text-primary-600 dark:text-primary-400">
-                  ₱{parseFloat(String(performance.total_received_value || 0)).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  ₱
+                  {parseFloat(String(performance.total_received_value || 0)).toLocaleString(
+                    'en-PH',
+                    { minimumFractionDigits: 2, maximumFractionDigits: 2 },
+                  )}
                 </span>
               </div>
 
@@ -293,7 +340,9 @@ export default function SupplierDetail() {
                 <>
                   <Separator />
                   <div>
-                    <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-3">Recent Orders</h3>
+                    <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-3">
+                      Recent Orders
+                    </h3>
                     <div className="overflow-x-auto border border-border rounded-lg">
                       <table className="w-full text-sm">
                         <thead className="bg-surface-alt border-b border-border">
@@ -306,20 +355,32 @@ export default function SupplierDetail() {
                           </tr>
                         </thead>
                         <tbody>
-                          {performance.recent_orders.map(order => (
-                            <tr key={order.id} className="border-b border-border/50 hover:bg-surface-alt/50">
-                              <td className="px-4 py-3 font-mono text-xs">{order.id.slice(0, 12)}</td>
+                          {performance.recent_orders.map((order) => (
+                            <tr
+                              key={order.id}
+                              className="border-b border-border/50 hover:bg-surface-alt/50"
+                            >
+                              <td className="px-4 py-3 font-mono text-xs">
+                                {order.id.slice(0, 12)}
+                              </td>
                               <td className="px-4 py-3">
-                                <Badge variant={
-                                  order.status === 'received' ? 'success' :
-                                    order.status === 'approved' ? 'info' :
-                                      order.status === 'pending' ? 'warning' :
-                                        'secondary'
-                                }>
+                                <Badge
+                                  variant={
+                                    order.status === 'received'
+                                      ? 'success'
+                                      : order.status === 'approved'
+                                        ? 'info'
+                                        : order.status === 'pending'
+                                          ? 'warning'
+                                          : 'secondary'
+                                  }
+                                >
                                   {order.status}
                                 </Badge>
                               </td>
-                              <td className="px-4 py-3 text-right font-semibold">₱{parseFloat(order.total_amount).toLocaleString()}</td>
+                              <td className="px-4 py-3 text-right font-semibold">
+                                ₱{parseFloat(order.total_amount).toLocaleString()}
+                              </td>
                               <td className="px-4 py-3 text-center text-xs text-muted-foreground">
                                 {order.actual_delivery
                                   ? formatDate(order.actual_delivery, undefined, undefined, '—')
@@ -350,7 +411,9 @@ export default function SupplierDetail() {
           {/* Notes */}
           {supplier.notes && (
             <Card className="p-6 space-y-3">
-              <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Notes</h2>
+              <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
+                Notes
+              </h2>
               <p className="text-sm leading-relaxed p-4 rounded-lg bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/30">
                 {supplier.notes}
               </p>
@@ -363,14 +426,21 @@ export default function SupplierDetail() {
           {/* Quick Info */}
           <Card className="p-5 space-y-4">
             <div>
-              <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3">Status</h3>
-              <Badge variant={supplier.is_active !== false ? 'success' : 'secondary'} className="w-full justify-center py-1.5">
+              <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3">
+                Status
+              </h3>
+              <Badge
+                variant={supplier.is_active !== false ? 'success' : 'secondary'}
+                className="w-full justify-center py-1.5"
+              >
                 {supplier.is_active !== false ? 'Active' : 'Inactive'}
               </Badge>
             </div>
             <Separator />
             <div>
-              <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3">Rating</h3>
+              <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3">
+                Rating
+              </h3>
               <div className="flex items-center justify-between">
                 <div className="flex gap-0.5">
                   <StarRating value={rating} />
@@ -383,7 +453,9 @@ export default function SupplierDetail() {
           {/* Performance Summary */}
           {performance && (
             <Card className="p-5 space-y-3">
-              <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Summary</h3>
+              <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+                Summary
+              </h3>
               <div className="space-y-2">
                 <div className="flex items-center justify-between p-2 rounded bg-surface-alt">
                   <span className="text-xs text-muted-foreground">Total Orders</span>
@@ -396,20 +468,29 @@ export default function SupplierDetail() {
                   </span>
                 </div>
                 {performance.on_time_rate != null && (
-                  <div className={`flex items-center justify-between p-2 rounded ${performance.on_time_rate >= 80
-                      ? 'bg-success-50 dark:bg-success-500/10'
-                      : 'bg-warning-50 dark:bg-warning-500/10'
-                    }`}>
-                    <span className={`text-xs ${performance.on_time_rate >= 80
-                        ? 'text-success-700 dark:text-success-300'
-                        : 'text-warning-700 dark:text-warning-300'
-                      }`}>
+                  <div
+                    className={`flex items-center justify-between p-2 rounded ${
+                      performance.on_time_rate >= 80
+                        ? 'bg-success-50 dark:bg-success-500/10'
+                        : 'bg-warning-50 dark:bg-warning-500/10'
+                    }`}
+                  >
+                    <span
+                      className={`text-xs ${
+                        performance.on_time_rate >= 80
+                          ? 'text-success-700 dark:text-success-300'
+                          : 'text-warning-700 dark:text-warning-300'
+                      }`}
+                    >
                       On-Time Rate
                     </span>
-                    <span className={`font-semibold ${performance.on_time_rate >= 80
-                        ? 'text-success-700 dark:text-success-300'
-                        : 'text-warning-700 dark:text-warning-300'
-                      }`}>
+                    <span
+                      className={`font-semibold ${
+                        performance.on_time_rate >= 80
+                          ? 'text-success-700 dark:text-success-300'
+                          : 'text-warning-700 dark:text-warning-300'
+                      }`}
+                    >
                       {Math.round(performance.on_time_rate)}%
                     </span>
                   </div>
@@ -420,18 +501,24 @@ export default function SupplierDetail() {
 
           {/* Timestamps */}
           <Card className="p-5 space-y-3">
-            <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Metadata</h3>
+            <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+              Metadata
+            </h3>
             <div className="space-y-3 text-xs">
               {supplier.created_at && (
                 <div>
                   <p className="text-muted-foreground mb-1">Created</p>
-                  <p className="font-medium">{formatDate(supplier.created_at, undefined, undefined, '—')}</p>
+                  <p className="font-medium">
+                    {formatDate(supplier.created_at, undefined, undefined, '—')}
+                  </p>
                 </div>
               )}
               {supplier.updated_at && (
                 <div>
                   <p className="text-muted-foreground mb-1">Last Updated</p>
-                  <p className="font-medium">{formatDate(supplier.updated_at, undefined, undefined, '—')}</p>
+                  <p className="font-medium">
+                    {formatDate(supplier.updated_at, undefined, undefined, '—')}
+                  </p>
                 </div>
               )}
             </div>

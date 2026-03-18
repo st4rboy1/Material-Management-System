@@ -110,7 +110,14 @@ router.get('/:id', auth, validators.idParam, validate, materialController.getByI
  *     responses:
  *       201: { description: Material created }
  */
-router.post('/', auth, roleCheck('admin', 'manager'), validators.createMaterial, validate, materialController.create);
+router.post(
+  '/',
+  auth,
+  roleCheck('admin', 'manager'),
+  validators.createMaterial,
+  validate,
+  materialController.create,
+);
 
 /**
  * @swagger
@@ -125,7 +132,14 @@ router.post('/', auth, roleCheck('admin', 'manager'), validators.createMaterial,
  *     responses:
  *       200: { description: Material updated }
  */
-router.put('/:id', auth, roleCheck('admin', 'manager'), validators.updateMaterial, validate, materialController.update);
+router.put(
+  '/:id',
+  auth,
+  roleCheck('admin', 'manager'),
+  validators.updateMaterial,
+  validate,
+  materialController.update,
+);
 
 /**
  * @swagger
@@ -140,7 +154,14 @@ router.put('/:id', auth, roleCheck('admin', 'manager'), validators.updateMateria
  *     responses:
  *       200: { description: Material archived }
  */
-router.patch('/:id', auth, roleCheck('admin', 'manager'), validators.idParam, validate, materialController.archive);
+router.patch(
+  '/:id',
+  auth,
+  roleCheck('admin', 'manager'),
+  validators.idParam,
+  validate,
+  materialController.archive,
+);
 
 /**
  * @swagger
@@ -155,6 +176,13 @@ router.patch('/:id', auth, roleCheck('admin', 'manager'), validators.idParam, va
  *     responses:
  *       200: { description: Material restored }
  */
-router.put('/:id/restore', auth, roleCheck('admin', 'manager'), validators.idParam, validate, materialController.restore);
+router.put(
+  '/:id/restore',
+  auth,
+  roleCheck('admin', 'manager'),
+  validators.idParam,
+  validate,
+  materialController.restore,
+);
 
 module.exports = router;

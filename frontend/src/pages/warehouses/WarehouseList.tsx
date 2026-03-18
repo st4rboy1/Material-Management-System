@@ -15,18 +15,54 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from '@/components/ui/dialog';
 
 interface Warehouse {
-  id: number; name: string; code: string; address?: string; city?: string; state?: string; country?: string;
-  manager_id?: string; manager_name?: string; is_active: boolean; capacity?: number; created_at?: string; updated_at?: string;
+  id: number;
+  name: string;
+  code: string;
+  address?: string;
+  city?: string;
+  state?: string;
+  country?: string;
+  manager_id?: string;
+  manager_name?: string;
+  is_active: boolean;
+  capacity?: number;
+  created_at?: string;
+  updated_at?: string;
 }
-interface UserOption { id: string; first_name: string; last_name: string; }
+interface UserOption {
+  id: string;
+  first_name: string;
+  last_name: string;
+}
 interface WarehouseForm {
-  name: string; code: string; address: string; city: string; state: string; country: string;
-  manager_id: string; capacity: string;
+  name: string;
+  code: string;
+  address: string;
+  city: string;
+  state: string;
+  country: string;
+  manager_id: string;
+  capacity: string;
 }
-const emptyForm: WarehouseForm = { name: '', code: '', address: '', city: '', state: '', country: 'Philippines', manager_id: '', capacity: '' };
+const emptyForm: WarehouseForm = {
+  name: '',
+  code: '',
+  address: '',
+  city: '',
+  state: '',
+  country: 'Philippines',
+  manager_id: '',
+  capacity: '',
+};
 
 export default function WarehouseList() {
   const { hasRole } = useAuth();
@@ -48,15 +84,23 @@ export default function WarehouseList() {
   const [bulkDeleteConfirm, setBulkDeleteConfirm] = useState(false);
 
   const handleSort = (field: string) => {
-    if (sortBy === field) setSortDir(d => d === 'asc' ? 'desc' : 'asc');
-    else { setSortBy(field); setSortDir('asc'); }
+    if (sortBy === field) setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
+    else {
+      setSortBy(field);
+      setSortDir('asc');
+    }
   };
 
   const filtered = useMemo(() => {
     let result = warehouses;
     if (search) {
       const q = search.toLowerCase();
-      result = result.filter(w => w.name.toLowerCase().includes(q) || w.code.toLowerCase().includes(q) || (w.manager_name && w.manager_name.toLowerCase().includes(q)));
+      result = result.filter(
+        (w) =>
+          w.name.toLowerCase().includes(q) ||
+          w.code.toLowerCase().includes(q) ||
+          (w.manager_name && w.manager_name.toLowerCase().includes(q)),
+      );
     }
     return [...result].sort((a, b) => {
       const aVal = (a as any)[sortBy] ?? '';
@@ -67,125 +111,313 @@ export default function WarehouseList() {
   }, [warehouses, search, sortBy, sortDir]);
 
   const loadWarehouses = useCallback(async () => {
-    try { const res = await api.get('/warehouses', { params: { show_archived: showArchived ? 'true' : undefined } }); setWarehouses(res.data.data || res.data); }
-    catch { enqueueSnackbar('Failed to load warehouses', { variant: 'error' }); }
-    finally { setLoading(false); }
+    try {
+      const res = await api.get('/warehouses', {
+        params: { show_archived: showArchived ? 'true' : undefined },
+      });
+      setWarehouses(res.data.data || res.data);
+    } catch {
+      enqueueSnackbar('Failed to load warehouses', { variant: 'error' });
+    } finally {
+      setLoading(false);
+    }
   }, [showArchived, enqueueSnackbar]);
 
   const loadUsers = useCallback(async () => {
-    try { const res = await api.get('/users'); setUsers(res.data.data || res.data); }
-    catch { /* silent */ }
+    try {
+      const res = await api.get('/users');
+      setUsers(res.data.data || res.data);
+    } catch {
+      /* silent */
+    }
   }, []);
 
-  useEffect(() => { loadWarehouses(); loadUsers(); }, [loadWarehouses, loadUsers]);
-
-
+  useEffect(() => {
+    loadWarehouses();
+    loadUsers();
+  }, [loadWarehouses, loadUsers]);
 
   const handleOpen = (wh: Warehouse | null = null) => {
-    if (wh) { setEditing(wh); setForm({ name: wh.name, code: wh.code || '', address: wh.address || '', city: wh.city || '', state: wh.state || '', country: wh.country || 'Philippines', manager_id: wh.manager_id ? String(wh.manager_id) : '', capacity: wh.capacity ? String(wh.capacity) : '' }); }
-    else { setEditing(null); setForm(emptyForm); }
+    if (wh) {
+      setEditing(wh);
+      setForm({
+        name: wh.name,
+        code: wh.code || '',
+        address: wh.address || '',
+        city: wh.city || '',
+        state: wh.state || '',
+        country: wh.country || 'Philippines',
+        manager_id: wh.manager_id ? String(wh.manager_id) : '',
+        capacity: wh.capacity ? String(wh.capacity) : '',
+      });
+    } else {
+      setEditing(null);
+      setForm(emptyForm);
+    }
     setDialogOpen(true);
   };
 
   const handleSave = async () => {
-    if (!await confirm()) return;
+    if (!(await confirm())) return;
     try {
-      const payload = { ...form, manager_id: form.manager_id || undefined, capacity: form.capacity ? parseInt(form.capacity) : undefined };
-      if (editing) { await api.put(`/warehouses/${editing.id}`, payload); enqueueSnackbar('Warehouse updated', { variant: 'success' }); }
-      else { await api.post('/warehouses', payload); enqueueSnackbar('Warehouse created', { variant: 'success' }); }
-      setDialogOpen(false); loadWarehouses();
-    } catch (err: unknown) { const e = err as any; enqueueSnackbar(e.response?.data?.error || 'Operation failed', { variant: 'error' }); }
+      const payload = {
+        ...form,
+        manager_id: form.manager_id || undefined,
+        capacity: form.capacity ? parseInt(form.capacity) : undefined,
+      };
+      if (editing) {
+        await api.put(`/warehouses/${editing.id}`, payload);
+        enqueueSnackbar('Warehouse updated', { variant: 'success' });
+      } else {
+        await api.post('/warehouses', payload);
+        enqueueSnackbar('Warehouse created', { variant: 'success' });
+      }
+      setDialogOpen(false);
+      loadWarehouses();
+    } catch (err: unknown) {
+      const e = err as any;
+      enqueueSnackbar(e.response?.data?.error || 'Operation failed', { variant: 'error' });
+    }
   };
 
   const handleArchive = async () => {
-    if (!await confirm()) return;
-    try { await api.patch(`/warehouses/${deleteTarget!.id}`); enqueueSnackbar('Warehouse archived', { variant: 'success' }); setDeleteTarget(null); loadWarehouses(); }
-    catch (err: unknown) { const e = err as any; enqueueSnackbar(e.response?.data?.error || 'Archive failed', { variant: 'error' }); }
+    if (!(await confirm())) return;
+    try {
+      await api.patch(`/warehouses/${deleteTarget!.id}`);
+      enqueueSnackbar('Warehouse archived', { variant: 'success' });
+      setDeleteTarget(null);
+      loadWarehouses();
+    } catch (err: unknown) {
+      const e = err as any;
+      enqueueSnackbar(e.response?.data?.error || 'Archive failed', { variant: 'error' });
+    }
   };
 
   const handleRestore = async (id: number) => {
-    if (!await confirm()) return;
-    try { await api.put(`/warehouses/${id}/restore`); enqueueSnackbar('Warehouse restored', { variant: 'success' }); loadWarehouses(); }
-    catch (err: unknown) { const e = err as any; enqueueSnackbar(e.response?.data?.error || 'Restore failed', { variant: 'error' }); }
+    if (!(await confirm())) return;
+    try {
+      await api.put(`/warehouses/${id}/restore`);
+      enqueueSnackbar('Warehouse restored', { variant: 'success' });
+      loadWarehouses();
+    } catch (err: unknown) {
+      const e = err as any;
+      enqueueSnackbar(e.response?.data?.error || 'Restore failed', { variant: 'error' });
+    }
   };
 
   const toggleAll = () => {
     if (selectedIds.size === filtered.length && filtered.length > 0) setSelectedIds(new Set());
-    else setSelectedIds(new Set(filtered.map(w => w.id)));
+    else setSelectedIds(new Set(filtered.map((w) => w.id)));
   };
-  const toggleOne = (id: number) => setSelectedIds(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  const toggleOne = (id: number) =>
+    setSelectedIds((prev) => {
+      const n = new Set(prev);
+      if (n.has(id)) {
+        n.delete(id);
+      } else {
+        n.add(id);
+      }
+      return n;
+    });
   const handleBulkArchive = async () => {
-    if (!await confirm()) return;
+    if (!(await confirm())) return;
     const ids = [...selectedIds];
-    const results = await Promise.allSettled(ids.map(id => api.patch(`/warehouses/${id}`)));
-    const failed = results.filter(r => r.status === 'rejected').length;
-    if (failed) enqueueSnackbar(`${ids.length - failed} archived, ${failed} failed`, { variant: 'warning' });
+    const results = await Promise.allSettled(ids.map((id) => api.patch(`/warehouses/${id}`)));
+    const failed = results.filter((r) => r.status === 'rejected').length;
+    if (failed)
+      enqueueSnackbar(`${ids.length - failed} archived, ${failed} failed`, { variant: 'warning' });
     else enqueueSnackbar(`${ids.length} warehouses archived`, { variant: 'success' });
-    setSelectedIds(new Set()); setBulkDeleteConfirm(false); loadWarehouses();
+    setSelectedIds(new Set());
+    setBulkDeleteConfirm(false);
+    loadWarehouses();
   };
 
   const canEdit = hasRole('admin', 'manager');
-  const selectClass = "w-full px-3 py-2 rounded-lg border border-border bg-surface focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm";
+  const selectClass =
+    'w-full px-3 py-2 rounded-lg border border-border bg-surface focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm';
 
   return (
     <div>
-      <PageHeader title="Warehouses" subtitle="Configure storage locations and capacity"
-        action={canEdit ? <Button onClick={() => handleOpen()}><Plus className="size-4" /> Add Warehouse</Button> : undefined} />
+      <PageHeader
+        title="Warehouses"
+        subtitle="Configure storage locations and capacity"
+        action={
+          canEdit ? (
+            <Button onClick={() => handleOpen()}>
+              <Plus className="size-4" /> Add Warehouse
+            </Button>
+          ) : undefined
+        }
+      />
 
       <Card className="p-4 mb-4">
         <div className="flex items-end gap-3">
           <div className="relative flex-1 max-w-xs">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground size-4" />
-            <Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search warehouses..." className="pl-9" />
+            <Input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search warehouses..."
+              className="pl-9"
+            />
           </div>
-          <Button variant={showArchived ? 'secondary' : 'outline'} size="sm" onClick={() => setShowArchived(!showArchived)}>Show Archived</Button>
+          <Button
+            variant={showArchived ? 'secondary' : 'outline'}
+            size="sm"
+            onClick={() => setShowArchived(!showArchived)}
+          >
+            Show Archived
+          </Button>
         </div>
       </Card>
 
       {selectedIds.size > 0 && canEdit && (
         <div className="mb-3 flex items-center gap-3 px-4 py-2.5 bg-error-50 dark:bg-error-500/10 border border-error-200 dark:border-error-500/30 rounded-xl text-sm">
-          <span className="font-medium text-error-700 dark:text-error-400">{selectedIds.size} selected</span>
+          <span className="font-medium text-error-700 dark:text-error-400">
+            {selectedIds.size} selected
+          </span>
           <Button variant="destructive" size="sm" onClick={() => setBulkDeleteConfirm(true)}>
             <Trash2 className="size-3.5" /> Delete Selected
           </Button>
-          <button onClick={() => setSelectedIds(new Set())} className="ml-auto text-xs text-error-600 dark:text-error-400 hover:underline">Clear</button>
+          <button
+            onClick={() => setSelectedIds(new Set())}
+            className="ml-auto text-xs text-error-600 dark:text-error-400 hover:underline"
+          >
+            Clear
+          </button>
         </div>
       )}
 
       <Card className="overflow-hidden">
         <table className="w-full text-sm">
-          <thead className="bg-surface-alt"><tr className="border-b border-border">
-            <th className="w-10 px-3 py-3"><input type="checkbox" className="rounded border-border cursor-pointer" checked={selectedIds.size === filtered.length && filtered.length > 0} onChange={toggleAll} /></th>
-            <SortableHeader label="Name" field="name" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} />
-            <SortableHeader label="Code" field="code" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} />
-            <th className="text-left px-4 py-3 font-semibold">Location</th>
-            <th className="text-left px-4 py-3 font-semibold">Manager</th>
-            <SortableHeader label="Status" field="is_active" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} />
-            <th className="text-right px-4 py-3 font-semibold">Actions</th>
-          </tr></thead>
+          <thead className="bg-surface-alt">
+            <tr className="border-b border-border">
+              <th className="w-10 px-3 py-3">
+                <input
+                  type="checkbox"
+                  className="rounded border-border cursor-pointer"
+                  checked={selectedIds.size === filtered.length && filtered.length > 0}
+                  onChange={toggleAll}
+                />
+              </th>
+              <SortableHeader
+                label="Name"
+                field="name"
+                sortBy={sortBy}
+                sortDir={sortDir}
+                onSort={handleSort}
+              />
+              <SortableHeader
+                label="Code"
+                field="code"
+                sortBy={sortBy}
+                sortDir={sortDir}
+                onSort={handleSort}
+              />
+              <th className="text-left px-4 py-3 font-semibold">Location</th>
+              <th className="text-left px-4 py-3 font-semibold">Manager</th>
+              <SortableHeader
+                label="Status"
+                field="is_active"
+                sortBy={sortBy}
+                sortDir={sortDir}
+                onSort={handleSort}
+              />
+              <th className="text-right px-4 py-3 font-semibold">Actions</th>
+            </tr>
+          </thead>
           <tbody>
             {loading && <TableSkeleton columns={7} />}
-            {!loading && filtered.map(wh => (
-              <tr key={wh.id} className={cn('border-b border-border/50 hover:bg-surface-alt/50', selectedIds.has(wh.id) && 'bg-primary-50/50 dark:bg-primary-500/5')}>
-                <td className="px-3 py-3"><input type="checkbox" className="rounded border-border cursor-pointer" checked={selectedIds.has(wh.id)} onChange={() => toggleOne(wh.id)} /></td>
-                <td className="px-4 py-3 font-medium">{wh.name}</td>
-                <td className="px-4 py-3"><span className="px-2 py-0.5 rounded border border-border text-xs">{wh.code}</span></td>
-                <td className="px-4 py-3">{[wh.city, wh.state, wh.country].filter(Boolean).join(', ') || '\u2014'}</td>
-                <td className="px-4 py-3">{wh.manager_name || '\u2014'}</td>
-                <td className="px-4 py-3">
-                  {wh.is_active ? <Badge variant="success">Active</Badge> : <Badge variant="secondary">Inactive</Badge>}
-                </td>
-                <td className="px-4 py-3 text-right">
-                  <div className="flex items-center justify-end gap-1">
-                    <Button variant="ghost" size="icon-sm" onClick={() => navigate(`/warehouses/${wh.id}`)} title="View"><Eye className="size-4" /></Button>
-                    {canEdit && !showArchived && <Button variant="ghost" size="icon-sm" onClick={() => handleOpen(wh)} title="Edit"><SquarePen className="size-4" /></Button>}
-                    {selectedIds.size === 0 && canEdit && !showArchived && <Button variant="ghost" size="icon-sm" onClick={() => setDeleteTarget(wh)} title="Delete" className="text-error-500"><Trash2 className="size-4" /></Button>}
-                    {selectedIds.size === 0 && canEdit && showArchived && wh.is_active === false && <Button variant="ghost" size="icon-sm" onClick={() => handleRestore(wh.id)} title="Restore" className="text-success-500"><CheckCircle className="size-4" /></Button>}
-                  </div>
+            {!loading &&
+              filtered.map((wh) => (
+                <tr
+                  key={wh.id}
+                  className={cn(
+                    'border-b border-border/50 hover:bg-surface-alt/50',
+                    selectedIds.has(wh.id) && 'bg-primary-50/50 dark:bg-primary-500/5',
+                  )}
+                >
+                  <td className="px-3 py-3">
+                    <input
+                      type="checkbox"
+                      className="rounded border-border cursor-pointer"
+                      checked={selectedIds.has(wh.id)}
+                      onChange={() => toggleOne(wh.id)}
+                    />
+                  </td>
+                  <td className="px-4 py-3 font-medium">{wh.name}</td>
+                  <td className="px-4 py-3">
+                    <span className="px-2 py-0.5 rounded border border-border text-xs">
+                      {wh.code}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3">
+                    {[wh.city, wh.state, wh.country].filter(Boolean).join(', ') || '\u2014'}
+                  </td>
+                  <td className="px-4 py-3">{wh.manager_name || '\u2014'}</td>
+                  <td className="px-4 py-3">
+                    {wh.is_active ? (
+                      <Badge variant="success">Active</Badge>
+                    ) : (
+                      <Badge variant="secondary">Inactive</Badge>
+                    )}
+                  </td>
+                  <td className="px-4 py-3 text-right">
+                    <div className="flex items-center justify-end gap-1">
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        onClick={() => navigate(`/warehouses/${wh.id}`)}
+                        title="View"
+                      >
+                        <Eye className="size-4" />
+                      </Button>
+                      {canEdit && !showArchived && (
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          onClick={() => handleOpen(wh)}
+                          title="Edit"
+                        >
+                          <SquarePen className="size-4" />
+                        </Button>
+                      )}
+                      {selectedIds.size === 0 && canEdit && !showArchived && (
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          onClick={() => setDeleteTarget(wh)}
+                          title="Delete"
+                          className="text-error-500"
+                        >
+                          <Trash2 className="size-4" />
+                        </Button>
+                      )}
+                      {selectedIds.size === 0 &&
+                        canEdit &&
+                        showArchived &&
+                        wh.is_active === false && (
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            onClick={() => handleRestore(wh.id)}
+                            title="Restore"
+                            className="text-success-500"
+                          >
+                            <CheckCircle className="size-4" />
+                          </Button>
+                        )}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            {!loading && filtered.length === 0 && (
+              <tr>
+                <td colSpan={7} className="px-4 py-8 text-center text-muted-foreground">
+                  No warehouses found
                 </td>
               </tr>
-            ))}
-            {!loading && filtered.length === 0 && <tr><td colSpan={7} className="px-4 py-8 text-center text-muted-foreground">No warehouses found</td></tr>}
+            )}
           </tbody>
         </table>
       </Card>
@@ -197,34 +429,105 @@ export default function WarehouseList() {
             <DialogTitle>{editing ? 'Edit Warehouse' : 'Add Warehouse'}</DialogTitle>
           </DialogHeader>
           <div className="grid grid-cols-12 gap-3">
-            <div className="col-span-8"><Label className="text-xs text-muted-foreground mb-1">Name *</Label><Input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} /></div>
-            <div className="col-span-4"><Label className="text-xs text-muted-foreground mb-1">Code *</Label><Input value={form.code} onChange={e => setForm({ ...form, code: e.target.value })} /></div>
-            <div className="col-span-12"><Label className="text-xs text-muted-foreground mb-1">Address</Label><Input value={form.address} onChange={e => setForm({ ...form, address: e.target.value })} /></div>
-            <div className="col-span-4"><Label className="text-xs text-muted-foreground mb-1">City</Label><Input value={form.city} onChange={e => setForm({ ...form, city: e.target.value })} /></div>
-            <div className="col-span-4"><Label className="text-xs text-muted-foreground mb-1">State / Region</Label><Input value={form.state} onChange={e => setForm({ ...form, state: e.target.value })} /></div>
-            <div className="col-span-4"><Label className="text-xs text-muted-foreground mb-1">Country</Label><Input value={form.country} onChange={e => setForm({ ...form, country: e.target.value })} /></div>
+            <div className="col-span-8">
+              <Label className="text-xs text-muted-foreground mb-1">Name *</Label>
+              <Input
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+              />
+            </div>
+            <div className="col-span-4">
+              <Label className="text-xs text-muted-foreground mb-1">Code *</Label>
+              <Input
+                value={form.code}
+                onChange={(e) => setForm({ ...form, code: e.target.value })}
+              />
+            </div>
+            <div className="col-span-12">
+              <Label className="text-xs text-muted-foreground mb-1">Address</Label>
+              <Input
+                value={form.address}
+                onChange={(e) => setForm({ ...form, address: e.target.value })}
+              />
+            </div>
+            <div className="col-span-4">
+              <Label className="text-xs text-muted-foreground mb-1">City</Label>
+              <Input
+                value={form.city}
+                onChange={(e) => setForm({ ...form, city: e.target.value })}
+              />
+            </div>
+            <div className="col-span-4">
+              <Label className="text-xs text-muted-foreground mb-1">State / Region</Label>
+              <Input
+                value={form.state}
+                onChange={(e) => setForm({ ...form, state: e.target.value })}
+              />
+            </div>
+            <div className="col-span-4">
+              <Label className="text-xs text-muted-foreground mb-1">Country</Label>
+              <Input
+                value={form.country}
+                onChange={(e) => setForm({ ...form, country: e.target.value })}
+              />
+            </div>
             <div className="col-span-6">
-              <Label className="text-xs text-muted-foreground mb-1">Capacity <span className="text-muted-foreground font-normal">(max items)</span></Label>
-              <Input type="number" min={0} value={form.capacity} onChange={e => setForm({ ...form, capacity: e.target.value })} placeholder="e.g. 500" />
+              <Label className="text-xs text-muted-foreground mb-1">
+                Capacity <span className="text-muted-foreground font-normal">(max items)</span>
+              </Label>
+              <Input
+                type="number"
+                min={0}
+                value={form.capacity}
+                onChange={(e) => setForm({ ...form, capacity: e.target.value })}
+                placeholder="e.g. 500"
+              />
             </div>
             <div className="col-span-6"></div>
-            <div className="col-span-12"><p className="text-xs font-medium text-muted-foreground mt-2">Manager</p></div>
-            <div className="col-span-12"><Label className="text-xs text-muted-foreground mb-1">Assign Manager</Label><select value={form.manager_id} onChange={e => setForm({ ...form, manager_id: e.target.value })} className={selectClass}><option value="">— None —</option>{users.map(u => <option key={u.id} value={u.id}>{u.first_name} {u.last_name}</option>)}</select></div>
+            <div className="col-span-12">
+              <p className="text-xs font-medium text-muted-foreground mt-2">Manager</p>
+            </div>
+            <div className="col-span-12">
+              <Label className="text-xs text-muted-foreground mb-1">Assign Manager</Label>
+              <select
+                value={form.manager_id}
+                onChange={(e) => setForm({ ...form, manager_id: e.target.value })}
+                className={selectClass}
+              >
+                <option value="">— None —</option>
+                {users.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.first_name} {u.last_name}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button>
-            <Button onClick={handleSave} disabled={!form.name || !form.code}>{editing ? 'Update' : 'Create'}</Button>
+            <Button variant="outline" onClick={() => setDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button onClick={handleSave} disabled={!form.name || !form.code}>
+              {editing ? 'Update' : 'Create'}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      <ConfirmDialog open={!!deleteTarget} title="Archive Warehouse"
+      <ConfirmDialog
+        open={!!deleteTarget}
+        title="Archive Warehouse"
         message={`Archive "${deleteTarget?.name}"? Materials in this warehouse will be preserved.`}
-        onConfirm={handleArchive} onCancel={() => setDeleteTarget(null)} />
-      <ConfirmDialog open={bulkDeleteConfirm} title={`Archive ${selectedIds.size} Warehouses`}
+        onConfirm={handleArchive}
+        onCancel={() => setDeleteTarget(null)}
+      />
+      <ConfirmDialog
+        open={bulkDeleteConfirm}
+        title={`Archive ${selectedIds.size} Warehouses`}
         message={`Archive ${selectedIds.size} selected warehouses? Materials inside them will be preserved.`}
-        onConfirm={handleBulkArchive} onCancel={() => setBulkDeleteConfirm(false)} />
-
+        onConfirm={handleBulkArchive}
+        onCancel={() => setBulkDeleteConfirm(false)}
+      />
 
       <PasswordConfirmGate />
     </div>

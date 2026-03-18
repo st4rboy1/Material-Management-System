@@ -16,7 +16,7 @@ const mockPO = (overrides = {}) => ({
   supplierId: 1,
   warehouseId: 1,
   status: 'pending',
-  totalAmount: 500.00,
+  totalAmount: 500.0,
   expectedDelivery: null,
   actualDelivery: null,
   notes: null,
@@ -49,9 +49,7 @@ describe('Purchase Order routes', () => {
       prisma.purchaseOrder.count.mockResolvedValue(1);
       prisma.purchaseOrder.findMany.mockResolvedValue([mockPO()]);
 
-      const res = await request(app)
-        .get('/api/purchase-orders')
-        .set(authHeader());
+      const res = await request(app).get('/api/purchase-orders').set(authHeader());
 
       expect(res.status).toBe(200);
       expect(res.body.data[0]).toMatchObject({ order_number: 'PO-2025-0001', status: 'pending' });
@@ -70,9 +68,7 @@ describe('Purchase Order routes', () => {
     it('returns the PO', async () => {
       prisma.purchaseOrder.findUnique.mockResolvedValue(mockPO());
 
-      const res = await request(app)
-        .get('/api/purchase-orders/po-uuid-1')
-        .set(authHeader());
+      const res = await request(app).get('/api/purchase-orders/po-uuid-1').set(authHeader());
 
       expect(res.status).toBe(200);
       expect(res.body).toMatchObject({ id: 'po-uuid-1' });
@@ -81,9 +77,7 @@ describe('Purchase Order routes', () => {
     it('returns 404 when not found', async () => {
       prisma.purchaseOrder.findUnique.mockResolvedValue(null);
 
-      const res = await request(app)
-        .get('/api/purchase-orders/nonexistent')
-        .set(authHeader());
+      const res = await request(app).get('/api/purchase-orders/nonexistent').set(authHeader());
 
       expect(res.status).toBe(404);
     });
@@ -130,7 +124,10 @@ describe('Purchase Order routes', () => {
         .set(authHeader());
 
       expect(res.status).toBe(200);
-      expect(res.body).toHaveProperty('message', 'Purchase order fully received and stock updated.');
+      expect(res.body).toHaveProperty(
+        'message',
+        'Purchase order fully received and stock updated.',
+      );
     });
 
     it('returns 400 when PO is not approved', async () => {
@@ -174,9 +171,7 @@ describe('Purchase Order routes', () => {
       prisma.purchaseOrder.findUnique.mockResolvedValue(mockPO());
       prisma.purchaseOrder.update.mockResolvedValue({ ...mockPO(), isActive: false });
 
-      const res = await request(app)
-        .patch('/api/purchase-orders/po-uuid-1')
-        .set(authHeader());
+      const res = await request(app).patch('/api/purchase-orders/po-uuid-1').set(authHeader());
 
       expect(res.status).toBe(200);
     });

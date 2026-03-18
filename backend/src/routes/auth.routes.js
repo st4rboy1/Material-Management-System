@@ -30,7 +30,14 @@ const validate = require('../middleware/validate');
  *       201: { description: Registration successful }
  *       409: { description: User already exists }
  */
-router.post('/register', auth, roleCheck('admin'), validators.register, validate, authController.register);
+router.post(
+  '/register',
+  auth,
+  roleCheck('admin'),
+  validators.register,
+  validate,
+  authController.register,
+);
 
 /**
  * @swagger
@@ -85,10 +92,23 @@ router.get('/me', auth, authController.getMe);
  *     responses:
  *       200: { description: Password changed }
  */
-router.put('/change-password', auth, validators.changePassword, validate, authController.changePassword);
+router.put(
+  '/change-password',
+  auth,
+  validators.changePassword,
+  validate,
+  authController.changePassword,
+);
 
 router.get('/password-policy', auth, authController.getPasswordPolicy);
-router.put('/password-policy', auth, roleCheck('admin'), validators.passwordPolicy, validate, authController.updatePasswordPolicy);
+router.put(
+  '/password-policy',
+  auth,
+  roleCheck('admin'),
+  validators.passwordPolicy,
+  validate,
+  authController.updatePasswordPolicy,
+);
 
 /**
  * @swagger

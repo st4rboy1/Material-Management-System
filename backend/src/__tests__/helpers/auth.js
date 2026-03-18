@@ -44,4 +44,3 @@ function mockUser(overrides = {}) {
 }
 
 module.exports = { generateToken, authHeader, mockUser };
-

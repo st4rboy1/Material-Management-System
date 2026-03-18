@@ -43,7 +43,7 @@ module.exports = [
       // ── General best practices ────────────────────────────────────────────
       'no-console': 'warn',
       'no-unused-vars': ['warn', { argsIgnorePattern: '^_|^next$' }],
-      'eqeqeq': ['error', 'always'],
+      eqeqeq: ['error', 'always'],
     },
   },
 ];

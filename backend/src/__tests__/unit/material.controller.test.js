@@ -9,7 +9,12 @@ const auditLog = require('../../utils/auditLog');
 const { sendLowStockAlert } = require('../../utils/email');
 const controller = require('../../controllers/material.controller');
 
-const mockReqResNext = (body = {}, params = {}, query = {}, user = { id: 'user-1', role: { name: 'admin' } }) => {
+const mockReqResNext = (
+  body = {},
+  params = {},
+  query = {},
+  user = { id: 'user-1', role: { name: 'admin' } },
+) => {
   const req = { body, params, query, user };
   const res = { json: jest.fn(), status: jest.fn().mockReturnThis() };
   const next = jest.fn();
@@ -67,7 +72,7 @@ describe('material.controller', () => {
             expect.objectContaining({ id: 1, name: 'Test Material', sku: 'SKU-001' }),
           ]),
           pagination: expect.objectContaining({ total: 1, page: 1 }),
-        })
+        }),
       );
       expect(next).not.toHaveBeenCalled();
     });
@@ -95,7 +100,7 @@ describe('material.controller', () => {
       await controller.getById(req, res, next);
 
       expect(res.json).toHaveBeenCalledWith(
-        expect.objectContaining({ id: 1, name: 'Test Material' })
+        expect.objectContaining({ id: 1, name: 'Test Material' }),
       );
     });
 
@@ -119,18 +124,29 @@ describe('material.controller', () => {
       prisma.material.create.mockResolvedValue(created);
 
       const body = {
-        name: 'Test Material', sku: 'SKU-001', category_id: 1,
-        quantity: 100, unit: 'pcs', unit_price: 9.99, minimum_stock: 10,
+        name: 'Test Material',
+        sku: 'SKU-001',
+        category_id: 1,
+        quantity: 100,
+        unit: 'pcs',
+        unit_price: 9.99,
+        minimum_stock: 10,
       };
       const { req, res, next } = mockReqResNext(body);
       await controller.create(req, res, next);
 
       expect(res.status).toHaveBeenCalledWith(201);
       expect(res.json).toHaveBeenCalledWith(
-        expect.objectContaining({ message: 'Material created.' })
+        expect.objectContaining({ message: 'Material created.' }),
       );
       expect(auditLog).toHaveBeenCalledWith(
-        'user-1', 'CREATE', 'material', created.id, null, created, req
+        'user-1',
+        'CREATE',
+        'material',
+        created.id,
+        null,
+        created,
+        req,
       );
     });
 
@@ -139,8 +155,11 @@ describe('material.controller', () => {
       prisma.material.create.mockResolvedValue(created);
 
       const body = {
-        name: 'Test Material', sku: 'SKU-001', unit: 'pcs',
-        purchase_unit: 'box', conversion_factor: '50',
+        name: 'Test Material',
+        sku: 'SKU-001',
+        unit: 'pcs',
+        purchase_unit: 'box',
+        conversion_factor: '50',
       };
       const { req, res, next } = mockReqResNext(body);
       await controller.create(req, res, next);
@@ -151,7 +170,7 @@ describe('material.controller', () => {
             purchaseUnit: 'box',
             conversionFactor: 50,
           }),
-        })
+        }),
       );
       expect(res.status).toHaveBeenCalledWith(201);
     });
@@ -181,10 +200,16 @@ describe('material.controller', () => {
       await controller.update(req, res, next);
 
       expect(res.json).toHaveBeenCalledWith(
-        expect.objectContaining({ message: 'Material updated.' })
+        expect.objectContaining({ message: 'Material updated.' }),
       );
       expect(auditLog).toHaveBeenCalledWith(
-        'user-1', 'UPDATE', 'material', '1', existing, updated, req
+        'user-1',
+        'UPDATE',
+        'material',
+        '1',
+        existing,
+        updated,
+        req,
       );
     });
 
@@ -228,17 +253,17 @@ describe('material.controller', () => {
 
       const { req, res, next } = mockReqResNext(
         { purchase_unit: 'case', conversion_factor: '24' },
-        { id: '1' }
+        { id: '1' },
       );
       await controller.update(req, res, next);
 
       expect(prisma.material.update).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({ purchaseUnit: 'case', conversionFactor: 24 }),
-        })
+        }),
       );
       expect(res.json).toHaveBeenCalledWith(
-        expect.objectContaining({ message: 'Material updated.' })
+        expect.objectContaining({ message: 'Material updated.' }),
       );
     });
   });
@@ -274,7 +299,7 @@ describe('material.controller', () => {
   describe('getLowStock', () => {
     it('returns only low-stock materials', async () => {
       const lowMat = mockMaterial({ quantity: 5, minimumStock: 10 });
-      const okMat  = mockMaterial({ id: 2, quantity: 50, minimumStock: 10 });
+      const okMat = mockMaterial({ id: 2, quantity: 50, minimumStock: 10 });
       prisma.material.findMany.mockResolvedValue([lowMat, okMat]);
 
       const { req, res, next } = mockReqResNext();

@@ -22,16 +22,23 @@ exports.getAll = async (req, res, next) => {
       orderBy: { name: 'asc' },
     });
 
-    const rows = categories.map(c => ({
-      id: c.id, name: c.name, description: c.description, color: c.color,
-      parent_id: c.parentId, is_active: c.isActive,
-      created_at: c.createdAt, updated_at: c.updatedAt,
+    const rows = categories.map((c) => ({
+      id: c.id,
+      name: c.name,
+      description: c.description,
+      color: c.color,
+      parent_id: c.parentId,
+      is_active: c.isActive,
+      created_at: c.createdAt,
+      updated_at: c.updatedAt,
       parent_name: c.parent?.name || null,
       material_count: c._count.materials,
     }));
 
     res.json(rows);
-  } catch (err) { next(err); }
+  } catch (err) {
+    next(err);
+  }
 };
 
 // GET /api/categories/:id
@@ -44,12 +51,19 @@ exports.getById = async (req, res, next) => {
     if (!c) return res.status(404).json({ error: 'Category not found.' });
 
     res.json({
-      id: c.id, name: c.name, description: c.description, color: c.color,
-      parent_id: c.parentId, is_active: c.isActive,
-      created_at: c.createdAt, updated_at: c.updatedAt,
+      id: c.id,
+      name: c.name,
+      description: c.description,
+      color: c.color,
+      parent_id: c.parentId,
+      is_active: c.isActive,
+      created_at: c.createdAt,
+      updated_at: c.updatedAt,
       parent_name: c.parent?.name || null,
     });
-  } catch (err) { next(err); }
+  } catch (err) {
+    next(err);
+  }
 };
 
 // GET /api/categories/:id/materials
@@ -71,11 +85,15 @@ exports.getMaterials = async (req, res, next) => {
       orderBy: { name: 'asc' },
     });
 
-    const rows = materials.map(m => ({
-      id: m.id, name: m.name, sku: m.sku, barcode: m.barcode,
+    const rows = materials.map((m) => ({
+      id: m.id,
+      name: m.name,
+      sku: m.sku,
+      barcode: m.barcode,
       quantity: parseFloat(m.quantity),
       minimum_stock: parseFloat(m.minimumStock),
-      unit: m.unit, unit_price: parseFloat(m.unitPrice),
+      unit: m.unit,
+      unit_price: parseFloat(m.unitPrice),
       is_low_stock: parseFloat(m.quantity) <= parseFloat(m.minimumStock),
       supplier_name: m.supplier?.name || null,
       warehouse_name: m.warehouse?.name || null,
@@ -93,9 +111,11 @@ exports.getMaterials = async (req, res, next) => {
       parent_name: cat.parent?.name || null,
       materials: rows,
       total_items: rows.length,
-      low_stock_count: rows.filter(r => r.is_low_stock).length,
+      low_stock_count: rows.filter((r) => r.is_low_stock).length,
     });
-  } catch (err) { next(err); }
+  } catch (err) {
+    next(err);
+  }
 };
 
 // POST /api/categories
@@ -107,7 +127,9 @@ exports.create = async (req, res, next) => {
     });
     await auditLog(req.user.id, 'CREATE', 'category', category.id, null, category, req);
     res.status(201).json({ message: 'Category created.', category });
-  } catch (err) { next(err); }
+  } catch (err) {
+    next(err);
+  }
 };
 
 // PUT /api/categories/:id
@@ -129,7 +151,9 @@ exports.update = async (req, res, next) => {
     const updated = await prisma.category.update({ where: { id: parseInt(id) }, data });
     await auditLog(req.user.id, 'UPDATE', 'category', id, existing, updated, req);
     res.json({ message: 'Category updated.', category: updated });
-  } catch (err) { next(err); }
+  } catch (err) {
+    next(err);
+  }
 };
 
 // DELETE /api/categories/:id
@@ -151,7 +175,9 @@ exports.archive = async (req, res, next) => {
 
     await auditLog(req.user.id, 'ARCHIVE', 'category', id, null, null, req);
     res.json({ message: 'Category archived.' });
-  } catch (err) { next(err); }
+  } catch (err) {
+    next(err);
+  }
 };
 
 // PUT /api/categories/:id/restore
@@ -168,5 +194,7 @@ exports.restore = async (req, res, next) => {
 
     await auditLog(req.user.id, 'RESTORE', 'category', id, category, updated, req);
     res.json({ message: 'Category restored.' });
-  } catch (err) { next(err); }
+  } catch (err) {
+    next(err);
+  }
 };

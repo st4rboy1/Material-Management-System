@@ -21,11 +21,11 @@
   "lint-staged": {
     "backend/**/*.js": [
       "prettier --write",
-      "eslint --fix"
+      "eslint --fix --config backend/eslint.config.js"
     ],
     "frontend/**/*.{ts,tsx}": [
       "prettier --write",
-      "eslint --fix"
+      "eslint --fix --config frontend/eslint.config.js"
     ],
     "*.{json,yml,yaml}": [
       "prettier --write"

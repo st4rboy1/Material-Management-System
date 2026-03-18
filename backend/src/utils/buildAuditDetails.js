@@ -1,4 +1,15 @@
-const SKIP = new Set(['id','created_at','updated_at','createdAt','updatedAt','password','password_hash','passwordHash','is_active','isActive']);
+const SKIP = new Set([
+  'id',
+  'created_at',
+  'updated_at',
+  'createdAt',
+  'updatedAt',
+  'password',
+  'password_hash',
+  'passwordHash',
+  'is_active',
+  'isActive',
+]);
 
 /**
  * Builds a human-readable summary string from audit log values.
@@ -6,8 +17,14 @@ const SKIP = new Set(['id','created_at','updated_at','createdAt','updatedAt','pa
  */
 function buildAuditDetails(action, entityType, oldValues, newValues) {
   const vals = newValues || oldValues;
-  const label = vals?.name || vals?.order_number || vals?.reference_number ||
-    vals?.username || vals?.sku || vals?.code || null;
+  const label =
+    vals?.name ||
+    vals?.order_number ||
+    vals?.reference_number ||
+    vals?.username ||
+    vals?.sku ||
+    vals?.code ||
+    null;
 
   if (!vals && !label) return null;
 
@@ -17,7 +34,7 @@ function buildAuditDetails(action, entityType, oldValues, newValues) {
 
   if (action === 'DELETE') return label ? `Deleted "${label}"` : `${entityType} deleted`;
 
-  if (['APPROVE','REJECT','RECEIVE','CANCEL'].includes(action)) {
+  if (['APPROVE', 'REJECT', 'RECEIVE', 'CANCEL'].includes(action)) {
     return label ? `${action.charAt(0) + action.slice(1).toLowerCase()} order "${label}"` : null;
   }
 

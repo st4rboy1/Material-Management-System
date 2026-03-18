@@ -8,7 +8,9 @@ async function createNotification(userId, { title, message, type = 'info', link 
   if (!userId) return;
   try {
     await prisma.notification.create({ data: { userId, title, message, type, link } });
-  } catch (err) { console.error('[createNotification]', err.message); }
+  } catch (err) {
+    console.error('[createNotification]', err.message);
+  }
 }
 
 /**
@@ -22,9 +24,11 @@ async function notifyAdminsAndManagers({ title, message, type = 'info', link = n
     });
     if (!users.length) return;
     await prisma.notification.createMany({
-      data: users.map(u => ({ userId: u.id, title, message, type, link })),
+      data: users.map((u) => ({ userId: u.id, title, message, type, link })),
     });
-  } catch (err) { console.error('[notifyAdminsAndManagers]', err.message); }
+  } catch (err) {
+    console.error('[notifyAdminsAndManagers]', err.message);
+  }
 }
 
 module.exports = { createNotification, notifyAdminsAndManagers };

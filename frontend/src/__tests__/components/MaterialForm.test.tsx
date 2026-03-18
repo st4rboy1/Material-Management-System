@@ -34,7 +34,7 @@ async function renderForm(props = {}) {
     result = render(
       <SnackbarProvider>
         <MaterialForm {...defaults} />
-      </SnackbarProvider>
+      </SnackbarProvider>,
     );
   });
   return {
@@ -60,8 +60,12 @@ describe('MaterialForm', () => {
       if (url.includes('/materials/1')) {
         return Promise.resolve({
           data: {
-            name: 'Existing Material', sku: 'EX-001', unit: 'pcs',
-            quantity: 10, unit_price: 5.5, minimum_stock: 2,
+            name: 'Existing Material',
+            sku: 'EX-001',
+            unit: 'pcs',
+            quantity: 10,
+            unit_price: 5.5,
+            minimum_stock: 2,
           },
         });
       }
@@ -91,7 +95,14 @@ describe('MaterialForm', () => {
     (api.get as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
       if (url.includes('/materials/')) {
         return Promise.resolve({
-          data: { name: 'Test', sku: 'T-001', unit: 'pcs', quantity: 5, unit_price: 1, minimum_stock: 1 },
+          data: {
+            name: 'Test',
+            sku: 'T-001',
+            unit: 'pcs',
+            quantity: 5,
+            unit_price: 1,
+            minimum_stock: 1,
+          },
         });
       }
       return Promise.resolve({ data: [] });

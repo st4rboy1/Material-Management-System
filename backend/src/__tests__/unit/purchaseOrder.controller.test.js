@@ -7,7 +7,12 @@ const prisma = require('../../config/prisma');
 const auditLog = require('../../utils/auditLog');
 const controller = require('../../controllers/purchaseOrder.controller');
 
-const mockReqResNext = (body = {}, params = {}, query = {}, user = { id: 'user-1', role: { name: 'admin' } }) => {
+const mockReqResNext = (
+  body = {},
+  params = {},
+  query = {},
+  user = { id: 'user-1', role: { name: 'admin' } },
+) => {
   const req = { body, params, query, user };
   const res = { json: jest.fn(), status: jest.fn().mockReturnThis() };
   const next = jest.fn();
@@ -20,7 +25,7 @@ const mockPO = (overrides = {}) => ({
   supplierId: 1,
   warehouseId: 1,
   status: 'pending',
-  totalAmount: 500.00,
+  totalAmount: 500.0,
   expectedDelivery: null,
   actualDelivery: null,
   notes: null,
@@ -60,7 +65,7 @@ describe('purchaseOrder.controller', () => {
             expect.objectContaining({ order_number: 'PO-2025-0001', status: 'pending' }),
           ]),
           pagination: expect.objectContaining({ total: 1 }),
-        })
+        }),
       );
       expect(next).not.toHaveBeenCalled();
     });
@@ -89,7 +94,7 @@ describe('purchaseOrder.controller', () => {
       await controller.getById(req, res, next);
 
       expect(res.json).toHaveBeenCalledWith(
-        expect.objectContaining({ id: 'po-uuid-1', order_number: 'PO-2025-0001' })
+        expect.objectContaining({ id: 'po-uuid-1', order_number: 'PO-2025-0001' }),
       );
     });
 
@@ -123,7 +128,7 @@ describe('purchaseOrder.controller', () => {
 
       expect(res.status).toHaveBeenCalledWith(201);
       expect(res.json).toHaveBeenCalledWith(
-        expect.objectContaining({ message: 'Purchase order created.' })
+        expect.objectContaining({ message: 'Purchase order created.' }),
       );
     });
 
@@ -183,10 +188,18 @@ describe('purchaseOrder.controller', () => {
       const { req, res, next } = mockReqResNext({}, { id: 'po-uuid-1' });
       await controller.receive(req, res, next);
 
-      expect(res.json).toHaveBeenCalledWith({ message: 'Purchase order fully received and stock updated.', status: 'received' });
+      expect(res.json).toHaveBeenCalledWith({
+        message: 'Purchase order fully received and stock updated.',
+        status: 'received',
+      });
       expect(auditLog).toHaveBeenCalledWith(
-        'user-1', 'RECEIVE', 'purchase_order', 'po-uuid-1',
-        { status: 'approved' }, { status: 'received' }, req
+        'user-1',
+        'RECEIVE',
+        'purchase_order',
+        'po-uuid-1',
+        { status: 'approved' },
+        { status: 'received' },
+        req,
       );
     });
 
@@ -201,7 +214,7 @@ describe('purchaseOrder.controller', () => {
 
       expect(res.status).toHaveBeenCalledWith(400);
       expect(res.json).toHaveBeenCalledWith(
-        expect.objectContaining({ error: expect.stringContaining('approved') })
+        expect.objectContaining({ error: expect.stringContaining('approved') }),
       );
     });
 
@@ -224,7 +237,14 @@ describe('purchaseOrder.controller', () => {
         purchaseOrder: { update: jest.fn().mockResolvedValue({}) },
         purchaseOrderItem: {
           findMany: jest.fn().mockResolvedValue([
-            { id: 1, materialId: 1, quantity: '2', unitPrice: '100', conversionFactor: '50', purchaseUnit: 'box' },
+            {
+              id: 1,
+              materialId: 1,
+              quantity: '2',
+              unitPrice: '100',
+              conversionFactor: '50',
+              purchaseUnit: 'box',
+            },
           ]),
           update: jest.fn().mockResolvedValue({}),
         },
@@ -233,7 +253,9 @@ describe('purchaseOrder.controller', () => {
       };
       // First $queryRaw: PO lock; second: material lock (prev stock = 100 pcs)
       txMock.$queryRaw
-        .mockResolvedValueOnce([{ id: 'po-uuid-1', order_number: 'PO-2026-0001', status: 'approved', warehouse_id: 1 }])
+        .mockResolvedValueOnce([
+          { id: 'po-uuid-1', order_number: 'PO-2026-0001', status: 'approved', warehouse_id: 1 },
+        ])
         .mockResolvedValueOnce([{ id: 1, quantity: '100', unit: 'pcs' }]);
 
       prisma.$transaction.mockImplementation(async (fn) => fn(txMock));
@@ -243,12 +265,15 @@ describe('purchaseOrder.controller', () => {
 
       // base unit qty = 2 boxes × 50 pcs/box = 100; new stock = 100 prev + 100 = 200
       expect(txMock.material.update).toHaveBeenCalledWith(
-        expect.objectContaining({ data: expect.objectContaining({ quantity: 200 }) })
+        expect.objectContaining({ data: expect.objectContaining({ quantity: 200 }) }),
       );
       expect(txMock.transaction.create).toHaveBeenCalledWith(
-        expect.objectContaining({ data: expect.objectContaining({ quantity: 100 }) })
+        expect.objectContaining({ data: expect.objectContaining({ quantity: 100 }) }),
       );
-      expect(res.json).toHaveBeenCalledWith({ message: 'Purchase order fully received and stock updated.', status: 'received' });
+      expect(res.json).toHaveBeenCalledWith({
+        message: 'Purchase order fully received and stock updated.',
+        status: 'received',
+      });
     });
 
     it('falls back to 1:1 when no conversion factor (legacy materials)', async () => {
@@ -257,7 +282,14 @@ describe('purchaseOrder.controller', () => {
         purchaseOrder: { update: jest.fn().mockResolvedValue({}) },
         purchaseOrderItem: {
           findMany: jest.fn().mockResolvedValue([
-            { id: 2, materialId: 2, quantity: '10', unitPrice: '5', conversionFactor: null, purchaseUnit: null },
+            {
+              id: 2,
+              materialId: 2,
+              quantity: '10',
+              unitPrice: '5',
+              conversionFactor: null,
+              purchaseUnit: null,
+            },
           ]),
           update: jest.fn().mockResolvedValue({}),
         },
@@ -265,7 +297,9 @@ describe('purchaseOrder.controller', () => {
         transaction: { create: jest.fn().mockResolvedValue({}) },
       };
       txMock.$queryRaw
-        .mockResolvedValueOnce([{ id: 'po-uuid-1', order_number: 'PO-2026-0002', status: 'approved', warehouse_id: 1 }])
+        .mockResolvedValueOnce([
+          { id: 'po-uuid-1', order_number: 'PO-2026-0002', status: 'approved', warehouse_id: 1 },
+        ])
         .mockResolvedValueOnce([{ id: 2, quantity: '20', unit: 'kg' }]);
 
       prisma.$transaction.mockImplementation(async (fn) => fn(txMock));
@@ -275,7 +309,7 @@ describe('purchaseOrder.controller', () => {
 
       // no conversion: received 10, prevQty 20 → newQty 30
       expect(txMock.material.update).toHaveBeenCalledWith(
-        expect.objectContaining({ data: expect.objectContaining({ quantity: 30 }) })
+        expect.objectContaining({ data: expect.objectContaining({ quantity: 30 }) }),
       );
     });
   });

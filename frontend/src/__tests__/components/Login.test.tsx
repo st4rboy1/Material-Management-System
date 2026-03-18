@@ -33,7 +33,7 @@ function renderLogin() {
       <SnackbarProvider>
         <Login />
       </SnackbarProvider>
-    </MemoryRouter>
+    </MemoryRouter>,
   );
 }
 
@@ -121,4 +121,3 @@ describe('Login page', () => {
     expect(revealedInput).toBeTruthy();
   });
 });
-

@@ -35,7 +35,14 @@ router.get('/:id/materials', auth, validators.idParam, validate, categoryControl
  *     tags: [Categories]
  *     summary: Create category (Admin/Manager)
  */
-router.post('/', auth, roleCheck('admin', 'manager'), validators.createCategory, validate, categoryController.create);
+router.post(
+  '/',
+  auth,
+  roleCheck('admin', 'manager'),
+  validators.createCategory,
+  validate,
+  categoryController.create,
+);
 
 /**
  * @swagger
@@ -44,7 +51,14 @@ router.post('/', auth, roleCheck('admin', 'manager'), validators.createCategory,
  *     tags: [Categories]
  *     summary: Update category (Admin/Manager)
  */
-router.put('/:id', auth, roleCheck('admin', 'manager'), validators.updateCategory, validate, categoryController.update);
+router.put(
+  '/:id',
+  auth,
+  roleCheck('admin', 'manager'),
+  validators.updateCategory,
+  validate,
+  categoryController.update,
+);
 
 /**
  * @swagger
@@ -53,7 +67,14 @@ router.put('/:id', auth, roleCheck('admin', 'manager'), validators.updateCategor
  *     tags: [Categories]
  *     summary: Archive category (Admin only)
  */
-router.patch('/:id', auth, roleCheck('admin'), validators.idParam, validate, categoryController.archive);
+router.patch(
+  '/:id',
+  auth,
+  roleCheck('admin'),
+  validators.idParam,
+  validate,
+  categoryController.archive,
+);
 
 /**
  * @swagger
@@ -62,6 +83,13 @@ router.patch('/:id', auth, roleCheck('admin'), validators.idParam, validate, cat
  *     tags: [Categories]
  *     summary: Restore archived category (Admin only)
  */
-router.put('/:id/restore', auth, roleCheck('admin'), validators.idParam, validate, categoryController.restore);
+router.put(
+  '/:id/restore',
+  auth,
+  roleCheck('admin'),
+  validators.idParam,
+  validate,
+  categoryController.restore,
+);
 
 module.exports = router;

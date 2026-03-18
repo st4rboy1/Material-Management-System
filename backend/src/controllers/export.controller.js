@@ -15,13 +15,17 @@ exports.materialsExcel = async (req, res, next) => {
       orderBy: { name: 'asc' },
     });
 
-    const rows = materials.map(m => ({
-      Name: m.name, SKU: m.sku, Barcode: m.barcode,
+    const rows = materials.map((m) => ({
+      Name: m.name,
+      SKU: m.sku,
+      Barcode: m.barcode,
       Category: m.category ? m.category.name : '',
       Supplier: m.supplier ? m.supplier.name : '',
       Warehouse: m.warehouse ? m.warehouse.name : '',
-      Quantity: Number(m.quantity), Unit: m.unit,
-      'Unit Price': Number(m.unitPrice), 'Min Stock': Number(m.minimumStock),
+      Quantity: Number(m.quantity),
+      Unit: m.unit,
+      'Unit Price': Number(m.unitPrice),
+      'Min Stock': Number(m.minimumStock),
       Location: m.warehouseLocation || '',
     }));
 
@@ -29,15 +33,20 @@ exports.materialsExcel = async (req, res, next) => {
     const worksheet = workbook.addWorksheet('Materials');
 
     if (rows.length > 0) {
-      worksheet.columns = Object.keys(rows[0]).map(key => ({ header: key, key }));
-      rows.forEach(row => worksheet.addRow(row));
+      worksheet.columns = Object.keys(rows[0]).map((key) => ({ header: key, key }));
+      rows.forEach((row) => worksheet.addRow(row));
     }
 
     const buffer = await workbook.xlsx.writeBuffer();
-    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
     res.setHeader('Content-Disposition', 'attachment; filename=materials.xlsx');
     res.send(buffer);
-  } catch (err) { next(err); }
+  } catch (err) {
+    next(err);
+  }
 };
 
 // GET /api/export/qrcode/:materialId
@@ -52,5 +61,7 @@ exports.generateQRCode = async (req, res, next) => {
     const qrData = JSON.stringify(material);
     const qrImage = await QRCode.toDataURL(qrData, { width: 300, margin: 2 });
     res.json({ qr_code: qrImage, material });
-  } catch (err) { next(err); }
+  } catch (err) {
+    next(err);
+  }
 };

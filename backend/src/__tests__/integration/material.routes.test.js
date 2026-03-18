@@ -53,9 +53,7 @@ describe('Material routes', () => {
       prisma.material.findMany.mockResolvedValue([mockMaterial()]);
       prisma.material.count.mockResolvedValue(1);
 
-      const res = await request(app)
-        .get('/api/materials')
-        .set(authHeader());
+      const res = await request(app).get('/api/materials').set(authHeader());
 
       expect(res.status).toBe(200);
       expect(res.body).toHaveProperty('data');
@@ -76,9 +74,7 @@ describe('Material routes', () => {
     it('returns 200 with material data', async () => {
       prisma.material.findUnique.mockResolvedValue(mockMaterial());
 
-      const res = await request(app)
-        .get('/api/materials/1')
-        .set(authHeader());
+      const res = await request(app).get('/api/materials/1').set(authHeader());
 
       expect(res.status).toBe(200);
       expect(res.body).toMatchObject({ id: 1, name: 'Test Material' });
@@ -87,9 +83,7 @@ describe('Material routes', () => {
     it('returns 404 when material does not exist', async () => {
       prisma.material.findUnique.mockResolvedValue(null);
 
-      const res = await request(app)
-        .get('/api/materials/9999')
-        .set(authHeader());
+      const res = await request(app).get('/api/materials/9999').set(authHeader());
 
       expect(res.status).toBe(404);
     });
@@ -170,9 +164,7 @@ describe('Material routes', () => {
       prisma.user.findUnique.mockResolvedValue(mockUser());
       prisma.material.update.mockResolvedValue({ id: 1, isActive: false });
 
-      const res = await request(app)
-        .patch('/api/materials/1')
-        .set(authHeader());
+      const res = await request(app).patch('/api/materials/1').set(authHeader());
 
       expect(res.status).toBe(200);
       expect(res.body).toHaveProperty('message', 'Material archived.');
@@ -181,9 +173,7 @@ describe('Material routes', () => {
     it('returns 404 when material not found', async () => {
       prisma.material.update.mockRejectedValue({ code: 'P2025' });
 
-      const res = await request(app)
-        .patch('/api/materials/9999')
-        .set(authHeader());
+      const res = await request(app).patch('/api/materials/9999').set(authHeader());
 
       expect(res.status).toBe(404);
     });
