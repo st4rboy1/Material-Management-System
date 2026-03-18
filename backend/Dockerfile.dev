@@ -8,8 +8,8 @@ RUN apk add --no-cache openssl
 # Install nodemon globally for hot-reload
 RUN npm install -g nodemon
 
-# Copy package files first for better layer caching
-COPY package-lock.json ./
+# Copy package.json only — root lock file has glibc-specific binaries
+# that don't work on Alpine, and exact versions aren't critical for dev
 COPY backend/package.json ./
 
 # Copy prisma schema (needed for prisma generate during install)

@@ -2,13 +2,12 @@ FROM node:20-alpine
 
 WORKDIR /app
 
-# Copy package files first for better layer caching
-COPY package-lock.json ./
+# Copy package.json only — root lock file has glibc-specific binaries
+# that don't work on Alpine, and exact versions aren't critical for dev
 COPY frontend/package.json ./
 
-# Install deps — remove lock file first so npm resolves correct
-# platform-specific binaries (e.g. rollup for musl/Alpine)
-RUN rm -f package-lock.json && npm install
+# Install all dependencies (including devDependencies)
+RUN npm install
 
 # Source code is mounted as a volume — not copied
 # CMD runs vite dev server with host binding for container access
