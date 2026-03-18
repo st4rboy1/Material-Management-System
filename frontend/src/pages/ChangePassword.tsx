@@ -7,9 +7,12 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import PasswordPolicyHint from '../components/common/PasswordPolicyHint';
+import { usePasswordPolicy } from '../hooks/usePasswordPolicy';
 
 export default function ChangePassword() {
   const { enqueueSnackbar } = useSnackbar();
+  const { policy } = usePasswordPolicy();
   const [loading, setLoading] = useState(false);
   const [form, setForm] = useState({ current_password: '', new_password: '', confirm_password: '' });
 
@@ -50,7 +53,7 @@ export default function ChangePassword() {
       <Card className="max-w-md p-6">
         <div className="flex items-center gap-3 mb-6 text-muted-foreground">
           <Lock className="h-5 w-5" />
-          <p className="text-sm">Update your account password. Your new password must be at least 8 characters with uppercase, lowercase, number, and symbol.</p>
+          <p className="text-sm">Update your account password using the current security policy requirements.</p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -60,11 +63,12 @@ export default function ChangePassword() {
           </div>
           <div>
             <Label>New Password *</Label>
-            <Input type="password" required minLength={8} value={form.new_password} onChange={handleChange('new_password')} className="mt-1" />
+            <Input type="password" required minLength={policy.min_length} value={form.new_password} onChange={handleChange('new_password')} className="mt-1" />
+            <PasswordPolicyHint password={form.new_password} compact />
           </div>
           <div>
             <Label>Confirm New Password *</Label>
-            <Input type="password" required minLength={8} value={form.confirm_password} onChange={handleChange('confirm_password')} className="mt-1" />
+            <Input type="password" required minLength={policy.min_length} value={form.confirm_password} onChange={handleChange('confirm_password')} className="mt-1" />
           </div>
           <Button type="submit" disabled={loading} className="w-full">
             {loading ? <><Loader2 className="h-4 w-4 animate-spin" /> Changing...</> : <><Save className="h-4 w-4" /> Change Password</>}

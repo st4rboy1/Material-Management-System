@@ -18,15 +18,8 @@ import { useAuth } from '../../context/AuthContext';
 import api from '../../services/api';
 import PageHeader from '../../components/common/PageHeader';
 
-const THEMES = [
-    { id: 'default', name: 'Default', color: '#1976d2', desc: 'Classic blue' },
-    { id: 'slate', name: 'Slate', color: '#475569', desc: 'Professional grey' },
-    { id: 'ocean', name: 'Ocean', color: '#0369a1', desc: 'Deep teal' },
-    { id: 'warm', name: 'Warm', color: '#d97706', desc: 'Amber accent' },
-];
-
 export default function Settings() {
-    const { palette, setPalette, mode } = useThemeContext();
+    const { mode } = useThemeContext();
     const { user } = useAuth();
     const { enqueueSnackbar } = useSnackbar();
     const isAdmin = user?.role === 'admin';
@@ -398,48 +391,6 @@ export default function Settings() {
                 {/* ── Preferences Tab ── */}
                 <TabsContent value="preferences">
                     <div className="max-w-2xl space-y-6">
-                        {/* Color Theme */}
-                        <Card>
-                            <CardHeader>
-                                <CardTitle className="text-base flex items-center gap-2">
-                                    <Sparkles className="size-[18px] text-primary-500" />
-                                    Color Theme
-                                </CardTitle>
-                                <p className="text-xs text-muted-foreground">
-                                    Choose the accent color for the interface. Changes apply immediately and are saved to your browser.
-                                </p>
-                            </CardHeader>
-                            <CardContent>
-                                <div className="grid grid-cols-2 gap-3">
-                                    {THEMES.map(theme => (
-                                        <Button
-                                            key={theme.id}
-                                            variant="outline"
-                                            onClick={() => setPalette(theme.id as any)}
-                                            className={cn(
-                                                'h-auto p-4 rounded-xl border-2 transition-all text-left flex flex-col items-start justify-start',
-                                                palette === theme.id
-                                                    ? 'border-primary-500 bg-primary-50 dark:bg-primary-500/10'
-                                                    : 'border-border hover:border-primary-300 hover:bg-surface-alt'
-                                            )}
-                                        >
-                                            <div className="flex items-center gap-3 mb-2 w-full">
-                                                <div
-                                                    className="w-6 h-6 rounded-full border-2 border-white shadow"
-                                                    style={{ backgroundColor: theme.color }}
-                                                />
-                                                <span className="text-sm font-semibold">{theme.name}</span>
-                                                {palette === theme.id && (
-                                                    <Badge variant="default" className="ml-auto">Active</Badge>
-                                                )}
-                                            </div>
-                                            <p className="text-xs text-muted-foreground">{theme.desc}</p>
-                                        </Button>
-                                    ))}
-                                </div>
-                            </CardContent>
-                        </Card>
-
                         {/* Display Mode */}
                         <Card>
                             <CardHeader>
@@ -461,6 +412,9 @@ export default function Settings() {
                                         <p className="text-xs text-muted-foreground">Currently active display mode</p>
                                     </div>
                                 </div>
+                                <p className="text-xs text-muted-foreground mt-4">
+                                    This app uses a single brand theme with shadcn tokens for consistent professional UI across pages.
+                                </p>
                             </CardContent>
                         </Card>
                     </div>
