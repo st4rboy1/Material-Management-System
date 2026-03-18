@@ -18,6 +18,9 @@ _write_*.cjs
 # TypeScript build info
 *.tsbuildinfo
 
+# direnv
+.envrc
+
 # Logs
 *.log
 npm-debug.log*
