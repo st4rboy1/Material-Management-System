@@ -236,12 +236,43 @@ Material-Management-System/
 
 - **Node.js** 18+ & npm
 - **PostgreSQL** 14+
+- **Docker** (optional — for containerized dev environment)
 
 ---
 
 ## Setup Instructions
 
-### Quick Start
+### Docker Quick Start (Recommended)
+
+The fastest way to get everything running — no local Node.js or PostgreSQL install required:
+
+```bash
+./dev.sh
+```
+
+This single command will:
+1. Build backend and frontend containers
+2. Start PostgreSQL, Express API, and Vite dev server
+3. Run Prisma migrations
+4. Seed the database (on first run)
+5. Stream logs (Ctrl+C to stop — containers keep running)
+
+| Service  | URL                           |
+| -------- | ----------------------------- |
+| Frontend | http://localhost:3000          |
+| Backend  | http://localhost:5000/api-docs |
+| Database | localhost:5432                 |
+
+**Hot-reload** is fully supported — edit source files and changes reflect immediately (nodemon for backend, Vite HMR for frontend).
+
+```bash
+./dev.sh --fresh    # Wipe everything and start clean
+docker compose down # Stop all containers
+```
+
+### Local Quick Start
+
+If you prefer running without Docker:
 
 ```bash
 # Install all dependencies (root, backend, frontend)
