@@ -1,0 +1,14 @@
+FROM node:20-alpine
+
+WORKDIR /app
+
+# Copy package.json only — root lock file has glibc-specific binaries
+# that don't work on Alpine, and exact versions aren't critical for dev
+COPY frontend/package.json ./
+
+# Install all dependencies (including devDependencies)
+RUN npm install
+
+# Source code is mounted as a volume — not copied
+# CMD runs vite dev server with host binding for container access
+CMD ["npx", "vite", "--host"]
