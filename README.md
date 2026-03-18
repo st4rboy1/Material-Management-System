@@ -22,8 +22,8 @@ A comprehensive full-stack Material Management System built with **React 18 + Ty
 ### Advanced
 - **Authentication & Authorization** — JWT tokens, bcrypt password hashing, role-based access (Admin / Manager / Staff); rate-limited login and register routes; change-password page for all users; **password re-confirmation dialog before every create, update, and delete mutation**
 - **Profile Management** — Tabbed interface with **Profile Information** (editable fields: first name, last name, email) and **Security Settings** (password change form + display mode indicator); users can self-manage their account details
-- **Admin Settings Module** — Admin-only configuration dashboard (`/settings`) with three tabs: **General** (system info + configuration overview), **Security** (password policy matrix, JWT session config, RBAC permissions table), **Preferences** (color theme picker + display mode)
-- **Dark/Light Mode & Color Themes** — Persistent dark/light mode + 4 color palettes (Default Blue, Slate, Ocean, Warm) selectable via **Settings > Preferences**; theme preference saved to localStorage
+- **Admin Settings Module** — Admin-only configuration dashboard (`/settings`) with three tabs: **General** (system info + configuration overview), **Security** (password policy matrix, JWT session config, RBAC permissions table), **Preferences** (display mode)
+- **Dark/Light Mode (shadcn tokens)** — Persistent dark/light mode with a single professional brand theme based on shadcn CSS tokens; theme preference saved to localStorage
 - **Enhanced User Management** — View Profile modal for inspecting user details; **manager privilege boundary enforcement** prevents managers from editing, deactivating, or changing roles of admin accounts (enforced at both UI and API layers)
 - **CSV & Excel Export** — Export materials (CSV + Excel), transactions, and purchase orders
 - **QR Code/Barcode** — Generate QR codes for materials
@@ -227,7 +227,7 @@ Material-Management-System/
             │   └── UserList.tsx       # User management with View Profile modal + manager privilege guards
             ├── Profile.tsx            # Tabbed user profile: Personal Info (editable) + Security Settings (password)
             └── settings/
-                └── Settings.tsx       # Admin-only system settings: General, Security, Preferences tabs (includes color theme picker)
+                └── Settings.tsx       # Admin-only system settings: General, Security, Preferences tabs (display mode)
 ```
 
 ---

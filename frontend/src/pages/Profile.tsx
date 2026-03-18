@@ -16,16 +16,11 @@ import { useAuth } from '../context/AuthContext';
 import { useThemeContext } from '../context/ThemeContext';
 import api from '../services/api';
 import PageHeader from '../components/common/PageHeader';
+import PasswordPolicyHint from '../components/common/PasswordPolicyHint';
+import { usePasswordPolicy } from '../hooks/usePasswordPolicy';
 import { formatDate } from '../lib/date';
 
 type Tab = 'profile' | 'security' | 'preferences';
-
-const THEMES = [
-    { id: 'default', name: 'Default', color: '#1976d2', desc: 'Classic blue' },
-    { id: 'slate', name: 'Slate', color: '#475569', desc: 'Professional grey' },
-    { id: 'ocean', name: 'Ocean', color: '#0369a1', desc: 'Deep teal' },
-    { id: 'warm', name: 'Warm', color: '#d97706', desc: 'Amber accent' },
-];
 
 /* ─── Password field with eye toggle ─────────────────────────── */
 function PasswordInput({
@@ -70,7 +65,8 @@ function PasswordInput({
 /* ─── Main page ───────────────────────────────────────────────── */
 export default function Profile() {
     const { user, logout } = useAuth();
-    const { mode, palette, setPalette } = useThemeContext();
+    const { mode } = useThemeContext();
+    const { policy } = usePasswordPolicy();
     const { enqueueSnackbar } = useSnackbar();
     const [activeTab, setActiveTab] = useState<Tab>('profile');
     const [loading, setLoading] = useState(false);
@@ -338,7 +334,7 @@ export default function Profile() {
                             <CardHeader>
                                 <CardTitle>Password</CardTitle>
                                 <p className="text-xs text-muted-foreground">
-                                    Must be at least 8 characters with uppercase, lowercase, number, and symbol.
+                                    Password requirements are enforced by the active security policy.
                                 </p>
                             </CardHeader>
                             <CardContent>
@@ -354,15 +350,16 @@ export default function Profile() {
                                         placeholder="Enter new password"
                                         value={pwForm.new_password}
                                         onChange={setPw('new_password')}
-                                        minLength={8}
+                                        minLength={policy.min_length}
                                     />
+                                    <PasswordPolicyHint password={pwForm.new_password} compact />
                                     <div>
                                         <PasswordInput
                                             label="Confirm New Password"
                                             placeholder="Confirm new password"
                                             value={pwForm.confirm_password}
                                             onChange={setPw('confirm_password')}
-                                            minLength={8}
+                                            minLength={policy.min_length}
                                         />
                                         {mismatch && (
                                             <p className="text-xs text-error-500 mt-1">Passwords do not match</p>
@@ -468,48 +465,6 @@ export default function Profile() {
                 {/* ── Preferences Tab ── */}
                 <TabsContent value="preferences">
                     <div className="max-w-2xl space-y-6">
-                        {/* Color Theme */}
-                        <Card>
-                            <CardHeader>
-                                <CardTitle className="flex items-center gap-2">
-                                    <Sparkles className="size-[18px] text-primary-500" />
-                                    Color Theme
-                                </CardTitle>
-                                <p className="text-xs text-muted-foreground">
-                                    Choose the accent color for the interface. Changes apply immediately and are saved to your browser.
-                                </p>
-                            </CardHeader>
-                            <CardContent>
-                                <div className="grid grid-cols-2 gap-3">
-                                    {THEMES.map(theme => (
-                                        <button
-                                            key={theme.id}
-                                            type="button"
-                                            onClick={() => setPalette(theme.id as any)}
-                                            className={cn(
-                                                'p-4 rounded-xl border-2 transition-all text-left',
-                                                palette === theme.id
-                                                    ? 'border-primary-500 bg-primary-50 dark:bg-primary-500/10'
-                                                    : 'border-border hover:border-primary-300 hover:bg-surface-alt'
-                                            )}
-                                        >
-                                            <div className="flex items-center gap-3 mb-2">
-                                                <div
-                                                    className="w-6 h-6 rounded-full border-2 border-white shadow"
-                                                    style={{ backgroundColor: theme.color }}
-                                                />
-                                                <span className="text-sm font-semibold">{theme.name}</span>
-                                                {palette === theme.id && (
-                                                    <Badge className="ml-auto">Active</Badge>
-                                                )}
-                                            </div>
-                                            <p className="text-xs text-muted-foreground">{theme.desc}</p>
-                                        </button>
-                                    ))}
-                                </div>
-                            </CardContent>
-                        </Card>
-
                         {/* Display Mode */}
                         <Card>
                             <CardHeader>
@@ -533,6 +488,7 @@ export default function Profile() {
                                 </div>
                                 <p className="text-xs text-muted-foreground mt-4">
                                     Preferences are stored in your browser and apply only to this device.
+                                    This app keeps one brand theme for consistent professional visuals.
                                 </p>
                             </CardContent>
                         </Card>

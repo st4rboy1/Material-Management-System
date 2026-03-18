@@ -267,7 +267,7 @@ export default function UserList() {
               {form.password && (editing || !editing) ? (
                 <PasswordPolicyHint password={form.password} compact />
               ) : (
-                !editing && <p className="mt-1 text-[11px] text-muted-foreground">Min 8 chars · uppercase · lowercase · number · symbol</p>
+                !editing && <p className="mt-1 text-[11px] text-muted-foreground">Password requirements are shown as you type.</p>
               )}
             </div>
             {(!editing || !!form.password) && (
