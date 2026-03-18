@@ -34,6 +34,18 @@ if ! docker info &>/dev/null 2>&1; then
   exit 1
 fi
 
+# --- Ensure .env exists ---
+if [[ ! -f .env ]]; then
+  info "No .env found — creating from .env.example..."
+  cp .env.example .env
+  ok ".env created. Edit it to customize ports/credentials."
+fi
+
+# --- Load env for port config ---
+set -a
+source .env
+set +a
+
 # --- Handle --fresh flag ---
 if [[ "${1:-}" == "--fresh" ]]; then
   warn "Fresh start requested — removing containers and volumes..."
@@ -79,9 +91,9 @@ fi
 echo ""
 ok "All services are running!"
 echo ""
-info "Frontend:  http://localhost:3000"
-info "Backend:   http://localhost:5000/api-docs"
-info "Database:  localhost:5432"
+info "Frontend:  http://localhost:${HOST_FRONTEND_PORT:-3000}"
+info "Backend:   http://localhost:${HOST_BACKEND_PORT:-5000}/api-docs"
+info "Database:  localhost:${HOST_DB_PORT:-5433}"
 echo ""
 info "Default login: admin / Password123!"
 echo ""

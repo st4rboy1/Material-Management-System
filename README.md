@@ -247,15 +247,19 @@ Material-Management-System/
 The fastest way to get everything running — no local Node.js or PostgreSQL install required:
 
 ```bash
+cp .env.example .env  # First time only — edit ports if needed
 ./dev.sh
 ```
 
 This single command will:
-1. Build backend and frontend containers
-2. Start PostgreSQL, Express API, and Vite dev server
-3. Run Prisma migrations
-4. Seed the database (on first run)
-5. Stream logs (Ctrl+C to stop — containers keep running)
+1. Create `.env` from `.env.example` if missing
+2. Build backend and frontend containers
+3. Start PostgreSQL, Express API, and Vite dev server
+4. Run Prisma migrations
+5. Seed the database (on first run)
+6. Stream logs (Ctrl+C to stop — containers keep running)
+
+Default ports (configurable in `.env`):
 
 | Service  | URL                           |
 | -------- | ----------------------------- |
@@ -292,24 +296,16 @@ Open **http://localhost:3000** in your browser.
 
 ### Environment Variables
 
-Create `backend/.env` with the following:
+**Docker:** Copy `.env.example` → `.env` at the project root (or let `dev.sh` do it). All ports, DB credentials, and service URLs are configured there.
+
+**Local (no Docker):** Create `backend/.env` with at minimum:
 
 ```env
-# Required
 DATABASE_URL=postgresql://postgres:your_password@localhost:5432/material_management
 JWT_SECRET=your-secret-key-change-in-production
-
-# Optional
-PORT=5000
-JWT_EXPIRES_IN=24h
-NODE_ENV=development
-FRONTEND_URL=http://localhost:3000
-SMTP_HOST=smtp.gmail.com
-SMTP_PORT=587
-SMTP_USER=your-email@gmail.com
-SMTP_PASS=your-app-password
-NOTIFICATION_EMAIL=alerts@yourcompany.com
 ```
+
+See `backend/.env.example` for all available options.
 
 > **Note:** The server will refuse to start if `DATABASE_URL` or `JWT_SECRET` are missing.
 
