@@ -1,33 +1,17 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useSnackbar } from 'notistack';
 import { useNavigate } from 'react-router-dom';
-import {
-  Plus,
-  SquarePen,
-  Trash2,
-  Eye,
-  AlertTriangle,
-  Download,
-  Search,
-  CheckCircle,
-  FolderOpen,
-  Folder,
-  ChevronDown,
-  ChevronRight,
-  MapPin,
-} from 'lucide-react';
+import { Plus } from 'lucide-react';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import PageHeader from '../../components/common/PageHeader';
-import TableSkeleton from '../../components/common/TableSkeleton';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import MaterialForm from './MaterialForm';
-import { cn } from '@/lib/utils';
 import { usePasswordConfirm } from '../../hooks/usePasswordConfirm';
-import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Input } from '@/components/ui/input';
+import MaterialFilters from './components/MaterialFilters';
+import MaterialActions from './components/MaterialActions';
+import MaterialTable from './components/MaterialTable';
 
 interface Material {
   id: number;
@@ -271,479 +255,75 @@ export default function MaterialList() {
         }
       />
 
-      {/* Filters */}
-      <Card className="p-4 mb-4">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="relative flex-1 min-w-[200px]">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground h-4 w-4" />
-            <Input
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPagination((p) => ({ ...p, page: 1 }));
-              }}
-              placeholder="Search materials..."
-              className="pl-10"
-            />
-          </div>
-          <select
-            value={categoryFilter}
-            onChange={(e) => {
-              setCategoryFilter(e.target.value);
-              setPagination((p) => ({ ...p, page: 1 }));
-            }}
-            className="h-9 px-3 py-2 rounded-md border border-border bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
-          >
-            <option value="">All Categories</option>
-            {categories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-          <Button
-            variant={lowStockFilter ? 'warning' : 'outline'}
-            size="sm"
-            onClick={() => {
-              setLowStockFilter(!lowStockFilter);
-              setPagination((p) => ({ ...p, page: 1 }));
-            }}
-          >
-            <AlertTriangle className="h-3.5 w-3.5" /> Low Stock
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setViewMode(viewMode === 'grouped' ? 'detailed' : 'grouped')}
-          >
-            {viewMode === 'grouped' ? 'Detailed View' : 'Grouped View'}
-          </Button>
-          <select
-            value={sortBy}
-            onChange={(e) => {
-              setSortBy(e.target.value);
-              setPagination((p) => ({ ...p, page: 1 }));
-            }}
-            className="h-9 px-3 py-2 rounded-md border border-border bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
-          >
-            <option value="created_at">Date Added</option>
-            <option value="name">Name</option>
-            <option value="sku">SKU</option>
-            <option value="quantity">Quantity</option>
-            <option value="unit_price">Price</option>
-          </select>
-          <select
-            value={sortOrder}
-            onChange={(e) => {
-              setSortOrder(e.target.value);
-              setPagination((p) => ({ ...p, page: 1 }));
-            }}
-            className="h-9 px-3 py-2 rounded-md border border-border bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
-          >
-            <option value="desc">↓ Desc</option>
-            <option value="asc">↑ Asc</option>
-          </select>
-          <Button
-            variant={showArchived ? 'secondary' : 'outline'}
-            size="sm"
-            onClick={() => {
-              setShowArchived(!showArchived);
-              setPagination((p) => ({ ...p, page: 1 }));
-            }}
-          >
-            Show Archived
-          </Button>
-          <Button
-            variant="outline"
-            size="icon-sm"
-            onClick={() => handleExport('excel')}
-            title="Export Excel"
-          >
-            <Download className="h-4 w-4" />
-          </Button>
-        </div>
-      </Card>
+      <MaterialFilters
+        search={search}
+        onSearchChange={(value) => {
+          setSearch(value);
+          setPagination((p) => ({ ...p, page: 1 }));
+        }}
+        categoryFilter={categoryFilter}
+        onCategoryFilterChange={(value) => {
+          setCategoryFilter(value);
+          setPagination((p) => ({ ...p, page: 1 }));
+        }}
+        categories={categories}
+        lowStockFilter={lowStockFilter}
+        onLowStockFilterChange={() => {
+          setLowStockFilter(!lowStockFilter);
+          setPagination((p) => ({ ...p, page: 1 }));
+        }}
+        viewMode={viewMode}
+        onViewModeToggle={() => setViewMode(viewMode === 'grouped' ? 'detailed' : 'grouped')}
+        sortBy={sortBy}
+        onSortByChange={(value) => {
+          setSortBy(value);
+          setPagination((p) => ({ ...p, page: 1 }));
+        }}
+        sortOrder={sortOrder}
+        onSortOrderChange={(value) => {
+          setSortOrder(value);
+          setPagination((p) => ({ ...p, page: 1 }));
+        }}
+        showArchived={showArchived}
+        onShowArchivedChange={() => {
+          setShowArchived(!showArchived);
+          setPagination((p) => ({ ...p, page: 1 }));
+        }}
+        onExport={handleExport}
+      />
 
-      {selectedIds.size > 0 && hasRole('admin', 'manager') && (
-        <div className="mb-3 flex items-center gap-3 px-4 py-2.5 bg-error-50 dark:bg-error-500/10 border border-error-200 dark:border-error-500/30 rounded-xl text-sm">
-          <span className="font-medium text-error-700 dark:text-error-400">
-            {selectedIds.size} selected
-          </span>
-          <Button variant="destructive" size="sm" onClick={() => setBulkDeleteConfirm(true)}>
-            <Trash2 className="h-3.5 w-3.5" /> Archive Selected
-          </Button>
-          <button
-            onClick={() => setSelectedIds(new Set())}
-            className="ml-auto text-xs text-error-600 dark:text-error-400 hover:underline"
-          >
-            Clear
-          </button>
-        </div>
-      )}
+      <MaterialActions
+        selectedCount={selectedIds.size}
+        hasRole={hasRole}
+        onBulkArchive={() => setBulkDeleteConfirm(true)}
+        onClearSelection={() => setSelectedIds(new Set())}
+      />
 
-      {/* Table */}
-      <Card className="overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-surface-alt">
-              <tr className="border-b border-border">
-                <th className="w-10 px-3 py-3">
-                  <input
-                    type="checkbox"
-                    className="rounded border-border cursor-pointer"
-                    checked={
-                      selectedIds.size ===
-                        (viewMode === 'grouped' ? groupedMaterials.length : materials.length) &&
-                      (viewMode === 'grouped' ? groupedMaterials.length : materials.length) > 0
-                    }
-                    onChange={toggleAll}
-                  />
-                </th>
-                <th className="text-left px-4 py-3 font-semibold">Name</th>
-                <th className="text-left px-4 py-3 font-semibold">SKU</th>
-                <th className="text-left px-4 py-3 font-semibold">Category</th>
-                <th className="text-left px-4 py-3 font-semibold">
-                  {viewMode === 'grouped' ? 'Warehouses' : 'Warehouse'}
-                </th>
-                <th className="text-right px-4 py-3 font-semibold">Qty</th>
-                <th className="text-right px-4 py-3 font-semibold">
-                  {viewMode === 'grouped' ? 'Total Value' : 'Price'}
-                </th>
-                <th className="text-right px-4 py-3 font-semibold">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {loading && <TableSkeleton columns={8} />}
+      <MaterialTable
+        loading={loading}
+        viewMode={viewMode}
+        materials={materials}
+        groupedMaterials={groupedMaterials}
+        selectedIds={selectedIds}
+        expandedGroups={expandedGroups}
+        showArchived={showArchived}
+        pagination={pagination}
+        totalPages={totalPages}
+        hasRole={hasRole}
+        onToggleAll={toggleAll}
+        onToggleOne={toggleOne}
+        onToggleGroupExpanded={toggleGroupExpanded}
+        onSetSelectedIds={setSelectedIds}
+        onNavigate={(path) => navigate(path)}
+        onEdit={(id) => {
+          setFormEditId(id);
+          setFormOpen(true);
+        }}
+        onDelete={(id) => setDeleteId(id)}
+        onRestore={handleRestore}
+        onPageChange={(page) => setPagination((p) => ({ ...p, page }))}
+      />
 
-              {/* Grouped View */}
-              {!loading &&
-                viewMode === 'grouped' &&
-                groupedMaterials.map((group) => (
-                  <React.Fragment key={group.sku}>
-                    <tr
-                      className={cn(
-                        'border-b border-border/50 hover:bg-surface-alt/50',
-                        group.locations.every((loc) => selectedIds.has(loc.id)) &&
-                          'bg-primary-50/50 dark:bg-primary-500/5',
-                      )}
-                    >
-                      <td className="px-3 py-3">
-                        <input
-                          type="checkbox"
-                          className="rounded border-border cursor-pointer"
-                          checked={group.locations.every((loc) => selectedIds.has(loc.id))}
-                          onChange={() => {
-                            const allSelected = group.locations.every((loc) =>
-                              selectedIds.has(loc.id),
-                            );
-                            const newSet = new Set(selectedIds);
-                            group.locations.forEach((loc) => {
-                              if (allSelected) newSet.delete(loc.id);
-                              else newSet.add(loc.id);
-                            });
-                            setSelectedIds(newSet);
-                          }}
-                        />
-                      </td>
-                      <td className="px-4 py-3">
-                        <div
-                          className={cn(
-                            'flex items-center gap-2',
-                            !group.locations[0]?.is_active && 'opacity-60',
-                          )}
-                        >
-                          <button
-                            onClick={() => toggleGroupExpanded(group.sku)}
-                            className="text-muted-foreground hover:text-foreground"
-                          >
-                            {expandedGroups.has(group.sku) ? (
-                              <FolderOpen className="h-4 w-4" />
-                            ) : (
-                              <Folder className="h-4 w-4" />
-                            )}
-                          </button>
-                          <span
-                            className={cn(
-                              'font-medium',
-                              !group.locations[0]?.is_active && 'line-through',
-                            )}
-                          >
-                            {group.name}
-                          </span>
-                          {!group.locations[0]?.is_active && (
-                            <Badge variant="secondary">(Archived)</Badge>
-                          )}
-                          {group.is_low_stock && (
-                            <AlertTriangle className="inline ml-1 h-4 w-4 text-warning-500" />
-                          )}
-                        </div>
-                        <div className="text-xs text-muted-foreground mt-1">
-                          {group.locations.length} location{group.locations.length !== 1 ? 's' : ''}
-                        </div>
-                      </td>
-                      <td className="px-4 py-3 text-muted-foreground">{group.sku}</td>
-                      <td className="px-4 py-3">{group.category_name || '—'}</td>
-                      <td className="px-4 py-3">
-                        <div className="text-sm">
-                          {group.locations
-                            .slice(0, 2)
-                            .map((loc) => loc.warehouse_name)
-                            .join(', ')}
-                          {group.locations.length > 2 && (
-                            <span className="text-muted-foreground">
-                              {' '}
-                              +{group.locations.length - 2} more
-                            </span>
-                          )}
-                        </div>
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <span className="font-medium">
-                          {group.total_quantity} {group.unit}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <span className="font-medium">₱{group.total_value.toFixed(2)}</span>
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <div className="flex items-center justify-end gap-1">
-                          <Button
-                            variant="ghost"
-                            size="icon-sm"
-                            onClick={() => toggleGroupExpanded(group.sku)}
-                            title="Expand"
-                          >
-                            {expandedGroups.has(group.sku) ? (
-                              <ChevronDown className="h-4 w-4" />
-                            ) : (
-                              <ChevronRight className="h-4 w-4" />
-                            )}
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon-sm"
-                            onClick={() => {
-                              setFormEditId(group.locations[0].id);
-                              setFormOpen(true);
-                            }}
-                            title="Quick Edit"
-                          >
-                            <SquarePen className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      </td>
-                    </tr>
-
-                    {/* Expanded warehouse details */}
-                    {expandedGroups.has(group.sku) &&
-                      group.locations.map((location) => (
-                        <tr
-                          key={`${group.sku}-${location.id}`}
-                          className="bg-surface-alt/30 border-b border-border/30"
-                        >
-                          <td className="px-3 py-2"></td>
-                          <td className="px-4 py-2 pl-12">
-                            <div className="text-sm text-muted-foreground inline-flex items-center gap-1.5">
-                              <MapPin className="h-3.5 w-3.5" /> {location.warehouse_name}
-                            </div>
-                          </td>
-                          <td className="px-4 py-2 text-sm text-muted-foreground">
-                            {location.sku}
-                          </td>
-                          <td className="px-4 py-2 text-sm text-muted-foreground">
-                            {location.category_name}
-                          </td>
-                          <td className="px-4 py-2 text-sm">{location.warehouse_name}</td>
-                          <td className="px-4 py-2 text-right text-sm">
-                            {location.quantity} {location.unit}
-                          </td>
-                          <td className="px-4 py-2 text-right text-sm">
-                            ₱
-                            {(
-                              parseFloat(String(location.quantity)) *
-                              parseFloat(String(location.unit_price))
-                            ).toFixed(2)}
-                          </td>
-                          <td className="px-4 py-2 text-right">
-                            <div className="flex items-center justify-end gap-1">
-                              <Button
-                                variant="ghost"
-                                size="icon-sm"
-                                onClick={() => navigate(`/materials/${location.id}`)}
-                                title="View"
-                              >
-                                <Eye className="h-3.5 w-3.5" />
-                              </Button>
-                              {showArchived && !location.is_active && (
-                                <Button
-                                  variant="ghost"
-                                  size="icon-sm"
-                                  className="text-success-500"
-                                  onClick={() => handleRestore(location.id)}
-                                  title="Restore"
-                                >
-                                  <CheckCircle className="h-3.5 w-3.5" />
-                                </Button>
-                              )}
-                              {hasRole('admin', 'manager') && (
-                                <>
-                                  <Button
-                                    variant="ghost"
-                                    size="icon-sm"
-                                    onClick={() => {
-                                      setFormEditId(location.id);
-                                      setFormOpen(true);
-                                    }}
-                                    title="Edit"
-                                  >
-                                    <SquarePen className="h-3.5 w-3.5" />
-                                  </Button>
-                                  <Button
-                                    variant="ghost"
-                                    size="icon-sm"
-                                    className="text-error-500"
-                                    onClick={() => setDeleteId(location.id)}
-                                    title="Archive"
-                                  >
-                                    <Trash2 className="h-3.5 w-3.5" />
-                                  </Button>
-                                </>
-                              )}
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
-                  </React.Fragment>
-                ))}
-
-              {/* Detailed View */}
-              {!loading &&
-                viewMode === 'detailed' &&
-                materials.map((m) => (
-                  <tr
-                    key={m.id}
-                    className={cn(
-                      'border-b border-border/50 hover:bg-surface-alt/50',
-                      selectedIds.has(m.id) && 'bg-primary-50/50 dark:bg-primary-500/5',
-                      !m.is_active && 'opacity-60',
-                    )}
-                  >
-                    <td className="px-3 py-3">
-                      <input
-                        type="checkbox"
-                        className="rounded border-border cursor-pointer"
-                        checked={selectedIds.has(m.id)}
-                        onChange={() => toggleOne(m.id)}
-                      />
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-2">
-                        <span className={cn('font-medium', !m.is_active && 'line-through')}>
-                          {m.name}
-                        </span>
-                        {!m.is_active && <Badge variant="secondary">(Archived)</Badge>}
-                        {m.is_low_stock && (
-                          <AlertTriangle className="inline ml-1 h-4 w-4 text-warning-500" />
-                        )}
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 text-muted-foreground">{m.sku}</td>
-                    <td className="px-4 py-3">{m.category_name || '—'}</td>
-                    <td className="px-4 py-3">{m.warehouse_name || '—'}</td>
-                    <td className="px-4 py-3 text-right">
-                      {m.quantity} {m.unit}
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      ₱{parseFloat(String(m.unit_price)).toFixed(2)}
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <div className="flex items-center justify-end gap-1">
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          onClick={() => navigate(`/materials/${m.id}`)}
-                          title="View"
-                        >
-                          <Eye className="h-4 w-4" />
-                        </Button>
-                        {showArchived && !m.is_active && (
-                          <Button
-                            variant="ghost"
-                            size="icon-sm"
-                            className="text-success-500"
-                            onClick={() => handleRestore(m.id)}
-                            title="Restore"
-                          >
-                            <CheckCircle className="h-4 w-4" />
-                          </Button>
-                        )}
-                        {selectedIds.size === 0 && hasRole('admin', 'manager') && (
-                          <>
-                            <Button
-                              variant="ghost"
-                              size="icon-sm"
-                              onClick={() => {
-                                setFormEditId(m.id);
-                                setFormOpen(true);
-                              }}
-                              title="Edit"
-                            >
-                              <SquarePen className="h-4 w-4" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="icon-sm"
-                              className="text-error-500"
-                              onClick={() => setDeleteId(m.id)}
-                              title="Archive"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          </>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-
-              {!loading &&
-                ((viewMode === 'grouped' && groupedMaterials.length === 0) ||
-                  (viewMode === 'detailed' && materials.length === 0)) && (
-                  <tr>
-                    <td colSpan={8} className="px-4 py-8 text-center text-muted-foreground">
-                      No materials found
-                    </td>
-                  </tr>
-                )}
-            </tbody>
-          </table>
-        </div>
-        {totalPages > 1 && (
-          <div className="flex items-center justify-between px-4 py-3 border-t border-border text-sm">
-            <span className="text-muted-foreground">
-              Page {pagination.page} of {totalPages} ({pagination.total} items)
-            </span>
-            <div className="flex gap-1">
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={pagination.page <= 1}
-                onClick={() => setPagination((p) => ({ ...p, page: p.page - 1 }))}
-              >
-                Prev
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={pagination.page >= totalPages}
-                onClick={() => setPagination((p) => ({ ...p, page: p.page + 1 }))}
-              >
-                Next
-              </Button>
-            </div>
-          </div>
-        )}
-      </Card>
       <ConfirmDialog
         open={!!deleteId}
         title="Archive Material"
