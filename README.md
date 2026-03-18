@@ -4,6 +4,111 @@ A comprehensive full-stack Material Management System built with **React 18 + Ty
 
 ---
 
+## 🚀 Quick Start (Docker - Recommended)
+
+### Prerequisites
+- [Docker Desktop](https://www.docker.com/products/docker-desktop) (includes Docker & Docker Compose)
+
+### Get Started in 30 Seconds
+```bash
+git clone https://github.com/st4rboy1/Material-Management-System.git
+cd Material-Management-System
+docker-compose up
+```
+
+Open **http://localhost:3000** in your browser. That's it! 🎉
+
+The system automatically:
+- ✅ Creates PostgreSQL database with migrations
+- ✅ Seeds sample data
+- ✅ Starts backend API (http://localhost:5000)
+- ✅ Starts frontend (http://localhost:3000)
+
+### Default Login Credentials
+```
+Email: admin@example.com
+Password: Admin@123
+```
+
+See [DOCKER_SETUP.md](./DOCKER_SETUP.md) for advanced Docker options.
+
+---
+
+## 🧪 Testing & Validation
+
+Once running, see [TESTING.md](./TESTING.md) for:
+- Feature walkthroughs
+- Test credentials
+- Running automated tests
+- API testing (Swagger docs)
+- Load testing with k6
+
+---
+
+## Manual Setup (Without Docker)
+
+If you prefer to run locally without Docker:
+
+### Prerequisites
+- Node.js 20+
+- npm 10+
+- PostgreSQL 14+ (or [Laragon](https://laragon.org/) for all-in-one Windows stack)
+- Git
+
+### Step 1: Clone & Install Dependencies
+
+```bash
+git clone https://github.com/st4rboy1/Material-Management-System.git
+cd Material-Management-System
+npm ci
+```
+
+### Step 2: Configure Environment
+
+**Backend** (`backend/.env`):
+```bash
+cp backend/.env.example backend/.env
+# Edit if needed (see copilot-instructions.md for all variables)
+```
+
+**Frontend** (`frontend/.env`):
+```bash
+cp frontend/.env.example frontend/.env
+# Update VITE_API_URL if backend is not on localhost:5000
+```
+
+### Step 3: Database Setup
+
+```bash
+cd backend
+
+# Run migrations
+npx prisma migrate dev
+
+# Seed sample data
+npm run seed
+
+cd ..
+```
+
+### Step 4: Start Development Servers
+
+```bash
+# In one terminal (runs both frontend + backend)
+npm run dev
+
+# OR in separate terminals:
+npm run backend  # Terminal 1
+npm run frontend # Terminal 2
+```
+
+**Access:**
+- Frontend: http://localhost:3000
+- Backend: http://localhost:5000
+- API Docs: http://localhost:5000/api-docs
+
+---
+
 ## Features
 
 ### Core
