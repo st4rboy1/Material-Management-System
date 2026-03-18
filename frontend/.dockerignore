@@ -1,0 +1,15 @@
+node_modules
+npm-debug.log
+.env.local
+.env.*.local
+build
+dist
+.git
+.gitignore
+README.md
+.vscode
+.DS_Store
+src/__tests__
+vitest.config.ts
+playwright.config.ts
+.env
