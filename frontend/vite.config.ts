@@ -15,7 +15,7 @@ export default defineConfig({
     open: true,
     proxy: {
       '/api': {
-        target: 'http://192.168.68.126:5000',
+        target: process.env.VITE_API_TARGET || 'http://192.168.68.126:5000',
         changeOrigin: true,
       },
     },
