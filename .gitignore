@@ -21,6 +21,9 @@ _write_*.cjs
 # direnv
 .envrc
 
+# Internal task tracking
+docs/tasks.md
+
 # Logs
 *.log
 npm-debug.log*
