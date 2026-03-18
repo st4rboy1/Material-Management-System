@@ -259,7 +259,7 @@ This single command will:
 5. Seed the database (on first run)
 6. Stream logs (Ctrl+C to stop — containers keep running)
 
-Default ports (configurable in `.env`):
+Default ports (configurable via `DB_PORT`, `BACKEND_PORT`, `FRONTEND_PORT` in `.env`):
 
 | Service  | URL                           |
 | -------- | ----------------------------- |

@@ -4,7 +4,7 @@ services:
     restart: unless-stopped
     env_file: .env
     ports:
-      - "${HOST_DB_PORT:-5432}:5432"
+      - "${DB_PORT:-5432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -19,8 +19,12 @@ services:
       dockerfile: backend/Dockerfile.dev
     restart: unless-stopped
     env_file: .env
+    environment:
+      - PORT=${BACKEND_PORT:-5000}
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-material_management}
+      - FRONTEND_URL=http://localhost:${FRONTEND_PORT:-3000}
     ports:
-      - "${HOST_BACKEND_PORT:-5000}:5000"
+      - "${BACKEND_PORT:-5000}:${BACKEND_PORT:-5000}"
     volumes:
       - ./backend/src:/app/src
       - ./backend/prisma:/app/prisma
@@ -33,9 +37,10 @@ services:
       context: .
       dockerfile: frontend/Dockerfile.dev
     restart: unless-stopped
-    env_file: .env
+    environment:
+      - VITE_API_TARGET=http://backend:${BACKEND_PORT:-5000}
     ports:
-      - "${HOST_FRONTEND_PORT:-3000}:3000"
+      - "${FRONTEND_PORT:-3000}:3000"
     volumes:
       - ./frontend/src:/app/src
       - ./frontend/public:/app/public

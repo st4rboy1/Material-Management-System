@@ -78,7 +78,7 @@ docker compose exec -T backend npx prisma migrate deploy
 ok "Migrations complete."
 
 # --- Seed if database is empty ---
-ROLE_COUNT=$(docker compose exec -T db psql -U postgres -d material_management -tAc "SELECT COUNT(*) FROM \"Role\";" 2>/dev/null || echo "0")
+ROLE_COUNT=$(docker compose exec -T db psql -U "${POSTGRES_USER:-postgres}" -d "${POSTGRES_DB:-material_management}" -tAc "SELECT COUNT(*) FROM \"Role\";" 2>/dev/null || echo "0")
 if [ "$ROLE_COUNT" -eq 0 ] 2>/dev/null; then
   info "Empty database detected — seeding..."
   docker compose exec -T backend node src/database/seed.js
@@ -91,9 +91,9 @@ fi
 echo ""
 ok "All services are running!"
 echo ""
-info "Frontend:  http://localhost:${HOST_FRONTEND_PORT:-3000}"
-info "Backend:   http://localhost:${HOST_BACKEND_PORT:-5000}/api-docs"
-info "Database:  localhost:${HOST_DB_PORT:-5433}"
+info "Frontend:  http://localhost:${FRONTEND_PORT:-3000}"
+info "Backend:   http://localhost:${BACKEND_PORT:-5000}/api-docs"
+info "Database:  localhost:${DB_PORT:-5432}"
 echo ""
 info "Default login: admin / Password123!"
 echo ""
