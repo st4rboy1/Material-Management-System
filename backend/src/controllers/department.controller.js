@@ -36,7 +36,7 @@ exports.getAll = async (req, res, next) => {
       }),
     ]);
 
-    const rows = departments.map(d => ({
+    const rows = departments.map((d) => ({
       id: d.id,
       name: d.name,
       code: d.code,
@@ -48,7 +48,9 @@ exports.getAll = async (req, res, next) => {
     }));
 
     res.json(formatPaginationResponse(rows, total, pg, lim));
-  } catch (err) { next(err); }
+  } catch (err) {
+    next(err);
+  }
 };
 
 // GET /api/departments/:id
@@ -70,7 +72,9 @@ exports.getById = async (req, res, next) => {
       updated_at: d.updatedAt,
       transaction_count: d._count.transactions,
     });
-  } catch (err) { next(err); }
+  } catch (err) {
+    next(err);
+  }
 };
 
 // POST /api/departments
@@ -82,7 +86,9 @@ exports.create = async (req, res, next) => {
     });
     await auditLog(req.user.id, 'CREATE', 'department', department.id, null, department, req);
     res.status(201).json({ message: 'Department created.', department });
-  } catch (err) { next(err); }
+  } catch (err) {
+    next(err);
+  }
 };
 
 // PUT /api/departments/:id
@@ -103,7 +109,9 @@ exports.update = async (req, res, next) => {
     const updated = await prisma.department.update({ where: { id: parseInt(id) }, data });
     await auditLog(req.user.id, 'UPDATE', 'department', id, existing, updated, req);
     res.json({ message: 'Department updated.', department: updated });
-  } catch (err) { next(err); }
+  } catch (err) {
+    next(err);
+  }
 };
 
 // GET /api/departments/:id/details
@@ -125,7 +133,7 @@ exports.getDetails = async (req, res, next) => {
       _max: { createdAt: true },
     });
 
-    const materialIds = issuedMaterials.map(r => r.materialId).filter(Boolean);
+    const materialIds = issuedMaterials.map((r) => r.materialId).filter(Boolean);
     const materials = await prisma.material.findMany({
       where: { id: { in: materialIds } },
       select: { id: true, name: true, sku: true, unit: true, unitPrice: true },
@@ -133,21 +141,25 @@ exports.getDetails = async (req, res, next) => {
     const matMap = {};
     for (const m of materials) matMap[m.id] = m;
 
-    const materialRows = issuedMaterials.map(r => ({
-      material_id: r.materialId,
-      material_name: matMap[r.materialId]?.name || null,
-      material_sku: matMap[r.materialId]?.sku || null,
-      unit: matMap[r.materialId]?.unit || null,
-      total_issued: parseFloat(r._sum.quantity || 0),
-      transaction_count: r._count.id,
-      last_issued: r._max.createdAt,
-    })).sort((a, b) => b.total_issued - a.total_issued);
+    const materialRows = issuedMaterials
+      .map((r) => ({
+        material_id: r.materialId,
+        material_name: matMap[r.materialId]?.name || null,
+        material_sku: matMap[r.materialId]?.sku || null,
+        unit: matMap[r.materialId]?.unit || null,
+        total_issued: parseFloat(r._sum.quantity || 0),
+        transaction_count: r._count.id,
+        last_issued: r._max.createdAt,
+      }))
+      .sort((a, b) => b.total_issued - a.total_issued);
 
     // Recent transactions (issues) to this department
     const recentTxns = await prisma.transaction.findMany({
       where: { departmentId: deptId, type: 'issue' },
       select: {
-        id: true, quantity: true, createdAt: true,
+        id: true,
+        quantity: true,
+        createdAt: true,
         material: { select: { name: true, sku: true, unit: true } },
         performer: { select: { id: true, firstName: true, lastName: true, email: true } },
       },
@@ -155,7 +167,7 @@ exports.getDetails = async (req, res, next) => {
       take: 20,
     });
 
-    const txnRows = recentTxns.map(t => ({
+    const txnRows = recentTxns.map((t) => ({
       id: t.id,
       quantity: parseFloat(t.quantity),
       created_at: t.createdAt,
@@ -167,15 +179,20 @@ exports.getDetails = async (req, res, next) => {
     }));
 
     res.json({
-      id: dept.id, name: dept.name, code: dept.code,
-      description: dept.description, is_active: dept.isActive,
+      id: dept.id,
+      name: dept.name,
+      code: dept.code,
+      description: dept.description,
+      is_active: dept.isActive,
       created_at: dept.createdAt,
       updated_at: dept.updatedAt,
       transaction_count: dept._count.transactions,
       issued_materials: materialRows,
       recent_transactions: txnRows,
     });
-  } catch (err) { next(err); }
+  } catch (err) {
+    next(err);
+  }
 };
 
 // DELETE /api/departments/:id  (soft-delete)
@@ -202,7 +219,9 @@ exports.archive = async (req, res, next) => {
 
     await auditLog(req.user.id, 'ARCHIVE', 'department', id, dept, null, req);
     res.json({ message: 'Department archived.' });
-  } catch (err) { next(err); }
+  } catch (err) {
+    next(err);
+  }
 };
 
 // PUT /api/departments/:id/restore
@@ -219,5 +238,7 @@ exports.restore = async (req, res, next) => {
 
     await auditLog(req.user.id, 'RESTORE', 'department', id, dept, updated, req);
     res.json({ message: 'Department restored.' });
-  } catch (err) { next(err); }
+  } catch (err) {
+    next(err);
+  }
 };

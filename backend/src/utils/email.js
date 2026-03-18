@@ -6,8 +6,8 @@ const transporter = nodemailer.createTransport({
   secure: false,
   auth: {
     user: process.env.SMTP_USER,
-    pass: process.env.SMTP_PASS
-  }
+    pass: process.env.SMTP_PASS,
+  },
 });
 
 const sendLowStockAlert = async (materials) => {
@@ -16,9 +16,12 @@ const sendLowStockAlert = async (materials) => {
     return;
   }
 
-  const materialList = materials.map(m =>
-    `• ${m.name} (SKU: ${m.sku}) — Current: ${m.quantity} ${m.unit}, Minimum: ${m.minimum_stock || m.minimumStock}`
-  ).join('\n');
+  const materialList = materials
+    .map(
+      (m) =>
+        `• ${m.name} (SKU: ${m.sku}) — Current: ${m.quantity} ${m.unit}, Minimum: ${m.minimum_stock || m.minimumStock}`,
+    )
+    .join('\n');
 
   try {
     await transporter.sendMail({
@@ -33,16 +36,20 @@ const sendLowStockAlert = async (materials) => {
           <tr style="background:#f44336;color:white;">
             <th>Material</th><th>SKU</th><th>Current Stock</th><th>Minimum Stock</th>
           </tr>
-          ${materials.map(m => `
+          ${materials
+            .map(
+              (m) => `
           <tr>
             <td>${m.name}</td>
             <td>${m.sku}</td>
             <td>${m.quantity} ${m.unit}</td>
             <td>${m.minimum_stock || m.minimumStock}</td>
-          </tr>`).join('')}
+          </tr>`,
+            )
+            .join('')}
         </table>
         <p style="margin-top:16px;">Please take action to reorder these materials.</p>
-      `
+      `,
     });
     console.log('📧 Low stock alert email sent successfully');
   } catch (err) {

@@ -25,14 +25,8 @@ export function usePasswordConfirm() {
   }, []);
 
   const PasswordConfirmGate = useCallback(
-    () => (
-      <PasswordConfirmDialog
-        open={open}
-        onSuccess={handleSuccess}
-        onCancel={handleCancel}
-      />
-    ),
-    [open, handleSuccess, handleCancel]
+    () => <PasswordConfirmDialog open={open} onSuccess={handleSuccess} onCancel={handleCancel} />,
+    [open, handleSuccess, handleCancel],
   );
 
   return { confirm, PasswordConfirmGate };

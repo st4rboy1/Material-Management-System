@@ -37,9 +37,7 @@ describe('Department routes', () => {
       prisma.department.findMany.mockResolvedValue([mockDept()]);
       prisma.department.count.mockResolvedValue(1);
 
-      const res = await request(app)
-        .get('/api/departments')
-        .set(authHeader());
+      const res = await request(app).get('/api/departments').set(authHeader());
 
       expect(res.status).toBe(200);
       expect(res.body.data[0]).toMatchObject({ name: 'Engineering', code: 'ENG' });
@@ -58,9 +56,7 @@ describe('Department routes', () => {
     it('returns a department', async () => {
       prisma.department.findUnique.mockResolvedValue(mockDept());
 
-      const res = await request(app)
-        .get('/api/departments/1')
-        .set(authHeader());
+      const res = await request(app).get('/api/departments/1').set(authHeader());
 
       expect(res.status).toBe(200);
       expect(res.body).toMatchObject({ id: 1, name: 'Engineering' });
@@ -69,9 +65,7 @@ describe('Department routes', () => {
     it('returns 404 when not found', async () => {
       prisma.department.findUnique.mockResolvedValue(null);
 
-      const res = await request(app)
-        .get('/api/departments/9999')
-        .set(authHeader());
+      const res = await request(app).get('/api/departments/9999').set(authHeader());
 
       expect(res.status).toBe(404);
     });
@@ -152,9 +146,7 @@ describe('Department routes', () => {
       prisma.transaction.count.mockResolvedValue(0);
       prisma.department.update.mockResolvedValue(mockDept({ isActive: false }));
 
-      const res = await request(app)
-        .patch('/api/departments/1')
-        .set(authHeader());
+      const res = await request(app).patch('/api/departments/1').set(authHeader());
 
       expect(res.status).toBe(200);
     });
@@ -164,9 +156,7 @@ describe('Department routes', () => {
       prisma.department.findUnique.mockResolvedValue(mockDept());
       prisma.transaction.count.mockResolvedValue(3);
 
-      const res = await request(app)
-        .patch('/api/departments/1')
-        .set(authHeader());
+      const res = await request(app).patch('/api/departments/1').set(authHeader());
 
       expect(res.status).toBe(400);
     });
@@ -174,9 +164,7 @@ describe('Department routes', () => {
     it('returns 404 when not found', async () => {
       prisma.department.findUnique.mockResolvedValue(null);
 
-      const res = await request(app)
-        .patch('/api/departments/1')
-        .set(authHeader());
+      const res = await request(app).patch('/api/departments/1').set(authHeader());
 
       expect(res.status).toBe(404);
     });

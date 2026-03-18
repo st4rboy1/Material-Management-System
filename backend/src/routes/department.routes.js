@@ -77,7 +77,14 @@ router.get('/:id/details', auth, validators.idParam, validate, deptController.ge
  *       201:
  *         description: Created
  */
-router.post('/', auth, roleCheck('admin', 'manager'), validators.createDepartment, validate, deptController.create);
+router.post(
+  '/',
+  auth,
+  roleCheck('admin', 'manager'),
+  validators.createDepartment,
+  validate,
+  deptController.create,
+);
 
 /**
  * @swagger
@@ -95,7 +102,14 @@ router.post('/', auth, roleCheck('admin', 'manager'), validators.createDepartmen
  *       200:
  *         description: Updated
  */
-router.put('/:id', auth, roleCheck('admin', 'manager'), validators.updateDepartment, validate, deptController.update);
+router.put(
+  '/:id',
+  auth,
+  roleCheck('admin', 'manager'),
+  validators.updateDepartment,
+  validate,
+  deptController.update,
+);
 
 /**
  * @swagger
@@ -113,7 +127,14 @@ router.put('/:id', auth, roleCheck('admin', 'manager'), validators.updateDepartm
  *       200:
  *         description: Deactivated
  */
-router.patch('/:id', auth, roleCheck('admin', 'manager'), validators.idParam, validate, deptController.archive);
+router.patch(
+  '/:id',
+  auth,
+  roleCheck('admin', 'manager'),
+  validators.idParam,
+  validate,
+  deptController.archive,
+);
 
 /**
  * @swagger
@@ -131,6 +152,13 @@ router.patch('/:id', auth, roleCheck('admin', 'manager'), validators.idParam, va
  *       200:
  *         description: Restored
  */
-router.put('/:id/restore', auth, roleCheck('admin', 'manager'), validators.idParam, validate, deptController.restore);
+router.put(
+  '/:id/restore',
+  auth,
+  roleCheck('admin', 'manager'),
+  validators.idParam,
+  validate,
+  deptController.restore,
+);
 
 module.exports = router;

@@ -15,7 +15,13 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from '@/components/ui/dialog';
 
 interface Department {
   id: number;
@@ -27,7 +33,11 @@ interface Department {
   created_at?: string;
   updated_at?: string;
 }
-interface DeptForm { name: string; code: string; description: string; }
+interface DeptForm {
+  name: string;
+  code: string;
+  description: string;
+}
 
 export default function DepartmentList() {
   const [departments, setDepartments] = useState<Department[]>([]);
@@ -49,14 +59,19 @@ export default function DepartmentList() {
   const { confirm, PasswordConfirmGate } = usePasswordConfirm();
 
   const handleSort = (field: string) => {
-    if (sortBy === field) setSortDir(d => d === 'asc' ? 'desc' : 'asc');
-    else { setSortBy(field); setSortDir('asc'); }
+    if (sortBy === field) setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
+    else {
+      setSortBy(field);
+      setSortDir('asc');
+    }
   };
 
   const fetchDepartments = async () => {
     setLoading(true);
     try {
-      const res = await api.get('/departments', { params: { limit: 200, show_archived: showArchived ? 'true' : undefined } });
+      const res = await api.get('/departments', {
+        params: { limit: 200, show_archived: showArchived ? 'true' : undefined },
+      });
       setDepartments(res.data.data || res.data);
     } catch {
       enqueueSnackbar('Failed to load departments', { variant: 'error' });
@@ -65,16 +80,19 @@ export default function DepartmentList() {
     }
   };
 
-  useEffect(() => { fetchDepartments(); }, [showArchived]);
+  useEffect(() => {
+    fetchDepartments();
+  }, [showArchived]);
 
   const filtered = useMemo(() => {
     let result = departments;
     if (search) {
       const q = search.toLowerCase();
-      result = result.filter(d =>
-        d.name.toLowerCase().includes(q) ||
-        d.code.toLowerCase().includes(q) ||
-        (d.description && d.description.toLowerCase().includes(q))
+      result = result.filter(
+        (d) =>
+          d.name.toLowerCase().includes(q) ||
+          d.code.toLowerCase().includes(q) ||
+          (d.description && d.description.toLowerCase().includes(q)),
       );
     }
     return [...result].sort((a, b) => {
@@ -87,9 +105,10 @@ export default function DepartmentList() {
 
   const openDialog = (item: Department | null = null) => {
     setEditItem(item);
-    setForm(item
-      ? { name: item.name, code: item.code, description: item.description || '' }
-      : { name: '', code: '', description: '' }
+    setForm(
+      item
+        ? { name: item.name, code: item.code, description: item.description || '' }
+        : { name: '', code: '', description: '' },
     );
     setDialogOpen(true);
   };
@@ -99,7 +118,7 @@ export default function DepartmentList() {
       enqueueSnackbar('Name and code are required', { variant: 'warning' });
       return;
     }
-    if (!await confirm()) return;
+    if (!(await confirm())) return;
     try {
       if (editItem) {
         await api.put(`/departments/${editItem.id}`, form);
@@ -117,7 +136,7 @@ export default function DepartmentList() {
   };
 
   const handleArchive = async () => {
-    if (!await confirm()) return;
+    if (!(await confirm())) return;
     try {
       await api.patch(`/departments/${deleteId}`);
       enqueueSnackbar('Department archived', { variant: 'success' });
@@ -130,7 +149,7 @@ export default function DepartmentList() {
   };
 
   const handleRestore = async (id: number) => {
-    if (!await confirm()) return;
+    if (!(await confirm())) return;
     try {
       await api.put(`/departments/${id}/restore`);
       enqueueSnackbar('Department restored', { variant: 'success' });
@@ -143,17 +162,29 @@ export default function DepartmentList() {
 
   const toggleAll = () => {
     if (selectedIds.size === filtered.length && filtered.length > 0) setSelectedIds(new Set());
-    else setSelectedIds(new Set(filtered.map(d => d.id)));
+    else setSelectedIds(new Set(filtered.map((d) => d.id)));
   };
-  const toggleOne = (id: number) => setSelectedIds(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  const toggleOne = (id: number) =>
+    setSelectedIds((prev) => {
+      const n = new Set(prev);
+      if (n.has(id)) {
+        n.delete(id);
+      } else {
+        n.add(id);
+      }
+      return n;
+    });
   const handleBulkArchive = async () => {
-    if (!await confirm()) return;
+    if (!(await confirm())) return;
     const ids = [...selectedIds];
-    const results = await Promise.allSettled(ids.map(id => api.patch(`/departments/${id}`)));
-    const failed = results.filter(r => r.status === 'rejected').length;
-    if (failed) enqueueSnackbar(`${ids.length - failed} archived, ${failed} failed`, { variant: 'warning' });
+    const results = await Promise.allSettled(ids.map((id) => api.patch(`/departments/${id}`)));
+    const failed = results.filter((r) => r.status === 'rejected').length;
+    if (failed)
+      enqueueSnackbar(`${ids.length - failed} archived, ${failed} failed`, { variant: 'warning' });
     else enqueueSnackbar(`${ids.length} departments archived`, { variant: 'success' });
-    setSelectedIds(new Set()); setBulkDeleteConfirm(false); fetchDepartments();
+    setSelectedIds(new Set());
+    setBulkDeleteConfirm(false);
+    fetchDepartments();
   };
 
   return (
@@ -161,11 +192,13 @@ export default function DepartmentList() {
       <PageHeader
         title="Departments"
         subtitle="Manage departments for tracking material issuance destinations"
-        action={hasRole('admin', 'manager') ? (
-          <Button onClick={() => openDialog()}>
-            <Plus className="size-4" /> Add Department
-          </Button>
-        ) : undefined}
+        action={
+          hasRole('admin', 'manager') ? (
+            <Button onClick={() => openDialog()}>
+              <Plus className="size-4" /> Add Department
+            </Button>
+          ) : undefined
+        }
       />
 
       <Card className="p-4 mb-4">
@@ -174,7 +207,7 @@ export default function DepartmentList() {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground size-4" />
             <Input
               value={search}
-              onChange={e => setSearch(e.target.value)}
+              onChange={(e) => setSearch(e.target.value)}
               placeholder="Search departments..."
               className="pl-9"
             />
@@ -191,11 +224,18 @@ export default function DepartmentList() {
 
       {selectedIds.size > 0 && hasRole('admin') && (
         <div className="mb-3 flex items-center gap-3 px-4 py-2.5 bg-error-50 dark:bg-error-500/10 border border-error-200 dark:border-error-500/30 rounded-xl text-sm">
-          <span className="font-medium text-error-700 dark:text-error-400">{selectedIds.size} selected</span>
+          <span className="font-medium text-error-700 dark:text-error-400">
+            {selectedIds.size} selected
+          </span>
           <Button variant="destructive" size="sm" onClick={() => setBulkDeleteConfirm(true)}>
             <Trash2 className="size-3.5" /> Deactivate Selected
           </Button>
-          <button onClick={() => setSelectedIds(new Set())} className="ml-auto text-xs text-error-600 dark:text-error-400 hover:underline">Clear</button>
+          <button
+            onClick={() => setSelectedIds(new Set())}
+            className="ml-auto text-xs text-error-600 dark:text-error-400 hover:underline"
+          >
+            Clear
+          </button>
         </div>
       )}
 
@@ -203,62 +243,137 @@ export default function DepartmentList() {
         <table className="w-full text-sm">
           <thead className="bg-surface-alt">
             <tr className="border-b border-border">
-              <th className="w-10 px-3 py-3"><input type="checkbox" className="rounded border-border cursor-pointer" checked={selectedIds.size === filtered.length && filtered.length > 0} onChange={toggleAll} /></th>
-              <SortableHeader label="Name" field="name" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} />
-              <SortableHeader label="Code" field="code" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} />
+              <th className="w-10 px-3 py-3">
+                <input
+                  type="checkbox"
+                  className="rounded border-border cursor-pointer"
+                  checked={selectedIds.size === filtered.length && filtered.length > 0}
+                  onChange={toggleAll}
+                />
+              </th>
+              <SortableHeader
+                label="Name"
+                field="name"
+                sortBy={sortBy}
+                sortDir={sortDir}
+                onSort={handleSort}
+              />
+              <SortableHeader
+                label="Code"
+                field="code"
+                sortBy={sortBy}
+                sortDir={sortDir}
+                onSort={handleSort}
+              />
               <th className="text-left px-4 py-3 font-semibold">Description</th>
-              <SortableHeader label="Issues" field="transaction_count" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} textAlign="center" />
-              <SortableHeader label="Status" field="is_active" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} />
+              <SortableHeader
+                label="Issues"
+                field="transaction_count"
+                sortBy={sortBy}
+                sortDir={sortDir}
+                onSort={handleSort}
+                textAlign="center"
+              />
+              <SortableHeader
+                label="Status"
+                field="is_active"
+                sortBy={sortBy}
+                sortDir={sortDir}
+                onSort={handleSort}
+              />
               <th className="text-right px-4 py-3 font-semibold">Actions</th>
             </tr>
           </thead>
           <tbody>
             {loading && <TableSkeleton columns={hasRole('admin', 'manager') ? 7 : 6} />}
-            {!loading && filtered.map(dept => (
-              <tr key={dept.id} className={cn('border-b border-border/50 hover:bg-surface-alt/50', selectedIds.has(dept.id) && 'bg-primary-50/50 dark:bg-primary-500/5')}>
-                <td className="px-3 py-3"><input type="checkbox" className="rounded border-border cursor-pointer" checked={selectedIds.has(dept.id)} onChange={() => toggleOne(dept.id)} /></td>
-                <td className="px-4 py-3 font-medium">{dept.name}</td>
-                <td className="px-4 py-3">
-                  <span className="font-mono text-xs bg-surface-alt px-2 py-0.5 rounded">{dept.code}</span>
-                </td>
-                <td className="px-4 py-3 text-muted-foreground">{dept.description || '—'}</td>
-                <td className="px-4 py-3 text-center">
-                  <span className="inline-block px-2 py-0.5 rounded-full bg-surface-alt text-xs font-medium">
-                    {dept.transaction_count ?? 0}
-                  </span>
-                </td>
-                <td className="px-4 py-3">
-                  {dept.is_active
-                    ? <Badge variant="success">Active</Badge>
-                    : <Badge variant="secondary">Inactive</Badge>
-                  }
-                </td>
-                {hasRole('admin', 'manager') && (
-                  <td className="px-4 py-3 text-right">
-                    <div className="flex items-center justify-end gap-1">
-                      <Button variant="ghost" size="icon-sm" onClick={() => navigate(`/departments/${dept.id}`)} title="View details">
-                        <Eye className="size-4" />
-                      </Button>
-                      <Button variant="ghost" size="icon-sm" onClick={() => openDialog(dept)} title="Edit">
-                        <SquarePen className="size-4" />
-                      </Button>
-                      {showArchived && !dept.is_active && (
-                        <Button variant="ghost" size="icon-sm" onClick={() => handleRestore(dept.id)} className="text-success-500" title="Restore">
-                          <CheckCircle className="size-4" />
-                        </Button>
-                      )}
-                      {selectedIds.size === 0 && hasRole('admin') && (
-                        <Button variant="ghost" size="icon-sm" onClick={() => setDeleteId(dept.id)} className="text-error-500" title="Deactivate">
-                          <Trash2 className="size-4" />
-                        </Button>
-                      )}
-                    </div>
+            {!loading &&
+              filtered.map((dept) => (
+                <tr
+                  key={dept.id}
+                  className={cn(
+                    'border-b border-border/50 hover:bg-surface-alt/50',
+                    selectedIds.has(dept.id) && 'bg-primary-50/50 dark:bg-primary-500/5',
+                  )}
+                >
+                  <td className="px-3 py-3">
+                    <input
+                      type="checkbox"
+                      className="rounded border-border cursor-pointer"
+                      checked={selectedIds.has(dept.id)}
+                      onChange={() => toggleOne(dept.id)}
+                    />
                   </td>
-                )}
-              </tr>
-            ))}
+                  <td className="px-4 py-3 font-medium">{dept.name}</td>
+                  <td className="px-4 py-3">
+                    <span className="font-mono text-xs bg-surface-alt px-2 py-0.5 rounded">
+                      {dept.code}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3 text-muted-foreground">{dept.description || '—'}</td>
+                  <td className="px-4 py-3 text-center">
+                    <span className="inline-block px-2 py-0.5 rounded-full bg-surface-alt text-xs font-medium">
+                      {dept.transaction_count ?? 0}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3">
+                    {dept.is_active ? (
+                      <Badge variant="success">Active</Badge>
+                    ) : (
+                      <Badge variant="secondary">Inactive</Badge>
+                    )}
+                  </td>
+                  {hasRole('admin', 'manager') && (
+                    <td className="px-4 py-3 text-right">
+                      <div className="flex items-center justify-end gap-1">
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          onClick={() => navigate(`/departments/${dept.id}`)}
+                          title="View details"
+                        >
+                          <Eye className="size-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          onClick={() => openDialog(dept)}
+                          title="Edit"
+                        >
+                          <SquarePen className="size-4" />
+                        </Button>
+                        {showArchived && !dept.is_active && (
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            onClick={() => handleRestore(dept.id)}
+                            className="text-success-500"
+                            title="Restore"
+                          >
+                            <CheckCircle className="size-4" />
+                          </Button>
+                        )}
+                        {selectedIds.size === 0 && hasRole('admin') && (
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            onClick={() => setDeleteId(dept.id)}
+                            className="text-error-500"
+                            title="Deactivate"
+                          >
+                            <Trash2 className="size-4" />
+                          </Button>
+                        )}
+                      </div>
+                    </td>
+                  )}
+                </tr>
+              ))}
             {!loading && filtered.length === 0 && (
-              <tr><td colSpan={7} className="px-4 py-8 text-center text-muted-foreground">No departments found</td></tr>
+              <tr>
+                <td colSpan={7} className="px-4 py-8 text-center text-muted-foreground">
+                  No departments found
+                </td>
+              </tr>
             )}
           </tbody>
         </table>
@@ -275,7 +390,7 @@ export default function DepartmentList() {
               <Label>Name *</Label>
               <Input
                 value={form.name}
-                onChange={e => setForm({ ...form, name: e.target.value })}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
                 placeholder="e.g. Information Technology"
               />
             </div>
@@ -283,19 +398,21 @@ export default function DepartmentList() {
               <Label>Code *</Label>
               <Input
                 value={form.code}
-                onChange={e => setForm({ ...form, code: e.target.value.toUpperCase() })}
+                onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })}
                 placeholder="e.g. IT"
                 maxLength={50}
                 className="font-mono"
               />
-              <p className="text-xs text-muted-foreground mt-1">Short unique identifier (auto-uppercased)</p>
+              <p className="text-xs text-muted-foreground mt-1">
+                Short unique identifier (auto-uppercased)
+              </p>
             </div>
             <div>
               <Label>Description</Label>
               <textarea
                 rows={3}
                 value={form.description}
-                onChange={e => setForm({ ...form, description: e.target.value })}
+                onChange={(e) => setForm({ ...form, description: e.target.value })}
                 className="w-full px-3 py-2 rounded-lg border border-border bg-surface focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm resize-none"
               />
             </div>
@@ -304,11 +421,20 @@ export default function DepartmentList() {
                 <input
                   type="checkbox"
                   id="dept-active"
-                  checked={(form as DeptForm & { is_active?: boolean }).is_active ?? editItem.is_active}
-                  onChange={e => setForm({ ...form, ...(e.target.checked ? { is_active: true } : { is_active: false }) })}
+                  checked={
+                    (form as DeptForm & { is_active?: boolean }).is_active ?? editItem.is_active
+                  }
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      ...(e.target.checked ? { is_active: true } : { is_active: false }),
+                    })
+                  }
                   className="rounded"
                 />
-                <Label htmlFor="dept-active" className="text-sm">Active</Label>
+                <Label htmlFor="dept-active" className="text-sm">
+                  Active
+                </Label>
               </div>
             )}
           </div>
@@ -316,10 +442,7 @@ export default function DepartmentList() {
             <Button variant="outline" onClick={() => setDialogOpen(false)}>
               Cancel
             </Button>
-            <Button
-              onClick={handleSave}
-              disabled={!form.name || !form.code}
-            >
+            <Button onClick={handleSave} disabled={!form.name || !form.code}>
               {editItem ? 'Update Department' : 'Create Department'}
             </Button>
           </DialogFooter>
@@ -340,7 +463,6 @@ export default function DepartmentList() {
         onConfirm={handleBulkArchive}
         onCancel={() => setBulkDeleteConfirm(false)}
       />
-
 
       <PasswordConfirmGate />
     </div>

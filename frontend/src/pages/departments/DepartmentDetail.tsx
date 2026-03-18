@@ -5,7 +5,13 @@ import { ArrowLeft, Edit2, Package, AlertCircle, Clock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from '@/components/ui/dialog';
 import { formatDate } from '../../lib/date';
 import api from '../../services/api';
 import { usePasswordConfirm } from '../../hooks/usePasswordConfirm';
@@ -82,7 +88,7 @@ export default function DepartmentDetail() {
   };
 
   const handleEditSave = async () => {
-    if (!await confirm()) return;
+    if (!(await confirm())) return;
     setEditLoading(true);
     try {
       await api.put(`/departments/${id}`, editForm);
@@ -119,7 +125,9 @@ export default function DepartmentDetail() {
     );
   }
 
-  const statusColor = department.is_active ? 'text-success-600 dark:text-success-400' : 'text-muted-foreground';
+  const statusColor = department.is_active
+    ? 'text-success-600 dark:text-success-400'
+    : 'text-muted-foreground';
   const statusBg = department.is_active ? 'bg-success-50 dark:bg-success-500/10' : 'bg-muted/50';
 
   return (
@@ -143,15 +151,12 @@ export default function DepartmentDetail() {
                   {department.code}
                 </span>
               </h1>
-              <p className="text-sm text-muted-foreground mt-1">{department.transaction_count} transactions</p>
+              <p className="text-sm text-muted-foreground mt-1">
+                {department.transaction_count} transactions
+              </p>
             </div>
           </div>
-          <Button
-            variant="default"
-            size="sm"
-            onClick={handleEditOpen}
-            className="gap-2"
-          >
+          <Button variant="default" size="sm" onClick={handleEditOpen} className="gap-2">
             <Edit2 size={14} />
             Edit
           </Button>
@@ -167,7 +172,9 @@ export default function DepartmentDetail() {
             <div className="p-4 bg-warning-50 dark:bg-warning-500/10 border border-warning-200 dark:border-warning-500/30 rounded-lg flex gap-3">
               <AlertCircle className="h-5 w-5 shrink-0 mt-0.5 text-warning-600 dark:text-warning-400" />
               <div>
-                <p className="font-medium text-warning-900 dark:text-warning-200">Inactive Department</p>
+                <p className="font-medium text-warning-900 dark:text-warning-200">
+                  Inactive Department
+                </p>
                 <p className="text-sm text-warning-800 dark:text-warning-300 mt-0.5">
                   This department is archived and cannot issue new materials.
                 </p>
@@ -208,7 +215,9 @@ export default function DepartmentDetail() {
                       <th className="text-left px-5 py-3 font-semibold text-muted-foreground">
                         Material
                       </th>
-                      <th className="text-left px-5 py-3 font-semibold text-muted-foreground">SKU</th>
+                      <th className="text-left px-5 py-3 font-semibold text-muted-foreground">
+                        SKU
+                      </th>
                       <th className="text-right px-5 py-3 font-semibold text-muted-foreground">
                         Total Issued
                       </th>
@@ -227,7 +236,9 @@ export default function DepartmentDetail() {
                         className="border-b border-border hover:bg-muted/30 dark:hover:bg-muted/10 transition-colors cursor-pointer"
                         onClick={() => navigate(`/materials/${mat.material_id}`)}
                       >
-                        <td className="px-5 py-4 font-medium text-foreground">{mat.material_name}</td>
+                        <td className="px-5 py-4 font-medium text-foreground">
+                          {mat.material_name}
+                        </td>
                         <td className="px-5 py-4 text-muted-foreground">{mat.sku}</td>
                         <td className="text-right px-5 py-4 font-medium">
                           {mat.total_issued} {mat.unit}
@@ -238,11 +249,16 @@ export default function DepartmentDetail() {
                           </span>
                         </td>
                         <td className="px-5 py-4 text-muted-foreground text-sm">
-                          {formatDate(mat.last_issued, 'en-US', {
-                            month: 'short',
-                            day: 'numeric',
-                            year: 'numeric',
-                          }, 'Not available')}
+                          {formatDate(
+                            mat.last_issued,
+                            'en-US',
+                            {
+                              month: 'short',
+                              day: 'numeric',
+                              year: 'numeric',
+                            },
+                            'Not available',
+                          )}
                         </td>
                       </tr>
                     ))}
@@ -291,15 +307,24 @@ export default function DepartmentDetail() {
                         className="border-b border-border hover:bg-muted/30 dark:hover:bg-muted/10 transition-colors cursor-pointer"
                         onClick={() => navigate(`/transactions/${txn.id}`)}
                       >
-                        <td className="px-5 py-4 font-medium text-foreground">{txn.material_name}</td>
-                        <td className="text-right px-5 py-4 font-semibold text-foreground">{txn.quantity}</td>
+                        <td className="px-5 py-4 font-medium text-foreground">
+                          {txn.material_name}
+                        </td>
+                        <td className="text-right px-5 py-4 font-semibold text-foreground">
+                          {txn.quantity}
+                        </td>
                         <td className="px-5 py-4 text-muted-foreground">{txn.performer_name}</td>
                         <td className="px-5 py-4 text-muted-foreground text-sm">
-                          {formatDate(txn.created_at, 'en-US', {
-                            month: 'short',
-                            day: 'numeric',
-                            year: 'numeric',
-                          }, 'Not available')}
+                          {formatDate(
+                            txn.created_at,
+                            'en-US',
+                            {
+                              month: 'short',
+                              day: 'numeric',
+                              year: 'numeric',
+                            },
+                            'Not available',
+                          )}
                         </td>
                       </tr>
                     ))}
@@ -328,7 +353,9 @@ export default function DepartmentDetail() {
                 <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">
                   Status
                 </p>
-                <div className={`inline-block px-3 py-1 rounded-full text-sm font-medium ${statusBg} ${statusColor}`}>
+                <div
+                  className={`inline-block px-3 py-1 rounded-full text-sm font-medium ${statusBg} ${statusColor}`}
+                >
                   {department.is_active ? 'Active' : 'Inactive'}
                 </div>
               </div>
@@ -338,7 +365,9 @@ export default function DepartmentDetail() {
           {/* Statistics card */}
           <div className="grid grid-cols-2 gap-4">
             <div className="bg-surface dark:bg-surface/50 border border-border rounded-lg p-5 text-center">
-              <p className="text-3xl font-bold text-primary-500">{department.issued_materials.length}</p>
+              <p className="text-3xl font-bold text-primary-500">
+                {department.issued_materials.length}
+              </p>
               <p className="text-xs text-muted-foreground mt-2 uppercase tracking-wide font-medium">
                 Materials Issued
               </p>
@@ -360,21 +389,31 @@ export default function DepartmentDetail() {
               <div>
                 <p className="text-xs text-muted-foreground mb-1">Created</p>
                 <p className="text-foreground font-medium">
-                  {formatDate(department.created_at, 'en-US', {
-                    year: 'numeric',
-                    month: 'short',
-                    day: 'numeric',
-                  }, 'Not available')}
+                  {formatDate(
+                    department.created_at,
+                    'en-US',
+                    {
+                      year: 'numeric',
+                      month: 'short',
+                      day: 'numeric',
+                    },
+                    'Not available',
+                  )}
                 </p>
               </div>
               <div>
                 <p className="text-xs text-muted-foreground mb-1">Updated</p>
                 <p className="text-foreground font-medium">
-                  {formatDate(department.updated_at, 'en-US', {
-                    year: 'numeric',
-                    month: 'short',
-                    day: 'numeric',
-                  }, 'Not available')}
+                  {formatDate(
+                    department.updated_at,
+                    'en-US',
+                    {
+                      year: 'numeric',
+                      month: 'short',
+                      day: 'numeric',
+                    },
+                    'Not available',
+                  )}
                 </p>
               </div>
             </div>

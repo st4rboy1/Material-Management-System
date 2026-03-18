@@ -6,19 +6,21 @@ interface ThemeContextType {
   toggleTheme: () => void;
 }
 
-const ThemeContext = createContext<ThemeContextType>({ 
-  mode: 'light', 
+const ThemeContext = createContext<ThemeContextType>({
+  mode: 'light',
   toggleTheme: () => {},
 });
 
 export const useThemeContext = () => useContext(ThemeContext);
 
-interface Props { children: ReactNode }
+interface Props {
+  children: ReactNode;
+}
 
 export const ThemeContextProvider: React.FC<Props> = ({ children }) => {
   const [mode, setMode] = useState<ThemeMode>(() => {
     const saved = localStorage.getItem('mms_theme') || localStorage.getItem('mms_theme_mode');
-    return (saved === 'dark' || saved === 'light') ? saved : 'light';
+    return saved === 'dark' || saved === 'light' ? saved : 'light';
   });
 
   useEffect(() => {
@@ -26,7 +28,7 @@ export const ThemeContextProvider: React.FC<Props> = ({ children }) => {
     localStorage.setItem('mms_theme', mode);
   }, [mode]);
 
-  const toggleTheme = () => setMode(prev => prev === 'light' ? 'dark' : 'light');
+  const toggleTheme = () => setMode((prev) => (prev === 'light' ? 'dark' : 'light'));
 
   return <ThemeContext.Provider value={{ mode, toggleTheme }}>{children}</ThemeContext.Provider>;
 };

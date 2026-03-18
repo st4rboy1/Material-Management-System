@@ -69,9 +69,7 @@ describe('POST /api/auth/login', () => {
   });
 
   it('returns 400 when email is missing', async () => {
-    const res = await request(app)
-      .post('/api/auth/login')
-      .send({ password: 'Password1!' });
+    const res = await request(app).post('/api/auth/login').send({ password: 'Password1!' });
 
     expect(res.status).toBe(400);
   });
@@ -99,9 +97,7 @@ describe('GET /api/auth/me', () => {
     // Auth middleware + getMe both call prisma.user.findUnique
     prisma.user.findUnique.mockResolvedValue(user);
 
-    const res = await request(app)
-      .get('/api/auth/me')
-      .set(authHeader());
+    const res = await request(app).get('/api/auth/me').set(authHeader());
 
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({ username: 'testadmin' });

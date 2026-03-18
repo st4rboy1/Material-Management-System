@@ -38,7 +38,14 @@ router.get('/:id', auth, validators.idParam, validate, poController.getById);
  *     tags: [Purchase Orders]
  *     summary: Create purchase order (Admin/Manager)
  */
-router.post('/', auth, roleCheck('admin', 'manager'), validators.createPurchaseOrder, validate, poController.create);
+router.post(
+  '/',
+  auth,
+  roleCheck('admin', 'manager'),
+  validators.createPurchaseOrder,
+  validate,
+  poController.create,
+);
 
 /**
  * @swagger
@@ -47,7 +54,14 @@ router.post('/', auth, roleCheck('admin', 'manager'), validators.createPurchaseO
  *     tags: [Purchase Orders]
  *     summary: Update pending purchase order (Admin/Manager)
  */
-router.put('/:id', auth, roleCheck('admin', 'manager'), validators.updatePurchaseOrder, validate, poController.update);
+router.put(
+  '/:id',
+  auth,
+  roleCheck('admin', 'manager'),
+  validators.updatePurchaseOrder,
+  validate,
+  poController.update,
+);
 
 /**
  * @swagger
@@ -56,7 +70,14 @@ router.put('/:id', auth, roleCheck('admin', 'manager'), validators.updatePurchas
  *     tags: [Purchase Orders]
  *     summary: Approve purchase order and update stock (Admin/Manager)
  */
-router.put('/:id/approve', auth, roleCheck('admin', 'manager'), validators.idParam, validate, poController.approve);
+router.put(
+  '/:id/approve',
+  auth,
+  roleCheck('admin', 'manager'),
+  validators.idParam,
+  validate,
+  poController.approve,
+);
 
 /**
  * @swagger
@@ -65,7 +86,14 @@ router.put('/:id/approve', auth, roleCheck('admin', 'manager'), validators.idPar
  *     tags: [Purchase Orders]
  *     summary: Reject purchase order (Admin/Manager)
  */
-router.put('/:id/reject', auth, roleCheck('admin', 'manager'), validators.idParam, validate, poController.reject);
+router.put(
+  '/:id/reject',
+  auth,
+  roleCheck('admin', 'manager'),
+  validators.idParam,
+  validate,
+  poController.reject,
+);
 
 /**
  * @swagger
@@ -74,7 +102,14 @@ router.put('/:id/reject', auth, roleCheck('admin', 'manager'), validators.idPara
  *     tags: [Purchase Orders]
  *     summary: Mark approved purchase order as received (Admin/Manager)
  */
-router.put('/:id/receive', auth, roleCheck('admin', 'manager'), validators.idParam, validate, poController.receive);
+router.put(
+  '/:id/receive',
+  auth,
+  roleCheck('admin', 'manager'),
+  validators.idParam,
+  validate,
+  poController.receive,
+);
 
 /**
  * @swagger
@@ -83,7 +118,14 @@ router.put('/:id/receive', auth, roleCheck('admin', 'manager'), validators.idPar
  *     tags: [Purchase Orders]
  *     summary: Cancel pending purchase order (Admin/Manager)
  */
-router.put('/:id/cancel', auth, roleCheck('admin', 'manager'), validators.idParam, validate, poController.cancel);
+router.put(
+  '/:id/cancel',
+  auth,
+  roleCheck('admin', 'manager'),
+  validators.idParam,
+  validate,
+  poController.cancel,
+);
 
 /**
  * @swagger
@@ -113,6 +155,13 @@ router.patch('/:id', auth, roleCheck('admin'), validators.idParam, validate, poC
  *     responses:
  *       200: { description: Purchase order restored }
  */
-router.put('/:id/restore', auth, roleCheck('admin'), validators.idParam, validate, poController.restore);
+router.put(
+  '/:id/restore',
+  auth,
+  roleCheck('admin'),
+  validators.idParam,
+  validate,
+  poController.restore,
+);
 
 module.exports = router;

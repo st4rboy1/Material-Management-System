@@ -50,7 +50,14 @@ export default function AppRoutes() {
       <Routes>
         <Route path="/login" element={user ? <Navigate to="/" /> : <Login />} />
         <Route path="/register" element={<Navigate to="/login" replace />} />
-        <Route path="/" element={<PrivateRoute><MainLayout /></PrivateRoute>}>
+        <Route
+          path="/"
+          element={
+            <PrivateRoute>
+              <MainLayout />
+            </PrivateRoute>
+          }
+        >
           <Route index element={<Dashboard />} />
           <Route path="materials" element={<MaterialList />} />
           <Route path="materials/:id" element={<MaterialDetail />} />
@@ -62,13 +69,62 @@ export default function AppRoutes() {
           <Route path="transactions/:id" element={<TransactionDetail />} />
           <Route path="purchase-orders" element={<PurchaseOrderList />} />
           <Route path="purchase-orders/:id" element={<PurchaseOrderDetail />} />
-          <Route path="warehouses" element={<PrivateRoute roles={['admin', 'manager']}><WarehouseList /></PrivateRoute>} />
-          <Route path="warehouses/:id" element={<PrivateRoute roles={['admin', 'manager']}><WarehouseDetail /></PrivateRoute>} />
-          <Route path="departments" element={<PrivateRoute roles={['admin', 'manager']}><DepartmentList /></PrivateRoute>} />
-          <Route path="departments/:id" element={<PrivateRoute roles={['admin', 'manager']}><DepartmentDetail /></PrivateRoute>} />
-          <Route path="users" element={<PrivateRoute roles={['admin', 'manager']}><UserList /></PrivateRoute>} />
-          <Route path="audit" element={<PrivateRoute roles={['admin']}><AuditLog /></PrivateRoute>} />
-          <Route path="settings" element={<PrivateRoute roles={['admin']}><Settings /></PrivateRoute>} />
+          <Route
+            path="warehouses"
+            element={
+              <PrivateRoute roles={['admin', 'manager']}>
+                <WarehouseList />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="warehouses/:id"
+            element={
+              <PrivateRoute roles={['admin', 'manager']}>
+                <WarehouseDetail />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="departments"
+            element={
+              <PrivateRoute roles={['admin', 'manager']}>
+                <DepartmentList />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="departments/:id"
+            element={
+              <PrivateRoute roles={['admin', 'manager']}>
+                <DepartmentDetail />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="users"
+            element={
+              <PrivateRoute roles={['admin', 'manager']}>
+                <UserList />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="audit"
+            element={
+              <PrivateRoute roles={['admin']}>
+                <AuditLog />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="settings"
+            element={
+              <PrivateRoute roles={['admin']}>
+                <Settings />
+              </PrivateRoute>
+            }
+          />
           <Route path="profile" element={<Profile />} />
           <Route path="change-password" element={<Navigate to="/profile" replace />} />
         </Route>

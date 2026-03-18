@@ -18,7 +18,11 @@ interface PasswordConfirmDialogProps {
   onCancel: () => void;
 }
 
-export default function PasswordConfirmDialog({ open, onSuccess, onCancel }: PasswordConfirmDialogProps) {
+export default function PasswordConfirmDialog({
+  open,
+  onSuccess,
+  onCancel,
+}: PasswordConfirmDialogProps) {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
@@ -57,7 +61,12 @@ export default function PasswordConfirmDialog({ open, onSuccess, onCancel }: Pas
   };
 
   return (
-    <Dialog open={open} onOpenChange={(isOpen) => { if (!isOpen) handleCancel(); }}>
+    <Dialog
+      open={open}
+      onOpenChange={(isOpen) => {
+        if (!isOpen) handleCancel();
+      }}
+    >
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
           <DialogTitle>Confirm Your Password</DialogTitle>
@@ -68,7 +77,10 @@ export default function PasswordConfirmDialog({ open, onSuccess, onCancel }: Pas
             <Input
               type={showPassword ? 'text' : 'password'}
               value={password}
-              onChange={e => { setPassword(e.target.value); setError(''); }}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                setError('');
+              }}
               onKeyDown={handleKeyDown}
               placeholder="Your password"
               autoFocus
@@ -76,7 +88,7 @@ export default function PasswordConfirmDialog({ open, onSuccess, onCancel }: Pas
             />
             <button
               type="button"
-              onClick={() => setShowPassword(v => !v)}
+              onClick={() => setShowPassword((v) => !v)}
               className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
               tabIndex={-1}
             >
@@ -86,7 +98,9 @@ export default function PasswordConfirmDialog({ open, onSuccess, onCancel }: Pas
           {error && <p className="text-xs text-error-500">{error}</p>}
         </div>
         <DialogFooter className="gap-2 sm:gap-0">
-          <Button variant="outline" onClick={handleCancel} disabled={loading}>Cancel</Button>
+          <Button variant="outline" onClick={handleCancel} disabled={loading}>
+            Cancel
+          </Button>
           <Button onClick={handleConfirm} disabled={loading}>
             {loading && <Loader2 className="animate-spin" size={16} />}
             Confirm

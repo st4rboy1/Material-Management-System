@@ -5,7 +5,13 @@ import { ArrowLeft, Edit2, Package, AlertCircle, MapPin, User } from 'lucide-rea
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from '@/components/ui/dialog';
 import api from '../../services/api';
 import { usePasswordConfirm } from '../../hooks/usePasswordConfirm';
 
@@ -136,7 +142,7 @@ export default function WarehouseDetail() {
   };
 
   const handleEditSave = async () => {
-    if (!await confirm()) return;
+    if (!(await confirm())) return;
     setEditLoading(true);
     try {
       const payload: any = { ...editForm };
@@ -181,9 +187,13 @@ export default function WarehouseDetail() {
     );
   }
 
-  const statusColor = warehouse.is_active ? 'text-success-600 dark:text-success-400' : 'text-muted-foreground';
+  const statusColor = warehouse.is_active
+    ? 'text-success-600 dark:text-success-400'
+    : 'text-muted-foreground';
   const statusBg = warehouse.is_active ? 'bg-success-50 dark:bg-success-500/10' : 'bg-muted/50';
-  const capacityPercent = warehouse.capacity ? (warehouse.total_items / warehouse.capacity) * 100 : null;
+  const capacityPercent = warehouse.capacity
+    ? (warehouse.total_items / warehouse.capacity) * 100
+    : null;
 
   return (
     <div className="min-h-screen bg-background dark:bg-background">
@@ -211,12 +221,7 @@ export default function WarehouseDetail() {
               </p>
             </div>
           </div>
-          <Button
-            variant="default"
-            size="sm"
-            onClick={handleEditOpen}
-            className="gap-2"
-          >
+          <Button variant="default" size="sm" onClick={handleEditOpen} className="gap-2">
             <Edit2 size={14} />
             Edit
           </Button>
@@ -232,7 +237,9 @@ export default function WarehouseDetail() {
             <div className="p-4 bg-warning-50 dark:bg-warning-500/10 border border-warning-200 dark:border-warning-500/30 rounded-lg flex gap-3">
               <AlertCircle className="h-5 w-5 shrink-0 mt-0.5 text-warning-600 dark:text-warning-400" />
               <div>
-                <p className="font-medium text-warning-900 dark:text-warning-200">Inactive Warehouse</p>
+                <p className="font-medium text-warning-900 dark:text-warning-200">
+                  Inactive Warehouse
+                </p>
                 <p className="text-sm text-warning-800 dark:text-warning-300 mt-0.5">
                   This warehouse is archived and cannot receive new materials.
                 </p>
@@ -282,18 +289,21 @@ export default function WarehouseDetail() {
                       {warehouse.total_items} / {warehouse.capacity} units
                     </p>
                   </div>
-                  <p className={`text-2xl font-bold ${capacityPercent! > 80 ? 'text-destructive' : capacityPercent! > 60 ? 'text-warning-600' : 'text-success-600'}`}>
+                  <p
+                    className={`text-2xl font-bold ${capacityPercent! > 80 ? 'text-destructive' : capacityPercent! > 60 ? 'text-warning-600' : 'text-success-600'}`}
+                  >
                     {capacityPercent?.toFixed(1)}%
                   </p>
                 </div>
                 <div className="w-full bg-muted/30 dark:bg-muted/10 rounded-full h-3 overflow-hidden">
                   <div
-                    className={`h-full rounded-full transition-all ${capacityPercent! > 80
+                    className={`h-full rounded-full transition-all ${
+                      capacityPercent! > 80
                         ? 'bg-destructive'
                         : capacityPercent! > 60
                           ? 'bg-warning-500'
                           : 'bg-success-600'
-                      }`}
+                    }`}
                     style={{ width: `${Math.min(capacityPercent || 0, 100)}%` }}
                   />
                 </div>
@@ -322,7 +332,9 @@ export default function WarehouseDetail() {
                       <th className="text-left px-5 py-3 font-semibold text-muted-foreground">
                         Material
                       </th>
-                      <th className="text-left px-5 py-3 font-semibold text-muted-foreground">SKU</th>
+                      <th className="text-left px-5 py-3 font-semibold text-muted-foreground">
+                        SKU
+                      </th>
                       <th className="text-left px-5 py-3 font-semibold text-muted-foreground">
                         Location
                       </th>
@@ -346,7 +358,9 @@ export default function WarehouseDetail() {
                       >
                         <td className="px-5 py-4 font-medium text-foreground">{mat.name}</td>
                         <td className="px-5 py-4 text-muted-foreground">{mat.sku}</td>
-                        <td className="px-5 py-4 text-sm text-muted-foreground">{mat.warehouse_location}</td>
+                        <td className="px-5 py-4 text-sm text-muted-foreground">
+                          {mat.warehouse_location}
+                        </td>
                         <td className="px-5 py-4 text-muted-foreground">{mat.category_name}</td>
                         <td className="text-right px-5 py-4">
                           <span className={mat.is_low_stock ? 'text-destructive font-medium' : ''}>
@@ -355,10 +369,11 @@ export default function WarehouseDetail() {
                         </td>
                         <td className="text-center px-5 py-4">
                           <span
-                            className={`inline-block px-2 py-1 rounded text-xs font-medium ${mat.is_low_stock
+                            className={`inline-block px-2 py-1 rounded text-xs font-medium ${
+                              mat.is_low_stock
                                 ? 'bg-destructive/10 dark:bg-destructive/20 text-destructive'
                                 : 'bg-success/10 dark:bg-success/20 text-success-600'
-                              }`}
+                            }`}
                           >
                             {mat.is_low_stock ? 'Low' : 'OK'}
                           </span>
@@ -390,7 +405,9 @@ export default function WarehouseDetail() {
                 <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">
                   Status
                 </p>
-                <div className={`inline-block px-3 py-1 rounded-full text-sm font-medium ${statusBg} ${statusColor}`}>
+                <div
+                  className={`inline-block px-3 py-1 rounded-full text-sm font-medium ${statusBg} ${statusColor}`}
+                >
                   {warehouse.is_active ? 'Active' : 'Inactive'}
                 </div>
               </div>
@@ -406,7 +423,9 @@ export default function WarehouseDetail() {
               </p>
             </div>
             <div className="bg-surface dark:bg-surface/50 border border-border rounded-lg p-5 text-center">
-              <p className={`text-3xl font-bold ${warehouse.low_stock_count > 0 ? 'text-destructive' : 'text-success-600'}`}>
+              <p
+                className={`text-3xl font-bold ${warehouse.low_stock_count > 0 ? 'text-destructive' : 'text-success-600'}`}
+              >
                 {warehouse.low_stock_count}
               </p>
               <p className="text-xs text-muted-foreground mt-2 uppercase tracking-wide font-medium">

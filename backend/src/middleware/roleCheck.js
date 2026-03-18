@@ -8,7 +8,7 @@ const roleCheck = (...allowedRoles) => {
       return res.status(403).json({
         error: 'Access denied. Insufficient permissions.',
         required: allowedRoles,
-        current: req.user.role
+        current: req.user.role,
       });
     }
 

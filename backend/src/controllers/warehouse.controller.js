@@ -28,7 +28,7 @@ exports.getAll = async (req, res, next) => {
     });
 
     // Get total stock per warehouse
-    const warehouseIds = warehouses.map(w => w.id);
+    const warehouseIds = warehouses.map((w) => w.id);
     const stockAgg = await prisma.material.groupBy({
       by: ['warehouseId'],
       where: { warehouseId: { in: warehouseIds }, isActive: true },
@@ -37,18 +37,28 @@ exports.getAll = async (req, res, next) => {
     const stockMap = {};
     for (const s of stockAgg) stockMap[s.warehouseId] = s._sum.quantity || 0;
 
-    const rows = warehouses.map(w => ({
-      id: w.id, name: w.name, code: w.code,
-      address: w.address, city: w.city, state: w.state, country: w.country,
-      capacity: w.capacity, manager_id: w.managerId,
-      is_active: w.isActive, created_at: w.createdAt, updated_at: w.updatedAt,
+    const rows = warehouses.map((w) => ({
+      id: w.id,
+      name: w.name,
+      code: w.code,
+      address: w.address,
+      city: w.city,
+      state: w.state,
+      country: w.country,
+      capacity: w.capacity,
+      manager_id: w.managerId,
+      is_active: w.isActive,
+      created_at: w.createdAt,
+      updated_at: w.updatedAt,
       manager_name: w.manager ? w.manager.firstName + ' ' + w.manager.lastName : null,
       material_count: w._count.materials,
       total_stock: stockMap[w.id] || 0,
     }));
 
     res.json(rows);
-  } catch (err) { next(err); }
+  } catch (err) {
+    next(err);
+  }
 };
 
 // GET /api/warehouses/:id
@@ -61,13 +71,23 @@ exports.getById = async (req, res, next) => {
     if (!w) return res.status(404).json({ error: 'Warehouse not found.' });
 
     res.json({
-      id: w.id, name: w.name, code: w.code,
-      address: w.address, city: w.city, state: w.state, country: w.country,
-      capacity: w.capacity, manager_id: w.managerId,
-      is_active: w.isActive, created_at: w.createdAt, updated_at: w.updatedAt,
+      id: w.id,
+      name: w.name,
+      code: w.code,
+      address: w.address,
+      city: w.city,
+      state: w.state,
+      country: w.country,
+      capacity: w.capacity,
+      manager_id: w.managerId,
+      is_active: w.isActive,
+      created_at: w.createdAt,
+      updated_at: w.updatedAt,
       manager_name: w.manager ? w.manager.firstName + ' ' + w.manager.lastName : null,
     });
-  } catch (err) { next(err); }
+  } catch (err) {
+    next(err);
+  }
 };
 
 // GET /api/warehouses/:id/materials
@@ -89,11 +109,15 @@ exports.getMaterials = async (req, res, next) => {
       orderBy: { name: 'asc' },
     });
 
-    const rows = materials.map(m => ({
-      id: m.id, name: m.name, sku: m.sku, barcode: m.barcode,
+    const rows = materials.map((m) => ({
+      id: m.id,
+      name: m.name,
+      sku: m.sku,
+      barcode: m.barcode,
       quantity: parseFloat(m.quantity),
       minimum_stock: parseFloat(m.minimumStock),
-      unit: m.unit, unit_price: parseFloat(m.unitPrice),
+      unit: m.unit,
+      unit_price: parseFloat(m.unitPrice),
       warehouse_location: m.warehouseLocation,
       is_low_stock: parseFloat(m.quantity) <= parseFloat(m.minimumStock),
       category_name: m.category?.name || null,
@@ -116,9 +140,11 @@ exports.getMaterials = async (req, res, next) => {
       manager_name: wh.manager ? wh.manager.firstName + ' ' + wh.manager.lastName : null,
       materials: rows,
       total_items: rows.length,
-      low_stock_count: rows.filter(r => r.is_low_stock).length,
+      low_stock_count: rows.filter((r) => r.is_low_stock).length,
     });
-  } catch (err) { next(err); }
+  } catch (err) {
+    next(err);
+  }
 };
 
 // POST /api/warehouses
@@ -126,11 +152,22 @@ exports.create = async (req, res, next) => {
   try {
     const { name, code, address, city, state, country, capacity, manager_id } = req.body;
     const warehouse = await prisma.warehouse.create({
-      data: { name, code, address, city, state, country: country || 'USA', capacity, managerId: manager_id || undefined },
+      data: {
+        name,
+        code,
+        address,
+        city,
+        state,
+        country: country || 'USA',
+        capacity,
+        managerId: manager_id || undefined,
+      },
     });
     await auditLog(req.user.id, 'CREATE', 'warehouse', warehouse.id, null, warehouse, req);
     res.status(201).json({ message: 'Warehouse created.', warehouse });
-  } catch (err) { next(err); }
+  } catch (err) {
+    next(err);
+  }
 };
 
 // PUT /api/warehouses/:id
@@ -141,20 +178,29 @@ exports.update = async (req, res, next) => {
     if (!existing) return res.status(404).json({ error: 'Warehouse not found.' });
 
     const fieldMap = {
-      name: 'name', code: 'code', address: 'address', city: 'city',
-      state: 'state', country: 'country', capacity: 'capacity',
-      manager_id: 'managerId', is_active: 'isActive',
+      name: 'name',
+      code: 'code',
+      address: 'address',
+      city: 'city',
+      state: 'state',
+      country: 'country',
+      capacity: 'capacity',
+      manager_id: 'managerId',
+      is_active: 'isActive',
     };
     const data = {};
     for (const [k, v] of Object.entries(fieldMap)) {
       if (req.body[k] !== undefined) data[v] = req.body[k];
     }
-    if (Object.keys(data).length === 0) return res.status(400).json({ error: 'No fields to update.' });
+    if (Object.keys(data).length === 0)
+      return res.status(400).json({ error: 'No fields to update.' });
 
     const updated = await prisma.warehouse.update({ where: { id: parseInt(id) }, data });
     await auditLog(req.user.id, 'UPDATE', 'warehouse', id, existing, updated, req);
     res.json({ message: 'Warehouse updated.', warehouse: updated });
-  } catch (err) { next(err); }
+  } catch (err) {
+    next(err);
+  }
 };
 
 // DELETE /api/warehouses/:id
@@ -164,7 +210,8 @@ exports.archive = async (req, res, next) => {
     const matCount = await prisma.material.count({
       where: { warehouseId: parseInt(id), isActive: true },
     });
-    if (matCount > 0) return res.status(400).json({ error: 'Cannot archive warehouse with active materials.' });
+    if (matCount > 0)
+      return res.status(400).json({ error: 'Cannot archive warehouse with active materials.' });
 
     const result = await prisma.warehouse.updateMany({
       where: { id: parseInt(id) },
@@ -174,7 +221,9 @@ exports.archive = async (req, res, next) => {
 
     await auditLog(req.user.id, 'ARCHIVE', 'warehouse', id, null, null, req);
     res.json({ message: 'Warehouse archived.' });
-  } catch (err) { next(err); }
+  } catch (err) {
+    next(err);
+  }
 };
 
 // PUT /api/warehouses/:id/restore
@@ -191,5 +240,7 @@ exports.restore = async (req, res, next) => {
 
     await auditLog(req.user.id, 'RESTORE', 'warehouse', id, warehouse, updated, req);
     res.json({ message: 'Warehouse restored.' });
-  } catch (err) { next(err); }
+  } catch (err) {
+    next(err);
+  }
 };

@@ -42,18 +42,22 @@ describe('Auth Controller', () => {
       prisma.user.update.mockResolvedValue(validUser);
       auditLog.mockResolvedValue(undefined);
 
-      const { req, res, next } = mockReqResNext({ email: 'admin@test.com', password: 'password123' });
+      const { req, res, next } = mockReqResNext({
+        email: 'admin@test.com',
+        password: 'password123',
+      });
       await authController.login(req, res, next);
 
-      expect(res.json).toHaveBeenCalledWith(
-        expect.objectContaining({ token: expect.any(String) })
-      );
+      expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ token: expect.any(String) }));
     });
 
     it('returns 401 on wrong password', async () => {
       prisma.user.findUnique.mockResolvedValue(validUser);
 
-      const { req, res, next } = mockReqResNext({ email: 'admin@test.com', password: 'wrongpassword' });
+      const { req, res, next } = mockReqResNext({
+        email: 'admin@test.com',
+        password: 'wrongpassword',
+      });
       await authController.login(req, res, next);
 
       expect(res.status).toHaveBeenCalledWith(401);
@@ -63,7 +67,10 @@ describe('Auth Controller', () => {
     it('returns 401 when user not found', async () => {
       prisma.user.findUnique.mockResolvedValue(null);
 
-      const { req, res, next } = mockReqResNext({ email: 'nobody@test.com', password: 'password123' });
+      const { req, res, next } = mockReqResNext({
+        email: 'nobody@test.com',
+        password: 'password123',
+      });
       await authController.login(req, res, next);
 
       expect(res.status).toHaveBeenCalledWith(401);
@@ -72,7 +79,10 @@ describe('Auth Controller', () => {
     it('returns 403 for inactive user', async () => {
       prisma.user.findUnique.mockResolvedValue({ ...validUser, isActive: false });
 
-      const { req, res, next } = mockReqResNext({ email: 'admin@test.com', password: 'password123' });
+      const { req, res, next } = mockReqResNext({
+        email: 'admin@test.com',
+        password: 'password123',
+      });
       await authController.login(req, res, next);
 
       expect(res.status).toHaveBeenCalledWith(403);
@@ -82,7 +92,10 @@ describe('Auth Controller', () => {
       const dbError = new Error('DB connection failed');
       prisma.user.findUnique.mockRejectedValue(dbError);
 
-      const { req, res, next } = mockReqResNext({ email: 'admin@test.com', password: 'password123' });
+      const { req, res, next } = mockReqResNext({
+        email: 'admin@test.com',
+        password: 'password123',
+      });
       await authController.login(req, res, next);
 
       expect(next).toHaveBeenCalledWith(dbError);
@@ -92,9 +105,15 @@ describe('Auth Controller', () => {
   describe('getMe', () => {
     it('returns current user profile', async () => {
       const user = {
-        id: 'user-uuid-123', username: 'testadmin', email: 'admin@test.com',
-        firstName: 'Test', lastName: 'Admin', isActive: true, lastLogin: null,
-        createdAt: new Date(), updatedAt: new Date(),
+        id: 'user-uuid-123',
+        username: 'testadmin',
+        email: 'admin@test.com',
+        firstName: 'Test',
+        lastName: 'Admin',
+        isActive: true,
+        lastLogin: null,
+        createdAt: new Date(),
+        updatedAt: new Date(),
         role: { id: 1, name: 'admin' },
       };
       prisma.user.findUnique.mockResolvedValue(user);

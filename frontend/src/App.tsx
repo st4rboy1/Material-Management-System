@@ -8,7 +8,11 @@ import AppRoutes from './routes';
 export default function App(): React.ReactElement {
   return (
     <ThemeContextProvider>
-      <SnackbarProvider maxSnack={3} anchorOrigin={{ vertical: 'top', horizontal: 'right' }} autoHideDuration={4000}>
+      <SnackbarProvider
+        maxSnack={3}
+        anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
+        autoHideDuration={4000}
+      >
         <AuthProvider>
           <BrowserRouter>
             <AppRoutes />

@@ -5,7 +5,13 @@ import { ArrowLeft, Edit2, Package, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import api from '../../services/api';
 import { usePasswordConfirm } from '../../hooks/usePasswordConfirm';
@@ -91,13 +97,17 @@ export default function CategoryDetail() {
 
   const handleEditOpen = () => {
     if (category) {
-      setEditForm({ name: category.name, description: category.description || '', color: category.color || '' });
+      setEditForm({
+        name: category.name,
+        description: category.description || '',
+        color: category.color || '',
+      });
       setEditDialogOpen(true);
     }
   };
 
   const handleEditSave = async () => {
-    if (!await confirm()) return;
+    if (!(await confirm())) return;
     setEditLoading(true);
     try {
       await api.put(`/categories/${id}`, editForm);
@@ -113,7 +123,9 @@ export default function CategoryDetail() {
         .catch(() => enqueueSnackbar('Failed to refresh category', { variant: 'error' }));
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { error?: string } } };
-      enqueueSnackbar(axiosErr.response?.data?.error || 'Failed to update category', { variant: 'error' });
+      enqueueSnackbar(axiosErr.response?.data?.error || 'Failed to update category', {
+        variant: 'error',
+      });
     } finally {
       setEditLoading(false);
     }
@@ -136,7 +148,9 @@ export default function CategoryDetail() {
   }
 
   const colorDot = category.color || '#6B7280';
-  const statusColor = category.is_active ? 'text-success-600 dark:text-success-400' : 'text-muted-foreground';
+  const statusColor = category.is_active
+    ? 'text-success-600 dark:text-success-400'
+    : 'text-muted-foreground';
   const statusBg = category.is_active ? 'bg-success-50 dark:bg-success-500/10' : 'bg-muted/50';
 
   return (
@@ -165,12 +179,7 @@ export default function CategoryDetail() {
               <p className="text-sm text-muted-foreground mt-1">Category details & materials</p>
             </div>
           </div>
-          <Button
-            variant="default"
-            size="sm"
-            onClick={handleEditOpen}
-            className="gap-2"
-          >
+          <Button variant="default" size="sm" onClick={handleEditOpen} className="gap-2">
             <Edit2 size={14} />
             Edit
           </Button>
@@ -186,7 +195,9 @@ export default function CategoryDetail() {
             <div className="p-4 bg-warning-50 dark:bg-warning-500/10 border border-warning-200 dark:border-warning-500/30 rounded-lg flex gap-3">
               <AlertCircle className="h-5 w-5 shrink-0 mt-0.5 text-warning-600 dark:text-warning-400" />
               <div>
-                <p className="font-medium text-warning-900 dark:text-warning-200">Inactive Category</p>
+                <p className="font-medium text-warning-900 dark:text-warning-200">
+                  Inactive Category
+                </p>
                 <p className="text-sm text-warning-800 dark:text-warning-300 mt-0.5">
                   This category is archived and cannot be assigned to new materials.
                 </p>
@@ -227,7 +238,9 @@ export default function CategoryDetail() {
                       <th className="text-left px-5 py-3 font-semibold text-muted-foreground">
                         Material
                       </th>
-                      <th className="text-left px-5 py-3 font-semibold text-muted-foreground">SKU</th>
+                      <th className="text-left px-5 py-3 font-semibold text-muted-foreground">
+                        SKU
+                      </th>
                       <th className="text-left px-5 py-3 font-semibold text-muted-foreground">
                         Warehouse
                       </th>
@@ -262,10 +275,11 @@ export default function CategoryDetail() {
                         </td>
                         <td className="text-center px-5 py-4">
                           <span
-                            className={`inline-block px-2 py-1 rounded text-xs font-medium ${mat.is_low_stock
+                            className={`inline-block px-2 py-1 rounded text-xs font-medium ${
+                              mat.is_low_stock
                                 ? 'bg-destructive/10 dark:bg-destructive/20 text-destructive'
                                 : 'bg-success/10 dark:bg-success/20 text-success-600'
-                              }`}
+                            }`}
                           >
                             {mat.is_low_stock ? 'Low' : 'OK'}
                           </span>
@@ -306,7 +320,9 @@ export default function CategoryDetail() {
                 <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">
                   Status
                 </p>
-                <div className={`inline-block px-3 py-1 rounded-full text-sm font-medium ${statusBg} ${statusColor}`}>
+                <div
+                  className={`inline-block px-3 py-1 rounded-full text-sm font-medium ${statusBg} ${statusColor}`}
+                >
                   {category.is_active ? 'Active' : 'Inactive'}
                 </div>
               </div>
@@ -322,7 +338,9 @@ export default function CategoryDetail() {
               </p>
             </div>
             <div className="bg-surface dark:bg-surface/50 border border-border rounded-lg p-5 text-center">
-              <p className={`text-3xl font-bold ${category.low_stock_count > 0 ? 'text-destructive' : 'text-success-600'}`}>
+              <p
+                className={`text-3xl font-bold ${category.low_stock_count > 0 ? 'text-destructive' : 'text-success-600'}`}
+              >
                 {category.low_stock_count}
               </p>
               <p className="text-xs text-muted-foreground mt-2 uppercase tracking-wide font-medium">
@@ -381,14 +399,29 @@ export default function CategoryDetail() {
             <div>
               <Label>Color Badge</Label>
               <div className="flex flex-wrap gap-2 mt-2">
-                {['#ef4444', '#f97316', '#eab308', '#22c55e', '#14b8a6', '#3b82f6', '#6366f1', '#a855f7', '#ec4899', '#64748b'].map((c) => (
+                {[
+                  '#ef4444',
+                  '#f97316',
+                  '#eab308',
+                  '#22c55e',
+                  '#14b8a6',
+                  '#3b82f6',
+                  '#6366f1',
+                  '#a855f7',
+                  '#ec4899',
+                  '#64748b',
+                ].map((c) => (
                   <button
                     key={c}
                     type="button"
-                    onClick={() => setEditForm({ ...editForm, color: editForm.color === c ? '' : c })}
+                    onClick={() =>
+                      setEditForm({ ...editForm, color: editForm.color === c ? '' : c })
+                    }
                     className={cn(
                       'w-7 h-7 rounded-full border-2 transition-transform hover:scale-110 cursor-pointer',
-                      editForm.color === c ? 'border-gray-800 dark:border-white scale-110' : 'border-transparent'
+                      editForm.color === c
+                        ? 'border-gray-800 dark:border-white scale-110'
+                        : 'border-transparent',
                     )}
                     style={{ backgroundColor: c }}
                     title={c}
@@ -399,7 +432,7 @@ export default function CategoryDetail() {
                   onClick={() => setEditForm({ ...editForm, color: '' })}
                   className={cn(
                     'w-7 h-7 rounded-full border-2 border-dashed border-border flex items-center justify-center text-muted-foreground text-xs hover:border-gray-400 cursor-pointer',
-                    !editForm.color && 'border-gray-800 dark:border-white'
+                    !editForm.color && 'border-gray-800 dark:border-white',
                   )}
                   title="No color"
                 >

@@ -4,7 +4,7 @@ const prisma = require('./config/prisma');
 
 // Fail-fast if critical env vars are missing
 const required = ['DATABASE_URL', 'JWT_SECRET'];
-const missing = required.filter(k => !process.env[k]);
+const missing = required.filter((k) => !process.env[k]);
 if (missing.length) {
   console.error('❌ Missing required environment variables:', missing.join(', '));
   process.exit(1);
@@ -13,7 +13,8 @@ if (missing.length) {
 const PORT = process.env.PORT || 5000;
 
 // Test database connection
-prisma.$connect()
+prisma
+  .$connect()
   .then(() => {
     console.log('✅ Database connected successfully (Prisma)');
     app.listen(PORT, '0.0.0.0', () => {

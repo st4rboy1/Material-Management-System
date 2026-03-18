@@ -6,8 +6,18 @@ const { sendLowStockAlert } = require('../utils/email');
 // GET /api/materials
 exports.getAll = async (req, res, next) => {
   try {
-    const { page = 1, limit = 20, search, category_id, supplier_id, warehouse_id,
-            low_stock, show_archived, sort_by = 'createdAt', sort_order = 'desc' } = req.query;
+    const {
+      page = 1,
+      limit = 20,
+      search,
+      category_id,
+      supplier_id,
+      warehouse_id,
+      low_stock,
+      show_archived,
+      sort_by = 'createdAt',
+      sort_order = 'desc',
+    } = req.query;
     const skip = (page - 1) * limit;
     let where = {};
 
@@ -29,7 +39,14 @@ exports.getAll = async (req, res, next) => {
     if (supplier_id) where.supplierId = parseInt(supplier_id);
     if (warehouse_id) where.warehouseId = parseInt(warehouse_id);
 
-    const sortMap = { name: 'name', sku: 'sku', quantity: 'quantity', unit_price: 'unitPrice', created_at: 'createdAt', updated_at: 'updatedAt' };
+    const sortMap = {
+      name: 'name',
+      sku: 'sku',
+      quantity: 'quantity',
+      unit_price: 'unitPrice',
+      created_at: 'createdAt',
+      updated_at: 'updatedAt',
+    };
     const orderField = sortMap[sort_by] || 'createdAt';
     const orderDir = sort_order === 'asc' ? 'asc' : 'desc';
 
@@ -44,7 +61,7 @@ exports.getAll = async (req, res, next) => {
         orderBy: { [orderField]: orderDir },
       });
 
-      const filtered = allMaterials.filter(m => Number(m.quantity) <= Number(m.minimumStock));
+      const filtered = allMaterials.filter((m) => Number(m.quantity) <= Number(m.minimumStock));
       total = filtered.length;
       materials = filtered.slice(skip, skip + parseInt(limit));
     } else {
@@ -60,15 +77,28 @@ exports.getAll = async (req, res, next) => {
       ]);
     }
 
-    const rows = materials.map(m => ({
-      id: m.id, name: m.name, description: m.description, sku: m.sku, barcode: m.barcode,
-      category_id: m.categoryId, supplier_id: m.supplierId, warehouse_id: m.warehouseId,
-      quantity: m.quantity, unit: m.unit, unit_price: m.unitPrice,
-      minimum_stock: m.minimumStock, maximum_stock: m.maximumStock,
-      reorder_point: m.reorderPoint, warehouse_location: m.warehouseLocation,
-      image_url: m.imageUrl, is_active: m.isActive,
-      created_at: m.createdAt, updated_at: m.updatedAt,
-      category_name: m.category?.name, supplier_name: m.supplier?.name,
+    const rows = materials.map((m) => ({
+      id: m.id,
+      name: m.name,
+      description: m.description,
+      sku: m.sku,
+      barcode: m.barcode,
+      category_id: m.categoryId,
+      supplier_id: m.supplierId,
+      warehouse_id: m.warehouseId,
+      quantity: m.quantity,
+      unit: m.unit,
+      unit_price: m.unitPrice,
+      minimum_stock: m.minimumStock,
+      maximum_stock: m.maximumStock,
+      reorder_point: m.reorderPoint,
+      warehouse_location: m.warehouseLocation,
+      image_url: m.imageUrl,
+      is_active: m.isActive,
+      created_at: m.createdAt,
+      updated_at: m.updatedAt,
+      category_name: m.category?.name,
+      supplier_name: m.supplier?.name,
       warehouse_name: m.warehouse?.name,
       is_low_stock: Number(m.quantity) <= Number(m.minimumStock),
       purchase_unit: m.purchaseUnit ?? null,
@@ -76,7 +106,9 @@ exports.getAll = async (req, res, next) => {
     }));
 
     res.json(formatPaginationResponse(rows, total, parseInt(page), parseInt(limit)));
-  } catch (err) { next(err); }
+  } catch (err) {
+    next(err);
+  }
 };
 
 // GET /api/materials/:id
@@ -89,50 +121,97 @@ exports.getById = async (req, res, next) => {
     if (!m) return res.status(404).json({ error: 'Material not found.' });
 
     res.json({
-      id: m.id, name: m.name, description: m.description, sku: m.sku, barcode: m.barcode,
-      category_id: m.categoryId, supplier_id: m.supplierId, warehouse_id: m.warehouseId,
-      quantity: m.quantity, unit: m.unit, unit_price: m.unitPrice,
-      minimum_stock: m.minimumStock, maximum_stock: m.maximumStock,
-      reorder_point: m.reorderPoint, warehouse_location: m.warehouseLocation,
-      image_url: m.imageUrl, is_active: m.isActive,
-      created_at: m.createdAt, updated_at: m.updatedAt,
-      category_name: m.category?.name, supplier_name: m.supplier?.name,
+      id: m.id,
+      name: m.name,
+      description: m.description,
+      sku: m.sku,
+      barcode: m.barcode,
+      category_id: m.categoryId,
+      supplier_id: m.supplierId,
+      warehouse_id: m.warehouseId,
+      quantity: m.quantity,
+      unit: m.unit,
+      unit_price: m.unitPrice,
+      minimum_stock: m.minimumStock,
+      maximum_stock: m.maximumStock,
+      reorder_point: m.reorderPoint,
+      warehouse_location: m.warehouseLocation,
+      image_url: m.imageUrl,
+      is_active: m.isActive,
+      created_at: m.createdAt,
+      updated_at: m.updatedAt,
+      category_name: m.category?.name,
+      supplier_name: m.supplier?.name,
       warehouse_name: m.warehouse?.name,
       is_low_stock: Number(m.quantity) <= Number(m.minimumStock),
       purchase_unit: m.purchaseUnit ?? null,
       conversion_factor: m.conversionFactor ? Number(m.conversionFactor) : null,
     });
-  } catch (err) { next(err); }
+  } catch (err) {
+    next(err);
+  }
 };
 
 // POST /api/materials
 exports.create = async (req, res, next) => {
   try {
-    const { name, description, sku, barcode, category_id, supplier_id, warehouse_id,
-            quantity, unit, unit_price, minimum_stock, maximum_stock, reorder_point,
-            warehouse_location, image_url, purchase_unit, conversion_factor } = req.body;
+    const {
+      name,
+      description,
+      sku,
+      barcode,
+      category_id,
+      supplier_id,
+      warehouse_id,
+      quantity,
+      unit,
+      unit_price,
+      minimum_stock,
+      maximum_stock,
+      reorder_point,
+      warehouse_location,
+      image_url,
+      purchase_unit,
+      conversion_factor,
+    } = req.body;
 
     const material = await prisma.material.create({
       data: {
-        name, description, sku, barcode,
+        name,
+        description,
+        sku,
+        barcode,
         categoryId: category_id ? parseInt(category_id) : undefined,
         supplierId: supplier_id ? parseInt(supplier_id) : undefined,
         warehouseId: warehouse_id ? parseInt(warehouse_id) : undefined,
         quantity: quantity !== undefined && quantity !== '' ? parseFloat(quantity) : 0,
         unit,
         unitPrice: unit_price !== undefined && unit_price !== '' ? parseFloat(unit_price) : 0,
-        minimumStock: minimum_stock !== undefined && minimum_stock !== '' ? parseFloat(minimum_stock) : 0,
-        maximumStock: maximum_stock !== undefined && maximum_stock !== '' ? parseFloat(maximum_stock) : undefined,
-        reorderPoint: reorder_point !== undefined && reorder_point !== '' ? parseFloat(reorder_point) : undefined,
-        warehouseLocation: warehouse_location, imageUrl: image_url,
+        minimumStock:
+          minimum_stock !== undefined && minimum_stock !== '' ? parseFloat(minimum_stock) : 0,
+        maximumStock:
+          maximum_stock !== undefined && maximum_stock !== ''
+            ? parseFloat(maximum_stock)
+            : undefined,
+        reorderPoint:
+          reorder_point !== undefined && reorder_point !== ''
+            ? parseFloat(reorder_point)
+            : undefined,
+        warehouseLocation: warehouse_location,
+        imageUrl: image_url,
         purchaseUnit: purchase_unit || undefined,
-        conversionFactor: conversion_factor !== undefined && conversion_factor !== '' ? parseFloat(conversion_factor) : undefined,
+        conversionFactor:
+          conversion_factor !== undefined && conversion_factor !== ''
+            ? parseFloat(conversion_factor)
+            : undefined,
       },
     });
 
     await auditLog(req.user.id, 'CREATE', 'material', material.id, null, material, req);
     res.status(201).json({ message: 'Material created.', material });
-  } catch (err) { next(err); }
+  } catch (err) {
+    next(err);
+  }
 };
 
 // PUT /api/materials/:id
@@ -143,23 +222,43 @@ exports.update = async (req, res, next) => {
     if (!existing) return res.status(404).json({ error: 'Material not found.' });
 
     const fieldMap = {
-      name: 'name', description: 'description', sku: 'sku', barcode: 'barcode',
-      category_id: 'categoryId', supplier_id: 'supplierId', warehouse_id: 'warehouseId',
-      quantity: 'quantity', unit: 'unit', unit_price: 'unitPrice',
-      minimum_stock: 'minimumStock', maximum_stock: 'maximumStock',
-      reorder_point: 'reorderPoint', warehouse_location: 'warehouseLocation',
-      image_url: 'imageUrl', purchase_unit: 'purchaseUnit', conversion_factor: 'conversionFactor',
+      name: 'name',
+      description: 'description',
+      sku: 'sku',
+      barcode: 'barcode',
+      category_id: 'categoryId',
+      supplier_id: 'supplierId',
+      warehouse_id: 'warehouseId',
+      quantity: 'quantity',
+      unit: 'unit',
+      unit_price: 'unitPrice',
+      minimum_stock: 'minimumStock',
+      maximum_stock: 'maximumStock',
+      reorder_point: 'reorderPoint',
+      warehouse_location: 'warehouseLocation',
+      image_url: 'imageUrl',
+      purchase_unit: 'purchaseUnit',
+      conversion_factor: 'conversionFactor',
     };
 
     const intFields = new Set(['categoryId', 'supplierId', 'warehouseId']);
-    const floatFields = new Set(['quantity', 'unitPrice', 'minimumStock', 'maximumStock', 'reorderPoint', 'conversionFactor']);
+    const floatFields = new Set([
+      'quantity',
+      'unitPrice',
+      'minimumStock',
+      'maximumStock',
+      'reorderPoint',
+      'conversionFactor',
+    ]);
 
     const data = {};
     for (const [bodyKey, prismaKey] of Object.entries(fieldMap)) {
       if (req.body[bodyKey] === undefined) continue;
       const val = req.body[bodyKey];
-      if (intFields.has(prismaKey)) data[prismaKey] = val !== null && val !== '' ? parseInt(val) : null;
-      else if (floatFields.has(prismaKey)) data[prismaKey] = val !== null && val !== '' ? parseFloat(val) : null;
+      if (intFields.has(prismaKey))
+        data[prismaKey] = val !== null && val !== '' ? parseInt(val) : null;
+      else if (floatFields.has(prismaKey))
+        data[prismaKey] = val !== null && val !== '' ? parseFloat(val) : null;
       else data[prismaKey] = val;
     }
 
@@ -175,7 +274,9 @@ exports.update = async (req, res, next) => {
     }
 
     res.json({ message: 'Material updated.', material: updated });
-  } catch (err) { next(err); }
+  } catch (err) {
+    next(err);
+  }
 };
 
 // DELETE /api/materials/:id
@@ -201,7 +302,9 @@ exports.archive = async (req, res, next) => {
 
     await auditLog(req.user.id, 'ARCHIVE', 'material', id, null, null, req);
     res.json({ message: 'Material archived.' });
-  } catch (err) { next(err); }
+  } catch (err) {
+    next(err);
+  }
 };
 
 // PUT /api/materials/:id/restore
@@ -223,7 +326,9 @@ exports.restore = async (req, res, next) => {
 
     await auditLog(req.user.id, 'RESTORE', 'material', id, material, updated, req);
     res.json({ message: 'Material restored.' });
-  } catch (err) { next(err); }
+  } catch (err) {
+    next(err);
+  }
 };
 
 // GET /api/materials/low-stock
@@ -235,19 +340,25 @@ exports.getLowStock = async (req, res, next) => {
     });
 
     const lowStock = materials
-      .filter(m => Number(m.quantity) <= Number(m.minimumStock))
+      .filter((m) => Number(m.quantity) <= Number(m.minimumStock))
       .sort((a, b) => {
-        const ratioA = Number(a.minimumStock) === 0 ? 0 : Number(a.quantity) / Number(a.minimumStock);
-        const ratioB = Number(b.minimumStock) === 0 ? 0 : Number(b.quantity) / Number(b.minimumStock);
+        const ratioA =
+          Number(a.minimumStock) === 0 ? 0 : Number(a.quantity) / Number(a.minimumStock);
+        const ratioB =
+          Number(b.minimumStock) === 0 ? 0 : Number(b.quantity) / Number(b.minimumStock);
         return ratioA - ratioB;
       })
-      .map(m => ({
-        ...m, category_name: m.category?.name, supplier_name: m.supplier?.name,
+      .map((m) => ({
+        ...m,
+        category_name: m.category?.name,
+        supplier_name: m.supplier?.name,
         warehouse_name: m.warehouse?.name,
       }));
 
     res.json(lowStock);
-  } catch (err) { next(err); }
+  } catch (err) {
+    next(err);
+  }
 };
 
 // GET /api/materials/barcode/:barcode
@@ -260,7 +371,11 @@ exports.getByBarcode = async (req, res, next) => {
     if (!m) return res.status(404).json({ error: 'Material not found for this barcode.' });
 
     res.json({
-      ...m, category_name: m.category?.name, supplier_name: m.supplier?.name,
+      ...m,
+      category_name: m.category?.name,
+      supplier_name: m.supplier?.name,
     });
-  } catch (err) { next(err); }
+  } catch (err) {
+    next(err);
+  }
 };

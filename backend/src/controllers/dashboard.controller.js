@@ -6,24 +6,40 @@ exports.getStats = async (req, res, next) => {
     const thirtyDaysAgo = new Date();
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
 
-    const [materials, lowStockAll, suppliers, recentTxns, pendingPOs, warehouses] = await Promise.all([
-      prisma.material.count({ where: { isActive: true } }),
-      prisma.material.findMany({ where: { isActive: true }, select: { quantity: true, minimumStock: true, reorderPoint: true, maximumStock: true } }),
-      prisma.supplier.count({ where: { isActive: true } }),
-      prisma.transaction.count({ where: { createdAt: { gte: thirtyDaysAgo } } }),
-      prisma.purchaseOrder.count({ where: { status: 'pending' } }),
-      prisma.warehouse.count({ where: { isActive: true } }),
-    ]);
+    const [materials, lowStockAll, suppliers, recentTxns, pendingPOs, warehouses] =
+      await Promise.all([
+        prisma.material.count({ where: { isActive: true } }),
+        prisma.material.findMany({
+          where: { isActive: true },
+          select: { quantity: true, minimumStock: true, reorderPoint: true, maximumStock: true },
+        }),
+        prisma.supplier.count({ where: { isActive: true } }),
+        prisma.transaction.count({ where: { createdAt: { gte: thirtyDaysAgo } } }),
+        prisma.purchaseOrder.count({ where: { status: 'pending' } }),
+        prisma.warehouse.count({ where: { isActive: true } }),
+      ]);
 
-    const lowStock = lowStockAll.filter(m => parseFloat(m.quantity) <= parseFloat(m.minimumStock)).length;
-    const reorderCount = lowStockAll.filter(m => m.reorderPoint && parseFloat(m.quantity) <= parseFloat(m.reorderPoint) && parseFloat(m.quantity) > parseFloat(m.minimumStock)).length;
-    const overstockCount = lowStockAll.filter(m => m.maximumStock && parseFloat(m.quantity) > parseFloat(m.maximumStock)).length;
+    const lowStock = lowStockAll.filter(
+      (m) => parseFloat(m.quantity) <= parseFloat(m.minimumStock),
+    ).length;
+    const reorderCount = lowStockAll.filter(
+      (m) =>
+        m.reorderPoint &&
+        parseFloat(m.quantity) <= parseFloat(m.reorderPoint) &&
+        parseFloat(m.quantity) > parseFloat(m.minimumStock),
+    ).length;
+    const overstockCount = lowStockAll.filter(
+      (m) => m.maximumStock && parseFloat(m.quantity) > parseFloat(m.maximumStock),
+    ).length;
 
     const valueRes = await prisma.material.findMany({
       where: { isActive: true },
       select: { quantity: true, unitPrice: true },
     });
-    const totalValue = valueRes.reduce((sum, m) => sum + parseFloat(m.quantity) * parseFloat(m.unitPrice), 0);
+    const totalValue = valueRes.reduce(
+      (sum, m) => sum + parseFloat(m.quantity) * parseFloat(m.unitPrice),
+      0,
+    );
 
     res.json({
       total_materials: materials,
@@ -36,7 +52,9 @@ exports.getStats = async (req, res, next) => {
       total_warehouses: warehouses,
       total_inventory_value: totalValue,
     });
-  } catch (err) { next(err); }
+  } catch (err) {
+    next(err);
+  }
 };
 
 // GET /api/dashboard/monthly-usage
@@ -49,14 +67,18 @@ exports.getMonthlyUsage = async (req, res, next) => {
       FROM transactions WHERE created_at >= CURRENT_DATE - INTERVAL '12 months'
       GROUP BY TO_CHAR(created_at, 'YYYY-MM'), type ORDER BY month
     `;
-    res.json(result.map(r => ({
-      month: r.month,
-      type: r.type,
-      count: r.count,
-      total_quantity: Number(r.total_quantity),
-      total_value: Number(r.total_value),
-    })));
-  } catch (err) { next(err); }
+    res.json(
+      result.map((r) => ({
+        month: r.month,
+        type: r.type,
+        count: r.count,
+        total_quantity: Number(r.total_quantity),
+        total_value: Number(r.total_value),
+      })),
+    );
+  } catch (err) {
+    next(err);
+  }
 };
 
 // GET /api/dashboard/stock-by-category
@@ -69,13 +91,17 @@ exports.getStockByCategory = async (req, res, next) => {
       FROM categories c LEFT JOIN materials m ON m.category_id = c.id AND m.is_active = true
       WHERE c.is_active = true GROUP BY c.id, c.name ORDER BY total_value DESC
     `;
-    res.json(result.map(r => ({
-      category: r.category,
-      material_count: r.material_count,
-      total_quantity: Number(r.total_quantity),
-      total_value: Number(r.total_value),
-    })));
-  } catch (err) { next(err); }
+    res.json(
+      result.map((r) => ({
+        category: r.category,
+        material_count: r.material_count,
+        total_quantity: Number(r.total_quantity),
+        total_value: Number(r.total_value),
+      })),
+    );
+  } catch (err) {
+    next(err);
+  }
 };
 
 // GET /api/dashboard/recent-transactions
@@ -90,21 +116,30 @@ exports.getRecentTransactions = async (req, res, next) => {
       take: 10,
     });
 
-    const rows = transactions.map(t => ({
-      id: t.id, material_id: t.materialId, type: t.type,
-      quantity: t.quantity, previous_quantity: t.previousQuantity,
-      new_quantity: t.newQuantity, unit_price: t.unitPrice,
-      total_price: t.totalPrice, reference_number: t.referenceNumber,
-      from_warehouse_id: t.fromWarehouseId, to_warehouse_id: t.toWarehouseId,
-      notes: t.notes, performed_by: t.performedBy, created_at: t.createdAt,
+    const rows = transactions.map((t) => ({
+      id: t.id,
+      material_id: t.materialId,
+      type: t.type,
+      quantity: t.quantity,
+      previous_quantity: t.previousQuantity,
+      new_quantity: t.newQuantity,
+      unit_price: t.unitPrice,
+      total_price: t.totalPrice,
+      reference_number: t.referenceNumber,
+      from_warehouse_id: t.fromWarehouseId,
+      to_warehouse_id: t.toWarehouseId,
+      notes: t.notes,
+      performed_by: t.performedBy,
+      created_at: t.createdAt,
       material_name: t.material ? t.material.name : null,
       sku: t.material ? t.material.sku : null,
-      performed_by_name: t.performer
-        ? t.performer.firstName + ' ' + t.performer.lastName : null,
+      performed_by_name: t.performer ? t.performer.firstName + ' ' + t.performer.lastName : null,
     }));
 
     res.json(rows);
-  } catch (err) { next(err); }
+  } catch (err) {
+    next(err);
+  }
 };
 
 // GET /api/dashboard/low-stock-alerts
@@ -119,18 +154,22 @@ exports.getLowStockAlerts = async (req, res, next) => {
       WHERE m.is_active = true AND m.quantity <= m.minimum_stock
       ORDER BY stock_percentage ASC LIMIT 20
     `;
-    res.json(result.map(r => ({
-      id: r.id,
-      name: r.name,
-      sku: r.sku,
-      quantity: Number(r.quantity),
-      minimum_stock: Number(r.minimum_stock),
-      unit: r.unit,
-      category_name: r.category_name,
-      warehouse_name: r.warehouse_name,
-      stock_percentage: Number(r.stock_percentage),
-    })));
-  } catch (err) { next(err); }
+    res.json(
+      result.map((r) => ({
+        id: r.id,
+        name: r.name,
+        sku: r.sku,
+        quantity: Number(r.quantity),
+        minimum_stock: Number(r.minimum_stock),
+        unit: r.unit,
+        category_name: r.category_name,
+        warehouse_name: r.warehouse_name,
+        stock_percentage: Number(r.stock_percentage),
+      })),
+    );
+  } catch (err) {
+    next(err);
+  }
 };
 
 // GET /api/dashboard/reorder-alerts
@@ -149,13 +188,24 @@ exports.getReorderAlerts = async (req, res, next) => {
         AND m.quantity <= m.reorder_point AND m.quantity > m.minimum_stock
       ORDER BY stock_percentage ASC LIMIT 20
     `;
-    res.json(result.map(r => ({
-      id: r.id, name: r.name, sku: r.sku, quantity: Number(r.quantity),
-      reorder_point: Number(r.reorder_point), minimum_stock: Number(r.minimum_stock),
-      unit: r.unit, supplier_name: r.supplier_name, warehouse_name: r.warehouse_name,
-      stock_percentage: Number(r.stock_percentage), pending_pos: Number(r.pending_pos),
-    })));
-  } catch (err) { next(err); }
+    res.json(
+      result.map((r) => ({
+        id: r.id,
+        name: r.name,
+        sku: r.sku,
+        quantity: Number(r.quantity),
+        reorder_point: Number(r.reorder_point),
+        minimum_stock: Number(r.minimum_stock),
+        unit: r.unit,
+        supplier_name: r.supplier_name,
+        warehouse_name: r.warehouse_name,
+        stock_percentage: Number(r.stock_percentage),
+        pending_pos: Number(r.pending_pos),
+      })),
+    );
+  } catch (err) {
+    next(err);
+  }
 };
 
 // GET /api/dashboard/overstock-alerts
@@ -170,21 +220,34 @@ exports.getOverstockAlerts = async (req, res, next) => {
         AND m.quantity > m.maximum_stock
       ORDER BY excess DESC LIMIT 10
     `;
-    res.json(result.map(r => ({
-      id: r.id, name: r.name, sku: r.sku, quantity: Number(r.quantity),
-      maximum_stock: Number(r.maximum_stock), unit: r.unit,
-      warehouse_name: r.warehouse_name, excess: Number(r.excess),
-    })));
-  } catch (err) { next(err); }
+    res.json(
+      result.map((r) => ({
+        id: r.id,
+        name: r.name,
+        sku: r.sku,
+        quantity: Number(r.quantity),
+        maximum_stock: Number(r.maximum_stock),
+        unit: r.unit,
+        warehouse_name: r.warehouse_name,
+        excess: Number(r.excess),
+      })),
+    );
+  } catch (err) {
+    next(err);
+  }
 };
 
 // GET /api/dashboard/status-summary
 exports.getStatusSummary = async (req, res, next) => {
   try {
     const [
-      pendingPOs, approvedPOs, partialReceivedPOs, receivedPOs,
-      issuedTransactions, returnedTransactions,
-      materialCounts
+      pendingPOs,
+      approvedPOs,
+      partialReceivedPOs,
+      receivedPOs,
+      issuedTransactions,
+      returnedTransactions,
+      materialCounts,
     ] = await Promise.all([
       prisma.purchaseOrder.count({ where: { status: 'pending' } }),
       prisma.purchaseOrder.count({ where: { status: 'approved' } }),
@@ -219,7 +282,9 @@ exports.getStatusSummary = async (req, res, next) => {
         returned: returnedTransactions,
       },
     });
-  } catch (err) { next(err); }
+  } catch (err) {
+    next(err);
+  }
 };
 
 // GET /api/dashboard/stock-trends
@@ -232,10 +297,14 @@ exports.getStockTrends = async (req, res, next) => {
       FROM transactions t WHERE t.created_at >= CURRENT_DATE - INTERVAL '30 days'
       GROUP BY TO_CHAR(t.created_at, 'YYYY-MM-DD') ORDER BY date
     `;
-    res.json(result.map(r => ({
-      date: r.date,
-      stock_in: Number(r.stock_in),
-      stock_out: Number(r.stock_out),
-    })));
-  } catch (err) { next(err); }
+    res.json(
+      result.map((r) => ({
+        date: r.date,
+        stock_in: Number(r.stock_in),
+        stock_out: Number(r.stock_out),
+      })),
+    );
+  } catch (err) {
+    next(err);
+  }
 };

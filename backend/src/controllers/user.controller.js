@@ -6,9 +6,23 @@ const { formatPaginationResponse } = require('../utils/pagination');
 // GET /api/users
 exports.getAll = async (req, res, next) => {
   try {
-    const { page = 1, limit = 20, search, role, show_archived, sort_by = 'created_at', sort_order = 'desc' } = req.query;
+    const {
+      page = 1,
+      limit = 20,
+      search,
+      role,
+      show_archived,
+      sort_by = 'created_at',
+      sort_order = 'desc',
+    } = req.query;
     const skip = (page - 1) * limit;
-    const userSortMap = { first_name: 'firstName', last_name: 'lastName', email: 'email', is_active: 'isActive', created_at: 'createdAt' };
+    const userSortMap = {
+      first_name: 'firstName',
+      last_name: 'lastName',
+      email: 'email',
+      is_active: 'isActive',
+      created_at: 'createdAt',
+    };
     const userSortField = userSortMap[sort_by] || 'createdAt';
     let where = {};
 
@@ -40,16 +54,24 @@ exports.getAll = async (req, res, next) => {
       prisma.user.count({ where }),
     ]);
 
-    const rows = users.map(u => ({
-      id: u.id, username: u.username, email: u.email,
-      first_name: u.firstName, last_name: u.lastName,
+    const rows = users.map((u) => ({
+      id: u.id,
+      username: u.username,
+      email: u.email,
+      first_name: u.firstName,
+      last_name: u.lastName,
       avatar_url: u.avatarUrl,
-      is_active: u.isActive, last_login: u.lastLogin,
-      created_at: u.createdAt, role: u.role?.name, role_id: u.roleId,
+      is_active: u.isActive,
+      last_login: u.lastLogin,
+      created_at: u.createdAt,
+      role: u.role?.name,
+      role_id: u.roleId,
     }));
 
     res.json(formatPaginationResponse(rows, total, parseInt(page), parseInt(limit)));
-  } catch (err) { next(err); }
+  } catch (err) {
+    next(err);
+  }
 };
 
 // GET /api/users/:id
@@ -62,14 +84,22 @@ exports.getById = async (req, res, next) => {
     if (!user) return res.status(404).json({ error: 'User not found.' });
 
     res.json({
-      id: user.id, username: user.username, email: user.email,
-      first_name: user.firstName, last_name: user.lastName,
+      id: user.id,
+      username: user.username,
+      email: user.email,
+      first_name: user.firstName,
+      last_name: user.lastName,
       avatar_url: user.avatarUrl,
-      is_active: user.isActive, last_login: user.lastLogin,
-      created_at: user.createdAt, updated_at: user.updatedAt,
-      role: user.role?.name, role_id: user.roleId,
+      is_active: user.isActive,
+      last_login: user.lastLogin,
+      created_at: user.createdAt,
+      updated_at: user.updatedAt,
+      role: user.role?.name,
+      role_id: user.roleId,
     });
-  } catch (err) { next(err); }
+  } catch (err) {
+    next(err);
+  }
 };
 
 // PUT /api/users/:id
@@ -126,13 +156,19 @@ exports.update = async (req, res, next) => {
     res.json({
       message: 'User updated.',
       user: {
-        id: updated.id, username: updated.username, email: updated.email,
-        first_name: updated.firstName, last_name: updated.lastName,
+        id: updated.id,
+        username: updated.username,
+        email: updated.email,
+        first_name: updated.firstName,
+        last_name: updated.lastName,
         avatar_url: updated.avatarUrl,
-        is_active: updated.isActive, role_id: updated.roleId,
-      }
+        is_active: updated.isActive,
+        role_id: updated.roleId,
+      },
     });
-  } catch (err) { next(err); }
+  } catch (err) {
+    next(err);
+  }
 };
 
 // DELETE /api/users/:id
@@ -157,7 +193,9 @@ exports.archive = async (req, res, next) => {
 
     await auditLog(req.user.id, 'DEACTIVATE', 'user', id, null, null, req);
     res.json({ message: 'User deactivated.' });
-  } catch (err) { next(err); }
+  } catch (err) {
+    next(err);
+  }
 };
 
 // POST /api/users (Admin only)
@@ -166,7 +204,9 @@ exports.create = async (req, res, next) => {
     const { username, email, password, first_name, last_name, role_id } = req.body;
 
     if (!username || !email || !password || !first_name || !last_name) {
-      return res.status(400).json({ error: 'All fields are required: username, email, password, first_name, last_name.' });
+      return res.status(400).json({
+        error: 'All fields are required: username, email, password, first_name, last_name.',
+      });
     }
 
     const existing = await prisma.user.findFirst({
@@ -189,23 +229,47 @@ exports.create = async (req, res, next) => {
       include: { role: true },
     });
 
-    await auditLog(req.user.id, 'CREATE', 'user', user.id, null, { username, email, role_id: user.roleId }, req);
+    await auditLog(
+      req.user.id,
+      'CREATE',
+      'user',
+      user.id,
+      null,
+      { username, email, role_id: user.roleId },
+      req,
+    );
 
     res.status(201).json({
       message: 'User created.',
       user: {
-        id: user.id, username: user.username, email: user.email,
-        first_name: user.firstName, last_name: user.lastName,
-        is_active: user.isActive, role: user.role?.name, role_id: user.roleId,
-      }
+        id: user.id,
+        username: user.username,
+        email: user.email,
+        first_name: user.firstName,
+        last_name: user.lastName,
+        is_active: user.isActive,
+        role: user.role?.name,
+        role_id: user.roleId,
+      },
     });
-  } catch (err) { next(err); }
+  } catch (err) {
+    next(err);
+  }
 };
 
 // GET /api/users/roles
 exports.getRoles = async (req, res, next) => {
   try {
     const roles = await prisma.role.findMany({ orderBy: { id: 'asc' } });
-    res.json(roles.map(r => ({ id: r.id, name: r.name, description: r.description, created_at: r.createdAt })));
-  } catch (err) { next(err); }
+    res.json(
+      roles.map((r) => ({
+        id: r.id,
+        name: r.name,
+        description: r.description,
+        created_at: r.createdAt,
+      })),
+    );
+  } catch (err) {
+    next(err);
+  }
 };

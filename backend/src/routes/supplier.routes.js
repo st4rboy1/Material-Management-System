@@ -31,7 +31,13 @@ router.get('/:id', auth, validators.idParam, validate, supplierController.getByI
  *     tags: [Suppliers]
  *     summary: Get supplier order performance analytics
  */
-router.get('/:id/performance', auth, validators.idParam, validate, supplierController.getPerformance);
+router.get(
+  '/:id/performance',
+  auth,
+  validators.idParam,
+  validate,
+  supplierController.getPerformance,
+);
 
 /**
  * @swagger
@@ -40,7 +46,14 @@ router.get('/:id/performance', auth, validators.idParam, validate, supplierContr
  *     tags: [Suppliers]
  *     summary: Create supplier (Admin/Manager)
  */
-router.post('/', auth, roleCheck('admin', 'manager'), validators.createSupplier, validate, supplierController.create);
+router.post(
+  '/',
+  auth,
+  roleCheck('admin', 'manager'),
+  validators.createSupplier,
+  validate,
+  supplierController.create,
+);
 
 /**
  * @swagger
@@ -49,7 +62,14 @@ router.post('/', auth, roleCheck('admin', 'manager'), validators.createSupplier,
  *     tags: [Suppliers]
  *     summary: Update supplier (Admin/Manager)
  */
-router.put('/:id', auth, roleCheck('admin', 'manager'), validators.updateSupplier, validate, supplierController.update);
+router.put(
+  '/:id',
+  auth,
+  roleCheck('admin', 'manager'),
+  validators.updateSupplier,
+  validate,
+  supplierController.update,
+);
 
 /**
  * @swagger
@@ -58,7 +78,14 @@ router.put('/:id', auth, roleCheck('admin', 'manager'), validators.updateSupplie
  *     tags: [Suppliers]
  *     summary: Delete supplier (Admin only)
  */
-router.patch('/:id', auth, roleCheck('admin'), validators.idParam, validate, supplierController.archive);
+router.patch(
+  '/:id',
+  auth,
+  roleCheck('admin'),
+  validators.idParam,
+  validate,
+  supplierController.archive,
+);
 
 /**
  * @swagger
@@ -67,6 +94,13 @@ router.patch('/:id', auth, roleCheck('admin'), validators.idParam, validate, sup
  *     tags: [Suppliers]
  *     summary: Restore archived supplier (Admin only)
  */
-router.put('/:id/restore', auth, roleCheck('admin'), validators.idParam, validate, supplierController.restore);
+router.put(
+  '/:id/restore',
+  auth,
+  roleCheck('admin'),
+  validators.idParam,
+  validate,
+  supplierController.restore,
+);
 
 module.exports = router;

@@ -8,7 +8,12 @@ const prisma = require('../../config/prisma');
 const auditLog = require('../../utils/auditLog');
 const controller = require('../../controllers/transaction.controller');
 
-const mockReqResNext = (body = {}, params = {}, query = {}, user = { id: 'user-1', role: { name: 'admin' } }) => {
+const mockReqResNext = (
+  body = {},
+  params = {},
+  query = {},
+  user = { id: 'user-1', role: { name: 'admin' } },
+) => {
   const req = { body, params, query, user };
   const res = { json: jest.fn(), status: jest.fn().mockReturnThis() };
   const next = jest.fn();
@@ -23,7 +28,7 @@ const mockTransaction = (overrides = {}) => ({
   previousQuantity: 80,
   newQuantity: 100,
   unitPrice: 9.99,
-  totalPrice: 199.80,
+  totalPrice: 199.8,
   referenceNumber: 'REF-001',
   fromWarehouseId: null,
   toWarehouseId: null,
@@ -60,7 +65,7 @@ describe('transaction.controller', () => {
             expect.objectContaining({ id: 'txn-uuid-1', type: 'purchase' }),
           ]),
           pagination: expect.objectContaining({ total: 1 }),
-        })
+        }),
       );
       expect(next).not.toHaveBeenCalled();
     });
@@ -99,7 +104,7 @@ describe('transaction.controller', () => {
       await controller.getById(req, res, next);
 
       expect(res.json).toHaveBeenCalledWith(
-        expect.objectContaining({ id: 'txn-uuid-1', type: 'purchase' })
+        expect.objectContaining({ id: 'txn-uuid-1', type: 'purchase' }),
       );
     });
 
@@ -118,13 +123,22 @@ describe('transaction.controller', () => {
   // create
   // ---------------------------------------------------------------------------
   describe('create', () => {
-    const buildTxMock = (materialRow = { id: 1, quantity: 80, sku: 'SKU-001', name: 'Test Material', unit_price: 9.99 }, createdTxn = mockTransaction()) => {
+    const buildTxMock = (
+      materialRow = {
+        id: 1,
+        quantity: 80,
+        sku: 'SKU-001',
+        name: 'Test Material',
+        unit_price: 9.99,
+      },
+      createdTxn = mockTransaction(),
+    ) => {
       const txClient = {
         $queryRaw: jest.fn().mockResolvedValue([materialRow]),
-        material: { 
+        material: {
           findUnique: jest.fn().mockResolvedValue(materialRow),
           findFirst: jest.fn().mockResolvedValue(null),
-          update: jest.fn().mockResolvedValue({}) 
+          update: jest.fn().mockResolvedValue({}),
         },
         transaction: { create: jest.fn().mockResolvedValue(createdTxn) },
       };
@@ -135,13 +149,19 @@ describe('transaction.controller', () => {
     it('creates a purchase transaction (adds stock)', async () => {
       buildTxMock({ quantity: 80 });
 
-      const body = { material_id: 1, type: 'purchase', quantity: 20, unit_price: 9.99, reference_number: 'REF-001' };
+      const body = {
+        material_id: 1,
+        type: 'purchase',
+        quantity: 20,
+        unit_price: 9.99,
+        reference_number: 'REF-001',
+      };
       const { req, res, next } = mockReqResNext(body);
       await controller.create(req, res, next);
 
       expect(res.status).toHaveBeenCalledWith(201);
       expect(res.json).toHaveBeenCalledWith(
-        expect.objectContaining({ message: 'Transaction created.' })
+        expect.objectContaining({ message: 'Transaction created.' }),
       );
     });
 
@@ -158,17 +178,24 @@ describe('transaction.controller', () => {
     it('returns 400 for insufficient stock on issue', async () => {
       // Material has only 5 units but we try to issue 50
       const txClient = {
-        $queryRaw: jest.fn().mockResolvedValue([{ id: 1, quantity: 5, sku: 'SKU-001', unit_price: 10 }]),
-        material: { 
-          findUnique: jest.fn().mockResolvedValue({ id: 1, quantity: 5, sku: 'SKU-001', unit_price: 10 }),
+        $queryRaw: jest
+          .fn()
+          .mockResolvedValue([{ id: 1, quantity: 5, sku: 'SKU-001', unit_price: 10 }]),
+        material: {
+          findUnique: jest
+            .fn()
+            .mockResolvedValue({ id: 1, quantity: 5, sku: 'SKU-001', unit_price: 10 }),
           findFirst: jest.fn().mockResolvedValue(null),
-          update: jest.fn() 
+          update: jest.fn(),
         },
         transaction: { create: jest.fn() },
       };
       prisma.$transaction.mockImplementation(async (cb) => {
-        try { return await cb(txClient); }
-        catch (e) { throw e; }
+        try {
+          return await cb(txClient);
+        } catch (e) {
+          throw e;
+        }
       });
 
       const body = { material_id: 1, type: 'issue', quantity: 50 };
@@ -182,16 +209,19 @@ describe('transaction.controller', () => {
     it('returns 404 when material not found', async () => {
       const txClient = {
         $queryRaw: jest.fn().mockResolvedValue([]), // empty — material not found
-        material: { 
+        material: {
           findUnique: jest.fn().mockResolvedValue(null),
           findFirst: jest.fn().mockResolvedValue(null),
-          update: jest.fn() 
+          update: jest.fn(),
         },
         transaction: { create: jest.fn() },
       };
       prisma.$transaction.mockImplementation(async (cb) => {
-        try { return await cb(txClient); }
-        catch (e) { throw e; }
+        try {
+          return await cb(txClient);
+        } catch (e) {
+          throw e;
+        }
       });
 
       const body = { material_id: 999, type: 'purchase', quantity: 10 };
@@ -214,40 +244,52 @@ describe('transaction.controller', () => {
     // Transfer tests for the new multi-warehouse functionality
     describe('transfer transactions', () => {
       it('creates a successful transfer between warehouses', async () => {
-        const sourceMaterial = { 
-          id: 1, sku: 'MAT-001', name: 'Test Material', quantity: 100, 
-          unit_price: 10.00, category_id: 1, supplier_id: 1,
-          minimum_stock: 20, warehouse_location: 'A-01-01'
+        const sourceMaterial = {
+          id: 1,
+          sku: 'MAT-001',
+          name: 'Test Material',
+          quantity: 100,
+          unit_price: 10.0,
+          category_id: 1,
+          supplier_id: 1,
+          minimum_stock: 20,
+          warehouse_location: 'A-01-01',
         };
-        const destinationMaterial = { 
-          id: 2, sku: 'MAT-001', warehouseId: 2, quantity: 50 
+        const destinationMaterial = {
+          id: 2,
+          sku: 'MAT-001',
+          warehouseId: 2,
+          quantity: 50,
         };
-        
+
         const txClient = {
-          $queryRaw: jest.fn()
+          $queryRaw: jest
+            .fn()
             .mockResolvedValueOnce([sourceMaterial]) // First call: find source material
             .mockResolvedValueOnce([destinationMaterial]), // Second call: find existing destination material
-          material: { 
+          material: {
             update: jest.fn().mockResolvedValue({}),
-            create: jest.fn()
+            create: jest.fn(),
           },
-          transaction: { 
-            create: jest.fn().mockResolvedValue(mockTransaction({ 
-              type: 'transfer', 
-              fromWarehouseId: 1, 
-              toWarehouseId: 2 
-            }))
+          transaction: {
+            create: jest.fn().mockResolvedValue(
+              mockTransaction({
+                type: 'transfer',
+                fromWarehouseId: 1,
+                toWarehouseId: 2,
+              }),
+            ),
           },
         };
         prisma.$transaction.mockImplementation(async (cb) => cb(txClient));
 
-        const body = { 
-          material_id: 1, 
-          type: 'transfer', 
-          quantity: 30, 
-          from_warehouse_id: 1, 
+        const body = {
+          material_id: 1,
+          type: 'transfer',
+          quantity: 30,
+          from_warehouse_id: 1,
           to_warehouse_id: 2,
-          notes: 'Transfer test'
+          notes: 'Transfer test',
         };
         const { req, res, next } = mockReqResNext(body);
         await controller.create(req, res, next);
@@ -255,37 +297,45 @@ describe('transaction.controller', () => {
         expect(res.status).toHaveBeenCalledWith(201);
         expect(txClient.material.update).toHaveBeenCalledTimes(2); // source decrease + destination increase
         expect(res.json).toHaveBeenCalledWith(
-          expect.objectContaining({ message: 'Transaction created.' })
+          expect.objectContaining({ message: 'Transaction created.' }),
         );
       });
 
       it('creates destination material record when it does not exist', async () => {
-        const sourceMaterial = { 
-          id: 1, sku: 'MAT-001', name: 'Test Material', quantity: 100, 
-          unit_price: 10.00, category_id: 1, supplier_id: 1,
-          minimum_stock: 20
+        const sourceMaterial = {
+          id: 1,
+          sku: 'MAT-001',
+          name: 'Test Material',
+          quantity: 100,
+          unit_price: 10.0,
+          category_id: 1,
+          supplier_id: 1,
+          minimum_stock: 20,
         };
-        
+
         const txClient = {
-          $queryRaw: jest.fn()
+          $queryRaw: jest
+            .fn()
             .mockResolvedValueOnce([sourceMaterial]) // First call: find source material
             .mockResolvedValueOnce([]), // Second call: destination material doesn't exist
-          material: { 
+          material: {
             update: jest.fn().mockResolvedValue({}),
-            create: jest.fn().mockResolvedValue({ id: 3, sku: 'MAT-001', warehouseId: 2, quantity: 30 })
+            create: jest
+              .fn()
+              .mockResolvedValue({ id: 3, sku: 'MAT-001', warehouseId: 2, quantity: 30 }),
           },
-          transaction: { 
-            create: jest.fn().mockResolvedValue(mockTransaction({ type: 'transfer' }))
+          transaction: {
+            create: jest.fn().mockResolvedValue(mockTransaction({ type: 'transfer' })),
           },
         };
         prisma.$transaction.mockImplementation(async (cb) => cb(txClient));
 
-        const body = { 
-          material_id: 1, 
-          type: 'transfer', 
-          quantity: 30, 
-          from_warehouse_id: 1, 
-          to_warehouse_id: 2
+        const body = {
+          material_id: 1,
+          type: 'transfer',
+          quantity: 30,
+          from_warehouse_id: 1,
+          to_warehouse_id: 2,
         };
         const { req, res, next } = mockReqResNext(body);
         await controller.create(req, res, next);
@@ -296,42 +346,42 @@ describe('transaction.controller', () => {
             data: expect.objectContaining({
               sku: 'MAT-001',
               warehouseId: 2,
-              quantity: 30
-            })
-          })
+              quantity: 30,
+            }),
+          }),
         );
       });
 
       it('returns 400 when from_warehouse_id is missing', async () => {
-        const body = { 
-          material_id: 1, 
-          type: 'transfer', 
-          quantity: 30, 
-          to_warehouse_id: 2
+        const body = {
+          material_id: 1,
+          type: 'transfer',
+          quantity: 30,
+          to_warehouse_id: 2,
         };
         const { req, res, next } = mockReqResNext(body);
         await controller.create(req, res, next);
 
         expect(res.status).toHaveBeenCalledWith(400);
-        expect(res.json).toHaveBeenCalledWith({ 
-          error: 'Both from_warehouse_id and to_warehouse_id are required for transfers.' 
+        expect(res.json).toHaveBeenCalledWith({
+          error: 'Both from_warehouse_id and to_warehouse_id are required for transfers.',
         });
       });
 
       it('returns 400 when source and destination warehouses are the same', async () => {
-        const body = { 
-          material_id: 1, 
-          type: 'transfer', 
-          quantity: 30, 
-          from_warehouse_id: 1, 
-          to_warehouse_id: 1
+        const body = {
+          material_id: 1,
+          type: 'transfer',
+          quantity: 30,
+          from_warehouse_id: 1,
+          to_warehouse_id: 1,
         };
         const { req, res, next } = mockReqResNext(body);
         await controller.create(req, res, next);
 
         expect(res.status).toHaveBeenCalledWith(400);
-        expect(res.json).toHaveBeenCalledWith({ 
-          error: 'Source and destination warehouses cannot be the same.' 
+        expect(res.json).toHaveBeenCalledWith({
+          error: 'Source and destination warehouses cannot be the same.',
         });
       });
 
@@ -342,54 +392,62 @@ describe('transaction.controller', () => {
           transaction: { create: jest.fn() },
         };
         prisma.$transaction.mockImplementation(async (cb) => {
-          try { return await cb(txClient); }
-          catch (e) { throw e; }
+          try {
+            return await cb(txClient);
+          } catch (e) {
+            throw e;
+          }
         });
 
-        const body = { 
-          material_id: 1, 
-          type: 'transfer', 
-          quantity: 30, 
-          from_warehouse_id: 1, 
-          to_warehouse_id: 2
+        const body = {
+          material_id: 1,
+          type: 'transfer',
+          quantity: 30,
+          from_warehouse_id: 1,
+          to_warehouse_id: 2,
         };
         const { req, res, next } = mockReqResNext(body);
         await controller.create(req, res, next);
 
         expect(res.status).toHaveBeenCalledWith(404);
-        expect(res.json).toHaveBeenCalledWith({ 
-          error: 'Material not found in source warehouse.' 
+        expect(res.json).toHaveBeenCalledWith({
+          error: 'Material not found in source warehouse.',
         });
       });
 
       it('returns 400 for insufficient stock in transfer', async () => {
-        const sourceMaterial = { 
-          id: 1, sku: 'MAT-001', quantity: 10 // only 10 units available
+        const sourceMaterial = {
+          id: 1,
+          sku: 'MAT-001',
+          quantity: 10, // only 10 units available
         };
-        
+
         const txClient = {
           $queryRaw: jest.fn().mockResolvedValue([sourceMaterial]),
           material: { update: jest.fn(), findFirst: jest.fn(), create: jest.fn() },
           transaction: { create: jest.fn() },
         };
         prisma.$transaction.mockImplementation(async (cb) => {
-          try { return await cb(txClient); }
-          catch (e) { throw e; }
+          try {
+            return await cb(txClient);
+          } catch (e) {
+            throw e;
+          }
         });
 
-        const body = { 
-          material_id: 1, 
-          type: 'transfer', 
+        const body = {
+          material_id: 1,
+          type: 'transfer',
           quantity: 50, // trying to transfer 50 units
-          from_warehouse_id: 1, 
-          to_warehouse_id: 2
+          from_warehouse_id: 1,
+          to_warehouse_id: 2,
         };
         const { req, res, next } = mockReqResNext(body);
         await controller.create(req, res, next);
 
         expect(res.status).toHaveBeenCalledWith(400);
-        expect(res.json).toHaveBeenCalledWith({ 
-          error: 'Insufficient stock for transfer. Available: 10' 
+        expect(res.json).toHaveBeenCalledWith({
+          error: 'Insufficient stock for transfer. Available: 10',
         });
       });
     });

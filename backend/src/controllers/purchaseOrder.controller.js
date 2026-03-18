@@ -8,7 +8,7 @@ const { createNotification, notifyAdminsAndManagers } = require('../utils/create
 const generateUniqueOrderNumber = async (tx) => {
   const year = new Date().getFullYear();
   const startOfYear = new Date(year + '-01-01');
-  const endOfYear = new Date((year + 1) + '-01-01');
+  const endOfYear = new Date(year + 1 + '-01-01');
 
   let orderNum;
   let attempts = 0;
@@ -40,11 +40,24 @@ const generateUniqueOrderNumber = async (tx) => {
 // GET /api/purchase-orders
 exports.getAll = async (req, res, next) => {
   try {
-    const { page = 1, limit = 20, status, supplier_id, show_archived, sort_by = 'created_at', sort_order = 'desc' } = req.query;
+    const {
+      page = 1,
+      limit = 20,
+      status,
+      supplier_id,
+      show_archived,
+      sort_by = 'created_at',
+      sort_order = 'desc',
+    } = req.query;
     const pg = parseInt(page);
     const lim = parseInt(limit);
     const skip = (pg - 1) * lim;
-    const poSortMap = { order_number: 'orderNumber', total_amount: 'totalAmount', status: 'status', created_at: 'createdAt' };
+    const poSortMap = {
+      order_number: 'orderNumber',
+      total_amount: 'totalAmount',
+      status: 'status',
+      created_at: 'createdAt',
+    };
     const poSortField = poSortMap[sort_by] || 'createdAt';
 
     let where = {};
@@ -73,13 +86,21 @@ exports.getAll = async (req, res, next) => {
       }),
     ]);
 
-    const rows = orders.map(po => ({
-      id: po.id, order_number: po.orderNumber, supplier_id: po.supplierId,
-      warehouse_id: po.warehouseId, status: po.status,
-      total_amount: po.totalAmount, expected_delivery: po.expectedDelivery,
-      actual_delivery: po.actualDelivery, notes: po.notes,
-      created_by: po.createdBy, approved_by: po.approvedBy,
-      approved_at: po.approvedAt, created_at: po.createdAt, updated_at: po.updatedAt,
+    const rows = orders.map((po) => ({
+      id: po.id,
+      order_number: po.orderNumber,
+      supplier_id: po.supplierId,
+      warehouse_id: po.warehouseId,
+      status: po.status,
+      total_amount: po.totalAmount,
+      expected_delivery: po.expectedDelivery,
+      actual_delivery: po.actualDelivery,
+      notes: po.notes,
+      created_by: po.createdBy,
+      approved_by: po.approvedBy,
+      approved_at: po.approvedAt,
+      created_at: po.createdAt,
+      updated_at: po.updatedAt,
       supplier_name: po.supplier ? po.supplier.name : null,
       warehouse_name: po.warehouse ? po.warehouse.name : null,
       created_by_name: po.creator ? po.creator.firstName + ' ' + po.creator.lastName : null,
@@ -88,7 +109,9 @@ exports.getAll = async (req, res, next) => {
     }));
 
     res.json(formatPaginationResponse(rows, total, pg, lim));
-  } catch (err) { next(err); }
+  } catch (err) {
+    next(err);
+  }
 };
 
 // GET /api/purchase-orders/:id
@@ -108,10 +131,15 @@ exports.getById = async (req, res, next) => {
     });
     if (!po) return res.status(404).json({ error: 'Purchase order not found.' });
 
-    const items = po.items.map(i => ({
-      id: i.id, purchase_order_id: i.purchaseOrderId, material_id: i.materialId,
-      quantity: i.quantity, unit_price: i.unitPrice, total_price: i.totalPrice,
-      received_quantity: i.receivedQuantity, created_at: i.createdAt,
+    const items = po.items.map((i) => ({
+      id: i.id,
+      purchase_order_id: i.purchaseOrderId,
+      material_id: i.materialId,
+      quantity: i.quantity,
+      unit_price: i.unitPrice,
+      total_price: i.totalPrice,
+      received_quantity: i.receivedQuantity,
+      created_at: i.createdAt,
       material_name: i.material ? i.material.name : null,
       material_sku: i.material ? i.material.sku : null,
       material_unit: i.material ? i.material.unit : null,
@@ -120,19 +148,29 @@ exports.getById = async (req, res, next) => {
     }));
 
     res.json({
-      id: po.id, order_number: po.orderNumber, supplier_id: po.supplierId,
-      warehouse_id: po.warehouseId, status: po.status,
-      total_amount: po.totalAmount, expected_delivery: po.expectedDelivery,
-      actual_delivery: po.actualDelivery, notes: po.notes,
-      created_by: po.createdBy, approved_by: po.approvedBy,
-      approved_at: po.approvedAt, created_at: po.createdAt, updated_at: po.updatedAt,
+      id: po.id,
+      order_number: po.orderNumber,
+      supplier_id: po.supplierId,
+      warehouse_id: po.warehouseId,
+      status: po.status,
+      total_amount: po.totalAmount,
+      expected_delivery: po.expectedDelivery,
+      actual_delivery: po.actualDelivery,
+      notes: po.notes,
+      created_by: po.createdBy,
+      approved_by: po.approvedBy,
+      approved_at: po.approvedAt,
+      created_at: po.createdAt,
+      updated_at: po.updatedAt,
       supplier_name: po.supplier ? po.supplier.name : null,
       warehouse_name: po.warehouse ? po.warehouse.name : null,
       created_by_name: po.creator ? po.creator.firstName + ' ' + po.creator.lastName : null,
       approved_by_name: po.approver ? po.approver.firstName + ' ' + po.approver.lastName : null,
       items,
     });
-  } catch (err) { next(err); }
+  } catch (err) {
+    next(err);
+  }
 };
 
 // POST /api/purchase-orders
@@ -158,17 +196,24 @@ exports.create = async (req, res, next) => {
           notes,
           createdBy: req.user.id,
           items: {
-            create: await Promise.all(items.map(async i => {
-              const mat = await tx.material.findUnique({ where: { id: parseInt(i.material_id) }, select: { purchaseUnit: true, conversionFactor: true } });
-              return {
-                materialId: parseInt(i.material_id),
-                quantity: parseFloat(i.quantity),
-                unitPrice: parseFloat(i.unit_price),
-                totalPrice: parseFloat(i.quantity) * parseFloat(i.unit_price),
-                purchaseUnit: mat?.purchaseUnit ?? undefined,
-                conversionFactor: mat?.conversionFactor ? Number(mat.conversionFactor) : undefined,
-              };
-            })),
+            create: await Promise.all(
+              items.map(async (i) => {
+                const mat = await tx.material.findUnique({
+                  where: { id: parseInt(i.material_id) },
+                  select: { purchaseUnit: true, conversionFactor: true },
+                });
+                return {
+                  materialId: parseInt(i.material_id),
+                  quantity: parseFloat(i.quantity),
+                  unitPrice: parseFloat(i.unit_price),
+                  totalPrice: parseFloat(i.quantity) * parseFloat(i.unit_price),
+                  purchaseUnit: mat?.purchaseUnit ?? undefined,
+                  conversionFactor: mat?.conversionFactor
+                    ? Number(mat.conversionFactor)
+                    : undefined,
+                };
+              }),
+            ),
           },
         },
       });
@@ -178,7 +223,9 @@ exports.create = async (req, res, next) => {
 
     await auditLog(req.user.id, 'CREATE', 'purchase_order', result.id, null, result, req);
     res.status(201).json({ message: 'Purchase order created.', purchase_order: result });
-  } catch (err) { next(err); }
+  } catch (err) {
+    next(err);
+  }
 };
 
 // PUT /api/purchase-orders/:id
@@ -190,7 +237,9 @@ exports.update = async (req, res, next) => {
     const existing = await prisma.purchaseOrder.findUnique({ where: { id } });
     if (!existing) return res.status(404).json({ error: 'Purchase order not found.' });
     if (existing.status !== 'pending')
-      return res.status(400).json({ error: 'Only pending orders can be edited. Current status: ' + existing.status });
+      return res
+        .status(400)
+        .json({ error: 'Only pending orders can be edited. Current status: ' + existing.status });
 
     const result = await prisma.$transaction(async (tx) => {
       let totalAmount = 0;
@@ -201,7 +250,10 @@ exports.update = async (req, res, next) => {
         // Delete existing items and recreate
         await tx.purchaseOrderItem.deleteMany({ where: { purchaseOrderId: id } });
         for (const item of items) {
-          const mat = await tx.material.findUnique({ where: { id: parseInt(item.material_id) }, select: { purchaseUnit: true, conversionFactor: true } });
+          const mat = await tx.material.findUnique({
+            where: { id: parseInt(item.material_id) },
+            select: { purchaseUnit: true, conversionFactor: true },
+          });
           await tx.purchaseOrderItem.create({
             data: {
               purchaseOrderId: id,
@@ -234,7 +286,9 @@ exports.update = async (req, res, next) => {
 
     await auditLog(req.user.id, 'UPDATE', 'purchase_order', id, existing, result, req);
     res.json({ message: 'Purchase order updated.', purchase_order: result });
-  } catch (err) { next(err); }
+  } catch (err) {
+    next(err);
+  }
 };
 
 // PUT /api/purchase-orders/:id/approve
@@ -252,19 +306,31 @@ exports.approve = async (req, res, next) => {
       data: { status: 'approved', approvedBy: req.user.id, approvedAt: new Date() },
     });
 
-    await auditLog(req.user.id, 'APPROVE', 'purchase_order', id,
-      { status: 'pending' }, { status: 'approved' }, req);
+    await auditLog(
+      req.user.id,
+      'APPROVE',
+      'purchase_order',
+      id,
+      { status: 'pending' },
+      { status: 'approved' },
+      req,
+    );
 
     if (po.createdBy && po.createdBy !== req.user.id) {
       createNotification(po.createdBy, {
         title: 'Purchase Order Approved',
         message: `Your purchase order has been approved and is ready to receive.`,
-        type: 'success', link: '/purchase-orders',
+        type: 'success',
+        link: '/purchase-orders',
       }).catch(() => {});
     }
 
-    res.json({ message: 'Purchase order approved. Stock will be updated when marked as received.' });
-  } catch (err) { next(err); }
+    res.json({
+      message: 'Purchase order approved. Stock will be updated when marked as received.',
+    });
+  } catch (err) {
+    next(err);
+  }
 };
 
 // PUT /api/purchase-orders/:id/reject
@@ -289,19 +355,29 @@ exports.reject = async (req, res, next) => {
       },
     });
 
-    await auditLog(req.user.id, 'REJECT', 'purchase_order', id,
-      { status: 'pending' }, { status: 'rejected', reason }, req);
+    await auditLog(
+      req.user.id,
+      'REJECT',
+      'purchase_order',
+      id,
+      { status: 'pending' },
+      { status: 'rejected', reason },
+      req,
+    );
 
     if (po.createdBy && po.createdBy !== req.user.id) {
       createNotification(po.createdBy, {
         title: 'Purchase Order Rejected',
         message: `Your purchase order was rejected. Reason: ${reason || 'No reason provided'}.`,
-        type: 'error', link: '/purchase-orders',
+        type: 'error',
+        link: '/purchase-orders',
       }).catch(() => {});
     }
 
     res.json({ message: 'Purchase order rejected.' });
-  } catch (err) { next(err); }
+  } catch (err) {
+    next(err);
+  }
 };
 
 // PUT /api/purchase-orders/:id/receive
@@ -314,11 +390,17 @@ exports.receive = async (req, res, next) => {
 
     await prisma.$transaction(async (tx) => {
       // Lock PO row
-      const pos = await tx.$queryRaw`SELECT * FROM purchase_orders WHERE id = ${id}::uuid FOR UPDATE`;
+      const pos =
+        await tx.$queryRaw`SELECT * FROM purchase_orders WHERE id = ${id}::uuid FOR UPDATE`;
       if (pos.length === 0) throw { status: 404, message: 'Purchase order not found.' };
       const po = pos[0];
       if (!['approved', 'partial'].includes(po.status))
-        throw { status: 400, message: 'Only approved or partially received orders can be updated. Current status: ' + po.status };
+        throw {
+          status: 400,
+          message:
+            'Only approved or partially received orders can be updated. Current status: ' +
+            po.status,
+        };
 
       // Get PO items and build map of user-provided received quantities
       const items = await tx.purchaseOrderItem.findMany({ where: { purchaseOrderId: id } });
@@ -342,7 +424,8 @@ exports.receive = async (req, res, next) => {
         if (remaining <= 0.0001) continue;
 
         // Default to receiving all remaining if not specified
-        const thisReceiveQty = receivedMap[item.id] !== undefined ? receivedMap[item.id] : remaining;
+        const thisReceiveQty =
+          receivedMap[item.id] !== undefined ? receivedMap[item.id] : remaining;
 
         // Guard: cannot receive more than what was ordered
         if (thisReceiveQty > remaining + 0.0001) {
@@ -366,7 +449,8 @@ exports.receive = async (req, res, next) => {
         const baseUnitQty = thisReceiveQty * convFactor;
 
         // Lock material row
-        const mats = await tx.$queryRaw`SELECT * FROM materials WHERE id = ${item.materialId} FOR UPDATE`;
+        const mats =
+          await tx.$queryRaw`SELECT * FROM materials WHERE id = ${item.materialId} FOR UPDATE`;
         if (mats.length === 0) continue;
         const mat = mats[0];
         const prevQty = parseFloat(mat.quantity);
@@ -374,11 +458,15 @@ exports.receive = async (req, res, next) => {
 
         await tx.material.update({ where: { id: item.materialId }, data: { quantity: newQty } });
         // Accumulate received quantity (not overwrite)
-        await tx.purchaseOrderItem.update({ where: { id: item.id }, data: { receivedQuantity: newCumulativeReceived } });
+        await tx.purchaseOrderItem.update({
+          where: { id: item.id },
+          data: { receivedQuantity: newCumulativeReceived },
+        });
 
-        const notesText = convFactor !== 1 && item.purchaseUnit
-          ? `Stock received from PO ${po.order_number} (${thisReceiveQty} ${item.purchaseUnit} × ${convFactor} = ${baseUnitQty} ${mat.unit})`
-          : `Stock received from PO ${po.order_number}`;
+        const notesText =
+          convFactor !== 1 && item.purchaseUnit
+            ? `Stock received from PO ${po.order_number} (${thisReceiveQty} ${item.purchaseUnit} × ${convFactor} = ${baseUnitQty} ${mat.unit})`
+            : `Stock received from PO ${po.order_number}`;
 
         await tx.transaction.create({
           data: {
@@ -410,27 +498,37 @@ exports.receive = async (req, res, next) => {
       });
     });
 
-    await auditLog(req.user.id, 'RECEIVE', 'purchase_order', id,
-      { status: 'approved' }, { status: finalStatus }, req);
+    await auditLog(
+      req.user.id,
+      'RECEIVE',
+      'purchase_order',
+      id,
+      { status: 'approved' },
+      { status: finalStatus },
+      req,
+    );
 
     if (finalStatus === 'received') {
       notifyAdminsAndManagers({
         title: 'Stock Received',
         message: `A purchase order has been fully received and inventory has been updated.`,
-        type: 'success', link: '/purchase-orders',
+        type: 'success',
+        link: '/purchase-orders',
       }).catch(() => {});
     } else {
       notifyAdminsAndManagers({
         title: 'Partial Delivery',
         message: `A purchase order was partially received. Remaining items are still pending delivery.`,
-        type: 'info', link: '/purchase-orders',
+        type: 'info',
+        link: '/purchase-orders',
       }).catch(() => {});
     }
 
     res.json({
-      message: finalStatus === 'received'
-        ? 'Purchase order fully received and stock updated.'
-        : 'Partial delivery recorded. Stock updated for received items. Order remains open for remaining items.',
+      message:
+        finalStatus === 'received'
+          ? 'Purchase order fully received and stock updated.'
+          : 'Partial delivery recorded. Stock updated for received items. Order remains open for remaining items.',
       status: finalStatus,
     });
   } catch (err) {
@@ -448,7 +546,9 @@ exports.cancel = async (req, res, next) => {
     const po = await prisma.purchaseOrder.findUnique({ where: { id } });
     if (!po) return res.status(404).json({ error: 'Purchase order not found.' });
     if (po.status !== 'pending')
-      return res.status(400).json({ error: 'Only pending orders can be cancelled. Current status: ' + po.status });
+      return res
+        .status(400)
+        .json({ error: 'Only pending orders can be cancelled. Current status: ' + po.status });
 
     const existingNotes = po.notes ? po.notes + ' | ' : '';
     await prisma.purchaseOrder.update({
@@ -459,19 +559,29 @@ exports.cancel = async (req, res, next) => {
       },
     });
 
-    await auditLog(req.user.id, 'CANCEL', 'purchase_order', id,
-      { status: 'pending' }, { status: 'cancelled', reason }, req);
+    await auditLog(
+      req.user.id,
+      'CANCEL',
+      'purchase_order',
+      id,
+      { status: 'pending' },
+      { status: 'cancelled', reason },
+      req,
+    );
 
     if (po.createdBy && po.createdBy !== req.user.id) {
       createNotification(po.createdBy, {
         title: 'Purchase Order Cancelled',
         message: `Your purchase order has been cancelled. Reason: ${reason || 'No reason provided'}.`,
-        type: 'warning', link: '/purchase-orders',
+        type: 'warning',
+        link: '/purchase-orders',
       }).catch(() => {});
     }
 
     res.json({ message: 'Purchase order cancelled.' });
-  } catch (err) { next(err); }
+  } catch (err) {
+    next(err);
+  }
 };
 
 // DELETE /api/purchase-orders/:id (Soft delete pending orders only - Admin only)
@@ -488,7 +598,9 @@ exports.archive = async (req, res, next) => {
 
     await auditLog(req.user.id, 'ARCHIVE', 'purchase_order', id, po, null, req);
     res.json({ message: 'Purchase order archived.' });
-  } catch (err) { next(err); }
+  } catch (err) {
+    next(err);
+  }
 };
 
 // PUT /api/purchase-orders/:id/restore
@@ -506,5 +618,7 @@ exports.restore = async (req, res, next) => {
 
     await auditLog(req.user.id, 'RESTORE', 'purchase_order', id, po, updated, req);
     res.json({ message: 'Purchase order restored.' });
-  } catch (err) { next(err); }
+  } catch (err) {
+    next(err);
+  }
 };

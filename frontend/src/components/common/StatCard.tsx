@@ -14,7 +14,10 @@ export default function StatCard({ title, value, icon, color, subtitle }: StatCa
   return (
     <Card className="hover:shadow-md transition-shadow">
       <CardContent className="p-4 flex items-start gap-3">
-        <div className="w-10 h-10 rounded-lg flex items-center justify-center text-white shrink-0" style={{ backgroundColor: color }}>
+        <div
+          className="w-10 h-10 rounded-lg flex items-center justify-center text-white shrink-0"
+          style={{ backgroundColor: color }}
+        >
           {icon}
         </div>
         <div className="min-w-0">

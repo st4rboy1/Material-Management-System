@@ -11,18 +11,39 @@ interface Props {
   textAlign?: 'left' | 'center' | 'right';
 }
 
-export default function SortableHeader({ label, field, sortBy, sortDir, onSort, textAlign = 'left' }: Props) {
+export default function SortableHeader({
+  label,
+  field,
+  sortBy,
+  sortDir,
+  onSort,
+  textAlign = 'left',
+}: Props) {
   const active = sortBy === field;
   return (
     <TableHead
-      className={cn('cursor-pointer select-none hover:bg-surface-alt/50 transition-colors', textAlign === 'center' && 'text-center', textAlign === 'right' && 'text-right')}
+      className={cn(
+        'cursor-pointer select-none hover:bg-surface-alt/50 transition-colors',
+        textAlign === 'center' && 'text-center',
+        textAlign === 'right' && 'text-right',
+      )}
       onClick={() => onSort(field)}
     >
       <span className="inline-flex items-center gap-1">
         {label}
         <span className="flex flex-col -space-y-0.5">
-          <ArrowUp size={12} className={cn(active && sortDir === 'asc' ? 'text-primary-500' : 'text-muted-foreground/30')} />
-          <ArrowDown size={12} className={cn(active && sortDir === 'desc' ? 'text-primary-500' : 'text-muted-foreground/30')} />
+          <ArrowUp
+            size={12}
+            className={cn(
+              active && sortDir === 'asc' ? 'text-primary-500' : 'text-muted-foreground/30',
+            )}
+          />
+          <ArrowDown
+            size={12}
+            className={cn(
+              active && sortDir === 'desc' ? 'text-primary-500' : 'text-muted-foreground/30',
+            )}
+          />
         </span>
       </span>
     </TableHead>

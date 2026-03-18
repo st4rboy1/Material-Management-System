@@ -7,7 +7,7 @@ const { getPasswordPolicy, savePasswordPolicy } = require('../config/passwordPol
 // Generate JWT token
 const generateToken = (userId) => {
   return jwt.sign({ userId }, process.env.JWT_SECRET, {
-    expiresIn: process.env.JWT_EXPIRES_IN || '24h'
+    expiresIn: process.env.JWT_EXPIRES_IN || '24h',
   });
 };
 
@@ -52,7 +52,7 @@ exports.register = async (req, res, next) => {
         first_name: user.firstName,
         last_name: user.lastName,
         role_id: finalRoleId,
-      }
+      },
     });
   } catch (err) {
     next(err);
@@ -100,7 +100,7 @@ exports.login = async (req, res, next) => {
         last_name: user.lastName,
         role: user.role?.name,
         role_id: user.roleId,
-      }
+      },
     });
   } catch (err) {
     next(err);
@@ -204,7 +204,15 @@ exports.updatePasswordPolicy = async (req, res, next) => {
       minSymbols: req.body.min_symbols ?? current.minSymbols,
     });
 
-    await auditLog(req.user.id, 'UPDATE_PASSWORD_POLICY', 'security', 'password_policy', current, updated, req);
+    await auditLog(
+      req.user.id,
+      'UPDATE_PASSWORD_POLICY',
+      'security',
+      'password_policy',
+      current,
+      updated,
+      req,
+    );
 
     res.json({
       message: 'Password policy updated.',

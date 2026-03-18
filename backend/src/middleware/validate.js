@@ -5,11 +5,11 @@ const validate = (req, res, next) => {
   if (!errors.isEmpty()) {
     return res.status(400).json({
       error: 'Validation Error',
-      details: errors.array().map(e => ({
+      details: errors.array().map((e) => ({
         field: e.path,
         message: e.msg,
-        value: e.value
-      }))
+        value: e.value,
+      })),
     });
   }
   next();

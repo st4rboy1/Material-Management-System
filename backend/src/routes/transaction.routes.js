@@ -54,7 +54,11 @@ router.get('/', auth, transactionController.getAll);
  *                   unit: { type: string }
  *                   quantity_held: { type: number }
  */
-router.get('/materials-held-by-department/:departmentId', auth, transactionController.getMaterialsHeldByDepartment);
+router.get(
+  '/materials-held-by-department/:departmentId',
+  auth,
+  transactionController.getMaterialsHeldByDepartment,
+);
 
 /**
  * @swagger
@@ -85,7 +89,11 @@ router.get('/materials-held-by-department/:departmentId', auth, transactionContr
  *                   returned_quantity: { type: number }
  *                   available_to_return: { type: number }
  */
-router.get('/materials-issued-to-department/:departmentId', auth, transactionController.getMaterialsIssuedToDepartment);
+router.get(
+  '/materials-issued-to-department/:departmentId',
+  auth,
+  transactionController.getMaterialsIssuedToDepartment,
+);
 
 /**
  * @swagger

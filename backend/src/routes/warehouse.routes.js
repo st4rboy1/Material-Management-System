@@ -63,7 +63,14 @@ router.get('/:id/materials', auth, validators.idParam, validate, warehouseContro
  *               capacity: { type: integer }
  *               manager_id: { type: integer }
  */
-router.post('/', auth, roleCheck('admin', 'manager'), validators.createWarehouse, validate, warehouseController.create);
+router.post(
+  '/',
+  auth,
+  roleCheck('admin', 'manager'),
+  validators.createWarehouse,
+  validate,
+  warehouseController.create,
+);
 
 /**
  * @swagger
@@ -91,7 +98,14 @@ router.post('/', auth, roleCheck('admin', 'manager'), validators.createWarehouse
  *               capacity: { type: integer }
  *               manager_id: { type: integer }
  */
-router.put('/:id', auth, roleCheck('admin', 'manager'), validators.updateWarehouse, validate, warehouseController.update);
+router.put(
+  '/:id',
+  auth,
+  roleCheck('admin', 'manager'),
+  validators.updateWarehouse,
+  validate,
+  warehouseController.update,
+);
 
 /**
  * @swagger
@@ -105,7 +119,14 @@ router.put('/:id', auth, roleCheck('admin', 'manager'), validators.updateWarehou
  *         required: true
  *         schema: { type: integer }
  */
-router.patch('/:id', auth, roleCheck('admin'), validators.idParam, validate, warehouseController.archive);
+router.patch(
+  '/:id',
+  auth,
+  roleCheck('admin'),
+  validators.idParam,
+  validate,
+  warehouseController.archive,
+);
 
 /**
  * @swagger
@@ -119,6 +140,13 @@ router.patch('/:id', auth, roleCheck('admin'), validators.idParam, validate, war
  *         required: true
  *         schema: { type: integer }
  */
-router.put('/:id/restore', auth, roleCheck('admin'), validators.idParam, validate, warehouseController.restore);
+router.put(
+  '/:id/restore',
+  auth,
+  roleCheck('admin'),
+  validators.idParam,
+  validate,
+  warehouseController.restore,
+);
 
 module.exports = router;

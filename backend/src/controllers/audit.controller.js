@@ -4,7 +4,16 @@ const { formatPaginationResponse } = require('../utils/pagination');
 // GET /api/audit
 exports.getAll = async (req, res, next) => {
   try {
-    const { page = 1, limit = 50, user_id, action, entity_type, date_from, date_to, search } = req.query;
+    const {
+      page = 1,
+      limit = 50,
+      user_id,
+      action,
+      entity_type,
+      date_from,
+      date_to,
+      search,
+    } = req.query;
     const pg = parseInt(page);
     const lim = parseInt(limit);
     const skip = (pg - 1) * lim;
@@ -16,14 +25,14 @@ exports.getAll = async (req, res, next) => {
     if (date_from || date_to) {
       where.createdAt = {};
       if (date_from) where.createdAt.gte = new Date(date_from);
-      if (date_to)   where.createdAt.lte = new Date(date_to);
+      if (date_to) where.createdAt.lte = new Date(date_to);
     }
     if (search) {
       where.OR = [
         { user: { firstName: { contains: search, mode: 'insensitive' } } },
-        { user: { lastName:  { contains: search, mode: 'insensitive' } } },
+        { user: { lastName: { contains: search, mode: 'insensitive' } } },
         { entityType: { contains: search, mode: 'insensitive' } },
-        { entityId:   { contains: search, mode: 'insensitive' } },
+        { entityId: { contains: search, mode: 'insensitive' } },
       ];
     }
 
@@ -32,9 +41,14 @@ exports.getAll = async (req, res, next) => {
       prisma.auditLog.findMany({
         where,
         select: {
-          id: true, userId: true, action: true,
-          entityType: true, entityId: true, details: true,
-          ipAddress: true, createdAt: true,
+          id: true,
+          userId: true,
+          action: true,
+          entityType: true,
+          entityId: true,
+          details: true,
+          ipAddress: true,
+          createdAt: true,
           user: { select: { username: true, firstName: true, lastName: true } },
         },
         orderBy: { createdAt: 'desc' },
@@ -43,10 +57,12 @@ exports.getAll = async (req, res, next) => {
       }),
     ]);
 
-    const rows = logs.map(a => ({
+    const rows = logs.map((a) => ({
       id: Number(a.id),
-      user_id: a.userId, action: a.action,
-      entity_type: a.entityType, entity_id: a.entityId,
+      user_id: a.userId,
+      action: a.action,
+      entity_type: a.entityType,
+      entity_id: a.entityId,
       details: a.details,
       ip_address: a.ipAddress,
       created_at: a.createdAt,
@@ -55,7 +71,9 @@ exports.getAll = async (req, res, next) => {
     }));
 
     res.json(formatPaginationResponse(rows, total, pg, lim));
-  } catch (err) { next(err); }
+  } catch (err) {
+    next(err);
+  }
 };
 
 // GET /api/audit/recent  — accessible to all authenticated users (used by notification bell)
@@ -64,22 +82,28 @@ exports.getRecent = async (req, res, next) => {
     const limit = Math.min(parseInt(req.query.limit) || 15, 30);
     const logs = await prisma.auditLog.findMany({
       select: {
-        id: true, action: true, entityType: true, entityId: true,
-        details: true, createdAt: true,
+        id: true,
+        action: true,
+        entityType: true,
+        entityId: true,
+        details: true,
+        createdAt: true,
         user: { select: { firstName: true, lastName: true } },
       },
       orderBy: { createdAt: 'desc' },
       take: limit,
     });
-    const rows = logs.map(a => ({
-      id:          Number(a.id),
-      action:      a.action,
+    const rows = logs.map((a) => ({
+      id: Number(a.id),
+      action: a.action,
       entity_type: a.entityType,
-      entity_id:   a.entityId,
-      details:     a.details,
-      created_at:  a.createdAt,
-      user_name:   a.user ? a.user.firstName + ' ' + a.user.lastName : null,
+      entity_id: a.entityId,
+      details: a.details,
+      created_at: a.createdAt,
+      user_name: a.user ? a.user.firstName + ' ' + a.user.lastName : null,
     }));
     res.json(rows);
-  } catch (err) { next(err); }
+  } catch (err) {
+    next(err);
+  }
 };

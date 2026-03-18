@@ -80,7 +80,14 @@ router.post('/', auth, roleCheck('admin'), validators.createUser, validate, user
  *     responses:
  *       200: { description: User details }
  */
-router.get('/:id', auth, roleCheck('admin', 'manager'), validators.idParam, validate, userController.getById);
+router.get(
+  '/:id',
+  auth,
+  roleCheck('admin', 'manager'),
+  validators.idParam,
+  validate,
+  userController.getById,
+);
 
 /**
  * @swagger
@@ -110,6 +117,13 @@ router.put('/:id', auth, validators.updateUser, validate, userController.update)
  *     responses:
  *       200: { description: User deactivated }
  */
-router.patch('/:id', auth, roleCheck('admin'), validators.idParam, validate, userController.archive);
+router.patch(
+  '/:id',
+  auth,
+  roleCheck('admin'),
+  validators.idParam,
+  validate,
+  userController.archive,
+);
 
 module.exports = router;
