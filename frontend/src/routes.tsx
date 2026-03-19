@@ -23,6 +23,7 @@ const Profile = lazy(() => import('./pages/Profile'));
 const Settings = lazy(() => import('./pages/settings/Settings'));
 const DepartmentList = lazy(() => import('./pages/departments/DepartmentList'));
 const DepartmentDetail = lazy(() => import('./pages/departments/DepartmentDetail'));
+const CompanyList = lazy(() => import('./pages/companies/CompanyList'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 
 function Spinner() {
@@ -82,6 +83,14 @@ export default function AppRoutes() {
             element={
               <PrivateRoute roles={['admin', 'manager']}>
                 <WarehouseDetail />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="companies"
+            element={
+              <PrivateRoute roles={['admin', 'manager']}>
+                <CompanyList />
               </PrivateRoute>
             }
           />

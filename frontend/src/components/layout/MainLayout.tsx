@@ -35,6 +35,7 @@ import {
   Settings,
   ChevronDown,
   Building,
+  Building2,
   Layers,
 } from 'lucide-react';
 
@@ -49,7 +50,8 @@ const navSections = [
       { path: '/materials', icon: Archive, label: 'Materials' },
       { path: '/categories', icon: FolderTree, label: 'Categories' },
       { path: '/warehouses', icon: Warehouse, label: 'Warehouses', roles: ['admin', 'manager'] },
-      { path: '/departments', icon: Building, label: 'Departments', roles: ['admin', 'manager'] },
+      { path: '/companies', icon: Building, label: 'Companies', roles: ['admin', 'manager'] },
+      { path: '/departments', icon: Building2, label: 'Departments', roles: ['admin', 'manager'] },
     ],
   },
   {

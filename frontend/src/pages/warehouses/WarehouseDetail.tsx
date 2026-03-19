@@ -24,17 +24,27 @@ interface Material {
   quantity: number;
   unit: string;
   is_low_stock: boolean;
+  sub_warehouse_name?: string | null;
+}
+
+interface SubWarehouse {
+  id: number;
+  name: string;
+  code: string;
 }
 
 interface Warehouse {
   id: number;
   name: string;
   code: string;
+  warehouse_type?: 'building' | 'subwarehouse';
+  parent_warehouse_id?: number | null;
+  parent_warehouse_name?: string | null;
   address: string;
   city: string;
   state: string;
   country: string;
-  manager_id: number | null;
+  manager_id: string | null;
   manager_name: string | null;
   capacity: number | null;
   is_active: boolean;
@@ -43,6 +53,7 @@ interface Warehouse {
 }
 
 interface WarehouseDetails extends Warehouse {
+  sub_warehouses?: SubWarehouse[];
   materials: Material[];
   total_items: number;
   low_stock_count: number;
@@ -52,16 +63,25 @@ const normalizeWarehouseDetails = (raw: Record<string, unknown>): WarehouseDetai
   id: Number(raw.id),
   name: String(raw.name || ''),
   code: String(raw.code || ''),
+  warehouse_type:
+    raw.warehouse_type === 'subwarehouse' || raw.warehouse_type === 'building'
+      ? raw.warehouse_type
+      : 'building',
+  parent_warehouse_id:
+    raw.parent_warehouse_id == null ? null : Number(raw.parent_warehouse_id),
+  parent_warehouse_name:
+    raw.parent_warehouse_name == null ? null : String(raw.parent_warehouse_name),
   address: String(raw.address || ''),
   city: String(raw.city || ''),
   state: String(raw.state || ''),
   country: String(raw.country || ''),
-  manager_id: raw.manager_id == null ? null : Number(raw.manager_id),
+  manager_id: raw.manager_id == null ? null : String(raw.manager_id),
   manager_name: raw.manager_name == null ? null : String(raw.manager_name),
   capacity: raw.capacity == null ? null : Number(raw.capacity),
   is_active: Boolean(raw.is_active ?? raw.isActive),
   created_at: String(raw.created_at ?? raw.createdAt ?? ''),
   updated_at: String(raw.updated_at ?? raw.updatedAt ?? ''),
+  sub_warehouses: Array.isArray(raw.sub_warehouses) ? (raw.sub_warehouses as SubWarehouse[]) : [],
   materials: Array.isArray(raw.materials) ? (raw.materials as Material[]) : [],
   total_items: Number(raw.total_items ?? 0),
   low_stock_count: Number(raw.low_stock_count ?? 0),
@@ -81,6 +101,8 @@ const formatDateLabel = (value: string) => {
 interface WarehouseForm {
   name: string;
   code: string;
+  warehouse_type: 'building' | 'subwarehouse';
+  parent_warehouse_id: string;
   address: string;
   city: string;
   state: string;
@@ -96,10 +118,13 @@ export default function WarehouseDetail() {
   const { confirm, PasswordConfirmGate } = usePasswordConfirm();
   const [warehouse, setWarehouse] = useState<WarehouseDetails | null>(null);
   const [loading, setLoading] = useState(true);
+  const [warehouseOptions, setWarehouseOptions] = useState<Warehouse[]>([]);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [editForm, setEditForm] = useState<WarehouseForm>({
     name: '',
     code: '',
+    warehouse_type: 'building',
+    parent_warehouse_id: '',
     address: '',
     city: '',
     state: '',
@@ -110,6 +135,11 @@ export default function WarehouseDetail() {
   const [editLoading, setEditLoading] = useState(false);
 
   useEffect(() => {
+    api
+      .get('/warehouses')
+      .then((res) => setWarehouseOptions((res.data || []) as Warehouse[]))
+      .catch(() => {});
+
     if (id) {
       api
         .get(`/warehouses/${id}/materials`)
@@ -130,6 +160,10 @@ export default function WarehouseDetail() {
       setEditForm({
         name: warehouse.name,
         code: warehouse.code,
+        warehouse_type: warehouse.warehouse_type || 'building',
+        parent_warehouse_id: warehouse.parent_warehouse_id
+          ? String(warehouse.parent_warehouse_id)
+          : '',
         address: warehouse.address,
         city: warehouse.city,
         state: warehouse.state,
@@ -146,6 +180,10 @@ export default function WarehouseDetail() {
     setEditLoading(true);
     try {
       const payload: any = { ...editForm };
+      if (payload.warehouse_type === 'building') payload.parent_warehouse_id = null;
+      else if (payload.parent_warehouse_id) {
+        payload.parent_warehouse_id = parseInt(payload.parent_warehouse_id, 10);
+      }
       if (!payload.manager_id) delete payload.manager_id;
       if (payload.capacity) payload.capacity = parseInt(payload.capacity);
       else delete payload.capacity;
@@ -194,6 +232,12 @@ export default function WarehouseDetail() {
   const capacityPercent = warehouse.capacity
     ? (warehouse.total_items / warehouse.capacity) * 100
     : null;
+  const parentWarehouseOptions = warehouseOptions.filter(
+    (w) =>
+      w.is_active &&
+      w.warehouse_type !== 'subwarehouse' &&
+      (!warehouse || Number(w.id) !== Number(warehouse.id)),
+  );
 
   return (
     <div className="min-h-screen bg-background dark:bg-background">
@@ -403,6 +447,41 @@ export default function WarehouseDetail() {
 
               <div>
                 <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">
+                  Type
+                </p>
+                <p className="text-foreground font-medium">
+                  {warehouse.warehouse_type === 'subwarehouse' ? 'Sub-warehouse / Room' : 'Building'}
+                </p>
+                {warehouse.parent_warehouse_name && (
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Parent: {warehouse.parent_warehouse_name}
+                  </p>
+                )}
+              </div>
+
+              {warehouse.warehouse_type !== 'subwarehouse' &&
+                (warehouse.sub_warehouses?.length || 0) > 0 && (
+                  <>
+                    <hr className="border-border" />
+                    <div>
+                      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">
+                        Rooms / Sub-warehouses
+                      </p>
+                      <div className="space-y-1">
+                        {(warehouse.sub_warehouses || []).map((sw) => (
+                          <p key={sw.id} className="text-sm text-foreground">
+                            {sw.name} <span className="text-xs text-muted-foreground">({sw.code})</span>
+                          </p>
+                        ))}
+                      </div>
+                    </div>
+                  </>
+                )}
+
+              <hr className="border-border" />
+
+              <div>
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">
                   Status
                 </p>
                 <div
@@ -482,6 +561,42 @@ export default function WarehouseDetail() {
                 />
               </div>
             </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label>Warehouse Type *</Label>
+                <select
+                  value={editForm.warehouse_type}
+                  onChange={(e) =>
+                    setEditForm({
+                      ...editForm,
+                      warehouse_type: e.target.value as 'building' | 'subwarehouse',
+                      parent_warehouse_id:
+                        e.target.value === 'subwarehouse' ? editForm.parent_warehouse_id : '',
+                    })
+                  }
+                  className="mt-1 w-full px-3 py-2 rounded-md border border-border bg-surface"
+                >
+                  <option value="building">Building</option>
+                  <option value="subwarehouse">Sub-warehouse / Room</option>
+                </select>
+              </div>
+              <div>
+                <Label>Parent Warehouse</Label>
+                <select
+                  value={editForm.parent_warehouse_id}
+                  disabled={editForm.warehouse_type !== 'subwarehouse'}
+                  onChange={(e) => setEditForm({ ...editForm, parent_warehouse_id: e.target.value })}
+                  className="mt-1 w-full px-3 py-2 rounded-md border border-border bg-surface disabled:opacity-60"
+                >
+                  <option value="">Select building...</option>
+                  {parentWarehouseOptions.map((w) => (
+                    <option key={w.id} value={w.id}>
+                      {w.name} ({w.code})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
             <div>
               <Label>Address</Label>
               <Input
@@ -532,7 +647,12 @@ export default function WarehouseDetail() {
             </Button>
             <Button
               onClick={handleEditSave}
-              disabled={!editForm.name || !editForm.code || editLoading}
+              disabled={
+                !editForm.name ||
+                !editForm.code ||
+                (editForm.warehouse_type === 'subwarehouse' && !editForm.parent_warehouse_id) ||
+                editLoading
+              }
             >
               {editLoading ? 'Saving...' : 'Update'}
             </Button>

@@ -18,6 +18,11 @@ interface User {
   last_name: string;
   email: string;
   avatar_url?: string;
+  employee_code?: string;
+  company_id?: number | null;
+  company_name?: string | null;
+  department_id?: number | null;
+  department_name?: string | null;
   role_id?: string;
   role?: string;
   is_active: boolean;
@@ -31,9 +36,23 @@ interface UserForm {
   first_name: string;
   last_name: string;
   email: string;
+  employee_code: string;
+  company_id: string;
+  department_id: string;
   password: string;
   confirm_password: string;
   role_id: string | number;
+}
+interface CompanyOption {
+  id: number;
+  name: string;
+  code: string;
+}
+interface DepartmentOption {
+  id: number;
+  name: string;
+  code: string;
+  company_id?: number | null;
 }
 
 export default function UserList() {
@@ -45,6 +64,8 @@ export default function UserList() {
   const canManageUser = (target: User) => isAdmin || target.role !== 'admin';
   const [users, setUsers] = useState<User[]>([]);
   const [roles, setRoles] = useState<Role[]>([]);
+  const [companies, setCompanies] = useState<CompanyOption[]>([]);
+  const [departments, setDepartments] = useState<DepartmentOption[]>([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [limit] = useState(10);
@@ -62,6 +83,9 @@ export default function UserList() {
     first_name: '',
     last_name: '',
     email: '',
+    employee_code: '',
+    company_id: '',
+    department_id: '',
     password: '',
     confirm_password: '',
     role_id: '',
@@ -100,6 +124,16 @@ export default function UserList() {
       .get('/users/roles')
       .then((r) => setRoles(r.data))
       .catch(() => {});
+
+    api
+      .get('/companies', { params: { limit: 500 } })
+      .then((r) => setCompanies(r.data.data || r.data || []))
+      .catch(() => {});
+
+    api
+      .get('/departments', { params: { limit: 500 } })
+      .then((r) => setDepartments(r.data.data || r.data || []))
+      .catch(() => {});
   }, []);
   useEffect(() => {
     loadUsers();
@@ -112,6 +146,9 @@ export default function UserList() {
         first_name: user.first_name,
         last_name: user.last_name,
         email: user.email,
+        employee_code: user.employee_code || '',
+        company_id: user.company_id ? String(user.company_id) : '',
+        department_id: user.department_id ? String(user.department_id) : '',
         password: '',
         confirm_password: '',
         role_id: user.role_id || '',
@@ -122,6 +159,9 @@ export default function UserList() {
         first_name: '',
         last_name: '',
         email: '',
+        employee_code: '',
+        company_id: '',
+        department_id: '',
         password: '',
         confirm_password: '',
         role_id: '',
@@ -143,6 +183,11 @@ export default function UserList() {
       const payload: any = { ...rest };
       if (!payload.password) delete payload.password;
       if (!isAdmin) delete payload.role_id;
+      if (!payload.employee_code) delete payload.employee_code;
+      if (payload.company_id) payload.company_id = parseInt(payload.company_id, 10);
+      else payload.company_id = null;
+      if (payload.department_id) payload.department_id = parseInt(payload.department_id, 10);
+      else payload.department_id = null;
       // auto-generate username from email if creating
       if (!editing) payload.username = payload.email.split('@')[0];
       if (editing) {
@@ -300,6 +345,8 @@ export default function UserList() {
         showConfirm={showConfirm}
         onShowConfirmChange={setShowConfirm}
         roles={roles}
+        companies={companies}
+        departments={departments}
         isAdmin={isAdmin}
         onSave={handleSave}
         viewingUser={viewingUser}

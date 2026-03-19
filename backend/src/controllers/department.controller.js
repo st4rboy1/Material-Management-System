@@ -28,7 +28,8 @@ exports.getAll = async (req, res, next) => {
       prisma.department.findMany({
         where,
         include: {
-          _count: { select: { transactions: true } },
+          company: { select: { id: true, name: true, code: true } },
+          _count: { select: { transactions: true, employees: { where: { isActive: true } } } },
         },
         orderBy: { name: 'asc' },
         skip,
@@ -40,11 +41,15 @@ exports.getAll = async (req, res, next) => {
       id: d.id,
       name: d.name,
       code: d.code,
+      company_id: d.companyId,
+      company_name: d.company?.name || null,
+      company_code: d.company?.code || null,
       description: d.description,
       is_active: d.isActive,
       created_at: d.createdAt,
       updated_at: d.updatedAt,
       transaction_count: d._count.transactions,
+      employee_count: d._count.employees,
     }));
 
     res.json(formatPaginationResponse(rows, total, pg, lim));
@@ -58,7 +63,10 @@ exports.getById = async (req, res, next) => {
   try {
     const d = await prisma.department.findUnique({
       where: { id: parseInt(req.params.id) },
-      include: { _count: { select: { transactions: true } } },
+      include: {
+        company: { select: { id: true, name: true, code: true } },
+        _count: { select: { transactions: true, employees: { where: { isActive: true } } } },
+      },
     });
     if (!d) return res.status(404).json({ error: 'Department not found.' });
 
@@ -66,11 +74,15 @@ exports.getById = async (req, res, next) => {
       id: d.id,
       name: d.name,
       code: d.code,
+      company_id: d.companyId,
+      company_name: d.company?.name || null,
+      company_code: d.company?.code || null,
       description: d.description,
       is_active: d.isActive,
       created_at: d.createdAt,
       updated_at: d.updatedAt,
       transaction_count: d._count.transactions,
+      employee_count: d._count.employees,
     });
   } catch (err) {
     next(err);
@@ -80,9 +92,13 @@ exports.getById = async (req, res, next) => {
 // POST /api/departments
 exports.create = async (req, res, next) => {
   try {
-    const { name, code, description } = req.body;
+    const { name, code, company_id, description } = req.body;
+
+    const company = await prisma.company.findUnique({ where: { id: parseInt(company_id) } });
+    if (!company) return res.status(400).json({ error: 'Company not found.' });
+
     const department = await prisma.department.create({
-      data: { name, code: code.toUpperCase(), description },
+      data: { name, code: code.toUpperCase(), companyId: parseInt(company_id), description },
     });
     await auditLog(req.user.id, 'CREATE', 'department', department.id, null, department, req);
     res.status(201).json({ message: 'Department created.', department });
@@ -95,7 +111,7 @@ exports.create = async (req, res, next) => {
 exports.update = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { name, code, description, is_active } = req.body;
+    const { name, code, company_id, description, is_active } = req.body;
 
     const existing = await prisma.department.findUnique({ where: { id: parseInt(id) } });
     if (!existing) return res.status(404).json({ error: 'Department not found.' });
@@ -103,6 +119,7 @@ exports.update = async (req, res, next) => {
     const data = {};
     if (name !== undefined) data.name = name;
     if (code !== undefined) data.code = code.toUpperCase();
+    if (company_id !== undefined) data.companyId = company_id === null ? null : parseInt(company_id);
     if (description !== undefined) data.description = description;
     if (is_active !== undefined) data.isActive = is_active;
 
@@ -120,7 +137,10 @@ exports.getDetails = async (req, res, next) => {
     const deptId = parseInt(req.params.id);
     const dept = await prisma.department.findUnique({
       where: { id: deptId },
-      include: { _count: { select: { transactions: true } } },
+      include: {
+        company: { select: { id: true, name: true, code: true } },
+        _count: { select: { transactions: true, employees: { where: { isActive: true } } } },
+      },
     });
     if (!dept) return res.status(404).json({ error: 'Department not found.' });
 
@@ -178,15 +198,38 @@ exports.getDetails = async (req, res, next) => {
       performer_email: t.performer?.email || null,
     }));
 
+    const employees = await prisma.user.findMany({
+      where: { departmentId: deptId, isActive: true },
+      select: {
+        id: true,
+        employeeCode: true,
+        firstName: true,
+        lastName: true,
+        email: true,
+      },
+      orderBy: [{ firstName: 'asc' }, { lastName: 'asc' }],
+    });
+
     res.json({
       id: dept.id,
       name: dept.name,
       code: dept.code,
+      company_id: dept.companyId,
+      company_name: dept.company?.name || null,
+      company_code: dept.company?.code || null,
       description: dept.description,
       is_active: dept.isActive,
       created_at: dept.createdAt,
       updated_at: dept.updatedAt,
       transaction_count: dept._count.transactions,
+      employee_count: dept._count.employees,
+      employees: employees.map((e) => ({
+        id: e.id,
+        employee_code: e.employeeCode,
+        first_name: e.firstName,
+        last_name: e.lastName,
+        email: e.email,
+      })),
       issued_materials: materialRows,
       recent_transactions: txnRows,
     });

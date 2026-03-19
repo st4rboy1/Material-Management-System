@@ -3,6 +3,42 @@ const auditLog = require('../utils/auditLog');
 const { formatPaginationResponse } = require('../utils/pagination');
 const { sendLowStockAlert } = require('../utils/email');
 
+const validateMaterialWarehouse = async (warehouseId) => {
+  if (!warehouseId) {
+    return { ok: false, error: 'Warehouse is required.' };
+  }
+
+  const warehouse = await prisma.warehouse.findUnique({
+    where: { id: warehouseId },
+    select: {
+      id: true,
+      name: true,
+      code: true,
+      isActive: true,
+      warehouseType: true,
+      parentWarehouseId: true,
+    },
+  });
+
+  if (!warehouse) {
+    return { ok: false, error: 'Warehouse not found.' };
+  }
+
+  if (!warehouse.isActive) {
+    return { ok: false, error: 'Warehouse is inactive.' };
+  }
+
+  if (warehouse.warehouseType !== 'subwarehouse') {
+    return {
+      ok: false,
+      error:
+        'Materials must be assigned to a sub-warehouse (room). Select a room under the building.',
+    };
+  }
+
+  return { ok: true, warehouse };
+};
+
 // GET /api/materials
 exports.getAll = async (req, res, next) => {
   try {
@@ -175,6 +211,12 @@ exports.create = async (req, res, next) => {
       conversion_factor,
     } = req.body;
 
+    const parsedWarehouseId = warehouse_id ? parseInt(warehouse_id) : null;
+    const warehouseValidation = await validateMaterialWarehouse(parsedWarehouseId);
+    if (!warehouseValidation.ok) {
+      return res.status(400).json({ error: warehouseValidation.error });
+    }
+
     const material = await prisma.material.create({
       data: {
         name,
@@ -183,7 +225,7 @@ exports.create = async (req, res, next) => {
         barcode,
         categoryId: category_id ? parseInt(category_id) : undefined,
         supplierId: supplier_id ? parseInt(supplier_id) : undefined,
-        warehouseId: warehouse_id ? parseInt(warehouse_id) : undefined,
+        warehouseId: parsedWarehouseId,
         quantity: quantity !== undefined && quantity !== '' ? parseFloat(quantity) : 0,
         unit,
         unitPrice: unit_price !== undefined && unit_price !== '' ? parseFloat(unit_price) : 0,
@@ -260,6 +302,13 @@ exports.update = async (req, res, next) => {
       else if (floatFields.has(prismaKey))
         data[prismaKey] = val !== null && val !== '' ? parseFloat(val) : null;
       else data[prismaKey] = val;
+    }
+
+    if (data.warehouseId !== undefined) {
+      const warehouseValidation = await validateMaterialWarehouse(data.warehouseId);
+      if (!warehouseValidation.ok) {
+        return res.status(400).json({ error: warehouseValidation.error });
+      }
     }
 
     if (Object.keys(data).length === 0) {
