@@ -28,6 +28,9 @@ interface UserData {
   last_name: string;
   email: string;
   avatar_url?: string;
+  employee_code?: string;
+  company_name?: string | null;
+  department_name?: string | null;
   role_id?: string;
   role?: string;
   is_active: boolean;
@@ -43,9 +46,25 @@ interface UserFormData {
   first_name: string;
   last_name: string;
   email: string;
+  employee_code: string;
+  company_id: string;
+  department_id: string;
   password: string;
   confirm_password: string;
   role_id: string | number;
+}
+
+interface CompanyOption {
+  id: number;
+  name: string;
+  code: string;
+}
+
+interface DepartmentOption {
+  id: number;
+  name: string;
+  code: string;
+  company_id?: number | null;
 }
 
 interface UserFormDialogProps {
@@ -59,6 +78,8 @@ interface UserFormDialogProps {
   showConfirm: boolean;
   onShowConfirmChange: (show: boolean) => void;
   roles: Role[];
+  companies: CompanyOption[];
+  departments: DepartmentOption[];
   isAdmin: boolean;
   onSave: () => void;
   // View profile dialog
@@ -78,12 +99,18 @@ export default function UserFormDialog({
   showConfirm,
   onShowConfirmChange,
   roles,
+  companies,
+  departments,
   isAdmin,
   onSave,
   viewingUser,
   onViewingUserChange,
   getAvatarUrl,
 }: UserFormDialogProps) {
+  const filteredDepartments = form.company_id
+    ? departments.filter((d) => String(d.company_id || '') === form.company_id)
+    : departments;
+
   return (
     <>
       {/* Create / Edit Dialog */}
@@ -117,6 +144,47 @@ export default function UserFormDialog({
                 value={form.email}
                 onChange={(e) => onFormChange({ ...form, email: e.target.value })}
               />
+            </div>
+            <div className="col-span-2">
+              <Label className="text-xs mb-1">Employee Code</Label>
+              <Input
+                value={form.employee_code}
+                onChange={(e) => onFormChange({ ...form, employee_code: e.target.value })}
+                placeholder="e.g. EMP-001"
+              />
+            </div>
+            <div className="col-span-2">
+              <Label className="text-xs mb-1">Company</Label>
+              <select
+                value={form.company_id}
+                onChange={(e) =>
+                  onFormChange({ ...form, company_id: e.target.value, department_id: '' })
+                }
+                className="w-full px-3 py-2 rounded-lg border border-border bg-surface focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm"
+              >
+                <option value="">Select company...</option>
+                {companies.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name} ({c.code})
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="col-span-2">
+              <Label className="text-xs mb-1">Department</Label>
+              <select
+                value={form.department_id}
+                onChange={(e) => onFormChange({ ...form, department_id: e.target.value })}
+                className="w-full px-3 py-2 rounded-lg border border-border bg-surface focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm"
+                disabled={filteredDepartments.length === 0}
+              >
+                <option value="">Select department...</option>
+                {filteredDepartments.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.name} ({d.code})
+                  </option>
+                ))}
+              </select>
             </div>
             <div className="col-span-2">
               <Label className="text-xs mb-1">

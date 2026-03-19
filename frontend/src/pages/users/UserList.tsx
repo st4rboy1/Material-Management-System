@@ -259,9 +259,6 @@ export default function UserList() {
   const getAvatarUrl = (u: User) =>
     u.avatar_url || (u.id ? localStorage.getItem(`user_${u.id}_avatar`) || '' : '');
   const totalPages = Math.ceil(total / limit);
-  const filteredDepartments = form.company_id
-    ? departments.filter((d) => String(d.company_id || '') === form.company_id)
-    : departments;
 
   return (
     <div>
@@ -348,6 +345,8 @@ export default function UserList() {
         showConfirm={showConfirm}
         onShowConfirmChange={setShowConfirm}
         roles={roles}
+        companies={companies}
+        departments={departments}
         isAdmin={isAdmin}
         onSave={handleSave}
         viewingUser={viewingUser}
