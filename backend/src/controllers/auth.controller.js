@@ -66,7 +66,11 @@ exports.login = async (req, res, next) => {
 
     const user = await prisma.user.findUnique({
       where: { email },
-      include: { role: true },
+      include: {
+        role: true,
+        company: { select: { id: true, name: true, code: true } },
+        department: { select: { id: true, name: true, code: true } },
+      },
     });
 
     if (!user) {
@@ -98,6 +102,13 @@ exports.login = async (req, res, next) => {
         email: user.email,
         first_name: user.firstName,
         last_name: user.lastName,
+        employee_code: user.employeeCode,
+        company_id: user.companyId,
+        company_name: user.company?.name || null,
+        company_code: user.company?.code || null,
+        department_id: user.departmentId,
+        department_name: user.department?.name || null,
+        department_code: user.department?.code || null,
         role: user.role?.name,
         role_id: user.roleId,
       },
@@ -112,7 +123,11 @@ exports.getMe = async (req, res, next) => {
   try {
     const user = await prisma.user.findUnique({
       where: { id: req.user.id },
-      include: { role: true },
+      include: {
+        role: true,
+        company: { select: { id: true, name: true, code: true } },
+        department: { select: { id: true, name: true, code: true } },
+      },
     });
 
     res.json({
@@ -121,6 +136,13 @@ exports.getMe = async (req, res, next) => {
       email: user.email,
       first_name: user.firstName,
       last_name: user.lastName,
+      employee_code: user.employeeCode,
+      company_id: user.companyId,
+      company_name: user.company?.name || null,
+      company_code: user.company?.code || null,
+      department_id: user.departmentId,
+      department_name: user.department?.name || null,
+      department_code: user.department?.code || null,
       is_active: user.isActive,
       last_login: user.lastLogin,
       created_at: user.createdAt,

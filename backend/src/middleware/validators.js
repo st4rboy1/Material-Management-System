@@ -46,7 +46,7 @@ const validators = {
     body('minimum_stock').optional().isFloat({ min: 0 }).withMessage('Minimum stock must be >= 0'),
     body('category_id').optional().isInt().withMessage('Valid category ID required'),
     body('supplier_id').optional().isInt().withMessage('Valid supplier ID required'),
-    body('warehouse_id').optional().isInt().withMessage('Valid warehouse ID required'),
+    body('warehouse_id').isInt().withMessage('Warehouse ID required'),
     body('purchase_unit').optional({ checkFalsy: true }).trim().isLength({ max: 50 }),
     body('conversion_factor')
       .optional({ checkFalsy: true })
@@ -61,6 +61,7 @@ const validators = {
     body('quantity').optional().isFloat({ min: 0 }),
     body('unit_price').optional().isFloat({ min: 0 }),
     body('minimum_stock').optional().isFloat({ min: 0 }),
+    body('warehouse_id').optional().isInt().withMessage('Valid warehouse ID required'),
     body('purchase_unit').optional({ nullable: true }).trim().isLength({ max: 50 }),
     body('conversion_factor')
       .optional({ nullable: true })
@@ -106,12 +107,29 @@ const validators = {
   createDepartment: [
     body('name').trim().isLength({ min: 1, max: 100 }).withMessage('Department name required'),
     body('code').trim().isLength({ min: 1, max: 50 }).withMessage('Department code required'),
+    body('company_id').isInt().withMessage('Company ID required'),
     body('description').optional().trim(),
   ],
 
   updateDepartment: [
     param('id').isInt().withMessage('Valid department ID required'),
     body('name').optional().trim().isLength({ min: 1, max: 100 }),
+    body('code').optional().trim().isLength({ min: 1, max: 50 }),
+    body('company_id').optional({ nullable: true }).isInt(),
+    body('description').optional().trim(),
+    body('is_active').optional().isBoolean(),
+  ],
+
+  // Company validators
+  createCompany: [
+    body('name').trim().isLength({ min: 1, max: 150 }).withMessage('Company name required'),
+    body('code').trim().isLength({ min: 1, max: 50 }).withMessage('Company code required'),
+    body('description').optional().trim(),
+  ],
+
+  updateCompany: [
+    param('id').isInt().withMessage('Valid company ID required'),
+    body('name').optional().trim().isLength({ min: 1, max: 150 }),
     body('code').optional().trim().isLength({ min: 1, max: 50 }),
     body('description').optional().trim(),
     body('is_active').optional().isBoolean(),
@@ -154,6 +172,11 @@ const validators = {
   createWarehouse: [
     body('name').trim().isLength({ min: 1, max: 200 }).withMessage('Warehouse name required'),
     body('code').trim().isLength({ min: 1, max: 50 }).withMessage('Warehouse code required'),
+    body('warehouse_type')
+      .optional()
+      .isIn(['building', 'subwarehouse'])
+      .withMessage('warehouse_type must be building or subwarehouse'),
+    body('parent_warehouse_id').optional({ nullable: true }).isInt(),
     body('capacity').optional().isInt({ min: 0 }),
     body('manager_id').optional().isUUID().withMessage('Valid manager ID required'),
   ],
@@ -162,6 +185,8 @@ const validators = {
     param('id').isInt().withMessage('Valid warehouse ID required'),
     body('name').optional().trim().isLength({ min: 1, max: 200 }),
     body('code').optional().trim().isLength({ min: 1, max: 50 }),
+    body('warehouse_type').optional().isIn(['building', 'subwarehouse']),
+    body('parent_warehouse_id').optional({ nullable: true }).isInt(),
     body('capacity').optional().isInt({ min: 0 }),
     body('manager_id').optional().isUUID(),
     body('is_active').optional().isBoolean(),
@@ -178,6 +203,9 @@ const validators = {
     body('first_name').trim().notEmpty().withMessage('First name required'),
     body('last_name').trim().notEmpty().withMessage('Last name required'),
     body('role_id').optional().isInt().withMessage('Valid role ID required'),
+    body('employee_code').optional({ checkFalsy: true }).trim().isLength({ min: 2, max: 50 }),
+    body('company_id').optional({ nullable: true }).isInt(),
+    body('department_id').optional({ nullable: true }).isInt(),
   ],
 
   updateUser: [
@@ -196,6 +224,9 @@ const validators = {
         return true;
       }),
     body('role_id').optional().isInt(),
+    body('employee_code').optional({ nullable: true }).trim().isLength({ min: 2, max: 50 }),
+    body('company_id').optional({ nullable: true }).isInt(),
+    body('department_id').optional({ nullable: true }).isInt(),
     body('is_active').optional().isBoolean(),
   ],
 

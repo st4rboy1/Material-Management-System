@@ -43,6 +43,14 @@ describe('Material routes', () => {
     auditLog.mockResolvedValue(undefined);
     // Auth middleware always resolves a valid admin user
     prisma.user.findUnique.mockResolvedValue(mockUser());
+    prisma.warehouse.findUnique.mockResolvedValue({
+      id: 1,
+      name: 'J Plaza Room 101',
+      code: 'JPZ-RM101',
+      isActive: true,
+      warehouseType: 'subwarehouse',
+      parentWarehouseId: 10,
+    });
   });
 
   // ---------------------------------------------------------------------------
@@ -100,7 +108,7 @@ describe('Material routes', () => {
       const res = await request(app)
         .post('/api/materials')
         .set(authHeader())
-        .send({ name: 'Test Material', sku: 'SKU-001', unit: 'pcs' });
+        .send({ name: 'Test Material', sku: 'SKU-001', unit: 'pcs', warehouse_id: 1 });
 
       expect(res.status).toBe(201);
       expect(res.body).toHaveProperty('message', 'Material created.');

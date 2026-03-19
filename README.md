@@ -13,8 +13,9 @@ A comprehensive full-stack Material Management System built with **React 18 + Ty
 - **Suppliers CRUD** — Supplier profiles with contact info, rating, payment terms, and **performance analytics** (on-time rate, avg lead time, total received value, recent orders history)
 - **Inventory Transactions** — Issue (stock-out), return (stock-in), and transfer tracking with automatic quantity updates; **Purchase is handled exclusively via Purchase Orders** (not manual transactions); **Issue transactions require a Department + source Warehouse** to track where materials came from; **Return transactions require a Department + return-to Warehouse** (filtered to departments that previously received issued materials); **Warehouse column shows transaction source/destination** (e.g., "From: Warehouse A" for Issue, "To: Warehouse B" for Return); **Multi-warehouse material support** with atomic transfers preventing inventory loss
 - **Departments CRUD** — Track which department received issued materials; searchable by name/code; linked to transactions for full traceability (Admin/Manager only)
+- **Companies CRUD** — Manage top-level company entities and map organizational structure as Company -> Departments -> Employees (Admin/Manager only)
 - **Purchase Orders** — Create, approve/reject/receive/cancel workflow with line items and automatic stock update on receive; **per-item partial receive** (each line item has an editable received quantity); Purchase Order form locks the Order Items section until Supplier and Warehouse are both selected; material dropdown automatically filters by selected warehouse; **PO receive auto-applies purchase unit conversion** (e.g. receiving 2 boxes of a material configured as “1 box = 50 pcs” adds 100 pcs to stock; Stock Impact column in the receive dialog shows the exact base-unit change before confirming)
-- **Warehouses** — Multi-warehouse support with user-linked manager assignment; view modal shows **capacity utilization progress bar** (color-coded: green/amber/red) alongside material drilldown table
+- **Warehouses** — Multi-warehouse support with user-linked manager assignment and hierarchy support (**building + sub-warehouse/room**); view modal shows **capacity utilization progress bar** (color-coded: green/amber/red) alongside material drilldown table
 - **Centered Dialog Modals** — All view (Eye) and edit (Pencil) actions across every entity open as centered overlay modals instead of navigating to separate pages; forms are reusable modal components embedded directly in list pages
 - **Grouped Sidebar Navigation** — Sidebar items organized into enterprise-style labeled sections: Overview, Inventory Management, Supply Chain, Administration
 - **Internal-Only Access** — Public registration removed from the UI and disabled at the API level; only admins can create new user accounts via the Users panel
@@ -25,6 +26,7 @@ A comprehensive full-stack Material Management System built with **React 18 + Ty
 - **Admin Settings Module** — Admin-only configuration dashboard (`/settings`) with three tabs: **General** (system info + configuration overview), **Security** (password policy matrix, JWT session config, RBAC permissions table), **Preferences** (display mode)
 - **Dark/Light Mode (shadcn tokens)** — Persistent dark/light mode with a single professional brand theme based on shadcn CSS tokens; theme preference saved to localStorage
 - **Enhanced User Management** — View Profile modal for inspecting user details; **manager privilege boundary enforcement** prevents managers from editing, deactivating, or changing roles of admin accounts (enforced at both UI and API layers)
+- **Organization-Aware Users** — Users now support `employee_code`, `company`, and `department` assignment with validation that selected departments belong to the selected company
 - **CSV & Excel Export** — Export materials (CSV + Excel), transactions, and purchase orders
 - **QR Code/Barcode** — Generate QR codes for materials
 - **Email Notifications** — Low-stock alert emails via Nodemailer
@@ -34,6 +36,7 @@ A comprehensive full-stack Material Management System built with **React 18 + Ty
 - **Loading Skeletons** — Animated skeleton rows on all list pages while data loads
 - **Notification Bell** — Topbar bell icon with three-tab dropdown: **Low Stock** alerts (progress bars + Critical/Low badges), **Activity** feed from the audit log (unread tracking via `localStorage`), and **Inbox** (DB-backed notifications via `GET /notifications`). Inbox supports per-item dismiss, mark-read, and mark-all-read backed by the database. Bell badge counts all three sources. 5-minute polling interval. Auto-notifications sent on PO approve/reject/receive/cancel and when stock drops below minimum.
 - **Page Subtitles** — Each module page (Materials, Categories, Suppliers, Warehouses, Transactions, Purchase Orders) displays a descriptive subtitle under the page title for improved UX clarity
+- **Material Room Assignment Rule** — Materials must be assigned to **sub-warehouses/rooms** (not parent buildings) to support branch/building-room inventory structure
 - **PO Category Filter** — Per-row category selector in the Purchase Order form that filters the material dropdown to only show materials in the chosen category
 - **User Form Improvements** — Confirm-password field with mismatch validation, show/hide eye-icon toggle on both password fields, username auto-generated from email prefix on create, verbose per-field validation error messages
 
@@ -150,6 +153,7 @@ Material-Management-System/
 │       │   ├── warehouse.controller.js
 │       │   ├── dashboard.controller.js
 │       │   ├── audit.controller.js
+│       │   ├── company.controller.js
 │       │   ├── notification.controller.js
 │       │   └── export.controller.js
 │       ├── routes/
@@ -163,6 +167,7 @@ Material-Management-System/
 │       │   ├── warehouse.routes.js
 │       │   ├── dashboard.routes.js
 │       │   ├── audit.routes.js
+│       │   ├── company.routes.js
 │       │   ├── notification.routes.js
 │       │   └── export.routes.js
 │       ├── middleware/
@@ -223,6 +228,11 @@ Material-Management-System/
             │   └── PurchaseOrderForm.tsx  # Reusable modal component (create/edit)
             ├── warehouses/
             │   └── WarehouseList.tsx  # Embeds inline create/edit dialog + view modal
+            ├── companies/
+            │   └── CompanyList.tsx    # Company management and archive/restore
+            ├── departments/
+            │   ├── DepartmentList.tsx
+            │   └── DepartmentDetail.tsx  # Department details with employee list
             ├── users/
             │   └── UserList.tsx       # User management with View Profile modal + manager privilege guards
             ├── Profile.tsx            # Tabbed user profile: Personal Info (editable) + Security Settings (password)

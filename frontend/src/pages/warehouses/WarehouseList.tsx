@@ -27,12 +27,16 @@ interface Warehouse {
   id: number;
   name: string;
   code: string;
+  warehouse_type?: 'building' | 'subwarehouse';
+  parent_warehouse_id?: number | null;
+  parent_warehouse_name?: string | null;
   address?: string;
   city?: string;
   state?: string;
   country?: string;
   manager_id?: string;
   manager_name?: string;
+  subwarehouse_count?: number;
   is_active: boolean;
   capacity?: number;
   created_at?: string;
@@ -46,6 +50,8 @@ interface UserOption {
 interface WarehouseForm {
   name: string;
   code: string;
+  warehouse_type: 'building' | 'subwarehouse';
+  parent_warehouse_id: string;
   address: string;
   city: string;
   state: string;
@@ -56,6 +62,8 @@ interface WarehouseForm {
 const emptyForm: WarehouseForm = {
   name: '',
   code: '',
+  warehouse_type: 'building',
+  parent_warehouse_id: '',
   address: '',
   city: '',
   state: '',
@@ -99,6 +107,7 @@ export default function WarehouseList() {
         (w) =>
           w.name.toLowerCase().includes(q) ||
           w.code.toLowerCase().includes(q) ||
+          (w.parent_warehouse_name && w.parent_warehouse_name.toLowerCase().includes(q)) ||
           (w.manager_name && w.manager_name.toLowerCase().includes(q)),
       );
     }
@@ -109,6 +118,17 @@ export default function WarehouseList() {
       return sortDir === 'asc' ? cmp : -cmp;
     });
   }, [warehouses, search, sortBy, sortDir]);
+
+  const parentWarehouseOptions = useMemo(
+    () =>
+      warehouses.filter(
+        (w) =>
+          w.is_active &&
+          w.warehouse_type !== 'subwarehouse' &&
+          (!editing || w.id !== editing.id),
+      ),
+    [warehouses, editing],
+  );
 
   const loadWarehouses = useCallback(async () => {
     try {
@@ -143,6 +163,8 @@ export default function WarehouseList() {
       setForm({
         name: wh.name,
         code: wh.code || '',
+        warehouse_type: wh.warehouse_type || 'building',
+        parent_warehouse_id: wh.parent_warehouse_id ? String(wh.parent_warehouse_id) : '',
         address: wh.address || '',
         city: wh.city || '',
         state: wh.state || '',
@@ -162,6 +184,10 @@ export default function WarehouseList() {
     try {
       const payload = {
         ...form,
+        parent_warehouse_id:
+          form.warehouse_type === 'subwarehouse' && form.parent_warehouse_id
+            ? parseInt(form.parent_warehouse_id)
+            : undefined,
         manager_id: form.manager_id || undefined,
         capacity: form.capacity ? parseInt(form.capacity) : undefined,
       };
@@ -314,6 +340,7 @@ export default function WarehouseList() {
                 sortDir={sortDir}
                 onSort={handleSort}
               />
+              <th className="text-left px-4 py-3 font-semibold">Type</th>
               <th className="text-left px-4 py-3 font-semibold">Location</th>
               <th className="text-left px-4 py-3 font-semibold">Manager</th>
               <SortableHeader
@@ -327,7 +354,7 @@ export default function WarehouseList() {
             </tr>
           </thead>
           <tbody>
-            {loading && <TableSkeleton columns={7} />}
+            {loading && <TableSkeleton columns={8} />}
             {!loading &&
               filtered.map((wh) => (
                 <tr
@@ -350,6 +377,16 @@ export default function WarehouseList() {
                     <span className="px-2 py-0.5 rounded border border-border text-xs">
                       {wh.code}
                     </span>
+                  </td>
+                  <td className="px-4 py-3">
+                    <div className="text-xs">
+                      <Badge variant={wh.warehouse_type === 'subwarehouse' ? 'warning' : 'default'}>
+                        {wh.warehouse_type === 'subwarehouse' ? 'Sub-warehouse' : 'Building'}
+                      </Badge>
+                      {wh.parent_warehouse_name && (
+                        <p className="text-muted-foreground mt-1">{wh.parent_warehouse_name}</p>
+                      )}
+                    </div>
                   </td>
                   <td className="px-4 py-3">
                     {[wh.city, wh.state, wh.country].filter(Boolean).join(', ') || '\u2014'}
@@ -413,7 +450,7 @@ export default function WarehouseList() {
               ))}
             {!loading && filtered.length === 0 && (
               <tr>
-                <td colSpan={7} className="px-4 py-8 text-center text-muted-foreground">
+                <td colSpan={8} className="px-4 py-8 text-center text-muted-foreground">
                   No warehouses found
                 </td>
               </tr>
@@ -442,6 +479,42 @@ export default function WarehouseList() {
                 value={form.code}
                 onChange={(e) => setForm({ ...form, code: e.target.value })}
               />
+            </div>
+            <div className="col-span-6">
+              <Label className="text-xs text-muted-foreground mb-1">Warehouse Type *</Label>
+              <select
+                value={form.warehouse_type}
+                onChange={(e) =>
+                  setForm({
+                    ...form,
+                    warehouse_type: e.target.value as 'building' | 'subwarehouse',
+                    parent_warehouse_id: e.target.value === 'subwarehouse' ? form.parent_warehouse_id : '',
+                  })
+                }
+                className={selectClass}
+              >
+                <option value="building">Building</option>
+                <option value="subwarehouse">Sub-warehouse / Room</option>
+              </select>
+            </div>
+            <div className="col-span-6">
+              {form.warehouse_type === 'subwarehouse' && (
+                <>
+                  <Label className="text-xs text-muted-foreground mb-1">Parent Warehouse *</Label>
+                  <select
+                    value={form.parent_warehouse_id}
+                    onChange={(e) => setForm({ ...form, parent_warehouse_id: e.target.value })}
+                    className={selectClass}
+                  >
+                    <option value="">Select building...</option>
+                    {parentWarehouseOptions.map((w) => (
+                      <option key={w.id} value={w.id}>
+                        {w.name} ({w.code})
+                      </option>
+                    ))}
+                  </select>
+                </>
+              )}
             </div>
             <div className="col-span-12">
               <Label className="text-xs text-muted-foreground mb-1">Address</Label>
@@ -507,7 +580,14 @@ export default function WarehouseList() {
             <Button variant="outline" onClick={() => setDialogOpen(false)}>
               Cancel
             </Button>
-            <Button onClick={handleSave} disabled={!form.name || !form.code}>
+            <Button
+              onClick={handleSave}
+              disabled={
+                !form.name ||
+                !form.code ||
+                (form.warehouse_type === 'subwarehouse' && !form.parent_warehouse_id)
+              }
+            >
               {editing ? 'Update' : 'Create'}
             </Button>
           </DialogFooter>

@@ -20,6 +20,7 @@ const dashboardRoutes = require('./routes/dashboard.routes');
 const auditRoutes = require('./routes/audit.routes');
 const exportRoutes = require('./routes/export.routes');
 const departmentRoutes = require('./routes/department.routes');
+const companyRoutes = require('./routes/company.routes');
 const notificationRoutes = require('./routes/notification.routes');
 
 const { errorHandler, notFound } = require('./middleware/errorHandler');
@@ -110,6 +111,7 @@ app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/audit', auditRoutes);
 app.use('/api/export', exportRoutes);
 app.use('/api/departments', departmentRoutes);
+app.use('/api/companies', companyRoutes);
 app.use('/api/notifications', notificationRoutes);
 
 // Health check

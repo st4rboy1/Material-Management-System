@@ -27,24 +27,35 @@ interface Department {
   id: number;
   name: string;
   code: string;
+  company_id?: number | null;
+  company_name?: string | null;
+  company_code?: string | null;
   description?: string;
   is_active: boolean;
   transaction_count?: number;
+  employee_count?: number;
   created_at?: string;
   updated_at?: string;
 }
 interface DeptForm {
   name: string;
   code: string;
+  company_id: string;
   description: string;
+}
+interface CompanyOption {
+  id: number;
+  name: string;
+  code: string;
 }
 
 export default function DepartmentList() {
   const [departments, setDepartments] = useState<Department[]>([]);
   const [loading, setLoading] = useState(true);
+  const [companies, setCompanies] = useState<CompanyOption[]>([]);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editItem, setEditItem] = useState<Department | null>(null);
-  const [form, setForm] = useState<DeptForm>({ name: '', code: '', description: '' });
+  const [form, setForm] = useState<DeptForm>({ name: '', code: '', company_id: '', description: '' });
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const [showArchived, setShowArchived] = useState(false);
   const [search, setSearch] = useState('');
@@ -84,6 +95,13 @@ export default function DepartmentList() {
     fetchDepartments();
   }, [showArchived]);
 
+  useEffect(() => {
+    api
+      .get('/companies', { params: { limit: 500 } })
+      .then((res) => setCompanies(res.data.data || res.data))
+      .catch(() => {});
+  }, []);
+
   const filtered = useMemo(() => {
     let result = departments;
     if (search) {
@@ -107,15 +125,20 @@ export default function DepartmentList() {
     setEditItem(item);
     setForm(
       item
-        ? { name: item.name, code: item.code, description: item.description || '' }
-        : { name: '', code: '', description: '' },
+        ? {
+            name: item.name,
+            code: item.code,
+            company_id: item.company_id ? String(item.company_id) : '',
+            description: item.description || '',
+          }
+        : { name: '', code: '', company_id: '', description: '' },
     );
     setDialogOpen(true);
   };
 
   const handleSave = async () => {
-    if (!form.name.trim() || !form.code.trim()) {
-      enqueueSnackbar('Name and code are required', { variant: 'warning' });
+    if (!form.name.trim() || !form.code.trim() || !form.company_id) {
+      enqueueSnackbar('Name, code, and company are required', { variant: 'warning' });
       return;
     }
     if (!(await confirm())) return;
@@ -265,6 +288,7 @@ export default function DepartmentList() {
                 sortDir={sortDir}
                 onSort={handleSort}
               />
+              <th className="text-left px-4 py-3 font-semibold">Company</th>
               <th className="text-left px-4 py-3 font-semibold">Description</th>
               <SortableHeader
                 label="Issues"
@@ -285,7 +309,7 @@ export default function DepartmentList() {
             </tr>
           </thead>
           <tbody>
-            {loading && <TableSkeleton columns={hasRole('admin', 'manager') ? 7 : 6} />}
+            {loading && <TableSkeleton columns={hasRole('admin', 'manager') ? 8 : 7} />}
             {!loading &&
               filtered.map((dept) => (
                 <tr
@@ -309,6 +333,7 @@ export default function DepartmentList() {
                       {dept.code}
                     </span>
                   </td>
+                  <td className="px-4 py-3 text-muted-foreground">{dept.company_name || '—'}</td>
                   <td className="px-4 py-3 text-muted-foreground">{dept.description || '—'}</td>
                   <td className="px-4 py-3 text-center">
                     <span className="inline-block px-2 py-0.5 rounded-full bg-surface-alt text-xs font-medium">
@@ -370,7 +395,7 @@ export default function DepartmentList() {
               ))}
             {!loading && filtered.length === 0 && (
               <tr>
-                <td colSpan={7} className="px-4 py-8 text-center text-muted-foreground">
+                <td colSpan={8} className="px-4 py-8 text-center text-muted-foreground">
                   No departments found
                 </td>
               </tr>
@@ -406,6 +431,21 @@ export default function DepartmentList() {
               <p className="text-xs text-muted-foreground mt-1">
                 Short unique identifier (auto-uppercased)
               </p>
+            </div>
+            <div>
+              <Label>Company *</Label>
+              <select
+                value={form.company_id}
+                onChange={(e) => setForm({ ...form, company_id: e.target.value })}
+                className="w-full px-3 py-2 rounded-lg border border-border bg-surface focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm"
+              >
+                <option value="">Select company...</option>
+                {companies.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name} ({c.code})
+                  </option>
+                ))}
+              </select>
             </div>
             <div>
               <Label>Description</Label>

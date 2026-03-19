@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useSnackbar } from 'notistack';
-import { ArrowLeft, Edit2, Package, AlertCircle, Clock } from 'lucide-react';
+import { ArrowLeft, Edit2, Package, AlertCircle, Clock, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -38,16 +38,33 @@ interface Department {
   id: number;
   name: string;
   code: string;
+  company_id?: number | null;
+  company_name?: string | null;
+  company_code?: string | null;
   description: string;
   is_active: boolean;
   transaction_count: number;
+  employee_count?: number;
   created_at: string;
   updated_at: string;
 }
 
 interface DepartmentDetails extends Department {
+  employees?: {
+    id: string;
+    employee_code?: string | null;
+    first_name: string;
+    last_name: string;
+    email: string;
+  }[];
   issued_materials: IssuedMaterial[];
   recent_transactions: RecentTransaction[];
+}
+
+interface CompanyOption {
+  id: number;
+  name: string;
+  code: string;
 }
 
 export default function DepartmentDetail() {
@@ -56,12 +73,18 @@ export default function DepartmentDetail() {
   const { enqueueSnackbar } = useSnackbar();
   const { confirm, PasswordConfirmGate } = usePasswordConfirm();
   const [department, setDepartment] = useState<DepartmentDetails | null>(null);
+  const [companies, setCompanies] = useState<CompanyOption[]>([]);
   const [loading, setLoading] = useState(true);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
-  const [editForm, setEditForm] = useState({ name: '', code: '', description: '' });
+  const [editForm, setEditForm] = useState({ name: '', code: '', company_id: '', description: '' });
   const [editLoading, setEditLoading] = useState(false);
 
   useEffect(() => {
+    api
+      .get('/companies', { params: { limit: 500 } })
+      .then((res) => setCompanies(res.data.data || res.data || []))
+      .catch(() => {});
+
     if (id) {
       api
         .get(`/departments/${id}/details`)
@@ -81,6 +104,7 @@ export default function DepartmentDetail() {
       setEditForm({
         name: department.name,
         code: department.code,
+        company_id: department.company_id ? String(department.company_id) : '',
         description: department.description,
       });
       setEditDialogOpen(true);
@@ -272,6 +296,56 @@ export default function DepartmentDetail() {
           <div className="bg-surface dark:bg-surface/50 border border-border rounded-lg overflow-hidden">
             <div className="border-b border-border p-5 bg-muted/30 dark:bg-muted/10">
               <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
+                Employees ({department.employees?.length || 0})
+              </h2>
+            </div>
+
+            {(department.employees?.length || 0) === 0 ? (
+              <div className="p-12 text-center">
+                <Users className="h-12 w-12 text-muted-foreground/30 mx-auto mb-3" />
+                <p className="text-muted-foreground">No active employees assigned</p>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead className="border-b border-border">
+                    <tr className="bg-muted/20 dark:bg-muted/5">
+                      <th className="text-left px-5 py-3 font-semibold text-muted-foreground">
+                        Name
+                      </th>
+                      <th className="text-left px-5 py-3 font-semibold text-muted-foreground">
+                        Employee Code
+                      </th>
+                      <th className="text-left px-5 py-3 font-semibold text-muted-foreground">
+                        Email
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(department.employees || []).map((emp) => (
+                      <tr
+                        key={emp.id}
+                        className="border-b border-border hover:bg-muted/30 dark:hover:bg-muted/10 transition-colors"
+                      >
+                        <td className="px-5 py-4 font-medium text-foreground">
+                          {emp.first_name} {emp.last_name}
+                        </td>
+                        <td className="px-5 py-4 text-muted-foreground">
+                          {emp.employee_code || '-'}
+                        </td>
+                        <td className="px-5 py-4 text-muted-foreground">{emp.email}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+
+          {/* Recent Transactions table */}
+          <div className="bg-surface dark:bg-surface/50 border border-border rounded-lg overflow-hidden">
+            <div className="border-b border-border p-5 bg-muted/30 dark:bg-muted/10">
+              <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
                 Recent Transactions ({department.recent_transactions.length})
               </h2>
             </div>
@@ -351,6 +425,17 @@ export default function DepartmentDetail() {
 
               <div>
                 <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">
+                  Company
+                </p>
+                <p className="text-base font-semibold text-foreground">
+                  {department.company_name || 'Unassigned'}
+                </p>
+              </div>
+
+              <hr className="border-border" />
+
+              <div>
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">
                   Status
                 </p>
                 <div
@@ -373,9 +458,9 @@ export default function DepartmentDetail() {
               </p>
             </div>
             <div className="bg-surface dark:bg-surface/50 border border-border rounded-lg p-5 text-center">
-              <p className="text-3xl font-bold text-info-500">{department.transaction_count}</p>
+              <p className="text-3xl font-bold text-info-500">{department.employee_count || 0}</p>
               <p className="text-xs text-muted-foreground mt-2 uppercase tracking-wide font-medium">
-                Total Transactions
+                Employees
               </p>
             </div>
           </div>
@@ -445,6 +530,21 @@ export default function DepartmentDetail() {
               />
             </div>
             <div>
+              <Label>Company *</Label>
+              <select
+                value={editForm.company_id}
+                onChange={(e) => setEditForm({ ...editForm, company_id: e.target.value })}
+                className="mt-1 w-full px-3 py-2 rounded-md border border-border bg-surface focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm"
+              >
+                <option value="">Select company...</option>
+                {companies.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name} ({c.code})
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
               <Label>Description</Label>
               <textarea
                 rows={3}
@@ -460,7 +560,7 @@ export default function DepartmentDetail() {
             </Button>
             <Button
               onClick={handleEditSave}
-              disabled={!editForm.name || !editForm.code || editLoading}
+              disabled={!editForm.name || !editForm.code || !editForm.company_id || editLoading}
             >
               {editLoading ? 'Saving...' : 'Update'}
             </Button>

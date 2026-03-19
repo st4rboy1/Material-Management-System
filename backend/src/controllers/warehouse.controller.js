@@ -1,6 +1,29 @@
 ﻿const prisma = require('../config/prisma');
 const auditLog = require('../utils/auditLog');
 
+const toWarehouseResponse = (w, stockMap = {}) => ({
+  id: w.id,
+  name: w.name,
+  code: w.code,
+  warehouse_type: w.warehouseType,
+  parent_warehouse_id: w.parentWarehouseId,
+  parent_warehouse_name: w.parentWarehouse?.name || null,
+  parent_warehouse_code: w.parentWarehouse?.code || null,
+  address: w.address,
+  city: w.city,
+  state: w.state,
+  country: w.country,
+  capacity: w.capacity,
+  manager_id: w.managerId,
+  is_active: w.isActive,
+  created_at: w.createdAt,
+  updated_at: w.updatedAt,
+  manager_name: w.manager ? w.manager.firstName + ' ' + w.manager.lastName : null,
+  material_count: w._count?.materials ?? 0,
+  subwarehouse_count: w._count?.subWarehouses ?? 0,
+  total_stock: stockMap[w.id] || 0,
+});
+
 // GET /api/warehouses
 exports.getAll = async (req, res, next) => {
   try {
@@ -22,38 +45,45 @@ exports.getAll = async (req, res, next) => {
       where,
       include: {
         manager: { select: { firstName: true, lastName: true } },
+        parentWarehouse: { select: { id: true, name: true, code: true } },
         _count: { select: { materials: { where: { isActive: true } } } },
       },
       orderBy: { name: 'asc' },
     });
 
+    for (const wh of warehouses) {
+      wh._count.subWarehouses = 0;
+    }
+
+    const parentCounts = await prisma.warehouse.groupBy({
+      by: ['parentWarehouseId'],
+      where: { isActive: true, parentWarehouseId: { not: null } },
+      _count: { _all: true },
+    });
+
+    const parentCountMap = {};
+    for (const c of parentCounts) {
+      parentCountMap[c.parentWarehouseId] = c._count._all;
+    }
+
+    for (const wh of warehouses) {
+      wh._count.subWarehouses = parentCountMap[wh.id] || 0;
+    }
+
     // Get total stock per warehouse
     const warehouseIds = warehouses.map((w) => w.id);
-    const stockAgg = await prisma.material.groupBy({
-      by: ['warehouseId'],
-      where: { warehouseId: { in: warehouseIds }, isActive: true },
-      _sum: { quantity: true },
-    });
+    const stockAgg =
+      warehouseIds.length > 0
+        ? await prisma.material.groupBy({
+            by: ['warehouseId'],
+            where: { warehouseId: { in: warehouseIds }, isActive: true },
+            _sum: { quantity: true },
+          })
+        : [];
     const stockMap = {};
     for (const s of stockAgg) stockMap[s.warehouseId] = s._sum.quantity || 0;
 
-    const rows = warehouses.map((w) => ({
-      id: w.id,
-      name: w.name,
-      code: w.code,
-      address: w.address,
-      city: w.city,
-      state: w.state,
-      country: w.country,
-      capacity: w.capacity,
-      manager_id: w.managerId,
-      is_active: w.isActive,
-      created_at: w.createdAt,
-      updated_at: w.updatedAt,
-      manager_name: w.manager ? w.manager.firstName + ' ' + w.manager.lastName : null,
-      material_count: w._count.materials,
-      total_stock: stockMap[w.id] || 0,
-    }));
+    const rows = warehouses.map((w) => toWarehouseResponse(w, stockMap));
 
     res.json(rows);
   } catch (err) {
@@ -66,24 +96,26 @@ exports.getById = async (req, res, next) => {
   try {
     const w = await prisma.warehouse.findUnique({
       where: { id: parseInt(req.params.id) },
-      include: { manager: { select: { firstName: true, lastName: true } } },
+      include: {
+        manager: { select: { firstName: true, lastName: true } },
+        parentWarehouse: { select: { id: true, name: true, code: true } },
+        subWarehouses: {
+          where: { isActive: true },
+          select: { id: true, name: true, code: true, warehouseType: true },
+          orderBy: { name: 'asc' },
+        },
+      },
     });
     if (!w) return res.status(404).json({ error: 'Warehouse not found.' });
 
     res.json({
-      id: w.id,
-      name: w.name,
-      code: w.code,
-      address: w.address,
-      city: w.city,
-      state: w.state,
-      country: w.country,
-      capacity: w.capacity,
-      manager_id: w.managerId,
-      is_active: w.isActive,
-      created_at: w.createdAt,
-      updated_at: w.updatedAt,
-      manager_name: w.manager ? w.manager.firstName + ' ' + w.manager.lastName : null,
+      ...toWarehouseResponse(w),
+      sub_warehouses: (w.subWarehouses || []).map((sw) => ({
+        id: sw.id,
+        name: sw.name,
+        code: sw.code,
+        warehouse_type: sw.warehouseType,
+      })),
     });
   } catch (err) {
     next(err);
@@ -96,15 +128,29 @@ exports.getMaterials = async (req, res, next) => {
     const whId = parseInt(req.params.id);
     const wh = await prisma.warehouse.findUnique({
       where: { id: whId },
-      include: { manager: { select: { firstName: true, lastName: true } } },
+      include: {
+        manager: { select: { firstName: true, lastName: true } },
+        parentWarehouse: { select: { id: true, name: true, code: true } },
+        subWarehouses: {
+          where: { isActive: true },
+          select: { id: true, name: true, code: true },
+          orderBy: { name: 'asc' },
+        },
+      },
     });
     if (!wh) return res.status(404).json({ error: 'Warehouse not found.' });
 
+    const targetWarehouseIds =
+      wh.warehouseType === 'building'
+        ? [wh.id, ...(wh.subWarehouses || []).map((sw) => sw.id)]
+        : [wh.id];
+
     const materials = await prisma.material.findMany({
-      where: { warehouseId: whId, isActive: true },
+      where: { warehouseId: { in: targetWarehouseIds }, isActive: true },
       include: {
         category: { select: { name: true } },
         supplier: { select: { name: true } },
+        warehouse: { select: { id: true, name: true, code: true } },
       },
       orderBy: { name: 'asc' },
     });
@@ -122,22 +168,18 @@ exports.getMaterials = async (req, res, next) => {
       is_low_stock: parseFloat(m.quantity) <= parseFloat(m.minimumStock),
       category_name: m.category?.name || null,
       supplier_name: m.supplier?.name || null,
+      sub_warehouse_id: m.warehouse?.id || null,
+      sub_warehouse_name: m.warehouse?.name || null,
+      sub_warehouse_code: m.warehouse?.code || null,
     }));
 
     res.json({
-      id: wh.id,
-      name: wh.name,
-      code: wh.code,
-      address: wh.address,
-      city: wh.city,
-      state: wh.state,
-      country: wh.country,
-      manager_id: wh.managerId,
-      capacity: wh.capacity,
-      is_active: wh.isActive,
-      created_at: wh.createdAt,
-      updated_at: wh.updatedAt,
-      manager_name: wh.manager ? wh.manager.firstName + ' ' + wh.manager.lastName : null,
+      ...toWarehouseResponse(wh),
+      sub_warehouses: (wh.subWarehouses || []).map((sw) => ({
+        id: sw.id,
+        name: sw.name,
+        code: sw.code,
+      })),
       materials: rows,
       total_items: rows.length,
       low_stock_count: rows.filter((r) => r.is_low_stock).length,
@@ -150,15 +192,46 @@ exports.getMaterials = async (req, res, next) => {
 // POST /api/warehouses
 exports.create = async (req, res, next) => {
   try {
-    const { name, code, address, city, state, country, capacity, manager_id } = req.body;
+    const {
+      name,
+      code,
+      warehouse_type,
+      parent_warehouse_id,
+      address,
+      city,
+      state,
+      country,
+      capacity,
+      manager_id,
+    } = req.body;
+
+    const warehouseType = warehouse_type || 'building';
+    const parentWarehouseId =
+      parent_warehouse_id !== undefined && parent_warehouse_id !== null && parent_warehouse_id !== ''
+        ? parseInt(parent_warehouse_id)
+        : null;
+
+    if (warehouseType === 'subwarehouse' && !parentWarehouseId) {
+      return res.status(400).json({ error: 'Sub-warehouse requires parent_warehouse_id.' });
+    }
+
+    if (parentWarehouseId) {
+      const parent = await prisma.warehouse.findUnique({ where: { id: parentWarehouseId } });
+      if (!parent) {
+        return res.status(400).json({ error: 'Parent warehouse not found.' });
+      }
+    }
+
     const warehouse = await prisma.warehouse.create({
       data: {
         name,
         code,
+        warehouseType,
+        parentWarehouseId,
         address,
         city,
         state,
-        country: country || 'USA',
+        country: country || 'Philippines',
         capacity,
         managerId: manager_id || undefined,
       },
@@ -174,12 +247,15 @@ exports.create = async (req, res, next) => {
 exports.update = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const existing = await prisma.warehouse.findUnique({ where: { id: parseInt(id) } });
+    const warehouseId = parseInt(id);
+    const existing = await prisma.warehouse.findUnique({ where: { id: warehouseId } });
     if (!existing) return res.status(404).json({ error: 'Warehouse not found.' });
 
     const fieldMap = {
       name: 'name',
       code: 'code',
+      warehouse_type: 'warehouseType',
+      parent_warehouse_id: 'parentWarehouseId',
       address: 'address',
       city: 'city',
       state: 'state',
@@ -192,10 +268,43 @@ exports.update = async (req, res, next) => {
     for (const [k, v] of Object.entries(fieldMap)) {
       if (req.body[k] !== undefined) data[v] = req.body[k];
     }
+
+    if (data.parentWarehouseId !== undefined) {
+      if (data.parentWarehouseId === null || data.parentWarehouseId === '') {
+        data.parentWarehouseId = null;
+      } else {
+        data.parentWarehouseId = parseInt(data.parentWarehouseId);
+      }
+    }
+
+    if (data.parentWarehouseId === warehouseId) {
+      return res.status(400).json({ error: 'Warehouse cannot be parent of itself.' });
+    }
+
+    if (data.parentWarehouseId) {
+      const parent = await prisma.warehouse.findUnique({ where: { id: data.parentWarehouseId } });
+      if (!parent) return res.status(400).json({ error: 'Parent warehouse not found.' });
+    }
+
+    const nextWarehouseType = data.warehouseType || existing.warehouseType;
+    const nextParentWarehouseId =
+      data.parentWarehouseId !== undefined ? data.parentWarehouseId : existing.parentWarehouseId;
+
+    if (nextWarehouseType === 'subwarehouse' && !nextParentWarehouseId) {
+      return res.status(400).json({ error: 'Sub-warehouse requires parent_warehouse_id.' });
+    }
+    if (
+      nextWarehouseType === 'building' &&
+      data.parentWarehouseId === undefined &&
+      data.warehouseType !== undefined
+    ) {
+      data.parentWarehouseId = null;
+    }
+
     if (Object.keys(data).length === 0)
       return res.status(400).json({ error: 'No fields to update.' });
 
-    const updated = await prisma.warehouse.update({ where: { id: parseInt(id) }, data });
+    const updated = await prisma.warehouse.update({ where: { id: warehouseId }, data });
     await auditLog(req.user.id, 'UPDATE', 'warehouse', id, existing, updated, req);
     res.json({ message: 'Warehouse updated.', warehouse: updated });
   } catch (err) {
@@ -207,14 +316,24 @@ exports.update = async (req, res, next) => {
 exports.archive = async (req, res, next) => {
   try {
     const { id } = req.params;
+    const parsedId = parseInt(id);
     const matCount = await prisma.material.count({
-      where: { warehouseId: parseInt(id), isActive: true },
+      where: { warehouseId: parsedId, isActive: true },
     });
     if (matCount > 0)
       return res.status(400).json({ error: 'Cannot archive warehouse with active materials.' });
 
+    const activeSubwarehouseCount = await prisma.warehouse.count({
+      where: { parentWarehouseId: parsedId, isActive: true },
+    });
+    if (activeSubwarehouseCount > 0) {
+      return res.status(400).json({
+        error: 'Cannot archive warehouse with active sub-warehouses.',
+      });
+    }
+
     const result = await prisma.warehouse.updateMany({
-      where: { id: parseInt(id) },
+      where: { id: parsedId },
       data: { isActive: false },
     });
     if (result.count === 0) return res.status(404).json({ error: 'Warehouse not found.' });

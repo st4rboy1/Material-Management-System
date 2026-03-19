@@ -38,6 +38,11 @@ interface User {
   last_name: string;
   email: string;
   avatar_url?: string;
+  employee_code?: string;
+  company_id?: number | null;
+  company_name?: string | null;
+  department_id?: number | null;
+  department_name?: string | null;
   role_id?: string;
   role?: string;
   is_active: boolean;
@@ -51,9 +56,23 @@ interface UserForm {
   first_name: string;
   last_name: string;
   email: string;
+  employee_code: string;
+  company_id: string;
+  department_id: string;
   password: string;
   confirm_password: string;
   role_id: string | number;
+}
+interface CompanyOption {
+  id: number;
+  name: string;
+  code: string;
+}
+interface DepartmentOption {
+  id: number;
+  name: string;
+  code: string;
+  company_id?: number | null;
 }
 
 export default function UserList() {
@@ -65,6 +84,8 @@ export default function UserList() {
   const canManageUser = (target: User) => isAdmin || target.role !== 'admin';
   const [users, setUsers] = useState<User[]>([]);
   const [roles, setRoles] = useState<Role[]>([]);
+  const [companies, setCompanies] = useState<CompanyOption[]>([]);
+  const [departments, setDepartments] = useState<DepartmentOption[]>([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [limit] = useState(10);
@@ -82,6 +103,9 @@ export default function UserList() {
     first_name: '',
     last_name: '',
     email: '',
+    employee_code: '',
+    company_id: '',
+    department_id: '',
     password: '',
     confirm_password: '',
     role_id: '',
@@ -120,6 +144,16 @@ export default function UserList() {
       .get('/users/roles')
       .then((r) => setRoles(r.data))
       .catch(() => {});
+
+    api
+      .get('/companies', { params: { limit: 500 } })
+      .then((r) => setCompanies(r.data.data || r.data || []))
+      .catch(() => {});
+
+    api
+      .get('/departments', { params: { limit: 500 } })
+      .then((r) => setDepartments(r.data.data || r.data || []))
+      .catch(() => {});
   }, []);
   useEffect(() => {
     loadUsers();
@@ -132,6 +166,9 @@ export default function UserList() {
         first_name: user.first_name,
         last_name: user.last_name,
         email: user.email,
+        employee_code: user.employee_code || '',
+        company_id: user.company_id ? String(user.company_id) : '',
+        department_id: user.department_id ? String(user.department_id) : '',
         password: '',
         confirm_password: '',
         role_id: user.role_id || '',
@@ -142,6 +179,9 @@ export default function UserList() {
         first_name: '',
         last_name: '',
         email: '',
+        employee_code: '',
+        company_id: '',
+        department_id: '',
         password: '',
         confirm_password: '',
         role_id: '',
@@ -163,6 +203,11 @@ export default function UserList() {
       const payload: any = { ...rest };
       if (!payload.password) delete payload.password;
       if (!isAdmin) delete payload.role_id;
+      if (!payload.employee_code) delete payload.employee_code;
+      if (payload.company_id) payload.company_id = parseInt(payload.company_id, 10);
+      else payload.company_id = null;
+      if (payload.department_id) payload.department_id = parseInt(payload.department_id, 10);
+      else payload.department_id = null;
       // auto-generate username from email if creating
       if (!editing) payload.username = payload.email.split('@')[0];
       if (editing) {
@@ -234,6 +279,9 @@ export default function UserList() {
   const getAvatarUrl = (u: User) =>
     u.avatar_url || (u.id ? localStorage.getItem(`user_${u.id}_avatar`) || '' : '');
   const totalPages = Math.ceil(total / limit);
+  const filteredDepartments = form.company_id
+    ? departments.filter((d) => String(d.company_id || '') === form.company_id)
+    : departments;
 
   return (
     <div>
@@ -351,6 +399,8 @@ export default function UserList() {
                 onSort={handleSort}
               />
               <th className="text-left px-4 py-3 font-semibold">Role</th>
+              <th className="text-left px-4 py-3 font-semibold">Company</th>
+              <th className="text-left px-4 py-3 font-semibold">Department</th>
               <th className="text-left px-4 py-3 font-semibold">Status</th>
               <SortableHeader
                 label="Joined"
@@ -363,7 +413,7 @@ export default function UserList() {
             </tr>
           </thead>
           <tbody>
-            {loading && <TableSkeleton columns={7} />}
+            {loading && <TableSkeleton columns={9} />}
             {!loading &&
               users.map((user) => (
                 <tr
@@ -406,6 +456,8 @@ export default function UserList() {
                       {user.role || 'staff'}
                     </Badge>
                   </td>
+                  <td className="px-4 py-3 text-muted-foreground">{user.company_name || '—'}</td>
+                  <td className="px-4 py-3 text-muted-foreground">{user.department_name || '—'}</td>
                   <td className="px-4 py-3">
                     {user.is_active ? (
                       <Badge variant="success">Active</Badge>
@@ -455,7 +507,7 @@ export default function UserList() {
               ))}
             {!loading && users.length === 0 && (
               <tr>
-                <td colSpan={7} className="px-4 py-8 text-center text-muted-foreground">
+                <td colSpan={9} className="px-4 py-8 text-center text-muted-foreground">
                   No users
                 </td>
               </tr>
@@ -522,6 +574,14 @@ export default function UserList() {
               />
             </div>
             <div className="col-span-2">
+              <Label className="text-xs mb-1">Employee Code</Label>
+              <Input
+                value={form.employee_code}
+                onChange={(e) => setForm({ ...form, employee_code: e.target.value })}
+                placeholder="e.g. EMP-001"
+              />
+            </div>
+            <div className="col-span-2">
               <Label className="text-xs mb-1">
                 {editing ? 'New Password (optional)' : 'Password *'}
               </Label>
@@ -580,6 +640,39 @@ export default function UserList() {
                 )}
               </div>
             )}
+            <div className="col-span-2">
+              <Label className="text-xs mb-1">Company</Label>
+              <select
+                value={form.company_id}
+                onChange={(e) =>
+                  setForm({ ...form, company_id: e.target.value, department_id: '' })
+                }
+                className="w-full px-3 py-2 rounded-lg border border-border bg-surface focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm"
+              >
+                <option value="">Select company...</option>
+                {companies.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name} ({c.code})
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="col-span-2">
+              <Label className="text-xs mb-1">Department</Label>
+              <select
+                value={form.department_id}
+                onChange={(e) => setForm({ ...form, department_id: e.target.value })}
+                className="w-full px-3 py-2 rounded-lg border border-border bg-surface focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm"
+                disabled={filteredDepartments.length === 0}
+              >
+                <option value="">Select department...</option>
+                {filteredDepartments.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.name} ({d.code})
+                  </option>
+                ))}
+              </select>
+            </div>
             <div className="col-span-2">
               <Label className="text-xs mb-1">Role *</Label>
               <select
@@ -655,6 +748,18 @@ export default function UserList() {
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Email</span>
                   <span className="font-medium text-right break-all">{viewingUser.email}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Employee Code</span>
+                  <span className="font-medium">{viewingUser.employee_code || '—'}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Company</span>
+                  <span className="font-medium text-right">{viewingUser.company_name || '—'}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Department</span>
+                  <span className="font-medium text-right">{viewingUser.department_name || '—'}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Status</span>

@@ -23,6 +23,10 @@ const mockWarehouse = (overrides = {}) => ({
   id: 1,
   name: 'Main Warehouse',
   code: 'WH-001',
+  warehouseType: 'building',
+  parentWarehouseId: null,
+  parentWarehouse: null,
+  subWarehouses: [],
   address: '100 Industrial Ave',
   city: 'Chicago',
   state: 'IL',
@@ -41,6 +45,8 @@ describe('warehouse.controller', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     auditLog.mockResolvedValue(undefined);
+    prisma.warehouse.groupBy.mockResolvedValue([]);
+    prisma.warehouse.count.mockResolvedValue(0);
   });
 
   // ---------------------------------------------------------------------------

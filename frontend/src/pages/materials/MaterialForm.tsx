@@ -89,6 +89,11 @@ interface LookupItem {
   code?: string;
 }
 
+interface WarehouseOption extends LookupItem {
+  warehouse_type?: 'building' | 'subwarehouse';
+  parent_warehouse_id?: number | null;
+}
+
 export default function MaterialForm({ id, onClose, onSaved }: Props) {
   const isEdit = id != null;
   const { enqueueSnackbar } = useSnackbar();
@@ -114,7 +119,8 @@ export default function MaterialForm({ id, onClose, onSaved }: Props) {
   });
   const [categories, setCategories] = useState<LookupItem[]>([]);
   const [suppliers, setSuppliers] = useState<LookupItem[]>([]);
-  const [warehouses, setWarehouses] = useState<LookupItem[]>([]);
+  const [warehouses, setWarehouses] = useState<WarehouseOption[]>([]);
+  const [selectedBuildingId, setSelectedBuildingId] = useState('');
   const [loading, setLoading] = useState(false);
   const [loadingData, setLoadingData] = useState(isEdit);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -127,7 +133,7 @@ export default function MaterialForm({ id, onClose, onSaved }: Props) {
         if (!active) return;
         setCategories(catRes.data);
         setSuppliers(supRes.data.data || supRes.data);
-        setWarehouses(whRes.data);
+        setWarehouses(whRes.data || []);
       })
       .catch(() => {
         if (!active) return;
@@ -181,22 +187,61 @@ export default function MaterialForm({ id, onClose, onSaved }: Props) {
     };
   }, [id, isEdit, enqueueSnackbar]);
 
+  useEffect(() => {
+    if (!form.warehouse_id || warehouses.length === 0) return;
+
+    const selectedWarehouse = warehouses.find((w) => w.id === Number(form.warehouse_id));
+    if (!selectedWarehouse) return;
+
+    if (selectedWarehouse.warehouse_type === 'subwarehouse' && selectedWarehouse.parent_warehouse_id) {
+      setSelectedBuildingId(String(selectedWarehouse.parent_warehouse_id));
+      return;
+    }
+
+    if (!selectedBuildingId) {
+      setSelectedBuildingId(String(selectedWarehouse.id));
+    }
+  }, [form.warehouse_id, warehouses, selectedBuildingId]);
+
+  const buildingOptions = warehouses.filter((w) => w.warehouse_type !== 'subwarehouse');
+  const subwarehouseOptions = selectedBuildingId
+    ? warehouses.filter(
+        (w) =>
+          w.warehouse_type === 'subwarehouse' &&
+          String(w.parent_warehouse_id || '') === selectedBuildingId,
+      )
+    : [];
+
+  const selectedWarehouse = warehouses.find((w) => w.id === Number(form.warehouse_id));
+
+  const handleBuildingChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const buildingId = e.target.value;
+    setSelectedBuildingId(buildingId);
+    setForm((prev) => ({
+      ...prev,
+      warehouse_id: '',
+      warehouse_location: '',
+    }));
+  };
+
+  const handleRoomChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const roomId = e.target.value;
+    const room = warehouses.find((w) => w.id === Number(roomId));
+    const locationPrefix = room?.code ? `${room.code}-` : '';
+
+    setForm((prev) => ({
+      ...prev,
+      warehouse_id: roomId,
+      warehouse_location: locationPrefix,
+    }));
+  };
+
   const handleChange =
     (field: keyof MaterialFormState) =>
     (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
       if (field === 'barcode') barcodeManuallyEdited.current = true;
       if (field === 'sku' && !barcodeManuallyEdited.current) {
         setForm((prev) => ({ ...prev, sku: e.target.value, barcode: e.target.value }));
-      } else if (field === 'warehouse_id') {
-        // Auto-prefix location with warehouse code when warehouse changes
-        const selectedWarehouse = warehouses.find((w) => w.id === parseInt(e.target.value));
-        const warehouseCode = selectedWarehouse?.code || '';
-        const locationPrefix = warehouseCode ? `${warehouseCode}-` : '';
-        setForm((prev) => ({
-          ...prev,
-          warehouse_id: e.target.value,
-          warehouse_location: locationPrefix,
-        }));
       } else {
         setForm({ ...form, [field]: e.target.value });
       }
@@ -367,23 +412,60 @@ export default function MaterialForm({ id, onClose, onSaved }: Props) {
                   </div>
                   <div>
                     <Label className={labelClass}>Warehouse {isEdit ? '(Fixed)' : '*'}</Label>
-                    <select
-                      value={form.warehouse_id as string}
-                      onChange={handleChange('warehouse_id')}
-                      disabled={isEdit}
-                      className={cn(selectClass, isEdit && 'opacity-60 cursor-not-allowed')}
-                    >
-                      <option value="">None</option>
-                      {warehouses.map((w) => (
-                        <option key={w.id} value={w.id}>
-                          {w.name}
-                        </option>
-                      ))}
-                    </select>
-                    {isEdit && (
-                      <p className="text-xs text-muted-foreground mt-1">
-                        Warehouse is fixed for existing materials
-                      </p>
+                    {isEdit ? (
+                      <>
+                        <select
+                          value={form.warehouse_id as string}
+                          disabled
+                          className={cn(selectClass, 'opacity-60 cursor-not-allowed')}
+                        >
+                          <option value="">None</option>
+                          {warehouses.map((w) => (
+                            <option key={w.id} value={w.id}>
+                              {w.name}
+                            </option>
+                          ))}
+                        </select>
+                        <p className="text-xs text-muted-foreground mt-1">
+                          Warehouse is fixed for existing materials
+                        </p>
+                      </>
+                    ) : (
+                      <div className="space-y-2">
+                        <select
+                          value={selectedBuildingId}
+                          onChange={handleBuildingChange}
+                          className={selectClass}
+                        >
+                          <option value="">Select building...</option>
+                          {buildingOptions.map((w) => (
+                            <option key={w.id} value={w.id}>
+                              {w.name}
+                            </option>
+                          ))}
+                        </select>
+                        <select
+                          required
+                          value={form.warehouse_id as string}
+                          onChange={handleRoomChange}
+                          disabled={!selectedBuildingId || subwarehouseOptions.length === 0}
+                          className={cn(
+                            selectClass,
+                            (!selectedBuildingId || subwarehouseOptions.length === 0) &&
+                              'opacity-60 cursor-not-allowed',
+                          )}
+                        >
+                          <option value="">Select room / sub-warehouse...</option>
+                          {subwarehouseOptions.map((w) => (
+                            <option key={w.id} value={w.id}>
+                              {w.name}
+                            </option>
+                          ))}
+                        </select>
+                        <p className="text-xs text-muted-foreground">
+                          Materials are stored in rooms (sub-warehouses), not directly at building level.
+                        </p>
+                      </div>
                     )}
                   </div>
                 </div>
@@ -534,9 +616,7 @@ export default function MaterialForm({ id, onClose, onSaved }: Props) {
               {/* Location */}
               <div>
                 <h3 className="text-base font-semibold mb-3">
-                  Location{' '}
-                  {form.warehouse_id &&
-                    `in ${warehouses.find((w) => w.id === Number(form.warehouse_id))?.name || 'Warehouse'}`}
+                  Location {form.warehouse_id && `in ${selectedWarehouse?.name || 'Warehouse'}`}
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
                   <div className="md:col-span-4">
@@ -547,7 +627,7 @@ export default function MaterialForm({ id, onClose, onSaved }: Props) {
                         onChange={handleChange('warehouse_location')}
                         placeholder={
                           form.warehouse_id
-                            ? `${warehouses.find((w) => w.id === Number(form.warehouse_id))?.code || 'Code'}-A-01-01`
+                            ? `${selectedWarehouse?.code || 'Code'}-A-01-01`
                             : 'Select warehouse first'
                         }
                         disabled={!form.warehouse_id}
@@ -556,8 +636,7 @@ export default function MaterialForm({ id, onClose, onSaved }: Props) {
                     </div>
                     {form.warehouse_id && (
                       <p className="text-xs text-muted-foreground mt-1">
-                        Format: {warehouses.find((w) => w.id === Number(form.warehouse_id))?.code}
-                        -A-01-01 (auto-prefixed with warehouse code)
+                        Format: {selectedWarehouse?.code}-A-01-01 (auto-prefixed with room code)
                       </p>
                     )}
                   </div>
@@ -567,8 +646,8 @@ export default function MaterialForm({ id, onClose, onSaved }: Props) {
                   </div>
                 </div>
                 <p className="text-xs text-muted-foreground mt-2">
-                  Location is auto-prefixed with warehouse code (e.g., JPZ-A-01-01 for J-PLAZA).
-                  Just enter the location suffix (A-01-01).
+                  Location is auto-prefixed with the selected room code (e.g., JPZ-RM1-A-01-01).
+                  Enter only the location suffix after the prefix.
                 </p>
               </div>
 

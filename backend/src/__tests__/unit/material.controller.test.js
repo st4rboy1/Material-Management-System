@@ -52,6 +52,14 @@ describe('material.controller', () => {
     jest.clearAllMocks();
     auditLog.mockResolvedValue(undefined);
     sendLowStockAlert.mockResolvedValue(undefined);
+    prisma.warehouse.findUnique.mockResolvedValue({
+      id: 2,
+      name: 'Room 101',
+      code: 'JPZ-RM101',
+      isActive: true,
+      warehouseType: 'subwarehouse',
+      parentWarehouseId: 1,
+    });
   });
 
   // ---------------------------------------------------------------------------
@@ -127,6 +135,7 @@ describe('material.controller', () => {
         name: 'Test Material',
         sku: 'SKU-001',
         category_id: 1,
+        warehouse_id: 2,
         quantity: 100,
         unit: 'pcs',
         unit_price: 9.99,
@@ -157,6 +166,7 @@ describe('material.controller', () => {
       const body = {
         name: 'Test Material',
         sku: 'SKU-001',
+        warehouse_id: 2,
         unit: 'pcs',
         purchase_unit: 'box',
         conversion_factor: '50',
@@ -179,10 +189,40 @@ describe('material.controller', () => {
       const err = new Error('Unique constraint failed');
       prisma.material.create.mockRejectedValue(err);
 
-      const { req, res, next } = mockReqResNext({ name: 'X', sku: 'SKU-DUP' });
+      const { req, res, next } = mockReqResNext({ name: 'X', sku: 'SKU-DUP', warehouse_id: 2 });
       await controller.create(req, res, next);
 
       expect(next).toHaveBeenCalledWith(err);
+    });
+
+    it('returns 400 when warehouse is a building (room-only rule)', async () => {
+      prisma.warehouse.findUnique.mockResolvedValue({
+        id: 1,
+        name: 'J Plaza Building',
+        code: 'JPZ',
+        isActive: true,
+        warehouseType: 'building',
+        parentWarehouseId: null,
+      });
+
+      const body = {
+        name: 'Test Material',
+        sku: 'SKU-001',
+        unit: 'pcs',
+        warehouse_id: 1,
+      };
+      const { req, res, next } = mockReqResNext(body);
+      await controller.create(req, res, next);
+
+      expect(res.status).toHaveBeenCalledWith(400);
+      expect(res.json).toHaveBeenCalledWith(
+        expect.objectContaining({
+          error:
+            'Materials must be assigned to a sub-warehouse (room). Select a room under the building.',
+        }),
+      );
+      expect(prisma.material.create).not.toHaveBeenCalled();
+      expect(next).not.toHaveBeenCalled();
     });
   });
 
@@ -265,6 +305,32 @@ describe('material.controller', () => {
       expect(res.json).toHaveBeenCalledWith(
         expect.objectContaining({ message: 'Material updated.' }),
       );
+    });
+
+    it('returns 400 when update tries to move material into building warehouse', async () => {
+      const existing = mockMaterial();
+      prisma.material.findUnique.mockResolvedValue(existing);
+      prisma.warehouse.findUnique.mockResolvedValue({
+        id: 1,
+        name: 'J Plaza Building',
+        code: 'JPZ',
+        isActive: true,
+        warehouseType: 'building',
+        parentWarehouseId: null,
+      });
+
+      const { req, res, next } = mockReqResNext({ warehouse_id: 1 }, { id: '1' });
+      await controller.update(req, res, next);
+
+      expect(res.status).toHaveBeenCalledWith(400);
+      expect(res.json).toHaveBeenCalledWith(
+        expect.objectContaining({
+          error:
+            'Materials must be assigned to a sub-warehouse (room). Select a room under the building.',
+        }),
+      );
+      expect(prisma.material.update).not.toHaveBeenCalled();
+      expect(next).not.toHaveBeenCalled();
     });
   });
 

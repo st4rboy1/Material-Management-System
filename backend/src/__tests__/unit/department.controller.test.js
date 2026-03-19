@@ -23,11 +23,13 @@ const mockDepartment = (overrides = {}) => ({
   id: 1,
   name: 'Engineering',
   code: 'ENG',
+  companyId: 1,
+  company: { id: 1, name: 'Lavie Holdings', code: 'LAVIE' },
   description: 'Engineering department',
   isActive: true,
   createdAt: new Date('2025-01-01'),
   updatedAt: new Date('2025-01-01'),
-  _count: { transactions: 5 },
+  _count: { transactions: 5, employees: 2 },
   ...overrides,
 });
 
@@ -35,6 +37,8 @@ describe('department.controller', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     auditLog.mockResolvedValue(undefined);
+    prisma.company.findUnique.mockResolvedValue({ id: 1, name: 'Lavie Holdings', code: 'LAVIE' });
+    prisma.user.findMany.mockResolvedValue([]);
   });
 
   // ---------------------------------------------------------------------------
@@ -63,6 +67,8 @@ describe('department.controller', () => {
               code: 'ENG',
               is_active: true,
               transaction_count: 5,
+              employee_count: 2,
+              company_name: 'Lavie Holdings',
             }),
           ]),
           pagination: expect.objectContaining({ total: 1, page: 1 }),
@@ -158,12 +164,17 @@ describe('department.controller', () => {
       const created = mockDepartment();
       prisma.department.create.mockResolvedValue(created);
 
-      const body = { name: 'Engineering', code: 'eng', description: 'Engineering department' };
+      const body = {
+        name: 'Engineering',
+        code: 'eng',
+        company_id: 1,
+        description: 'Engineering department',
+      };
       const { req, res, next } = mockReqResNext(body);
       await controller.create(req, res, next);
 
       expect(prisma.department.create).toHaveBeenCalledWith({
-        data: { name: 'Engineering', code: 'ENG', description: 'Engineering department' },
+        data: { name: 'Engineering', code: 'ENG', companyId: 1, description: 'Engineering department' },
       });
       expect(res.status).toHaveBeenCalledWith(201);
       expect(res.json).toHaveBeenCalledWith(
@@ -184,11 +195,24 @@ describe('department.controller', () => {
       const err = new Error('Unique constraint failed');
       prisma.department.create.mockRejectedValue(err);
 
-      const body = { name: 'Dup', code: 'dup', description: '' };
+      const body = { name: 'Dup', code: 'dup', company_id: 1, description: '' };
       const { req, res, next } = mockReqResNext(body);
       await controller.create(req, res, next);
 
       expect(next).toHaveBeenCalledWith(err);
+    });
+
+    it('returns 400 when company does not exist', async () => {
+      prisma.company.findUnique.mockResolvedValue(null);
+
+      const body = { name: 'Engineering', code: 'eng', company_id: 999, description: '' };
+      const { req, res, next } = mockReqResNext(body);
+      await controller.create(req, res, next);
+
+      expect(res.status).toHaveBeenCalledWith(400);
+      expect(res.json).toHaveBeenCalledWith({ error: 'Company not found.' });
+      expect(prisma.department.create).not.toHaveBeenCalled();
+      expect(next).not.toHaveBeenCalled();
     });
   });
 
@@ -307,6 +331,8 @@ describe('department.controller', () => {
         expect.objectContaining({
           id: 1,
           name: 'Engineering',
+          employee_count: 2,
+          company_name: 'Lavie Holdings',
           issued_materials: expect.arrayContaining([
             expect.objectContaining({
               material_id: 10,
@@ -324,6 +350,9 @@ describe('department.controller', () => {
             }),
           ]),
         }),
+      );
+      expect(prisma.user.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { departmentId: 1, isActive: true } }),
       );
     });
 
