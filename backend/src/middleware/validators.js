@@ -178,7 +178,6 @@ const validators = {
       .withMessage('warehouse_type must be building or subwarehouse'),
     body('parent_warehouse_id').optional({ nullable: true }).isInt(),
     body('capacity').optional().isInt({ min: 0 }),
-    body('manager_id').optional().isUUID().withMessage('Valid manager ID required'),
   ],
 
   updateWarehouse: [
@@ -188,7 +187,6 @@ const validators = {
     body('warehouse_type').optional().isIn(['building', 'subwarehouse']),
     body('parent_warehouse_id').optional({ nullable: true }).isInt(),
     body('capacity').optional().isInt({ min: 0 }),
-    body('manager_id').optional().isUUID(),
     body('is_active').optional().isBoolean(),
   ],
 

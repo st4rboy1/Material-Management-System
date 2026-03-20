@@ -34,18 +34,11 @@ interface Warehouse {
   city?: string;
   state?: string;
   country?: string;
-  manager_id?: string;
-  manager_name?: string;
   subwarehouse_count?: number;
   is_active: boolean;
   capacity?: number;
   created_at?: string;
   updated_at?: string;
-}
-interface UserOption {
-  id: string;
-  first_name: string;
-  last_name: string;
 }
 interface WarehouseForm {
   name: string;
@@ -56,7 +49,6 @@ interface WarehouseForm {
   city: string;
   state: string;
   country: string;
-  manager_id: string;
   capacity: string;
 }
 const emptyForm: WarehouseForm = {
@@ -68,7 +60,6 @@ const emptyForm: WarehouseForm = {
   city: '',
   state: '',
   country: 'Philippines',
-  manager_id: '',
   capacity: '',
 };
 
@@ -78,7 +69,6 @@ export default function WarehouseList() {
   const { confirm, PasswordConfirmGate } = usePasswordConfirm();
   const navigate = useNavigate();
   const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
-  const [users, setUsers] = useState<UserOption[]>([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Warehouse | null>(null);
@@ -107,8 +97,7 @@ export default function WarehouseList() {
         (w) =>
           w.name.toLowerCase().includes(q) ||
           w.code.toLowerCase().includes(q) ||
-          (w.parent_warehouse_name && w.parent_warehouse_name.toLowerCase().includes(q)) ||
-          (w.manager_name && w.manager_name.toLowerCase().includes(q)),
+          (w.parent_warehouse_name && w.parent_warehouse_name.toLowerCase().includes(q)),
       );
     }
     return [...result].sort((a, b) => {
@@ -120,13 +109,7 @@ export default function WarehouseList() {
   }, [warehouses, search, sortBy, sortDir]);
 
   const parentWarehouseOptions = useMemo(
-    () =>
-      warehouses.filter(
-        (w) =>
-          w.is_active &&
-          w.warehouse_type !== 'subwarehouse' &&
-          (!editing || w.id !== editing.id),
-      ),
+    () => warehouses.filter((w) => w.is_active && (!editing || w.id !== editing.id)),
     [warehouses, editing],
   );
 
@@ -143,19 +126,9 @@ export default function WarehouseList() {
     }
   }, [showArchived, enqueueSnackbar]);
 
-  const loadUsers = useCallback(async () => {
-    try {
-      const res = await api.get('/users');
-      setUsers(res.data.data || res.data);
-    } catch {
-      /* silent */
-    }
-  }, []);
-
   useEffect(() => {
     loadWarehouses();
-    loadUsers();
-  }, [loadWarehouses, loadUsers]);
+  }, [loadWarehouses]);
 
   const handleOpen = (wh: Warehouse | null = null) => {
     if (wh) {
@@ -169,7 +142,6 @@ export default function WarehouseList() {
         city: wh.city || '',
         state: wh.state || '',
         country: wh.country || 'Philippines',
-        manager_id: wh.manager_id ? String(wh.manager_id) : '',
         capacity: wh.capacity ? String(wh.capacity) : '',
       });
     } else {
@@ -188,7 +160,6 @@ export default function WarehouseList() {
           form.warehouse_type === 'subwarehouse' && form.parent_warehouse_id
             ? parseInt(form.parent_warehouse_id)
             : undefined,
-        manager_id: form.manager_id || undefined,
         capacity: form.capacity ? parseInt(form.capacity) : undefined,
       };
       if (editing) {
@@ -342,7 +313,6 @@ export default function WarehouseList() {
               />
               <th className="text-left px-4 py-3 font-semibold">Type</th>
               <th className="text-left px-4 py-3 font-semibold">Location</th>
-              <th className="text-left px-4 py-3 font-semibold">Manager</th>
               <SortableHeader
                 label="Status"
                 field="is_active"
@@ -354,7 +324,7 @@ export default function WarehouseList() {
             </tr>
           </thead>
           <tbody>
-            {loading && <TableSkeleton columns={8} />}
+            {loading && <TableSkeleton columns={7} />}
             {!loading &&
               filtered.map((wh) => (
                 <tr
@@ -391,7 +361,6 @@ export default function WarehouseList() {
                   <td className="px-4 py-3">
                     {[wh.city, wh.state, wh.country].filter(Boolean).join(', ') || '\u2014'}
                   </td>
-                  <td className="px-4 py-3">{wh.manager_name || '\u2014'}</td>
                   <td className="px-4 py-3">
                     {wh.is_active ? (
                       <Badge variant="success">Active</Badge>
@@ -450,7 +419,7 @@ export default function WarehouseList() {
               ))}
             {!loading && filtered.length === 0 && (
               <tr>
-                <td colSpan={8} className="px-4 py-8 text-center text-muted-foreground">
+                <td colSpan={7} className="px-4 py-8 text-center text-muted-foreground">
                   No warehouses found
                 </td>
               </tr>
@@ -488,7 +457,8 @@ export default function WarehouseList() {
                   setForm({
                     ...form,
                     warehouse_type: e.target.value as 'building' | 'subwarehouse',
-                    parent_warehouse_id: e.target.value === 'subwarehouse' ? form.parent_warehouse_id : '',
+                    parent_warehouse_id:
+                      e.target.value === 'subwarehouse' ? form.parent_warehouse_id : '',
                   })
                 }
                 className={selectClass}
@@ -506,7 +476,7 @@ export default function WarehouseList() {
                     onChange={(e) => setForm({ ...form, parent_warehouse_id: e.target.value })}
                     className={selectClass}
                   >
-                    <option value="">Select building...</option>
+                    <option value="">Select parent warehouse...</option>
                     {parentWarehouseOptions.map((w) => (
                       <option key={w.id} value={w.id}>
                         {w.name} ({w.code})
@@ -557,24 +527,6 @@ export default function WarehouseList() {
               />
             </div>
             <div className="col-span-6"></div>
-            <div className="col-span-12">
-              <p className="text-xs font-medium text-muted-foreground mt-2">Manager</p>
-            </div>
-            <div className="col-span-12">
-              <Label className="text-xs text-muted-foreground mb-1">Assign Manager</Label>
-              <select
-                value={form.manager_id}
-                onChange={(e) => setForm({ ...form, manager_id: e.target.value })}
-                className={selectClass}
-              >
-                <option value="">— None —</option>
-                {users.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.first_name} {u.last_name}
-                  </option>
-                ))}
-              </select>
-            </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setDialogOpen(false)}>
