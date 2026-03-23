@@ -1,58 +1,96 @@
+# ============================================
+# Docker Compose Configuration
+# Material Management System
+# ============================================
+version: '3.9'
+
 services:
-  db:
+  # PostgreSQL Database
+  database:
     image: postgres:15-alpine
-    restart: unless-stopped
-    env_file: .env
+    container_name: mms-postgres-db
+    environment:
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+      POSTGRES_DB: ${DB_NAME:-material_management}
+      TZ: UTC
     ports:
       - '${DB_PORT:-5432}:5432'
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U postgres']
-      interval: 5s
+      test: ['CMD-SHELL', 'pg_isready -U ${DB_USER:-postgres}']
+      interval: 10s
       timeout: 5s
-      retries: 10
+      retries: 5
+    networks:
+      - mms-network
+    restart: unless-stopped
 
+  # Backend API
   backend:
     build:
       context: .
-      dockerfile: backend/Dockerfile.dev
-    restart: unless-stopped
-    env_file: .env
-    environment:
-      - PORT=${BACKEND_PORT:-5000}
-      - DATABASE_URL=postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-material_management}
-      - FRONTEND_URL=http://localhost:${FRONTEND_PORT:-3000}
-    ports:
-      - '${BACKEND_PORT:-5000}:${BACKEND_PORT:-5000}'
-    volumes:
-      - ./backend/src:/app/src
-      - ./backend/prisma:/app/prisma
+      dockerfile: ./backend/Dockerfile
+    container_name: mms-backend-api
     depends_on:
-      db:
+      database:
         condition: service_healthy
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      PORT: 5000
+      DATABASE_URL: postgresql://${DB_USER:-postgres}:${DB_PASSWORD:-postgres}@database:5432/${DB_NAME:-material_management}
+      JWT_SECRET: ${JWT_SECRET:-your_super_secret_jwt_key_change_in_production}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-7d}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
+      SMTP_HOST: ${SMTP_HOST:-smtp.gmail.com}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      EMAIL_FROM: ${EMAIL_FROM:-noreply@material-management.com}
+      NOTIFICATION_EMAIL: ${NOTIFICATION_EMAIL:-}
+    ports:
+      - '${API_PORT:-5000}:5000'
+    volumes:
+      # Optional: for development with hot-reload
+      - ./backend/src:/app/backend/src
+      - /app/backend/node_modules
+    networks:
+      - mms-network
+    restart: unless-stopped
+    healthcheck:
+      test: ['CMD', 'wget', '--quiet', '--tries=1', '--spider', 'http://localhost:5000/api-docs']
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
+  # Frontend Application
   frontend:
     build:
       context: .
-      dockerfile: frontend/Dockerfile.dev
-    restart: unless-stopped
+      dockerfile: ./frontend/Dockerfile
+    container_name: mms-frontend-app
+    depends_on:
+      backend:
+        condition: service_healthy
     environment:
-      - VITE_API_TARGET=http://backend:${BACKEND_PORT:-5000}
+      VITE_API_URL: ${VITE_API_URL:-http://localhost:5000/api}
     ports:
       - '${FRONTEND_PORT:-3000}:3000'
     volumes:
-      - ./frontend/src:/app/src
-      - ./frontend/public:/app/public
-      - ./frontend/index.html:/app/index.html
-      - ./frontend/vite.config.ts:/app/vite.config.ts
-      - ./frontend/tsconfig.json:/app/tsconfig.json
-      - ./frontend/tsconfig.node.json:/app/tsconfig.node.json
-      - ./frontend/tailwind.config.js:/app/tailwind.config.js
-      - ./frontend/postcss.config.cjs:/app/postcss.config.cjs
-      - ./frontend/components.json:/app/components.json
-    depends_on:
-      - backend
+      # Optional: for development with hot-reload
+      - ./frontend/src:/app/frontend/src
+      - /app/frontend/node_modules
+    networks:
+      - mms-network
+    restart: unless-stopped
 
+# Networks
+networks:
+  mms-network:
+    driver: bridge
+
+# Volumes
 volumes:
-  pgdata:
+  postgres_data:
+    driver: local

@@ -1,6 +1,30 @@
 ﻿const prisma = require('../config/prisma');
 const auditLog = require('../utils/auditLog');
 
+const getDescendantWarehouseIds = async (rootWarehouseId, activeOnly = true) => {
+  const descendants = [];
+  let frontier = [rootWarehouseId];
+
+  while (frontier.length > 0) {
+    const where = {
+      parentWarehouseId: { in: frontier },
+    };
+    if (activeOnly) where.isActive = true;
+
+    const children = await prisma.warehouse.findMany({
+      where,
+      select: { id: true },
+    });
+
+    if (children.length === 0) break;
+
+    frontier = children.map((child) => child.id);
+    descendants.push(...frontier);
+  }
+
+  return descendants;
+};
+
 const toWarehouseResponse = (w, stockMap = {}) => ({
   id: w.id,
   name: w.name,
@@ -233,7 +257,6 @@ exports.create = async (req, res, next) => {
         state,
         country: country || 'Philippines',
         capacity,
-        managerId: manager_id || undefined,
       },
     });
     await auditLog(req.user.id, 'CREATE', 'warehouse', warehouse.id, null, warehouse, req);
@@ -261,7 +284,6 @@ exports.update = async (req, res, next) => {
       state: 'state',
       country: 'country',
       capacity: 'capacity',
-      manager_id: 'managerId',
       is_active: 'isActive',
     };
     const data = {};

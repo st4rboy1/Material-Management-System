@@ -4,6 +4,111 @@ A comprehensive full-stack Material Management System built with **React 18 + Ty
 
 ---
 
+## 🚀 Quick Start (Docker - Recommended)
+
+### Prerequisites
+- [Docker Desktop](https://www.docker.com/products/docker-desktop) (includes Docker & Docker Compose)
+
+### Get Started in 30 Seconds
+```bash
+git clone https://github.com/st4rboy1/Material-Management-System.git
+cd Material-Management-System
+docker-compose up
+```
+
+Open **http://localhost:3000** in your browser. That's it! 🎉
+
+The system automatically:
+- ✅ Creates PostgreSQL database with migrations
+- ✅ Seeds sample data
+- ✅ Starts backend API (http://localhost:5000)
+- ✅ Starts frontend (http://localhost:3000)
+
+### Default Login Credentials
+```
+Email: admin@example.com
+Password: Admin@123
+```
+
+See [DOCKER_SETUP.md](./DOCKER_SETUP.md) for advanced Docker options.
+
+---
+
+## 🧪 Testing & Validation
+
+Once running, see [TESTING.md](./TESTING.md) for:
+- Feature walkthroughs
+- Test credentials
+- Running automated tests
+- API testing (Swagger docs)
+- Load testing with k6
+
+---
+
+## Manual Setup (Without Docker)
+
+If you prefer to run locally without Docker:
+
+### Prerequisites
+- Node.js 20+
+- npm 10+
+- PostgreSQL 14+ (or [Laragon](https://laragon.org/) for all-in-one Windows stack)
+- Git
+
+### Step 1: Clone & Install Dependencies
+
+```bash
+git clone https://github.com/st4rboy1/Material-Management-System.git
+cd Material-Management-System
+npm ci
+```
+
+### Step 2: Configure Environment
+
+**Backend** (`backend/.env`):
+```bash
+cp backend/.env.example backend/.env
+# Edit if needed (see copilot-instructions.md for all variables)
+```
+
+**Frontend** (`frontend/.env`):
+```bash
+cp frontend/.env.example frontend/.env
+# Update VITE_API_URL if backend is not on localhost:5000
+```
+
+### Step 3: Database Setup
+
+```bash
+cd backend
+
+# Run migrations
+npx prisma migrate dev
+
+# Seed sample data
+npm run seed
+
+cd ..
+```
+
+### Step 4: Start Development Servers
+
+```bash
+# In one terminal (runs both frontend + backend)
+npm run dev
+
+# OR in separate terminals:
+npm run backend  # Terminal 1
+npm run frontend # Terminal 2
+```
+
+**Access:**
+- Frontend: http://localhost:3000
+- Backend: http://localhost:5000
+- API Docs: http://localhost:5000/api-docs
+
+---
+
 ## Features
 
 ### Core
@@ -13,9 +118,8 @@ A comprehensive full-stack Material Management System built with **React 18 + Ty
 - **Suppliers CRUD** — Supplier profiles with contact info, rating, payment terms, and **performance analytics** (on-time rate, avg lead time, total received value, recent orders history)
 - **Inventory Transactions** — Issue (stock-out), return (stock-in), and transfer tracking with automatic quantity updates; **Purchase is handled exclusively via Purchase Orders** (not manual transactions); **Issue transactions require a Department + source Warehouse** to track where materials came from; **Return transactions require a Department + return-to Warehouse** (filtered to departments that previously received issued materials); **Warehouse column shows transaction source/destination** (e.g., "From: Warehouse A" for Issue, "To: Warehouse B" for Return); **Multi-warehouse material support** with atomic transfers preventing inventory loss
 - **Departments CRUD** — Track which department received issued materials; searchable by name/code; linked to transactions for full traceability (Admin/Manager only)
-- **Companies CRUD** — Manage top-level company entities and map organizational structure as Company -> Departments -> Employees (Admin/Manager only)
 - **Purchase Orders** — Create, approve/reject/receive/cancel workflow with line items and automatic stock update on receive; **per-item partial receive** (each line item has an editable received quantity); Purchase Order form locks the Order Items section until Supplier and Warehouse are both selected; material dropdown automatically filters by selected warehouse; **PO receive auto-applies purchase unit conversion** (e.g. receiving 2 boxes of a material configured as “1 box = 50 pcs” adds 100 pcs to stock; Stock Impact column in the receive dialog shows the exact base-unit change before confirming)
-- **Warehouses** — Multi-warehouse support with user-linked manager assignment and hierarchy support (**building + sub-warehouse/room**); view modal shows **capacity utilization progress bar** (color-coded: green/amber/red) alongside material drilldown table
+- **Warehouses** — Multi-warehouse support with user-linked manager assignment; view modal shows **capacity utilization progress bar** (color-coded: green/amber/red) alongside material drilldown table
 - **Centered Dialog Modals** — All view (Eye) and edit (Pencil) actions across every entity open as centered overlay modals instead of navigating to separate pages; forms are reusable modal components embedded directly in list pages
 - **Grouped Sidebar Navigation** — Sidebar items organized into enterprise-style labeled sections: Overview, Inventory Management, Supply Chain, Administration
 - **Internal-Only Access** — Public registration removed from the UI and disabled at the API level; only admins can create new user accounts via the Users panel
@@ -26,7 +130,6 @@ A comprehensive full-stack Material Management System built with **React 18 + Ty
 - **Admin Settings Module** — Admin-only configuration dashboard (`/settings`) with three tabs: **General** (system info + configuration overview), **Security** (password policy matrix, JWT session config, RBAC permissions table), **Preferences** (display mode)
 - **Dark/Light Mode (shadcn tokens)** — Persistent dark/light mode with a single professional brand theme based on shadcn CSS tokens; theme preference saved to localStorage
 - **Enhanced User Management** — View Profile modal for inspecting user details; **manager privilege boundary enforcement** prevents managers from editing, deactivating, or changing roles of admin accounts (enforced at both UI and API layers)
-- **Organization-Aware Users** — Users now support `employee_code`, `company`, and `department` assignment with validation that selected departments belong to the selected company
 - **CSV & Excel Export** — Export materials (CSV + Excel), transactions, and purchase orders
 - **QR Code/Barcode** — Generate QR codes for materials
 - **Email Notifications** — Low-stock alert emails via Nodemailer
@@ -36,7 +139,6 @@ A comprehensive full-stack Material Management System built with **React 18 + Ty
 - **Loading Skeletons** — Animated skeleton rows on all list pages while data loads
 - **Notification Bell** — Topbar bell icon with three-tab dropdown: **Low Stock** alerts (progress bars + Critical/Low badges), **Activity** feed from the audit log (unread tracking via `localStorage`), and **Inbox** (DB-backed notifications via `GET /notifications`). Inbox supports per-item dismiss, mark-read, and mark-all-read backed by the database. Bell badge counts all three sources. 5-minute polling interval. Auto-notifications sent on PO approve/reject/receive/cancel and when stock drops below minimum.
 - **Page Subtitles** — Each module page (Materials, Categories, Suppliers, Warehouses, Transactions, Purchase Orders) displays a descriptive subtitle under the page title for improved UX clarity
-- **Material Room Assignment Rule** — Materials must be assigned to **sub-warehouses/rooms** (not parent buildings) to support branch/building-room inventory structure
 - **PO Category Filter** — Per-row category selector in the Purchase Order form that filters the material dropdown to only show materials in the chosen category
 - **User Form Improvements** — Confirm-password field with mismatch validation, show/hide eye-icon toggle on both password fields, username auto-generated from email prefix on create, verbose per-field validation error messages
 
@@ -153,7 +255,6 @@ Material-Management-System/
 │       │   ├── warehouse.controller.js
 │       │   ├── dashboard.controller.js
 │       │   ├── audit.controller.js
-│       │   ├── company.controller.js
 │       │   ├── notification.controller.js
 │       │   └── export.controller.js
 │       ├── routes/
@@ -167,7 +268,6 @@ Material-Management-System/
 │       │   ├── warehouse.routes.js
 │       │   ├── dashboard.routes.js
 │       │   ├── audit.routes.js
-│       │   ├── company.routes.js
 │       │   ├── notification.routes.js
 │       │   └── export.routes.js
 │       ├── middleware/
@@ -228,11 +328,6 @@ Material-Management-System/
             │   └── PurchaseOrderForm.tsx  # Reusable modal component (create/edit)
             ├── warehouses/
             │   └── WarehouseList.tsx  # Embeds inline create/edit dialog + view modal
-            ├── companies/
-            │   └── CompanyList.tsx    # Company management and archive/restore
-            ├── departments/
-            │   ├── DepartmentList.tsx
-            │   └── DepartmentDetail.tsx  # Department details with employee list
             ├── users/
             │   └── UserList.tsx       # User management with View Profile modal + manager privilege guards
             ├── Profile.tsx            # Tabbed user profile: Personal Info (editable) + Security Settings (password)
@@ -246,47 +341,12 @@ Material-Management-System/
 
 - **Node.js** 18+ & npm
 - **PostgreSQL** 14+
-- **Docker** (optional — for containerized dev environment)
 
 ---
 
 ## Setup Instructions
 
-### Docker Quick Start (Recommended)
-
-The fastest way to get everything running — no local Node.js or PostgreSQL install required:
-
-```bash
-cp .env.example .env  # First time only — edit ports if needed
-./dev.sh
-```
-
-This single command will:
-1. Create `.env` from `.env.example` if missing
-2. Build backend and frontend containers
-3. Start PostgreSQL, Express API, and Vite dev server
-4. Run Prisma migrations
-5. Seed the database (on first run)
-6. Stream logs (Ctrl+C to stop — containers keep running)
-
-Default ports (configurable via `DB_PORT`, `BACKEND_PORT`, `FRONTEND_PORT` in `.env`):
-
-| Service  | URL                           |
-| -------- | ----------------------------- |
-| Frontend | http://localhost:3000          |
-| Backend  | http://localhost:5000/api-docs |
-| Database | localhost:5432                 |
-
-**Hot-reload** is fully supported — edit source files and changes reflect immediately (nodemon for backend, Vite HMR for frontend).
-
-```bash
-./dev.sh --fresh    # Wipe everything and start clean
-docker compose down # Stop all containers
-```
-
-### Local Quick Start
-
-If you prefer running without Docker:
+### Quick Start
 
 ```bash
 # Install all dependencies (root, backend, frontend)
@@ -306,16 +366,24 @@ Open **http://localhost:3000** in your browser.
 
 ### Environment Variables
 
-**Docker:** Copy `.env.example` → `.env` at the project root (or let `dev.sh` do it). All ports, DB credentials, and service URLs are configured there.
-
-**Local (no Docker):** Create `backend/.env` with at minimum:
+Create `backend/.env` with the following:
 
 ```env
+# Required
 DATABASE_URL=postgresql://postgres:your_password@localhost:5432/material_management
 JWT_SECRET=your-secret-key-change-in-production
-```
 
-See `backend/.env.example` for all available options.
+# Optional
+PORT=5000
+JWT_EXPIRES_IN=24h
+NODE_ENV=development
+FRONTEND_URL=http://localhost:3000
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_USER=your-email@gmail.com
+SMTP_PASS=your-app-password
+NOTIFICATION_EMAIL=alerts@yourcompany.com
+```
 
 > **Note:** The server will refuse to start if `DATABASE_URL` or `JWT_SECRET` are missing.
 

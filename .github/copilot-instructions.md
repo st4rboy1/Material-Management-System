@@ -195,6 +195,7 @@ npm run seed                   # Seed sample data
 - **CI checks:** install dependencies → Prisma schema validation → backend Jest tests → frontend Vitest tests → frontend type-check + build
 - Ensure the PR passes all CI checks before merging
 - Keep commits focused: one logical change per PR when possible
+- **Commit hooks policy:** use normal commits with Husky hooks enabled before every push (`git commit ...` without `--no-verify` or `HUSKY=0`) so lint/format checks run locally and issues are caught before CI
 - **README.md must be updated with every PR** — reflect any new features, changed commands, new environment variables, new pages/routes, or architectural changes introduced by the PR before committing
 - **Every PR must include a description/summary of changes** — when asked to commit or create a PR, always automatically output a ready-to-paste GitHub PR description (no need for the user to ask). Format it as a markdown block with: a title, a short overview sentence, and a bullet list of specific changes grouped by area (Frontend / Backend / Chores). The description should be complete enough to paste directly into the GitHub PR description field.
 

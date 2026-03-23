@@ -242,6 +242,45 @@ describe('warehouse.controller', () => {
 
       expect(next).toHaveBeenCalledWith(err);
     });
+
+    it('inherits parent location fields for subwarehouse when not provided', async () => {
+      prisma.warehouse.findUnique.mockResolvedValue(
+        mockWarehouse({
+          id: 9,
+          address: '123 Parent Ave',
+          city: 'Pasig',
+          state: 'NCR',
+          country: 'Philippines',
+        }),
+      );
+      const created = mockWarehouse({
+        id: 22,
+        warehouseType: 'subwarehouse',
+        parentWarehouseId: 9,
+      });
+      prisma.warehouse.create.mockResolvedValue(created);
+
+      const body = {
+        name: 'Room 1025',
+        code: 'RM-1025',
+        warehouse_type: 'subwarehouse',
+        parent_warehouse_id: 9,
+      };
+      const { req, res, next } = mockReqResNext(body);
+      await controller.create(req, res, next);
+
+      expect(prisma.warehouse.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            address: '123 Parent Ave',
+            city: 'Pasig',
+            state: 'NCR',
+            country: 'Philippines',
+          }),
+        }),
+      );
+      expect(next).not.toHaveBeenCalled();
+    });
   });
 
   // ---------------------------------------------------------------------------
@@ -299,6 +338,23 @@ describe('warehouse.controller', () => {
       await controller.update(req, res, next);
 
       expect(next).toHaveBeenCalledWith(err);
+    });
+
+    it('returns 400 when selected parent is a descendant', async () => {
+      prisma.warehouse.findUnique
+        .mockResolvedValueOnce(mockWarehouse({ id: 1, parentWarehouseId: null }))
+        .mockResolvedValueOnce(mockWarehouse({ id: 3, parentWarehouseId: 2 }));
+      prisma.warehouse.findMany
+        .mockResolvedValueOnce([{ id: 2 }])
+        .mockResolvedValueOnce([{ id: 3 }])
+        .mockResolvedValueOnce([]);
+
+      const { req, res, next } = mockReqResNext({ parent_warehouse_id: 3 }, { id: '1' });
+      await controller.update(req, res, next);
+
+      expect(res.status).toHaveBeenCalledWith(400);
+      expect(res.json).toHaveBeenCalledWith({ error: 'Parent warehouse cannot be a descendant.' });
+      expect(next).not.toHaveBeenCalled();
     });
   });
 
