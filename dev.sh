@@ -60,13 +60,13 @@ docker compose up --build -d
 # --- Wait for database ---
 info "Waiting for database to be ready..."
 for i in $(seq 1 30); do
-  if docker compose exec -T db pg_isready -U postgres &>/dev/null; then
+  if docker compose exec -T database pg_isready -U "${DB_USER:-postgres}" &>/dev/null; then
     ok "Database is ready."
     break
   fi
   if [ "$i" -eq 30 ]; then
     err "Database did not become ready in time."
-    docker compose logs db
+    docker compose logs database
     exit 1
   fi
   sleep 1
@@ -78,7 +78,7 @@ docker compose exec -T backend npx prisma migrate deploy
 ok "Migrations complete."
 
 # --- Seed if database is empty ---
-ROLE_COUNT=$(docker compose exec -T db psql -U "${POSTGRES_USER:-postgres}" -d "${POSTGRES_DB:-material_management}" -tAc "SELECT COUNT(*) FROM \"Role\";" 2>/dev/null || echo "0")
+ROLE_COUNT=$(docker compose exec -T database psql -U "${DB_USER:-postgres}" -d "${DB_NAME:-material_management}" -tAc "SELECT COUNT(*) FROM \"Role\";" 2>/dev/null || echo "0")
 if [ "$ROLE_COUNT" -eq 0 ] 2>/dev/null; then
   info "Empty database detected — seeding..."
   docker compose exec -T backend node src/database/seed.js
@@ -92,7 +92,7 @@ echo ""
 ok "All services are running!"
 echo ""
 info "Frontend:  http://localhost:${FRONTEND_PORT:-3000}"
-info "Backend:   http://localhost:${BACKEND_PORT:-5000}/api-docs"
+info "Backend:   http://localhost:${API_PORT:-5000}/api-docs"
 info "Database:  localhost:${DB_PORT:-5432}"
 echo ""
 info "Default login: admin / Password123!"
