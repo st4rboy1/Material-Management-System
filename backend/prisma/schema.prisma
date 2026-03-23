@@ -31,13 +31,18 @@ model User {
   firstName    String    @map("first_name") @db.VarChar(100)
   lastName     String    @map("last_name") @db.VarChar(100)
   avatarUrl    String?   @map("avatar_url") @db.Text
+  employeeCode String?   @unique @map("employee_code") @db.VarChar(50)
   roleId       Int?      @map("role_id")
+  companyId    Int?      @map("company_id")
+  departmentId Int?      @map("department_id")
   isActive     Boolean   @default(true) @map("is_active")
   lastLogin    DateTime? @map("last_login")
   createdAt    DateTime  @default(now()) @map("created_at")
   updatedAt    DateTime  @updatedAt @map("updated_at")
 
-  role Role? @relation(fields: [roleId], references: [id], onDelete: SetNull)
+  role       Role?       @relation(fields: [roleId], references: [id], onDelete: SetNull)
+  company    Company?    @relation(fields: [companyId], references: [id], onDelete: SetNull)
+  department Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
 
   // Relations
   managedWarehouses Warehouse[]       @relation("WarehouseManager")
@@ -49,7 +54,27 @@ model User {
 
   @@index([email], map: "idx_users_email")
   @@index([roleId], map: "idx_users_role")
+  @@index([companyId], map: "idx_users_company")
+  @@index([departmentId], map: "idx_users_department")
   @@map("users")
+}
+
+// ==================== COMPANIES ====================
+model Company {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique @db.VarChar(150)
+  code        String   @unique @db.VarChar(50)
+  description String?
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  departments Department[]
+  users       User[]
+  employees   Employee[]
+
+  @@index([code], map: "idx_companies_code")
+  @@map("companies")
 }
 
 // ==================== CATEGORIES ====================
@@ -76,6 +101,8 @@ model Warehouse {
   id        Int      @id @default(autoincrement())
   name      String   @db.VarChar(200)
   code      String   @unique @db.VarChar(50)
+  warehouseType String @default("building") @map("warehouse_type") @db.VarChar(30)
+  parentWarehouseId Int? @map("parent_warehouse_id")
   address   String?
   city      String?  @db.VarChar(100)
   state     String?  @db.VarChar(100)
@@ -87,12 +114,16 @@ model Warehouse {
   updatedAt DateTime @updatedAt @map("updated_at")
 
   manager User? @relation("WarehouseManager", fields: [managerId], references: [id], onDelete: SetNull)
+  parentWarehouse Warehouse? @relation("WarehouseHierarchy", fields: [parentWarehouseId], references: [id], onDelete: SetNull)
+  subWarehouses   Warehouse[] @relation("WarehouseHierarchy")
 
   materials          Material[]
   purchaseOrders     PurchaseOrder[]
   transactionsFrom   Transaction[]   @relation("TransactionFromWarehouse")
   transactionsTo     Transaction[]   @relation("TransactionToWarehouse")
 
+  @@index([parentWarehouseId], map: "idx_warehouses_parent")
+  @@index([warehouseType], map: "idx_warehouses_type")
   @@map("warehouses")
 }
 
@@ -180,6 +211,7 @@ model Transaction {
   fromWarehouseId  Int?     @map("from_warehouse_id")
   toWarehouseId    Int?     @map("to_warehouse_id")
   departmentId     Int?     @map("department_id")
+  employeeId       Int?     @map("employee_id")
   notes            String?
   performedBy      String?  @map("performed_by") @db.Uuid
   createdAt        DateTime @default(now()) @map("created_at")
@@ -189,6 +221,7 @@ model Transaction {
   toWarehouse   Warehouse?  @relation("TransactionToWarehouse", fields: [toWarehouseId], references: [id], onDelete: SetNull)
   performer     User?       @relation("TransactionPerformer", fields: [performedBy], references: [id], onDelete: SetNull)
   department    Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  employee      Employee?   @relation("TransactionRecipientEmployee", fields: [employeeId], references: [id], onDelete: SetNull)
 
   @@index([materialId], map: "idx_transactions_material")
   @@index([type], map: "idx_transactions_type")
@@ -196,6 +229,7 @@ model Transaction {
   @@index([type, createdAt], map: "idx_transactions_type_date")
   @@index([performedBy], map: "idx_transactions_performed_by")
   @@index([departmentId], map: "idx_transactions_department")
+  @@index([employeeId], map: "idx_transactions_employee")
   @@map("transactions")
 }
 
@@ -276,15 +310,44 @@ model Department {
   id          Int      @id @default(autoincrement())
   name        String   @unique @db.VarChar(100)
   code        String   @unique @db.VarChar(50)
+  companyId   Int?     @map("company_id")
   description String?
   isActive    Boolean  @default(true) @map("is_active")
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
+  company Company? @relation(fields: [companyId], references: [id], onDelete: SetNull)
   transactions Transaction[]
+  employees    User[]
+  employeeRecords Employee[]
 
   @@index([code], map: "idx_departments_code")
+  @@index([companyId], map: "idx_departments_company")
   @@map("departments")
+}
+
+// ==================== EMPLOYEES ====================
+model Employee {
+  id           Int      @id @default(autoincrement())
+  employeeCode String   @unique @map("employee_code") @db.VarChar(50)
+  firstName    String   @map("first_name") @db.VarChar(100)
+  lastName     String   @map("last_name") @db.VarChar(100)
+  email        String?  @db.VarChar(255)
+  phone        String?  @db.VarChar(50)
+  companyId    Int      @map("company_id")
+  departmentId Int      @map("department_id")
+  notes        String?
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  company     Company     @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  department  Department  @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  transactions Transaction[] @relation("TransactionRecipientEmployee")
+
+  @@index([companyId], map: "idx_employees_company")
+  @@index([departmentId], map: "idx_employees_department")
+  @@map("employees")
 }
 
 // ==================== NOTIFICATIONS ====================

@@ -73,6 +73,86 @@ exports.getById = async (req, res, next) => {
 
     if (!company) return res.status(404).json({ error: 'Company not found.' });
 
+    const departmentIds = company.departments.map((d) => d.id);
+
+    let issuedTotalQuantity = 0;
+    let returnedTotalQuantity = 0;
+    let issuedMaterials = [];
+
+    if (departmentIds.length > 0) {
+      const txnAgg = await prisma.transaction.groupBy({
+        by: ['materialId', 'type'],
+        where: {
+          departmentId: { in: departmentIds },
+          type: { in: ['issue', 'return'] },
+          materialId: { not: null },
+        },
+        _sum: { quantity: true },
+        _count: { id: true },
+        _max: { createdAt: true },
+      });
+
+      const materialIds = [...new Set(txnAgg.map((r) => r.materialId).filter(Boolean))];
+      const materials =
+        materialIds.length > 0
+          ? await prisma.material.findMany({
+              where: { id: { in: materialIds } },
+              select: { id: true, name: true, sku: true, unit: true },
+            })
+          : [];
+
+      const materialMap = {};
+      for (const m of materials) materialMap[m.id] = m;
+
+      const rowsByMaterial = {};
+      for (const row of txnAgg) {
+        const materialId = row.materialId;
+        const quantity = parseFloat(row._sum.quantity || 0);
+        if (!rowsByMaterial[materialId]) {
+          rowsByMaterial[materialId] = {
+            material_id: materialId,
+            material_name: materialMap[materialId]?.name || null,
+            material_sku: materialMap[materialId]?.sku || null,
+            unit: materialMap[materialId]?.unit || null,
+            issued_quantity: 0,
+            returned_quantity: 0,
+            net_quantity: 0,
+            issue_transaction_count: 0,
+            return_transaction_count: 0,
+            last_activity_at: null,
+          };
+        }
+
+        if (row.type === 'issue') {
+          rowsByMaterial[materialId].issued_quantity += quantity;
+          rowsByMaterial[materialId].issue_transaction_count = row._count.id;
+          issuedTotalQuantity += quantity;
+        }
+
+        if (row.type === 'return') {
+          rowsByMaterial[materialId].returned_quantity += quantity;
+          rowsByMaterial[materialId].return_transaction_count = row._count.id;
+          returnedTotalQuantity += quantity;
+        }
+
+        if (
+          !rowsByMaterial[materialId].last_activity_at ||
+          (row._max.createdAt && row._max.createdAt > rowsByMaterial[materialId].last_activity_at)
+        ) {
+          rowsByMaterial[materialId].last_activity_at = row._max.createdAt || null;
+        }
+      }
+
+      issuedMaterials = Object.values(rowsByMaterial)
+        .map((r) => ({
+          ...r,
+          net_quantity: r.issued_quantity - r.returned_quantity,
+        }))
+        .sort((a, b) => b.issued_quantity - a.issued_quantity);
+    }
+
+    const netHeldQuantity = issuedTotalQuantity - returnedTotalQuantity;
+
     res.json({
       id: company.id,
       name: company.name,
@@ -83,11 +163,16 @@ exports.getById = async (req, res, next) => {
       updated_at: company.updatedAt,
       department_count: company._count.departments,
       employee_count: company._count.users,
+      issued_total_quantity: issuedTotalQuantity,
+      returned_total_quantity: returnedTotalQuantity,
+      net_held_quantity: netHeldQuantity,
+      issued_material_count: issuedMaterials.length,
       departments: company.departments.map((d) => ({
         id: d.id,
         name: d.name,
         code: d.code,
       })),
+      issued_materials: issuedMaterials,
     });
   } catch (err) {
     next(err);

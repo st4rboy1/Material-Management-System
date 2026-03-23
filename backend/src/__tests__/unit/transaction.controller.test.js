@@ -241,6 +241,84 @@ describe('transaction.controller', () => {
       expect(next).toHaveBeenCalledWith(err);
     });
 
+    it('returns 400 when employee_id is provided without department_id', async () => {
+      const body = {
+        material_id: 1,
+        type: 'issue',
+        quantity: 5,
+        employee_id: 10,
+      };
+      const { req, res, next } = mockReqResNext(body);
+      await controller.create(req, res, next);
+
+      expect(res.status).toHaveBeenCalledWith(400);
+      expect(res.json).toHaveBeenCalledWith({
+        error: 'department_id is required when employee_id is provided.',
+      });
+      expect(prisma.employee.findUnique).not.toHaveBeenCalled();
+    });
+
+    it('returns 400 when employee is not found', async () => {
+      prisma.employee.findUnique.mockResolvedValue(null);
+
+      const body = {
+        material_id: 1,
+        type: 'issue',
+        quantity: 5,
+        department_id: 2,
+        employee_id: 99,
+      };
+      const { req, res, next } = mockReqResNext(body);
+      await controller.create(req, res, next);
+
+      expect(res.status).toHaveBeenCalledWith(400);
+      expect(res.json).toHaveBeenCalledWith({ error: 'Employee not found.' });
+    });
+
+    it('returns 400 when employee does not belong to selected department', async () => {
+      prisma.employee.findUnique.mockResolvedValue({
+        id: 10,
+        departmentId: 3,
+        isActive: true,
+      });
+
+      const body = {
+        material_id: 1,
+        type: 'issue',
+        quantity: 5,
+        department_id: 2,
+        employee_id: 10,
+      };
+      const { req, res, next } = mockReqResNext(body);
+      await controller.create(req, res, next);
+
+      expect(res.status).toHaveBeenCalledWith(400);
+      expect(res.json).toHaveBeenCalledWith({
+        error: 'Employee does not belong to the selected department.',
+      });
+    });
+
+    it('returns 400 when selected employee is inactive', async () => {
+      prisma.employee.findUnique.mockResolvedValue({
+        id: 10,
+        departmentId: 2,
+        isActive: false,
+      });
+
+      const body = {
+        material_id: 1,
+        type: 'issue',
+        quantity: 5,
+        department_id: 2,
+        employee_id: 10,
+      };
+      const { req, res, next } = mockReqResNext(body);
+      await controller.create(req, res, next);
+
+      expect(res.status).toHaveBeenCalledWith(400);
+      expect(res.json).toHaveBeenCalledWith({ error: 'Selected employee is inactive.' });
+    });
+
     // Transfer tests for the new multi-warehouse functionality
     describe('transfer transactions', () => {
       it('creates a successful transfer between warehouses', async () => {

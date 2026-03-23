@@ -16,6 +16,7 @@ exports.getAll = async (req, res, next) => {
       date_from,
       date_to,
       department_id,
+      employee_id,
       sort_by = 'created_at',
       sort_order = 'desc',
       search,
@@ -37,6 +38,7 @@ exports.getAll = async (req, res, next) => {
     if (material_id) where.materialId = parseInt(material_id);
     if (performed_by) where.performedBy = performed_by;
     if (department_id) where.departmentId = parseInt(department_id);
+    if (employee_id) where.employeeId = parseInt(employee_id);
     if (date_from || date_to) {
       where.createdAt = {};
       if (date_from) where.createdAt.gte = new Date(date_from);
@@ -58,6 +60,7 @@ exports.getAll = async (req, res, next) => {
           material: { select: { name: true, sku: true } },
           performer: { select: { firstName: true, lastName: true } },
           department: { select: { name: true, code: true } },
+          employee: { select: { firstName: true, lastName: true, employeeCode: true } },
           fromWarehouse: { select: { name: true } },
           toWarehouse: { select: { name: true } },
         },
@@ -82,6 +85,7 @@ exports.getAll = async (req, res, next) => {
       from_warehouse_name: t.fromWarehouse ? t.fromWarehouse.name : null,
       to_warehouse_name: t.toWarehouse ? t.toWarehouse.name : null,
       department_id: t.departmentId,
+      employee_id: t.employeeId,
       notes: t.notes,
       performed_by: t.performedBy,
       created_at: t.createdAt,
@@ -90,6 +94,8 @@ exports.getAll = async (req, res, next) => {
       performed_by_name: t.performer ? t.performer.firstName + ' ' + t.performer.lastName : null,
       department_name: t.department ? t.department.name : null,
       department_code: t.department ? t.department.code : null,
+      employee_name: t.employee ? t.employee.firstName + ' ' + t.employee.lastName : null,
+      employee_code: t.employee?.employeeCode || null,
     }));
 
     res.json(formatPaginationResponse(rows, total, pg, lim));
@@ -107,6 +113,7 @@ exports.getById = async (req, res, next) => {
         material: { select: { name: true, sku: true } },
         performer: { select: { firstName: true, lastName: true } },
         department: { select: { name: true, code: true } },
+        employee: { select: { firstName: true, lastName: true, employeeCode: true } },
         fromWarehouse: { select: { name: true } },
         toWarehouse: { select: { name: true } },
       },
@@ -128,6 +135,7 @@ exports.getById = async (req, res, next) => {
       from_warehouse_name: t.fromWarehouse ? t.fromWarehouse.name : null,
       to_warehouse_name: t.toWarehouse ? t.toWarehouse.name : null,
       department_id: t.departmentId,
+      employee_id: t.employeeId,
       notes: t.notes,
       performed_by: t.performedBy,
       created_at: t.createdAt,
@@ -136,6 +144,8 @@ exports.getById = async (req, res, next) => {
       performed_by_name: t.performer ? t.performer.firstName + ' ' + t.performer.lastName : null,
       department_name: t.department ? t.department.name : null,
       department_code: t.department ? t.department.code : null,
+      employee_name: t.employee ? t.employee.firstName + ' ' + t.employee.lastName : null,
+      employee_code: t.employee?.employeeCode || null,
     });
   } catch (err) {
     next(err);
@@ -155,7 +165,32 @@ exports.create = async (req, res, next) => {
       from_warehouse_id,
       to_warehouse_id,
       department_id,
+      employee_id,
     } = req.body;
+
+    const parsedDepartmentId = department_id ? parseInt(department_id) : null;
+    const parsedEmployeeId = employee_id ? parseInt(employee_id) : null;
+
+    if (parsedEmployeeId && !parsedDepartmentId) {
+      return res
+        .status(400)
+        .json({ error: 'department_id is required when employee_id is provided.' });
+    }
+
+    if (parsedEmployeeId) {
+      const employee = await prisma.employee.findUnique({ where: { id: parsedEmployeeId } });
+      if (!employee) {
+        return res.status(400).json({ error: 'Employee not found.' });
+      }
+      if (parsedDepartmentId && employee.departmentId !== parsedDepartmentId) {
+        return res
+          .status(400)
+          .json({ error: 'Employee does not belong to the selected department.' });
+      }
+      if (!employee.isActive) {
+        return res.status(400).json({ error: 'Selected employee is inactive.' });
+      }
+    }
 
     // Validation: Check for potential double-entry with Purchase Transactions vs POs
     // Block purchase transactions if ANY open/pending PO exists for the same material
@@ -314,7 +349,8 @@ exports.create = async (req, res, next) => {
             referenceNumber: refNum,
             fromWarehouseId: parseInt(from_warehouse_id),
             toWarehouseId: parseInt(to_warehouse_id),
-            departmentId: department_id ? parseInt(department_id) : undefined,
+            departmentId: parsedDepartmentId || undefined,
+            employeeId: parsedEmployeeId || undefined,
             notes,
             performedBy: req.user.id,
           },
@@ -440,7 +476,8 @@ exports.create = async (req, res, next) => {
             referenceNumber: refNum,
             fromWarehouseId: from_warehouse_id ? parseInt(from_warehouse_id) : undefined,
             toWarehouseId: to_warehouse_id ? parseInt(to_warehouse_id) : undefined,
-            departmentId: department_id ? parseInt(department_id) : undefined,
+            departmentId: parsedDepartmentId || undefined,
+            employeeId: parsedEmployeeId || undefined,
             notes,
             performedBy: req.user.id,
           },
@@ -515,6 +552,7 @@ exports.create = async (req, res, next) => {
         from_warehouse_id: result.txn.fromWarehouseId,
         to_warehouse_id: result.txn.toWarehouseId,
         department_id: result.txn.departmentId,
+        employee_id: result.txn.employeeId,
         notes: result.txn.notes,
         performed_by: result.txn.performedBy,
         created_at: result.txn.createdAt,

@@ -96,7 +96,6 @@ const formatDateLabel = (value: string) => {
 interface WarehouseForm {
   name: string;
   code: string;
-  warehouse_type: 'building' | 'subwarehouse';
   parent_warehouse_id: string;
   address: string;
   city: string;
@@ -118,7 +117,6 @@ export default function WarehouseDetail() {
   const [editForm, setEditForm] = useState<WarehouseForm>({
     name: '',
     code: '',
-    warehouse_type: 'building',
     parent_warehouse_id: '',
     address: '',
     city: '',
@@ -129,7 +127,6 @@ export default function WarehouseDetail() {
   const [roomForm, setRoomForm] = useState<WarehouseForm>({
     name: '',
     code: '',
-    warehouse_type: 'subwarehouse',
     parent_warehouse_id: '',
     address: '',
     city: '',
@@ -165,7 +162,6 @@ export default function WarehouseDetail() {
       setEditForm({
         name: warehouse.name,
         code: warehouse.code,
-        warehouse_type: warehouse.warehouse_type || 'building',
         parent_warehouse_id: warehouse.parent_warehouse_id
           ? String(warehouse.parent_warehouse_id)
           : '',
@@ -181,10 +177,13 @@ export default function WarehouseDetail() {
 
   const handleAddRoomOpen = () => {
     if (!warehouse) return;
+    if (warehouse.warehouse_type === 'subwarehouse') {
+      enqueueSnackbar('Only buildings can have child rooms.', { variant: 'warning' });
+      return;
+    }
     setRoomForm({
       name: '',
       code: '',
-      warehouse_type: 'subwarehouse',
       parent_warehouse_id: String(warehouse.id),
       address: warehouse.address || '',
       city: warehouse.city || '',
@@ -200,10 +199,9 @@ export default function WarehouseDetail() {
     setEditLoading(true);
     try {
       const payload: any = { ...editForm };
-      if (payload.warehouse_type === 'building') payload.parent_warehouse_id = null;
-      else if (payload.parent_warehouse_id) {
-        payload.parent_warehouse_id = parseInt(payload.parent_warehouse_id, 10);
-      }
+      payload.parent_warehouse_id = payload.parent_warehouse_id
+        ? parseInt(payload.parent_warehouse_id, 10)
+        : null;
       if (payload.capacity) payload.capacity = parseInt(payload.capacity);
       else delete payload.capacity;
 
@@ -235,7 +233,6 @@ export default function WarehouseDetail() {
       const payload: any = {
         name: roomForm.name,
         code: roomForm.code,
-        warehouse_type: 'subwarehouse',
         parent_warehouse_id: parseInt(roomForm.parent_warehouse_id, 10),
         address: roomForm.address,
         city: roomForm.city,
@@ -289,7 +286,10 @@ export default function WarehouseDetail() {
     ? (warehouse.total_items / warehouse.capacity) * 100
     : null;
   const parentWarehouseOptions = warehouseOptions.filter(
-    (w) => w.is_active && (!warehouse || Number(w.id) !== Number(warehouse.id)),
+    (w) =>
+      w.is_active &&
+      w.warehouse_type === 'building' &&
+      (!warehouse || Number(w.id) !== Number(warehouse.id)),
   );
 
   return (
@@ -319,10 +319,12 @@ export default function WarehouseDetail() {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <Button variant="secondary" size="sm" onClick={handleAddRoomOpen} className="gap-2">
-              <Plus size={14} />
-              Add Room
-            </Button>
+            {warehouse.warehouse_type !== 'subwarehouse' && (
+              <Button variant="secondary" size="sm" onClick={handleAddRoomOpen} className="gap-2">
+                <Plus size={14} />
+                Add Room
+              </Button>
+            )}
             <Button variant="default" size="sm" onClick={handleEditOpen} className="gap-2">
               <Edit2 size={14} />
               Edit
@@ -609,40 +611,51 @@ export default function WarehouseDetail() {
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <Label>Warehouse Type *</Label>
-                <select
-                  value={editForm.warehouse_type}
-                  onChange={(e) =>
-                    setEditForm({
-                      ...editForm,
-                      warehouse_type: e.target.value as 'building' | 'subwarehouse',
-                      parent_warehouse_id:
-                        e.target.value === 'subwarehouse' ? editForm.parent_warehouse_id : '',
-                    })
-                  }
-                  className="mt-1 w-full px-3 py-2 rounded-md border border-border bg-surface"
-                >
-                  <option value="building">Building</option>
-                  <option value="subwarehouse">Sub-warehouse / Room</option>
-                </select>
-              </div>
-              <div>
-                <Label>Parent Warehouse</Label>
+                <Label>Parent Building (optional)</Label>
                 <select
                   value={editForm.parent_warehouse_id}
-                  disabled={editForm.warehouse_type !== 'subwarehouse'}
-                  onChange={(e) =>
-                    setEditForm({ ...editForm, parent_warehouse_id: e.target.value })
-                  }
-                  className="mt-1 w-full px-3 py-2 rounded-md border border-border bg-surface disabled:opacity-60"
+                  onChange={(e) => {
+                    const nextParentId = e.target.value;
+                    if (!nextParentId) {
+                      setEditForm({ ...editForm, parent_warehouse_id: '' });
+                      return;
+                    }
+                    const parent = parentWarehouseOptions.find(
+                      (w) => String(w.id) === nextParentId,
+                    );
+                    if (!parent) {
+                      setEditForm({ ...editForm, parent_warehouse_id: nextParentId });
+                      return;
+                    }
+                    setEditForm({
+                      ...editForm,
+                      parent_warehouse_id: nextParentId,
+                      address: parent.address || '',
+                      city: parent.city || '',
+                      state: parent.state || '',
+                      country: parent.country || 'Philippines',
+                    });
+                  }}
+                  className="mt-1 w-full px-3 py-2 rounded-md border border-border bg-surface"
                 >
-                  <option value="">Select parent warehouse...</option>
+                  <option value="">No parent (Building)</option>
                   {parentWarehouseOptions.map((w) => (
                     <option key={w.id} value={w.id}>
                       {w.name} ({w.code})
                     </option>
                   ))}
                 </select>
+                <p className="mt-1 text-[11px] text-muted-foreground">
+                  {editForm.parent_warehouse_id ? 'Type: Sub-room' : 'Type: Building'}
+                </p>
+              </div>
+              <div>
+                <Label>Current Mode</Label>
+                <Input
+                  className="mt-1"
+                  value={editForm.parent_warehouse_id ? 'Sub-room / child warehouse' : 'Building'}
+                  disabled
+                />
               </div>
             </div>
             <div>
@@ -651,6 +664,7 @@ export default function WarehouseDetail() {
                 value={editForm.address}
                 onChange={(e) => setEditForm({ ...editForm, address: e.target.value })}
                 className="mt-1"
+                disabled={!!editForm.parent_warehouse_id}
               />
             </div>
             <div className="grid grid-cols-3 gap-3">
@@ -660,6 +674,7 @@ export default function WarehouseDetail() {
                   value={editForm.city}
                   onChange={(e) => setEditForm({ ...editForm, city: e.target.value })}
                   className="mt-1"
+                  disabled={!!editForm.parent_warehouse_id}
                 />
               </div>
               <div>
@@ -668,6 +683,7 @@ export default function WarehouseDetail() {
                   value={editForm.state}
                   onChange={(e) => setEditForm({ ...editForm, state: e.target.value })}
                   className="mt-1"
+                  disabled={!!editForm.parent_warehouse_id}
                 />
               </div>
               <div>
@@ -676,6 +692,7 @@ export default function WarehouseDetail() {
                   value={editForm.country}
                   onChange={(e) => setEditForm({ ...editForm, country: e.target.value })}
                   className="mt-1"
+                  disabled={!!editForm.parent_warehouse_id}
                 />
               </div>
             </div>
@@ -695,12 +712,7 @@ export default function WarehouseDetail() {
             </Button>
             <Button
               onClick={handleEditSave}
-              disabled={
-                !editForm.name ||
-                !editForm.code ||
-                (editForm.warehouse_type === 'subwarehouse' && !editForm.parent_warehouse_id) ||
-                editLoading
-              }
+              disabled={!editForm.name || !editForm.code || editLoading}
             >
               {editLoading ? 'Saving...' : 'Update'}
             </Button>

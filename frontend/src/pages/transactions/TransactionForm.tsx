@@ -30,7 +30,9 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
     issuedMaterials,
     materialsHeld,
     warehouses,
+    companies,
     departments,
+    employees,
     departmentsWithIssues,
     selectedMaterial,
     setSelectedMaterial,
@@ -81,7 +83,9 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
                 issuedMaterials={issuedMaterials}
                 materialsHeld={materialsHeld}
                 warehouses={warehouses}
+                companies={companies}
                 departments={departments}
+                employees={employees}
                 departmentsWithIssues={departmentsWithIssues}
                 selectedMaterial={selectedMaterial}
                 setSelectedMaterial={setSelectedMaterial}

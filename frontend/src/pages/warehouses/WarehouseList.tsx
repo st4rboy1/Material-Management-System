@@ -44,9 +44,7 @@ interface Warehouse {
 interface WarehouseForm {
   name: string;
   code: string;
-  warehouse_type: 'building' | 'subwarehouse';
   parent_warehouse_id: string;
-  manager_id: string;
   address: string;
   city: string;
   state: string;
@@ -56,9 +54,7 @@ interface WarehouseForm {
 const emptyForm: WarehouseForm = {
   name: '',
   code: '',
-  warehouse_type: 'building',
   parent_warehouse_id: '',
-  manager_id: '',
   address: '',
   city: '',
   state: '',
@@ -112,9 +108,26 @@ export default function WarehouseList() {
   }, [warehouses, search, sortBy, sortDir]);
 
   const parentWarehouseOptions = useMemo(
-    () => warehouses.filter((w) => w.is_active && (!editing || w.id !== editing.id)),
+    () =>
+      warehouses.filter(
+        (w) => w.is_active && w.warehouse_type === 'building' && (!editing || w.id !== editing.id),
+      ),
     [warehouses, editing],
   );
+
+  const applyParentLocation = (nextParentId: string, prev: WarehouseForm): WarehouseForm => {
+    if (!nextParentId) return prev;
+    const parent = parentWarehouseOptions.find((w) => String(w.id) === nextParentId);
+    if (!parent) return prev;
+    return {
+      ...prev,
+      parent_warehouse_id: nextParentId,
+      address: parent.address || '',
+      city: parent.city || '',
+      state: parent.state || '',
+      country: parent.country || 'Philippines',
+    };
+  };
 
   const loadWarehouses = useCallback(async () => {
     try {
@@ -139,9 +152,7 @@ export default function WarehouseList() {
       setForm({
         name: wh.name,
         code: wh.code || '',
-        warehouse_type: wh.warehouse_type || 'building',
         parent_warehouse_id: wh.parent_warehouse_id ? String(wh.parent_warehouse_id) : '',
-        manager_id: wh.manager_id || '',
         address: wh.address || '',
         city: wh.city || '',
         state: wh.state || '',
@@ -160,10 +171,9 @@ export default function WarehouseList() {
     try {
       const payload = {
         ...form,
-        parent_warehouse_id:
-          form.warehouse_type === 'subwarehouse' && form.parent_warehouse_id
-            ? parseInt(form.parent_warehouse_id)
-            : undefined,
+        parent_warehouse_id: form.parent_warehouse_id
+          ? parseInt(form.parent_warehouse_id)
+          : undefined,
         capacity: form.capacity ? parseInt(form.capacity) : undefined,
       };
       if (editing) {
@@ -355,7 +365,7 @@ export default function WarehouseList() {
                   <td className="px-4 py-3">
                     <div className="text-xs">
                       <Badge variant={wh.warehouse_type === 'subwarehouse' ? 'warning' : 'default'}>
-                        {wh.warehouse_type === 'subwarehouse' ? 'Sub-warehouse' : 'Building'}
+                        {wh.warehouse_type === 'subwarehouse' ? 'Sub-room' : 'Building'}
                       </Badge>
                       {wh.parent_warehouse_name && (
                         <p className="text-muted-foreground mt-1">{wh.parent_warehouse_name}</p>
@@ -454,47 +464,41 @@ export default function WarehouseList() {
               />
             </div>
             <div className="col-span-6">
-              <Label className="text-xs text-muted-foreground mb-1">Warehouse Type *</Label>
+              <Label className="text-xs text-muted-foreground mb-1">
+                Parent Building (optional)
+              </Label>
               <select
-                value={form.warehouse_type}
-                onChange={(e) =>
-                  setForm({
-                    ...form,
-                    warehouse_type: e.target.value as 'building' | 'subwarehouse',
-                    parent_warehouse_id:
-                      e.target.value === 'subwarehouse' ? form.parent_warehouse_id : '',
-                  })
-                }
+                value={form.parent_warehouse_id}
+                onChange={(e) => {
+                  const nextParentId = e.target.value;
+                  if (!nextParentId) {
+                    setForm({ ...form, parent_warehouse_id: '' });
+                    return;
+                  }
+                  setForm((prev) => applyParentLocation(nextParentId, prev));
+                }}
                 className={selectClass}
               >
-                <option value="building">Building</option>
-                <option value="subwarehouse">Sub-warehouse / Room</option>
+                <option value="">No parent (Building)</option>
+                {parentWarehouseOptions.map((w) => (
+                  <option key={w.id} value={w.id}>
+                    {w.name} ({w.code})
+                  </option>
+                ))}
               </select>
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                {form.parent_warehouse_id
+                  ? 'Type: Sub-room under selected building'
+                  : 'Type: Building'}
+              </p>
             </div>
-            <div className="col-span-6">
-              {form.warehouse_type === 'subwarehouse' && (
-                <>
-                  <Label className="text-xs text-muted-foreground mb-1">Parent Warehouse *</Label>
-                  <select
-                    value={form.parent_warehouse_id}
-                    onChange={(e) => setForm({ ...form, parent_warehouse_id: e.target.value })}
-                    className={selectClass}
-                  >
-                    <option value="">Select parent warehouse...</option>
-                    {parentWarehouseOptions.map((w) => (
-                      <option key={w.id} value={w.id}>
-                        {w.name} ({w.code})
-                      </option>
-                    ))}
-                  </select>
-                </>
-              )}
-            </div>
+            <div className="col-span-6"></div>
             <div className="col-span-12">
               <Label className="text-xs text-muted-foreground mb-1">Address</Label>
               <Input
                 value={form.address}
                 onChange={(e) => setForm({ ...form, address: e.target.value })}
+                disabled={!!form.parent_warehouse_id}
               />
             </div>
             <div className="col-span-4">
@@ -502,6 +506,7 @@ export default function WarehouseList() {
               <Input
                 value={form.city}
                 onChange={(e) => setForm({ ...form, city: e.target.value })}
+                disabled={!!form.parent_warehouse_id}
               />
             </div>
             <div className="col-span-4">
@@ -509,6 +514,7 @@ export default function WarehouseList() {
               <Input
                 value={form.state}
                 onChange={(e) => setForm({ ...form, state: e.target.value })}
+                disabled={!!form.parent_warehouse_id}
               />
             </div>
             <div className="col-span-4">
@@ -516,6 +522,7 @@ export default function WarehouseList() {
               <Input
                 value={form.country}
                 onChange={(e) => setForm({ ...form, country: e.target.value })}
+                disabled={!!form.parent_warehouse_id}
               />
             </div>
             <div className="col-span-6">
@@ -536,14 +543,7 @@ export default function WarehouseList() {
             <Button variant="outline" onClick={() => setDialogOpen(false)}>
               Cancel
             </Button>
-            <Button
-              onClick={handleSave}
-              disabled={
-                !form.name ||
-                !form.code ||
-                (form.warehouse_type === 'subwarehouse' && !form.parent_warehouse_id)
-              }
-            >
+            <Button onClick={handleSave} disabled={!form.name || !form.code}>
               {editing ? 'Update' : 'Create'}
             </Button>
           </DialogFooter>

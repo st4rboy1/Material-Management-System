@@ -135,6 +135,34 @@ const validators = {
     body('is_active').optional().isBoolean(),
   ],
 
+  // Employee validators
+  createEmployee: [
+    body('employee_code')
+      .trim()
+      .isLength({ min: 2, max: 50 })
+      .withMessage('Employee code must be 2-50 characters'),
+    body('first_name').trim().isLength({ min: 1, max: 100 }).withMessage('First name required'),
+    body('last_name').trim().isLength({ min: 1, max: 100 }).withMessage('Last name required'),
+    body('company_id').isInt().withMessage('Valid company ID required'),
+    body('department_id').isInt().withMessage('Valid department ID required'),
+    body('email').optional({ checkFalsy: true }).isEmail().withMessage('Valid email required'),
+    body('phone').optional({ checkFalsy: true }).trim().isLength({ max: 50 }),
+    body('notes').optional().trim(),
+  ],
+
+  updateEmployee: [
+    param('id').isInt().withMessage('Valid employee ID required'),
+    body('employee_code').optional().trim().isLength({ min: 2, max: 50 }),
+    body('first_name').optional().trim().isLength({ min: 1, max: 100 }),
+    body('last_name').optional().trim().isLength({ min: 1, max: 100 }),
+    body('company_id').optional().isInt(),
+    body('department_id').optional().isInt(),
+    body('email').optional({ checkFalsy: true }).isEmail(),
+    body('phone').optional({ checkFalsy: true }).trim().isLength({ max: 50 }),
+    body('notes').optional().trim(),
+    body('is_active').optional().isBoolean(),
+  ],
+
   // Transaction validators
   createTransaction: [
     body('material_id').isInt().withMessage('Material ID required'),
@@ -142,6 +170,8 @@ const validators = {
       .isIn(['issue', 'return', 'purchase', 'transfer'])
       .withMessage('Valid transaction type required'),
     body('quantity').isFloat({ gt: 0 }).withMessage('Quantity must be greater than 0'),
+    body('department_id').optional({ nullable: true }).isInt(),
+    body('employee_id').optional({ nullable: true }).isInt(),
     body('notes').optional().trim(),
   ],
 
