@@ -692,7 +692,7 @@ Automated security scanning is integrated into the CI/CD pipeline via GitHub Act
 | Trivy dependency scan | `.github/workflows/trivy.yml` | Push/PR to `main`/`develop`, weekly Monday 08:00 UTC |
 | Gitleaks secret scan | `.github/workflows/gitleaks.yml` | Push/PR to `main`/`develop`, weekly Monday 08:30 UTC |
 | Dependabot | `.github/dependabot.yml` | Weekly Monday 09:00 UTC per package ecosystem |
-| Security lint (ESLint) | `.github/workflows/ci.yml` | Every PR (part of the standard CI validate job) |
+| CI validation | `.github/workflows/ci.yml` | PR to `main` + push to `main` + push to `feature/**` and `fix/**` (feature/fix runs lint + typecheck only) |
 
 ### Running the security lint locally
 
