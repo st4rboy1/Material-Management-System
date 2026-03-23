@@ -16,6 +16,23 @@ cd Material-Management-System
 docker-compose up
 ```
 
+### WSL Performance Note (Important)
+
+If you use WSL + Docker Desktop, keep this repository in the Linux filesystem (for example, `~/projects`) instead of `/mnt/c/...`.
+
+Why this matters:
+- Faster file I/O and npm operations
+- More reliable file-watch events for hot reload
+- Better VS Code source control responsiveness
+
+Example move command:
+```bash
+mkdir -p ~/projects
+cp -a "/mnt/c/Users/<you>/Material Management/Material-Management-System" ~/projects/
+cd ~/projects/Material-Management-System
+code .
+```
+
 Open **http://localhost:3000** in your browser. That's it! 🎉
 
 The system automatically:
@@ -23,6 +40,19 @@ The system automatically:
 - ✅ Seeds sample data
 - ✅ Starts backend API (http://localhost:5000)
 - ✅ Starts frontend (http://localhost:3000)
+
+### Source Control Quick Check (Before Pull/Push)
+
+Use this quick status check to avoid ahead/behind confusion:
+```bash
+git status -sb
+git rev-list --left-right --count @{upstream}...HEAD
+```
+
+Interpretation:
+- `behind N`: pull/rebase first
+- `ahead N`: you have local commits to push
+- `M <file>`: local file modifications not committed yet
 
 ### Default Login Credentials
 ```
