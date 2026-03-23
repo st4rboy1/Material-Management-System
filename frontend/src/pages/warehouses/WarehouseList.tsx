@@ -34,8 +34,6 @@ interface Warehouse {
   city?: string;
   state?: string;
   country?: string;
-  manager_id?: string;
-  manager_name?: string;
   subwarehouse_count?: number;
   is_active: boolean;
   capacity?: number;
@@ -47,6 +45,7 @@ interface WarehouseForm {
   code: string;
   warehouse_type: 'building' | 'subwarehouse';
   parent_warehouse_id: string;
+  manager_id: string;
   address: string;
   city: string;
   state: string;
@@ -58,6 +57,7 @@ const emptyForm: WarehouseForm = {
   code: '',
   warehouse_type: 'building',
   parent_warehouse_id: '',
+  manager_id: '',
   address: '',
   city: '',
   state: '',
@@ -99,8 +99,7 @@ export default function WarehouseList() {
         (w) =>
           w.name.toLowerCase().includes(q) ||
           w.code.toLowerCase().includes(q) ||
-          (w.parent_warehouse_name && w.parent_warehouse_name.toLowerCase().includes(q)) ||
-          (w.manager_name && w.manager_name.toLowerCase().includes(q)),
+          (w.parent_warehouse_name && w.parent_warehouse_name.toLowerCase().includes(q)),
       );
     }
     return [...result].sort((a, b) => {
@@ -112,13 +111,7 @@ export default function WarehouseList() {
   }, [warehouses, search, sortBy, sortDir]);
 
   const parentWarehouseOptions = useMemo(
-    () =>
-      warehouses.filter(
-        (w) =>
-          w.is_active &&
-          w.warehouse_type !== 'subwarehouse' &&
-          (!editing || w.id !== editing.id),
-      ),
+    () => warehouses.filter((w) => w.is_active && (!editing || w.id !== editing.id)),
     [warehouses, editing],
   );
 
@@ -147,6 +140,7 @@ export default function WarehouseList() {
         code: wh.code || '',
         warehouse_type: wh.warehouse_type || 'building',
         parent_warehouse_id: wh.parent_warehouse_id ? String(wh.parent_warehouse_id) : '',
+        manager_id: wh.manager_id || '',
         address: wh.address || '',
         city: wh.city || '',
         state: wh.state || '',
@@ -169,7 +163,6 @@ export default function WarehouseList() {
           form.warehouse_type === 'subwarehouse' && form.parent_warehouse_id
             ? parseInt(form.parent_warehouse_id)
             : undefined,
-        manager_id: form.manager_id || undefined,
         capacity: form.capacity ? parseInt(form.capacity) : undefined,
       };
       if (editing) {
@@ -334,7 +327,7 @@ export default function WarehouseList() {
             </tr>
           </thead>
           <tbody>
-            {loading && <TableSkeleton columns={8} />}
+            {loading && <TableSkeleton columns={7} />}
             {!loading &&
               filtered.map((wh) => (
                 <tr
@@ -429,7 +422,7 @@ export default function WarehouseList() {
               ))}
             {!loading && filtered.length === 0 && (
               <tr>
-                <td colSpan={8} className="px-4 py-8 text-center text-muted-foreground">
+                <td colSpan={7} className="px-4 py-8 text-center text-muted-foreground">
                   No warehouses found
                 </td>
               </tr>
@@ -467,7 +460,8 @@ export default function WarehouseList() {
                   setForm({
                     ...form,
                     warehouse_type: e.target.value as 'building' | 'subwarehouse',
-                    parent_warehouse_id: e.target.value === 'subwarehouse' ? form.parent_warehouse_id : '',
+                    parent_warehouse_id:
+                      e.target.value === 'subwarehouse' ? form.parent_warehouse_id : '',
                   })
                 }
                 className={selectClass}
@@ -485,7 +479,7 @@ export default function WarehouseList() {
                     onChange={(e) => setForm({ ...form, parent_warehouse_id: e.target.value })}
                     className={selectClass}
                   >
-                    <option value="">Select building...</option>
+                    <option value="">Select parent warehouse...</option>
                     {parentWarehouseOptions.map((w) => (
                       <option key={w.id} value={w.id}>
                         {w.name} ({w.code})
