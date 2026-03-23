@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useSnackbar } from 'notistack';
-import { ArrowLeft, Edit2, Package, AlertCircle, MapPin, User } from 'lucide-react';
+import { ArrowLeft, Edit2, Package, AlertCircle, MapPin, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -44,8 +44,6 @@ interface Warehouse {
   city: string;
   state: string;
   country: string;
-  manager_id: string | null;
-  manager_name: string | null;
   capacity: number | null;
   is_active: boolean;
   created_at: string;
@@ -67,16 +65,13 @@ const normalizeWarehouseDetails = (raw: Record<string, unknown>): WarehouseDetai
     raw.warehouse_type === 'subwarehouse' || raw.warehouse_type === 'building'
       ? raw.warehouse_type
       : 'building',
-  parent_warehouse_id:
-    raw.parent_warehouse_id == null ? null : Number(raw.parent_warehouse_id),
+  parent_warehouse_id: raw.parent_warehouse_id == null ? null : Number(raw.parent_warehouse_id),
   parent_warehouse_name:
     raw.parent_warehouse_name == null ? null : String(raw.parent_warehouse_name),
   address: String(raw.address || ''),
   city: String(raw.city || ''),
   state: String(raw.state || ''),
   country: String(raw.country || ''),
-  manager_id: raw.manager_id == null ? null : String(raw.manager_id),
-  manager_name: raw.manager_name == null ? null : String(raw.manager_name),
   capacity: raw.capacity == null ? null : Number(raw.capacity),
   is_active: Boolean(raw.is_active ?? raw.isActive),
   created_at: String(raw.created_at ?? raw.createdAt ?? ''),
@@ -107,7 +102,6 @@ interface WarehouseForm {
   city: string;
   state: string;
   country: string;
-  manager_id: string;
   capacity: string;
 }
 
@@ -120,6 +114,7 @@ export default function WarehouseDetail() {
   const [loading, setLoading] = useState(true);
   const [warehouseOptions, setWarehouseOptions] = useState<Warehouse[]>([]);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [createRoomDialogOpen, setCreateRoomDialogOpen] = useState(false);
   const [editForm, setEditForm] = useState<WarehouseForm>({
     name: '',
     code: '',
@@ -129,7 +124,17 @@ export default function WarehouseDetail() {
     city: '',
     state: '',
     country: 'Philippines',
-    manager_id: '',
+    capacity: '',
+  });
+  const [roomForm, setRoomForm] = useState<WarehouseForm>({
+    name: '',
+    code: '',
+    warehouse_type: 'subwarehouse',
+    parent_warehouse_id: '',
+    address: '',
+    city: '',
+    state: '',
+    country: 'Philippines',
     capacity: '',
   });
   const [editLoading, setEditLoading] = useState(false);
@@ -168,11 +173,26 @@ export default function WarehouseDetail() {
         city: warehouse.city,
         state: warehouse.state,
         country: warehouse.country,
-        manager_id: warehouse.manager_id ? String(warehouse.manager_id) : '',
         capacity: warehouse.capacity ? String(warehouse.capacity) : '',
       });
       setEditDialogOpen(true);
     }
+  };
+
+  const handleAddRoomOpen = () => {
+    if (!warehouse) return;
+    setRoomForm({
+      name: '',
+      code: '',
+      warehouse_type: 'subwarehouse',
+      parent_warehouse_id: String(warehouse.id),
+      address: warehouse.address || '',
+      city: warehouse.city || '',
+      state: warehouse.state || '',
+      country: warehouse.country || 'Philippines',
+      capacity: '',
+    });
+    setCreateRoomDialogOpen(true);
   };
 
   const handleEditSave = async () => {
@@ -184,7 +204,6 @@ export default function WarehouseDetail() {
       else if (payload.parent_warehouse_id) {
         payload.parent_warehouse_id = parseInt(payload.parent_warehouse_id, 10);
       }
-      if (!payload.manager_id) delete payload.manager_id;
       if (payload.capacity) payload.capacity = parseInt(payload.capacity);
       else delete payload.capacity;
 
@@ -202,6 +221,43 @@ export default function WarehouseDetail() {
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { error?: string } } };
       enqueueSnackbar(axiosErr.response?.data?.error || 'Failed to update warehouse', {
+        variant: 'error',
+      });
+    } finally {
+      setEditLoading(false);
+    }
+  };
+
+  const handleCreateRoom = async () => {
+    if (!(await confirm())) return;
+    setEditLoading(true);
+    try {
+      const payload: any = {
+        name: roomForm.name,
+        code: roomForm.code,
+        warehouse_type: 'subwarehouse',
+        parent_warehouse_id: parseInt(roomForm.parent_warehouse_id, 10),
+        address: roomForm.address,
+        city: roomForm.city,
+        state: roomForm.state,
+        country: roomForm.country,
+      };
+      if (roomForm.capacity) payload.capacity = parseInt(roomForm.capacity, 10);
+
+      await api.post('/warehouses', payload);
+      enqueueSnackbar('Room created', { variant: 'success' });
+      setCreateRoomDialogOpen(false);
+
+      const [warehouseRes, optionsRes] = await Promise.all([
+        api.get(`/warehouses/${id}/materials`),
+        api.get('/warehouses'),
+      ]);
+      const payloadData = (warehouseRes.data.data || warehouseRes.data) as Record<string, unknown>;
+      setWarehouse(normalizeWarehouseDetails(payloadData));
+      setWarehouseOptions((optionsRes.data || []) as Warehouse[]);
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { error?: string } } };
+      enqueueSnackbar(axiosErr.response?.data?.error || 'Failed to create room', {
         variant: 'error',
       });
     } finally {
@@ -233,10 +289,7 @@ export default function WarehouseDetail() {
     ? (warehouse.total_items / warehouse.capacity) * 100
     : null;
   const parentWarehouseOptions = warehouseOptions.filter(
-    (w) =>
-      w.is_active &&
-      w.warehouse_type !== 'subwarehouse' &&
-      (!warehouse || Number(w.id) !== Number(warehouse.id)),
+    (w) => w.is_active && (!warehouse || Number(w.id) !== Number(warehouse.id)),
   );
 
   return (
@@ -265,10 +318,16 @@ export default function WarehouseDetail() {
               </p>
             </div>
           </div>
-          <Button variant="default" size="sm" onClick={handleEditOpen} className="gap-2">
-            <Edit2 size={14} />
-            Edit
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button variant="secondary" size="sm" onClick={handleAddRoomOpen} className="gap-2">
+              <Plus size={14} />
+              Add Room
+            </Button>
+            <Button variant="default" size="sm" onClick={handleEditOpen} className="gap-2">
+              <Edit2 size={14} />
+              Edit
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -302,21 +361,6 @@ export default function WarehouseDetail() {
                 {warehouse.city}, {warehouse.state} • {warehouse.country}
               </p>
             </div>
-
-            {warehouse.manager_name && (
-              <>
-                <hr className="border-border" />
-                <div className="flex items-center gap-3">
-                  <User className="h-5 w-5 text-muted-foreground" />
-                  <div>
-                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                      Manager
-                    </p>
-                    <p className="text-foreground font-medium">{warehouse.manager_name}</p>
-                  </div>
-                </div>
-              </>
-            )}
           </div>
 
           {/* Capacity card */}
@@ -450,7 +494,9 @@ export default function WarehouseDetail() {
                   Type
                 </p>
                 <p className="text-foreground font-medium">
-                  {warehouse.warehouse_type === 'subwarehouse' ? 'Sub-warehouse / Room' : 'Building'}
+                  {warehouse.warehouse_type === 'subwarehouse'
+                    ? 'Sub-warehouse / Room'
+                    : 'Building'}
                 </p>
                 {warehouse.parent_warehouse_name && (
                   <p className="text-xs text-muted-foreground mt-1">
@@ -459,24 +505,24 @@ export default function WarehouseDetail() {
                 )}
               </div>
 
-              {warehouse.warehouse_type !== 'subwarehouse' &&
-                (warehouse.sub_warehouses?.length || 0) > 0 && (
-                  <>
-                    <hr className="border-border" />
-                    <div>
-                      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">
-                        Rooms / Sub-warehouses
-                      </p>
-                      <div className="space-y-1">
-                        {(warehouse.sub_warehouses || []).map((sw) => (
-                          <p key={sw.id} className="text-sm text-foreground">
-                            {sw.name} <span className="text-xs text-muted-foreground">({sw.code})</span>
-                          </p>
-                        ))}
-                      </div>
+              {(warehouse.sub_warehouses?.length || 0) > 0 && (
+                <>
+                  <hr className="border-border" />
+                  <div>
+                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">
+                      Child Rooms / Sub-warehouses
+                    </p>
+                    <div className="space-y-1">
+                      {(warehouse.sub_warehouses || []).map((sw) => (
+                        <p key={sw.id} className="text-sm text-foreground">
+                          {sw.name}{' '}
+                          <span className="text-xs text-muted-foreground">({sw.code})</span>
+                        </p>
+                      ))}
                     </div>
-                  </>
-                )}
+                  </div>
+                </>
+              )}
 
               <hr className="border-border" />
 
@@ -585,10 +631,12 @@ export default function WarehouseDetail() {
                 <select
                   value={editForm.parent_warehouse_id}
                   disabled={editForm.warehouse_type !== 'subwarehouse'}
-                  onChange={(e) => setEditForm({ ...editForm, parent_warehouse_id: e.target.value })}
+                  onChange={(e) =>
+                    setEditForm({ ...editForm, parent_warehouse_id: e.target.value })
+                  }
                   className="mt-1 w-full px-3 py-2 rounded-md border border-border bg-surface disabled:opacity-60"
                 >
-                  <option value="">Select building...</option>
+                  <option value="">Select parent warehouse...</option>
                   {parentWarehouseOptions.map((w) => (
                     <option key={w.id} value={w.id}>
                       {w.name} ({w.code})
@@ -655,6 +703,93 @@ export default function WarehouseDetail() {
               }
             >
               {editLoading ? 'Saving...' : 'Update'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={createRoomDialogOpen} onOpenChange={setCreateRoomDialogOpen}>
+        <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Add Room Under {warehouse.name}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label>Room Name *</Label>
+                <Input
+                  value={roomForm.name}
+                  onChange={(e) => setRoomForm({ ...roomForm, name: e.target.value })}
+                  className="mt-1"
+                />
+              </div>
+              <div>
+                <Label>Room Code *</Label>
+                <Input
+                  value={roomForm.code}
+                  onChange={(e) => setRoomForm({ ...roomForm, code: e.target.value })}
+                  className="mt-1"
+                />
+              </div>
+            </div>
+            <div>
+              <Label>Parent Warehouse</Label>
+              <Input value={`${warehouse.name} (${warehouse.code})`} className="mt-1" disabled />
+            </div>
+            <div>
+              <Label>Address</Label>
+              <Input
+                value={roomForm.address}
+                onChange={(e) => setRoomForm({ ...roomForm, address: e.target.value })}
+                className="mt-1"
+              />
+            </div>
+            <div className="grid grid-cols-3 gap-3">
+              <div>
+                <Label>City</Label>
+                <Input
+                  value={roomForm.city}
+                  onChange={(e) => setRoomForm({ ...roomForm, city: e.target.value })}
+                  className="mt-1"
+                />
+              </div>
+              <div>
+                <Label>State</Label>
+                <Input
+                  value={roomForm.state}
+                  onChange={(e) => setRoomForm({ ...roomForm, state: e.target.value })}
+                  className="mt-1"
+                />
+              </div>
+              <div>
+                <Label>Country</Label>
+                <Input
+                  value={roomForm.country}
+                  onChange={(e) => setRoomForm({ ...roomForm, country: e.target.value })}
+                  className="mt-1"
+                />
+              </div>
+            </div>
+            <div>
+              <Label>Capacity (units)</Label>
+              <Input
+                type="number"
+                min={0}
+                value={roomForm.capacity}
+                onChange={(e) => setRoomForm({ ...roomForm, capacity: e.target.value })}
+                className="mt-1"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setCreateRoomDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              onClick={handleCreateRoom}
+              disabled={!roomForm.name || !roomForm.code || editLoading}
+            >
+              {editLoading ? 'Saving...' : 'Create Room'}
             </Button>
           </DialogFooter>
         </DialogContent>
