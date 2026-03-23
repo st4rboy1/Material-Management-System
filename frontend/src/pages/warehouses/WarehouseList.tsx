@@ -30,6 +30,7 @@ interface Warehouse {
   warehouse_type?: 'building' | 'subwarehouse';
   parent_warehouse_id?: number | null;
   parent_warehouse_name?: string | null;
+  manager_id?: string;
   address?: string;
   city?: string;
   state?: string;
