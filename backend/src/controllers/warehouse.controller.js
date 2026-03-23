@@ -1,28 +1,6 @@
 const prisma = require('../config/prisma');
 const auditLog = require('../utils/auditLog');
 
-const getDescendantWarehouseIds = async (rootWarehouseId, activeOnly = true) => {
-  const descendants = [];
-  let frontier = [rootWarehouseId];
-
-  while (frontier.length > 0) {
-    const where = { parentWarehouseId: { in: frontier } };
-    if (activeOnly) where.isActive = true;
-
-    const children = await prisma.warehouse.findMany({
-      where,
-      select: { id: true },
-    });
-
-    if (children.length === 0) break;
-
-    frontier = children.map((child) => child.id);
-    descendants.push(...frontier);
-  }
-
-  return descendants;
-};
-
 const toWarehouseResponse = (w, stockMap = {}) => ({
   id: w.id,
   name: w.name,
@@ -162,8 +140,10 @@ exports.getMaterials = async (req, res, next) => {
     });
     if (!wh) return res.status(404).json({ error: 'Warehouse not found.' });
 
-    const descendantIds = await getDescendantWarehouseIds(wh.id, true);
-    const targetWarehouseIds = [wh.id, ...descendantIds];
+    const targetWarehouseIds =
+      wh.warehouseType === 'building'
+        ? [wh.id, ...(wh.subWarehouses || []).map((sw) => sw.id)]
+        : [wh.id];
 
     const materials = await prisma.material.findMany({
       where: { warehouseId: { in: targetWarehouseIds }, isActive: true },
@@ -222,13 +202,12 @@ exports.create = async (req, res, next) => {
       state,
       country,
       capacity,
+      manager_id,
     } = req.body;
 
     const warehouseType = warehouse_type || 'building';
     const parentWarehouseId =
-      parent_warehouse_id !== undefined &&
-      parent_warehouse_id !== null &&
-      parent_warehouse_id !== ''
+      parent_warehouse_id !== undefined && parent_warehouse_id !== null && parent_warehouse_id !== ''
         ? parseInt(parent_warehouse_id)
         : null;
 
@@ -236,9 +215,8 @@ exports.create = async (req, res, next) => {
       return res.status(400).json({ error: 'Sub-warehouse requires parent_warehouse_id.' });
     }
 
-    let parent = null;
     if (parentWarehouseId) {
-      parent = await prisma.warehouse.findUnique({ where: { id: parentWarehouseId } });
+      const parent = await prisma.warehouse.findUnique({ where: { id: parentWarehouseId } });
       if (!parent) {
         return res.status(400).json({ error: 'Parent warehouse not found.' });
       }
@@ -250,10 +228,10 @@ exports.create = async (req, res, next) => {
         code,
         warehouseType,
         parentWarehouseId,
-        address: address || parent?.address || null,
-        city: city || parent?.city || null,
-        state: state || parent?.state || null,
-        country: country || parent?.country || 'Philippines',
+        address,
+        city,
+        state,
+        country: country || 'Philippines',
         capacity,
       },
     });
@@ -304,11 +282,6 @@ exports.update = async (req, res, next) => {
     if (data.parentWarehouseId) {
       const parent = await prisma.warehouse.findUnique({ where: { id: data.parentWarehouseId } });
       if (!parent) return res.status(400).json({ error: 'Parent warehouse not found.' });
-
-      const descendantIds = await getDescendantWarehouseIds(warehouseId, false);
-      if (descendantIds.includes(data.parentWarehouseId)) {
-        return res.status(400).json({ error: 'Parent warehouse cannot be a descendant.' });
-      }
     }
 
     const nextWarehouseType = data.warehouseType || existing.warehouseType;

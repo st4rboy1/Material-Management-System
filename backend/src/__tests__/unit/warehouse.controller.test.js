@@ -45,7 +45,6 @@ describe('warehouse.controller', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     auditLog.mockResolvedValue(undefined);
-    prisma.warehouse.findMany.mockResolvedValue([]);
     prisma.warehouse.groupBy.mockResolvedValue([]);
     prisma.warehouse.count.mockResolvedValue(0);
   });
