@@ -7,7 +7,8 @@ WORKDIR /app
 COPY frontend/package.json ./
 
 # Install all dependencies (including devDependencies)
-RUN npm install
+# --force: skip platform checks for optional deps (glibc vs musl)
+RUN npm install --force
 
 # Source code is mounted as a volume — not copied
 # CMD runs vite dev server with host binding for container access

@@ -12,7 +12,11 @@ export default defineConfig({
   server: {
     host: '0.0.0.0',
     port: 3000,
-    open: true,
+    open: !process.env.DOCKER,
+    watch: {
+      usePolling: !!process.env.DOCKER,
+      interval: 300,
+    },
     proxy: {
       '/api': {
         target: process.env.VITE_API_TARGET || 'http://192.168.68.126:5000',
