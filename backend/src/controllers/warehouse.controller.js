@@ -164,10 +164,8 @@ exports.getMaterials = async (req, res, next) => {
     });
     if (!wh) return res.status(404).json({ error: 'Warehouse not found.' });
 
-    const targetWarehouseIds =
-      wh.warehouseType === 'building'
-        ? [wh.id, ...(wh.subWarehouses || []).map((sw) => sw.id)]
-        : [wh.id];
+    const descendantIds = await getDescendantWarehouseIds(wh.id, true);
+    const targetWarehouseIds = [wh.id, ...descendantIds];
 
     const materials = await prisma.material.findMany({
       where: { warehouseId: { in: targetWarehouseIds }, isActive: true },
@@ -216,33 +214,24 @@ exports.getMaterials = async (req, res, next) => {
 // POST /api/warehouses
 exports.create = async (req, res, next) => {
   try {
-    const {
-      name,
-      code,
-      warehouse_type,
-      parent_warehouse_id,
-      address,
-      city,
-      state,
-      country,
-      capacity,
-      manager_id,
-    } = req.body;
+    const { name, code, parent_warehouse_id, address, city, state, country, capacity } = req.body;
 
-    const warehouseType = warehouse_type || 'building';
     const parentWarehouseId =
-      parent_warehouse_id !== undefined && parent_warehouse_id !== null && parent_warehouse_id !== ''
+      parent_warehouse_id !== undefined &&
+      parent_warehouse_id !== null &&
+      parent_warehouse_id !== ''
         ? parseInt(parent_warehouse_id)
         : null;
+    const warehouseType = parentWarehouseId ? 'subwarehouse' : 'building';
 
-    if (warehouseType === 'subwarehouse' && !parentWarehouseId) {
-      return res.status(400).json({ error: 'Sub-warehouse requires parent_warehouse_id.' });
-    }
-
+    let parent = null;
     if (parentWarehouseId) {
-      const parent = await prisma.warehouse.findUnique({ where: { id: parentWarehouseId } });
+      parent = await prisma.warehouse.findUnique({ where: { id: parentWarehouseId } });
       if (!parent) {
         return res.status(400).json({ error: 'Parent warehouse not found.' });
+      }
+      if (parent.warehouseType !== 'building') {
+        return res.status(400).json({ error: 'Parent must be a building (not a sub-room).' });
       }
     }
 
@@ -252,10 +241,10 @@ exports.create = async (req, res, next) => {
         code,
         warehouseType,
         parentWarehouseId,
-        address,
-        city,
-        state,
-        country: country || 'Philippines',
+        address: parentWarehouseId ? parent?.address || null : address || null, // Use parent's address if available
+        city: parentWarehouseId ? parent?.city || null : city || null, // Use parent's city if available
+        state: parentWarehouseId ? parent?.state || null : state || null, // Use parent's state if available
+        country: parentWarehouseId ? parent?.country || 'Philippines' : country || 'Philippines', // Use parent's country if available
         capacity,
       },
     });
@@ -303,28 +292,37 @@ exports.update = async (req, res, next) => {
       return res.status(400).json({ error: 'Warehouse cannot be parent of itself.' });
     }
 
-    if (data.parentWarehouseId) {
-      const parent = await prisma.warehouse.findUnique({ where: { id: data.parentWarehouseId } });
-      if (!parent) return res.status(400).json({ error: 'Parent warehouse not found.' });
-    }
-
-    const nextWarehouseType = data.warehouseType || existing.warehouseType;
+    if (Object.keys(data).length === 0)
+      return res.status(400).json({ error: 'No fields to update.' });
     const nextParentWarehouseId =
       data.parentWarehouseId !== undefined ? data.parentWarehouseId : existing.parentWarehouseId;
 
-    if (nextWarehouseType === 'subwarehouse' && !nextParentWarehouseId) {
-      return res.status(400).json({ error: 'Sub-warehouse requires parent_warehouse_id.' });
-    }
-    if (
-      nextWarehouseType === 'building' &&
-      data.parentWarehouseId === undefined &&
-      data.warehouseType !== undefined
-    ) {
-      data.parentWarehouseId = null;
+    let parent = null;
+    if (nextParentWarehouseId) {
+      parent = await prisma.warehouse.findUnique({ where: { id: nextParentWarehouseId } });
+      if (!parent) return res.status(400).json({ error: 'Parent warehouse not found.' });
+      if (parent.warehouseType !== 'building') {
+        return res.status(400).json({ error: 'Parent must be a building (not a sub-room).' });
+      }
+
+      const descendantIds = await getDescendantWarehouseIds(warehouseId, false);
+      if (descendantIds.includes(nextParentWarehouseId)) {
+        return res.status(400).json({ error: 'Parent warehouse cannot be a descendant.' });
+      }
     }
 
-    if (Object.keys(data).length === 0)
-      return res.status(400).json({ error: 'No fields to update.' });
+    data.warehouseType = nextParentWarehouseId ? 'subwarehouse' : 'building';
+
+    if (nextParentWarehouseId) {
+      data.parentWarehouseId = nextParentWarehouseId;
+      // Child rooms always mirror their parent building location.
+      data.address = parent?.address || null;
+      data.city = parent?.city || null;
+      data.state = parent?.state || null;
+      data.country = parent?.country || 'Philippines';
+    } else {
+      data.parentWarehouseId = null;
+    }
 
     const updated = await prisma.warehouse.update({ where: { id: warehouseId }, data });
     await auditLog(req.user.id, 'UPDATE', 'warehouse', id, existing, updated, req);

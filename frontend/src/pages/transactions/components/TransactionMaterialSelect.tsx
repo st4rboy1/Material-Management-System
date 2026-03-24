@@ -6,7 +6,9 @@ import type {
   TransactionFormState,
   Material,
   Warehouse,
+  Company,
   Department,
+  Employee,
   IssuedMaterial,
   MaterialHeld,
 } from '../hooks/useTransactionForm';
@@ -21,7 +23,9 @@ interface TransactionMaterialSelectProps {
   issuedMaterials: IssuedMaterial[];
   materialsHeld: MaterialHeld[];
   warehouses: Warehouse[];
+  companies: Company[];
   departments: Department[];
+  employees: Employee[];
   departmentsWithIssues: number[];
   selectedMaterial: Material | null;
   setSelectedMaterial: (m: Material | null) => void;
@@ -43,7 +47,9 @@ export default function TransactionMaterialSelect({
   issuedMaterials,
   materialsHeld,
   warehouses,
+  companies,
   departments,
+  employees,
   departmentsWithIssues,
   selectedMaterial,
   setSelectedMaterial,
@@ -259,23 +265,65 @@ export default function TransactionMaterialSelect({
 
       {form.type === 'issue' && (
         <div className="md:col-span-12">
+          <Label className={labelClass}>Company *</Label>
+          <select
+            required
+            value={form.company_id}
+            onChange={handleChange('company_id')}
+            className={inputClass}
+          >
+            <option value="">Select company...</option>
+            {companies.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name} ({c.code})
+              </option>
+            ))}
+          </select>
+
+          <div className="h-3" />
           <Label className={labelClass}>
             Department *{' '}
             <span className="text-muted-foreground font-normal">(required for issues)</span>
           </Label>
           <select
             required
+            disabled={!form.company_id}
             value={form.department_id}
             onChange={handleChange('department_id')}
-            className={inputClass}
+            className={cn(inputClass, !form.company_id && 'opacity-50 cursor-not-allowed')}
           >
-            <option value="">Select department receiving materials...</option>
-            {departments.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.name} ({d.code})
-              </option>
-            ))}
+            <option value="">
+              {form.company_id
+                ? 'Select department receiving materials...'
+                : 'Select company first...'}
+            </option>
+            {departments
+              .filter((d) => !form.company_id || String(d.company_id) === form.company_id)
+              .map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.name} ({d.code})
+                </option>
+              ))}
           </select>
+
+          {form.department_id && (
+            <>
+              <div className="h-3" />
+              <Label className={labelClass}>Employee (optional)</Label>
+              <select
+                value={form.employee_id || ''}
+                onChange={handleChange('employee_id')}
+                className={inputClass}
+              >
+                <option value="">Department only (no specific employee)</option>
+                {employees.map((e) => (
+                  <option key={e.id} value={e.id}>
+                    {e.first_name} {e.last_name} ({e.employee_code})
+                  </option>
+                ))}
+              </select>
+            </>
+          )}
 
           {/* Materials currently held by department */}
           {form.department_id && (

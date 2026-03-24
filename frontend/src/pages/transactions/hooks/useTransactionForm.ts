@@ -22,6 +22,19 @@ export interface Department {
   id: number;
   name: string;
   code: string;
+  company_id?: number | null;
+}
+export interface Company {
+  id: number;
+  name: string;
+  code: string;
+}
+export interface Employee {
+  id: number;
+  first_name: string;
+  last_name: string;
+  employee_code: string;
+  department_id: number;
 }
 export interface IssuedMaterial {
   id: number;
@@ -49,7 +62,9 @@ export interface TransactionFormState {
   notes: string;
   from_warehouse_id: string;
   to_warehouse_id: string;
+  company_id: string;
   department_id: string;
+  employee_id: string;
   reference_number: string;
   unit_price: string;
 }
@@ -63,7 +78,9 @@ export function useTransactionForm(id?: string | null, onSaved?: () => void) {
   const [issuedMaterials, setIssuedMaterials] = useState<IssuedMaterial[]>([]);
   const [materialsHeld, setMaterialsHeld] = useState<MaterialHeld[]>([]);
   const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
+  const [companies, setCompanies] = useState<Company[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
+  const [employees, setEmployees] = useState<Employee[]>([]);
   const [departmentsWithIssues, setDepartmentsWithIssues] = useState<number[]>([]);
   const [selectedMaterial, setSelectedMaterial] = useState<Material | null>(null);
   const [fromWarehouseStock, setFromWarehouseStock] = useState<number | null>(null);
@@ -79,7 +96,9 @@ export function useTransactionForm(id?: string | null, onSaved?: () => void) {
     notes: '',
     from_warehouse_id: '',
     to_warehouse_id: '',
+    company_id: '',
     department_id: '',
+    employee_id: '',
     reference_number: '',
     unit_price: '',
   });
@@ -87,14 +106,16 @@ export function useTransactionForm(id?: string | null, onSaved?: () => void) {
   useEffect(() => {
     const load = async () => {
       try {
-        const [matRes, whRes, deptRes] = await Promise.all([
+        const [matRes, whRes, deptRes, companyRes] = await Promise.all([
           api.get('/materials', { params: { limit: 1000 } }),
           api.get('/warehouses'),
           api.get('/departments?limit=200'),
+          api.get('/companies?limit=200'),
         ]);
         setMaterials(matRes.data.data || []);
         setWarehouses(whRes.data || []);
         setDepartments(deptRes.data.data || []);
+        setCompanies(companyRes.data.data || companyRes.data || []);
 
         // Fetch departments that have received issued materials (for Return type)
         try {
@@ -113,6 +134,9 @@ export function useTransactionForm(id?: string | null, onSaved?: () => void) {
           const txnRes = await api.get(`/transactions/${id}`);
           const txn = txnRes.data;
           const mat = matRes.data.data?.find((m: Material) => m.id === txn.material_id) || null;
+          const currentDepartment = (deptRes.data.data || []).find(
+            (d: Department) => d.id === txn.department_id,
+          );
           setSelectedMaterial(mat);
           setForm({
             material_id: String(txn.material_id),
@@ -121,7 +145,9 @@ export function useTransactionForm(id?: string | null, onSaved?: () => void) {
             notes: txn.notes || '',
             from_warehouse_id: txn.from_warehouse_id ? String(txn.from_warehouse_id) : '',
             to_warehouse_id: txn.to_warehouse_id ? String(txn.to_warehouse_id) : '',
+            company_id: currentDepartment?.company_id ? String(currentDepartment.company_id) : '',
             department_id: txn.department_id ? String(txn.department_id) : '',
+            employee_id: txn.employee_id ? String(txn.employee_id) : '',
             reference_number: txn.reference_number || '',
             unit_price: txn.unit_price ? String(txn.unit_price) : '',
           });
@@ -143,8 +169,19 @@ export function useTransactionForm(id?: string | null, onSaved?: () => void) {
       if (field === 'type') {
         newForm.from_warehouse_id = '';
         newForm.to_warehouse_id = '';
+        newForm.company_id = '';
         newForm.department_id = '';
+        newForm.employee_id = '';
         newForm.material_id = '';
+      }
+
+      if (field === 'company_id') {
+        newForm.department_id = '';
+        newForm.employee_id = '';
+      }
+
+      if (field === 'department_id') {
+        newForm.employee_id = '';
       }
 
       setForm(newForm);
@@ -255,6 +292,25 @@ export function useTransactionForm(id?: string | null, onSaved?: () => void) {
     }
   }, [form.type, form.department_id]);
 
+  React.useEffect(() => {
+    if (form.type === 'issue' && form.department_id) {
+      api
+        .get('/employees', {
+          params: {
+            department_id: parseInt(form.department_id, 10),
+            is_active: true,
+            limit: 200,
+          },
+        })
+        .then((res) => {
+          setEmployees(res.data.data || []);
+        })
+        .catch(() => setEmployees([]));
+    } else {
+      setEmployees([]);
+    }
+  }, [form.type, form.department_id]);
+
   // Fetch materials held by department for issue type
   React.useEffect(() => {
     if (form.type === 'issue' && form.department_id) {
@@ -288,6 +344,10 @@ export function useTransactionForm(id?: string | null, onSaved?: () => void) {
     }
     if (form.type === 'issue' && !form.department_id) {
       enqueueSnackbar('Department is required when issuing materials', { variant: 'warning' });
+      return;
+    }
+    if (form.type === 'issue' && !form.company_id) {
+      enqueueSnackbar('Company is required when issuing materials', { variant: 'warning' });
       return;
     }
     if (form.type === 'return' && !form.department_id) {
@@ -347,6 +407,7 @@ export function useTransactionForm(id?: string | null, onSaved?: () => void) {
         if (form.from_warehouse_id) payload.from_warehouse_id = parseInt(form.from_warehouse_id);
         if (form.to_warehouse_id) payload.to_warehouse_id = parseInt(form.to_warehouse_id);
         if (form.department_id) payload.department_id = parseInt(form.department_id);
+        if (form.employee_id) payload.employee_id = parseInt(form.employee_id);
         if (form.reference_number) payload.reference_number = form.reference_number;
         if (form.unit_price) payload.unit_price = parseFloat(form.unit_price);
         await api.post('/transactions', payload);
@@ -382,7 +443,9 @@ export function useTransactionForm(id?: string | null, onSaved?: () => void) {
     issuedMaterials,
     materialsHeld,
     warehouses,
+    companies,
     departments,
+    employees,
     departmentsWithIssues,
     selectedMaterial,
     setSelectedMaterial,

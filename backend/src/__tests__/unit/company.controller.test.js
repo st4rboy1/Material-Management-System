@@ -27,7 +27,7 @@ const mockCompany = (overrides = {}) => ({
   isActive: true,
   createdAt: new Date('2025-01-01'),
   updatedAt: new Date('2025-01-01'),
-  _count: { departments: 2, users: 10 },
+  _count: { departments: 2, employees: 10 },
   departments: [
     { id: 1, name: 'Engineering', code: 'ENG' },
     { id: 2, name: 'Operations', code: 'OPS' },
@@ -39,6 +39,8 @@ describe('company.controller', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     auditLog.mockResolvedValue(undefined);
+    prisma.transaction.groupBy.mockResolvedValue([]);
+    prisma.material.findMany.mockResolvedValue([]);
   });
 
   describe('getAll', () => {
@@ -83,6 +85,25 @@ describe('company.controller', () => {
   describe('getById', () => {
     it('returns company with departments', async () => {
       prisma.company.findUnique.mockResolvedValue(mockCompany());
+      prisma.transaction.groupBy.mockResolvedValue([
+        {
+          materialId: 11,
+          type: 'issue',
+          _sum: { quantity: 15 },
+          _count: { id: 2 },
+          _max: { createdAt: new Date('2025-01-05') },
+        },
+        {
+          materialId: 11,
+          type: 'return',
+          _sum: { quantity: 3 },
+          _count: { id: 1 },
+          _max: { createdAt: new Date('2025-01-06') },
+        },
+      ]);
+      prisma.material.findMany.mockResolvedValue([
+        { id: 11, name: 'Cable', sku: 'CBL-11', unit: 'pcs' },
+      ]);
 
       const { req, res, next } = mockReqResNext({}, { id: '1' });
       await controller.getById(req, res, next);
@@ -91,8 +112,21 @@ describe('company.controller', () => {
         expect.objectContaining({
           id: 1,
           name: 'Lavie Holdings',
+          issued_total_quantity: 15,
+          returned_total_quantity: 3,
+          net_held_quantity: 12,
+          issued_material_count: 1,
           departments: expect.arrayContaining([
             expect.objectContaining({ id: 1, name: 'Engineering' }),
+          ]),
+          issued_materials: expect.arrayContaining([
+            expect.objectContaining({
+              material_id: 11,
+              material_name: 'Cable',
+              issued_quantity: 15,
+              returned_quantity: 3,
+              net_quantity: 12,
+            }),
           ]),
         }),
       );
@@ -145,7 +179,15 @@ describe('company.controller', () => {
       expect(res.json).toHaveBeenCalledWith(
         expect.objectContaining({ message: 'Company updated.' }),
       );
-      expect(auditLog).toHaveBeenCalledWith('user-1', 'UPDATE', 'company', 1, existing, updated, req);
+      expect(auditLog).toHaveBeenCalledWith(
+        'user-1',
+        'UPDATE',
+        'company',
+        1,
+        existing,
+        updated,
+        req,
+      );
       expect(next).not.toHaveBeenCalled();
     });
 
@@ -187,7 +229,15 @@ describe('company.controller', () => {
       await controller.restore(req, res, next);
 
       expect(res.json).toHaveBeenCalledWith({ message: 'Company restored.' });
-      expect(auditLog).toHaveBeenCalledWith('user-1', 'RESTORE', 'company', 1, existing, restored, req);
+      expect(auditLog).toHaveBeenCalledWith(
+        'user-1',
+        'RESTORE',
+        'company',
+        1,
+        existing,
+        restored,
+        req,
+      );
       expect(next).not.toHaveBeenCalled();
     });
   });

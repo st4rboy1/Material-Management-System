@@ -45,6 +45,12 @@ interface Transaction {
   department_id?: number;
   department_name?: string;
   department_code?: string;
+  employee_id?: number;
+  employee_name?: string;
+  employee_code?: string;
+  company_id?: number;
+  company_name?: string;
+  company_code?: string;
 }
 
 interface WarehouseStock {
@@ -262,11 +268,25 @@ export default function TransactionDetail() {
               <Separator />
               <div className="space-y-3">
                 <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
-                  Department
+                  Org Context
                 </h2>
-                <div className="flex items-center gap-2 p-3 rounded-lg bg-surface-alt">
-                  <Badge variant="outline">{transaction.department_code}</Badge>
-                  <span className="font-medium">{transaction.department_name}</span>
+                <div className="space-y-2 p-3 rounded-lg bg-surface-alt">
+                  {transaction.company_name && (
+                    <div className="flex items-center gap-2">
+                      <Badge variant="outline">{transaction.company_code || '-'}</Badge>
+                      <span className="font-medium">{transaction.company_name}</span>
+                    </div>
+                  )}
+                  <div className="flex items-center gap-2">
+                    <Badge variant="outline">{transaction.department_code}</Badge>
+                    <span className="font-medium">{transaction.department_name}</span>
+                  </div>
+                  {transaction.employee_name && (
+                    <div className="flex items-center gap-2">
+                      <Badge variant="outline">{transaction.employee_code || '-'}</Badge>
+                      <span className="font-medium">{transaction.employee_name}</span>
+                    </div>
+                  )}
                 </div>
               </div>
             </>

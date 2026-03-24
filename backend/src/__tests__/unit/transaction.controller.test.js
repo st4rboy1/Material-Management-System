@@ -91,6 +91,37 @@ describe('transaction.controller', () => {
 
       expect(next).toHaveBeenCalledWith(err);
     });
+
+    it('includes derived company fields in list response', async () => {
+      prisma.transaction.count.mockResolvedValue(1);
+      prisma.transaction.findMany.mockResolvedValue([
+        mockTransaction({
+          type: 'issue',
+          department: {
+            name: 'Engineering',
+            code: 'ENG',
+            company: { id: 1, name: 'Lavie Holdings', code: 'LAVIE' },
+          },
+          employee: { firstName: 'Juan', lastName: 'Dela Cruz', employeeCode: 'EMP-1001' },
+        }),
+      ]);
+
+      const { req, res, next } = mockReqResNext({}, {}, { page: '1', limit: '20' });
+      await controller.getAll(req, res, next);
+
+      expect(res.json).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.arrayContaining([
+            expect.objectContaining({
+              company_id: 1,
+              company_name: 'Lavie Holdings',
+              company_code: 'LAVIE',
+            }),
+          ]),
+        }),
+      );
+      expect(next).not.toHaveBeenCalled();
+    });
   });
 
   // ---------------------------------------------------------------------------
@@ -98,13 +129,26 @@ describe('transaction.controller', () => {
   // ---------------------------------------------------------------------------
   describe('getById', () => {
     it('returns transaction when found', async () => {
-      prisma.transaction.findUnique.mockResolvedValue(mockTransaction());
+      prisma.transaction.findUnique.mockResolvedValue(
+        mockTransaction({
+          department: {
+            name: 'Engineering',
+            code: 'ENG',
+            company: { id: 1, name: 'Lavie Holdings', code: 'LAVIE' },
+          },
+        }),
+      );
 
       const { req, res, next } = mockReqResNext({}, { id: 'txn-uuid-1' });
       await controller.getById(req, res, next);
 
       expect(res.json).toHaveBeenCalledWith(
-        expect.objectContaining({ id: 'txn-uuid-1', type: 'purchase' }),
+        expect.objectContaining({
+          id: 'txn-uuid-1',
+          type: 'purchase',
+          company_id: 1,
+          company_name: 'Lavie Holdings',
+        }),
       );
     });
 
@@ -239,6 +283,84 @@ describe('transaction.controller', () => {
       await controller.create(req, res, next);
 
       expect(next).toHaveBeenCalledWith(err);
+    });
+
+    it('returns 400 when employee_id is provided without department_id', async () => {
+      const body = {
+        material_id: 1,
+        type: 'issue',
+        quantity: 5,
+        employee_id: 10,
+      };
+      const { req, res, next } = mockReqResNext(body);
+      await controller.create(req, res, next);
+
+      expect(res.status).toHaveBeenCalledWith(400);
+      expect(res.json).toHaveBeenCalledWith({
+        error: 'department_id is required when employee_id is provided.',
+      });
+      expect(prisma.employee.findUnique).not.toHaveBeenCalled();
+    });
+
+    it('returns 400 when employee is not found', async () => {
+      prisma.employee.findUnique.mockResolvedValue(null);
+
+      const body = {
+        material_id: 1,
+        type: 'issue',
+        quantity: 5,
+        department_id: 2,
+        employee_id: 99,
+      };
+      const { req, res, next } = mockReqResNext(body);
+      await controller.create(req, res, next);
+
+      expect(res.status).toHaveBeenCalledWith(400);
+      expect(res.json).toHaveBeenCalledWith({ error: 'Employee not found.' });
+    });
+
+    it('returns 400 when employee does not belong to selected department', async () => {
+      prisma.employee.findUnique.mockResolvedValue({
+        id: 10,
+        departmentId: 3,
+        isActive: true,
+      });
+
+      const body = {
+        material_id: 1,
+        type: 'issue',
+        quantity: 5,
+        department_id: 2,
+        employee_id: 10,
+      };
+      const { req, res, next } = mockReqResNext(body);
+      await controller.create(req, res, next);
+
+      expect(res.status).toHaveBeenCalledWith(400);
+      expect(res.json).toHaveBeenCalledWith({
+        error: 'Employee does not belong to the selected department.',
+      });
+    });
+
+    it('returns 400 when selected employee is inactive', async () => {
+      prisma.employee.findUnique.mockResolvedValue({
+        id: 10,
+        departmentId: 2,
+        isActive: false,
+      });
+
+      const body = {
+        material_id: 1,
+        type: 'issue',
+        quantity: 5,
+        department_id: 2,
+        employee_id: 10,
+      };
+      const { req, res, next } = mockReqResNext(body);
+      await controller.create(req, res, next);
+
+      expect(res.status).toHaveBeenCalledWith(400);
+      expect(res.json).toHaveBeenCalledWith({ error: 'Selected employee is inactive.' });
     });
 
     // Transfer tests for the new multi-warehouse functionality

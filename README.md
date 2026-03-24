@@ -146,10 +146,11 @@ npm run frontend # Terminal 2
 - **Materials CRUD** — Full inventory management with SKU, barcode/QR code generation, category/warehouse assignment, low-stock/reorder/max-stock thresholds, and **Purchase Unit Conversion** — set a purchase unit (e.g. "box") + conversion factor (e.g. 50) so the system auto-converts bulk orders into base-unit stock on PO receive
 - **Categories CRUD** — Hierarchical category management with parent-child support; client-side search/filter
 - **Suppliers CRUD** — Supplier profiles with contact info, rating, payment terms, and **performance analytics** (on-time rate, avg lead time, total received value, recent orders history)
-- **Inventory Transactions** — Issue (stock-out), return (stock-in), and transfer tracking with automatic quantity updates; **Purchase is handled exclusively via Purchase Orders** (not manual transactions); **Issue transactions require a Department + source Warehouse** to track where materials came from; **Return transactions require a Department + return-to Warehouse** (filtered to departments that previously received issued materials); **Warehouse column shows transaction source/destination** (e.g., "From: Warehouse A" for Issue, "To: Warehouse B" for Return); **Multi-warehouse material support** with atomic transfers preventing inventory loss
-- **Departments CRUD** — Track which department received issued materials; searchable by name/code; linked to transactions for full traceability (Admin/Manager only)
+- **Inventory Transactions** — Issue (stock-out), return (stock-in), and transfer tracking with automatic quantity updates; **Purchase is handled exclusively via Purchase Orders** (not manual transactions); **Issue transactions require a Department + source Warehouse** and can optionally target an **Employee** within that department for recipient-level traceability; **Return transactions require a Department + return-to Warehouse** (filtered to departments that previously received issued materials); **Warehouse column shows transaction source/destination** (e.g., "From: Warehouse A" for Issue, "To: Warehouse B" for Return); transaction list/detail now surface **Company + Department + Employee** context for clearer recipient traceability; **Multi-warehouse material support** with atomic transfers preventing inventory loss
+- **Departments CRUD** — Track which department received issued materials; searchable by name/code; linked to transactions for full traceability (Admin/Manager only); supports company-aware filtering/sorting and department-issued-material views with employee-level recipient context
+- **Employees CRUD** — Manage non-login employee recipients linked to companies/departments; archive/restore support for operational lifecycle tracking; includes an employee detail page for issued-material totals and recent issue/return history
 - **Purchase Orders** — Create, approve/reject/receive/cancel workflow with line items and automatic stock update on receive; **per-item partial receive** (each line item has an editable received quantity); Purchase Order form locks the Order Items section until Supplier and Warehouse are both selected; material dropdown automatically filters by selected warehouse; **PO receive auto-applies purchase unit conversion** (e.g. receiving 2 boxes of a material configured as “1 box = 50 pcs” adds 100 pcs to stock; Stock Impact column in the receive dialog shows the exact base-unit change before confirming)
-- **Warehouses** — Multi-warehouse support with user-linked manager assignment; view modal shows **capacity utilization progress bar** (color-coded: green/amber/red) alongside material drilldown table
+- **Warehouses** — Multi-warehouse support with user-linked manager assignment and strict hierarchy rules where only **building-type** warehouses can be selected as parents; view modal shows **capacity utilization progress bar** (color-coded: green/amber/red) alongside material drilldown table
 - **Centered Dialog Modals** — All view (Eye) and edit (Pencil) actions across every entity open as centered overlay modals instead of navigating to separate pages; forms are reusable modal components embedded directly in list pages
 - **Grouped Sidebar Navigation** — Sidebar items organized into enterprise-style labeled sections: Overview, Inventory Management, Supply Chain, Administration
 - **Internal-Only Access** — Public registration removed from the UI and disabled at the API level; only admins can create new user accounts via the Users panel
@@ -358,6 +359,14 @@ Material-Management-System/
             │   └── PurchaseOrderForm.tsx  # Reusable modal component (create/edit)
             ├── warehouses/
             │   └── WarehouseList.tsx  # Embeds inline create/edit dialog + view modal
+            ├── companies/
+            │   ├── CompanyList.tsx
+            │   └── CompanyDetail.tsx
+            ├── departments/
+            │   ├── DepartmentList.tsx
+            │   └── DepartmentDetail.tsx
+            ├── employees/
+            │   └── EmployeeList.tsx
             ├── users/
             │   └── UserList.tsx       # User management with View Profile modal + manager privilege guards
             ├── Profile.tsx            # Tabbed user profile: Personal Info (editable) + Security Settings (password)
@@ -545,9 +554,9 @@ npx playwright install chromium
 ### Transactions
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| GET    | `/api/transactions` | List (filter by type, paginate) |
+| GET    | `/api/transactions` | List (filter by type, department, employee, paginate) |
 | GET    | `/api/transactions/:id` | Get by ID |
-| POST   | `/api/transactions` | Create (auto-updates stock; supports transfer with from/to warehouse) |
+| POST   | `/api/transactions` | Create (auto-updates stock; supports transfer with from/to warehouse; supports optional employee recipient for issue flows) |
 | PUT    | `/api/transactions/:id` | Update notes/type |
 | DELETE | `/api/transactions/:id` | Delete (soft delete) |
 
@@ -581,6 +590,26 @@ npx playwright install chromium
 | POST   | `/api/departments` | Create (Admin/Manager) |
 | PUT    | `/api/departments/:id` | Update (Admin/Manager) |
 | DELETE | `/api/departments/:id` | Deactivate (Admin/Manager — blocked if linked transactions exist) |
+
+### Companies
+| Method | Endpoint | Description |
+|--------|----------|--------------|
+| GET    | `/api/companies` | List all (search, include_inactive) |
+| GET    | `/api/companies/:id` | Get by ID (with department and issuance metrics) |
+| POST   | `/api/companies` | Create (Admin/Manager) |
+| PUT    | `/api/companies/:id` | Update (Admin/Manager) |
+| PATCH  | `/api/companies/:id` | Archive (Admin/Manager) |
+| PUT    | `/api/companies/:id/restore` | Restore (Admin/Manager) |
+
+### Employees
+| Method | Endpoint | Description |
+|--------|----------|--------------|
+| GET    | `/api/employees` | List all (search, company_id, department_id, include_inactive) |
+| GET    | `/api/employees/:id` | Get by ID |
+| POST   | `/api/employees` | Create (Admin/Manager) |
+| PUT    | `/api/employees/:id` | Update (Admin/Manager) |
+| PATCH  | `/api/employees/:id` | Archive (Admin/Manager) |
+| PUT    | `/api/employees/:id/restore` | Restore (Admin/Manager) |
 
 ### Dashboard
 | Method | Endpoint | Description |

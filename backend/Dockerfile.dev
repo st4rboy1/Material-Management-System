@@ -22,5 +22,5 @@ RUN npm install
 RUN npx prisma generate
 
 # Source code is mounted as a volume — not copied
-# CMD runs nodemon for hot-reload
-CMD ["nodemon", "src/server.js"]
+# Entrypoint runs migrations, then starts nodemon for hot-reload
+ENTRYPOINT ["sh", "-c", "npx prisma migrate deploy && exec nodemon src/server.js"]

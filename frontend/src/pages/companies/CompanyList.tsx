@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useSnackbar } from 'notistack';
-import { Plus, SquarePen, Trash2, Search, CheckCircle } from 'lucide-react';
+import { Plus, SquarePen, Trash2, Search, CheckCircle, Eye } from 'lucide-react';
 import SortableHeader from '../../components/common/SortableHeader';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
@@ -42,6 +43,7 @@ export default function CompanyList() {
   const { hasRole } = useAuth();
   const { enqueueSnackbar } = useSnackbar();
   const { confirm, PasswordConfirmGate } = usePasswordConfirm();
+  const navigate = useNavigate();
 
   const [companies, setCompanies] = useState<Company[]>([]);
   const [loading, setLoading] = useState(true);
@@ -239,7 +241,9 @@ export default function CompanyList() {
                     </span>
                   </td>
                   <td className="px-4 py-3 text-muted-foreground">{company.description || '—'}</td>
-                  <td className="px-4 py-3 text-muted-foreground">{company.department_count ?? 0}</td>
+                  <td className="px-4 py-3 text-muted-foreground">
+                    {company.department_count ?? 0}
+                  </td>
                   <td className="px-4 py-3 text-muted-foreground">{company.employee_count ?? 0}</td>
                   <td className="px-4 py-3">
                     {company.is_active ? (
@@ -249,6 +253,14 @@ export default function CompanyList() {
                     )}
                   </td>
                   <td className="px-4 py-3 text-right">
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      onClick={() => navigate(`/companies/${company.id}`)}
+                      title="View"
+                    >
+                      <Eye className="size-4" />
+                    </Button>
                     {canEdit && !showArchived && (
                       <Button variant="ghost" size="icon-sm" onClick={() => openDialog(company)}>
                         <SquarePen className="size-4" />
@@ -336,7 +348,7 @@ export default function CompanyList() {
       <ConfirmDialog
         open={!!deleteTarget}
         title="Archive Company"
-        message={`Archive "${deleteTarget?.name}"?`} 
+        message={`Archive "${deleteTarget?.name}"?`}
         onConfirm={handleArchive}
         onCancel={() => setDeleteTarget(null)}
       />

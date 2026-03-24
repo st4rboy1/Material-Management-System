@@ -45,6 +45,7 @@ describe('warehouse.controller', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     auditLog.mockResolvedValue(undefined);
+    prisma.warehouse.findMany.mockResolvedValue([]);
     prisma.warehouse.groupBy.mockResolvedValue([]);
     prisma.warehouse.count.mockResolvedValue(0);
   });
@@ -263,7 +264,6 @@ describe('warehouse.controller', () => {
       const body = {
         name: 'Room 1025',
         code: 'RM-1025',
-        warehouse_type: 'subwarehouse',
         parent_warehouse_id: 9,
       };
       const { req, res, next } = mockReqResNext(body);
@@ -272,6 +272,7 @@ describe('warehouse.controller', () => {
       expect(prisma.warehouse.create).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({
+            warehouseType: 'subwarehouse',
             address: '123 Parent Ave',
             city: 'Pasig',
             state: 'NCR',
@@ -279,6 +280,26 @@ describe('warehouse.controller', () => {
           }),
         }),
       );
+      expect(next).not.toHaveBeenCalled();
+    });
+
+    it('returns 400 when parent is not a building', async () => {
+      prisma.warehouse.findUnique.mockResolvedValue(
+        mockWarehouse({ id: 9, warehouseType: 'subwarehouse' }),
+      );
+
+      const body = {
+        name: 'Room 1026',
+        code: 'RM-1026',
+        parent_warehouse_id: 9,
+      };
+      const { req, res, next } = mockReqResNext(body);
+      await controller.create(req, res, next);
+
+      expect(res.status).toHaveBeenCalledWith(400);
+      expect(res.json).toHaveBeenCalledWith({
+        error: 'Parent must be a building (not a sub-room).',
+      });
       expect(next).not.toHaveBeenCalled();
     });
   });
@@ -354,6 +375,67 @@ describe('warehouse.controller', () => {
 
       expect(res.status).toHaveBeenCalledWith(400);
       expect(res.json).toHaveBeenCalledWith({ error: 'Parent warehouse cannot be a descendant.' });
+      expect(next).not.toHaveBeenCalled();
+    });
+
+    it('infers subwarehouse and syncs location when parent is selected', async () => {
+      const existing = mockWarehouse({
+        id: 1,
+        warehouseType: 'building',
+        parentWarehouseId: null,
+      });
+      const parent = mockWarehouse({
+        id: 9,
+        address: '321 Parent Street',
+        city: 'Taguig',
+        state: 'NCR',
+        country: 'Philippines',
+      });
+      const updated = mockWarehouse({
+        id: 1,
+        warehouseType: 'subwarehouse',
+        parentWarehouseId: 9,
+        address: '321 Parent Street',
+        city: 'Taguig',
+        state: 'NCR',
+        country: 'Philippines',
+      });
+
+      prisma.warehouse.findUnique.mockResolvedValueOnce(existing).mockResolvedValueOnce(parent);
+      prisma.warehouse.findMany.mockResolvedValue([]);
+      prisma.warehouse.update.mockResolvedValue(updated);
+
+      const { req, res, next } = mockReqResNext({ parent_warehouse_id: 9 }, { id: '1' });
+      await controller.update(req, res, next);
+
+      expect(prisma.warehouse.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 1 },
+          data: expect.objectContaining({
+            parentWarehouseId: 9,
+            warehouseType: 'subwarehouse',
+            address: '321 Parent Street',
+            city: 'Taguig',
+            state: 'NCR',
+            country: 'Philippines',
+          }),
+        }),
+      );
+      expect(next).not.toHaveBeenCalled();
+    });
+
+    it('returns 400 when selected parent is a sub-room', async () => {
+      prisma.warehouse.findUnique
+        .mockResolvedValueOnce(mockWarehouse({ id: 1, parentWarehouseId: null }))
+        .mockResolvedValueOnce(mockWarehouse({ id: 9, warehouseType: 'subwarehouse' }));
+
+      const { req, res, next } = mockReqResNext({ parent_warehouse_id: 9 }, { id: '1' });
+      await controller.update(req, res, next);
+
+      expect(res.status).toHaveBeenCalledWith(400);
+      expect(res.json).toHaveBeenCalledWith({
+        error: 'Parent must be a building (not a sub-room).',
+      });
       expect(next).not.toHaveBeenCalled();
     });
   });

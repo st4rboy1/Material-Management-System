@@ -52,6 +52,7 @@ const navSections = [
       { path: '/warehouses', icon: Warehouse, label: 'Warehouses', roles: ['admin', 'manager'] },
       { path: '/companies', icon: Building, label: 'Companies', roles: ['admin', 'manager'] },
       { path: '/departments', icon: Building2, label: 'Departments', roles: ['admin', 'manager'] },
+      { path: '/employees', icon: Users, label: 'Employees', roles: ['admin', 'manager'] },
     ],
   },
   {

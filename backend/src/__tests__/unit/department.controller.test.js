@@ -38,7 +38,7 @@ describe('department.controller', () => {
     jest.clearAllMocks();
     auditLog.mockResolvedValue(undefined);
     prisma.company.findUnique.mockResolvedValue({ id: 1, name: 'Lavie Holdings', code: 'LAVIE' });
-    prisma.user.findMany.mockResolvedValue([]);
+    prisma.employee.findMany.mockResolvedValue([]);
   });
 
   // ---------------------------------------------------------------------------
@@ -101,6 +101,25 @@ describe('department.controller', () => {
       const call = prisma.department.findMany.mock.calls[0][0];
       expect(call.where.OR).toBeDefined();
       expect(call.where.OR).toHaveLength(2);
+    });
+
+    it('applies company_id filter and company_name sort', async () => {
+      prisma.department.count.mockResolvedValue(0);
+      prisma.department.findMany.mockResolvedValue([]);
+
+      const { req, res, next } = mockReqResNext(
+        {},
+        {},
+        { company_id: '1', sort_by: 'company_name', sort_order: 'desc' },
+      );
+      await controller.getAll(req, res, next);
+
+      expect(prisma.department.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ companyId: 1 }),
+          orderBy: { company: { name: 'desc' } },
+        }),
+      );
     });
 
     it('calls next(err) on DB error', async () => {
@@ -174,7 +193,12 @@ describe('department.controller', () => {
       await controller.create(req, res, next);
 
       expect(prisma.department.create).toHaveBeenCalledWith({
-        data: { name: 'Engineering', code: 'ENG', companyId: 1, description: 'Engineering department' },
+        data: {
+          name: 'Engineering',
+          code: 'ENG',
+          companyId: 1,
+          description: 'Engineering department',
+        },
       });
       expect(res.status).toHaveBeenCalledWith(201);
       expect(res.json).toHaveBeenCalledWith(
@@ -351,7 +375,7 @@ describe('department.controller', () => {
           ]),
         }),
       );
-      expect(prisma.user.findMany).toHaveBeenCalledWith(
+      expect(prisma.employee.findMany).toHaveBeenCalledWith(
         expect.objectContaining({ where: { departmentId: 1, isActive: true } }),
       );
     });
