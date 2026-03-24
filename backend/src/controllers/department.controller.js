@@ -5,7 +5,15 @@ const { formatPaginationResponse } = require('../utils/pagination');
 // GET /api/departments
 exports.getAll = async (req, res, next) => {
   try {
-    const { page = 1, limit = 50, search, show_archived } = req.query;
+    const {
+      page = 1,
+      limit = 50,
+      search,
+      show_archived,
+      company_id,
+      sort_by = 'name',
+      sort_order = 'asc',
+    } = req.query;
     const pg = parseInt(page);
     const lim = parseInt(limit);
     const skip = (pg - 1) * lim;
@@ -22,6 +30,17 @@ exports.getAll = async (req, res, next) => {
         { code: { contains: search, mode: 'insensitive' } },
       ];
     }
+    if (company_id) {
+      where.companyId = parseInt(company_id);
+    }
+
+    const sortMap = {
+      name: { name: sort_order === 'desc' ? 'desc' : 'asc' },
+      code: { code: sort_order === 'desc' ? 'desc' : 'asc' },
+      created_at: { createdAt: sort_order === 'desc' ? 'desc' : 'asc' },
+      company_name: { company: { name: sort_order === 'desc' ? 'desc' : 'asc' } },
+    };
+    const orderBy = sortMap[sort_by] || sortMap.name;
 
     const [total, departments] = await Promise.all([
       prisma.department.count({ where }),
@@ -31,7 +50,7 @@ exports.getAll = async (req, res, next) => {
           company: { select: { id: true, name: true, code: true } },
           _count: { select: { transactions: true, employees: { where: { isActive: true } } } },
         },
-        orderBy: { name: 'asc' },
+        orderBy,
         skip,
         take: lim,
       }),
@@ -119,7 +138,8 @@ exports.update = async (req, res, next) => {
     const data = {};
     if (name !== undefined) data.name = name;
     if (code !== undefined) data.code = code.toUpperCase();
-    if (company_id !== undefined) data.companyId = company_id === null ? null : parseInt(company_id);
+    if (company_id !== undefined)
+      data.companyId = company_id === null ? null : parseInt(company_id);
     if (description !== undefined) data.description = description;
     if (is_active !== undefined) data.isActive = is_active;
 
@@ -146,7 +166,7 @@ exports.getDetails = async (req, res, next) => {
 
     // Aggregate issued materials for this department
     const issuedMaterials = await prisma.transaction.groupBy({
-      by: ['materialId'],
+      by: ['materialId', 'employeeId'],
       where: { departmentId: deptId, type: 'issue' },
       _sum: { quantity: true },
       _count: { id: true },
@@ -161,12 +181,29 @@ exports.getDetails = async (req, res, next) => {
     const matMap = {};
     for (const m of materials) matMap[m.id] = m;
 
+    const employeeIds = [...new Set(issuedMaterials.map((r) => r.employeeId).filter(Boolean))];
+    const issuedEmployees =
+      employeeIds.length > 0
+        ? await prisma.employee.findMany({
+            where: { id: { in: employeeIds } },
+            select: { id: true, firstName: true, lastName: true, employeeCode: true },
+          })
+        : [];
+    const employeeMap = {};
+    for (const e of issuedEmployees) employeeMap[e.id] = e;
+
     const materialRows = issuedMaterials
       .map((r) => ({
         material_id: r.materialId,
         material_name: matMap[r.materialId]?.name || null,
-        material_sku: matMap[r.materialId]?.sku || null,
+        sku: matMap[r.materialId]?.sku || null,
         unit: matMap[r.materialId]?.unit || null,
+        employee_id: r.employeeId || null,
+        employee_name: r.employeeId
+          ? `${employeeMap[r.employeeId]?.firstName || ''} ${employeeMap[r.employeeId]?.lastName || ''}`.trim() ||
+            null
+          : null,
+        employee_code: r.employeeId ? employeeMap[r.employeeId]?.employeeCode || null : null,
         total_issued: parseFloat(r._sum.quantity || 0),
         transaction_count: r._count.id,
         last_issued: r._max.createdAt,
@@ -182,6 +219,7 @@ exports.getDetails = async (req, res, next) => {
         createdAt: true,
         material: { select: { name: true, sku: true, unit: true } },
         performer: { select: { id: true, firstName: true, lastName: true, email: true } },
+        employee: { select: { id: true, employeeCode: true, firstName: true, lastName: true } },
       },
       orderBy: { createdAt: 'desc' },
       take: 20,
@@ -196,9 +234,12 @@ exports.getDetails = async (req, res, next) => {
       unit: t.material?.unit || null,
       performer_name: t.performer ? t.performer.firstName + ' ' + t.performer.lastName : null,
       performer_email: t.performer?.email || null,
+      employee_id: t.employee?.id || null,
+      employee_code: t.employee?.employeeCode || null,
+      employee_name: t.employee ? `${t.employee.firstName} ${t.employee.lastName}` : null,
     }));
 
-    const employees = await prisma.user.findMany({
+    const employees = await prisma.employee.findMany({
       where: { departmentId: deptId, isActive: true },
       select: {
         id: true,
@@ -228,7 +269,7 @@ exports.getDetails = async (req, res, next) => {
         employee_code: e.employeeCode,
         first_name: e.firstName,
         last_name: e.lastName,
-        email: e.email,
+        email: e.email || null,
       })),
       issued_materials: materialRows,
       recent_transactions: txnRows,

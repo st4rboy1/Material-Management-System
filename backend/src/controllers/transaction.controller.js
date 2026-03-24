@@ -59,8 +59,21 @@ exports.getAll = async (req, res, next) => {
         include: {
           material: { select: { name: true, sku: true } },
           performer: { select: { firstName: true, lastName: true } },
-          department: { select: { name: true, code: true } },
-          employee: { select: { firstName: true, lastName: true, employeeCode: true } },
+          department: {
+            select: {
+              name: true,
+              code: true,
+              company: { select: { id: true, name: true, code: true } },
+            },
+          },
+          employee: {
+            select: {
+              firstName: true,
+              lastName: true,
+              employeeCode: true,
+              department: { select: { company: { select: { id: true, name: true, code: true } } } },
+            },
+          },
           fromWarehouse: { select: { name: true } },
           toWarehouse: { select: { name: true } },
         },
@@ -70,33 +83,40 @@ exports.getAll = async (req, res, next) => {
       }),
     ]);
 
-    const rows = transactions.map((t) => ({
-      id: t.id,
-      material_id: t.materialId,
-      type: t.type,
-      quantity: t.quantity,
-      previous_quantity: t.previousQuantity,
-      new_quantity: t.newQuantity,
-      unit_price: t.unitPrice,
-      total_price: t.totalPrice,
-      reference_number: t.referenceNumber,
-      from_warehouse_id: t.fromWarehouseId,
-      to_warehouse_id: t.toWarehouseId,
-      from_warehouse_name: t.fromWarehouse ? t.fromWarehouse.name : null,
-      to_warehouse_name: t.toWarehouse ? t.toWarehouse.name : null,
-      department_id: t.departmentId,
-      employee_id: t.employeeId,
-      notes: t.notes,
-      performed_by: t.performedBy,
-      created_at: t.createdAt,
-      material_name: t.material ? t.material.name : null,
-      material_sku: t.material ? t.material.sku : null,
-      performed_by_name: t.performer ? t.performer.firstName + ' ' + t.performer.lastName : null,
-      department_name: t.department ? t.department.name : null,
-      department_code: t.department ? t.department.code : null,
-      employee_name: t.employee ? t.employee.firstName + ' ' + t.employee.lastName : null,
-      employee_code: t.employee?.employeeCode || null,
-    }));
+    const rows = transactions.map((t) => {
+      const company = t.department?.company || t.employee?.department?.company || null;
+
+      return {
+        id: t.id,
+        material_id: t.materialId,
+        type: t.type,
+        quantity: t.quantity,
+        previous_quantity: t.previousQuantity,
+        new_quantity: t.newQuantity,
+        unit_price: t.unitPrice,
+        total_price: t.totalPrice,
+        reference_number: t.referenceNumber,
+        from_warehouse_id: t.fromWarehouseId,
+        to_warehouse_id: t.toWarehouseId,
+        from_warehouse_name: t.fromWarehouse ? t.fromWarehouse.name : null,
+        to_warehouse_name: t.toWarehouse ? t.toWarehouse.name : null,
+        department_id: t.departmentId,
+        employee_id: t.employeeId,
+        company_id: company?.id || null,
+        company_name: company?.name || null,
+        company_code: company?.code || null,
+        notes: t.notes,
+        performed_by: t.performedBy,
+        created_at: t.createdAt,
+        material_name: t.material ? t.material.name : null,
+        material_sku: t.material ? t.material.sku : null,
+        performed_by_name: t.performer ? t.performer.firstName + ' ' + t.performer.lastName : null,
+        department_name: t.department ? t.department.name : null,
+        department_code: t.department ? t.department.code : null,
+        employee_name: t.employee ? t.employee.firstName + ' ' + t.employee.lastName : null,
+        employee_code: t.employee?.employeeCode || null,
+      };
+    });
 
     res.json(formatPaginationResponse(rows, total, pg, lim));
   } catch (err) {
@@ -112,13 +132,28 @@ exports.getById = async (req, res, next) => {
       include: {
         material: { select: { name: true, sku: true } },
         performer: { select: { firstName: true, lastName: true } },
-        department: { select: { name: true, code: true } },
-        employee: { select: { firstName: true, lastName: true, employeeCode: true } },
+        department: {
+          select: {
+            name: true,
+            code: true,
+            company: { select: { id: true, name: true, code: true } },
+          },
+        },
+        employee: {
+          select: {
+            firstName: true,
+            lastName: true,
+            employeeCode: true,
+            department: { select: { company: { select: { id: true, name: true, code: true } } } },
+          },
+        },
         fromWarehouse: { select: { name: true } },
         toWarehouse: { select: { name: true } },
       },
     });
     if (!t) return res.status(404).json({ error: 'Transaction not found.' });
+
+    const company = t.department?.company || t.employee?.department?.company || null;
 
     res.json({
       id: t.id,
@@ -136,6 +171,9 @@ exports.getById = async (req, res, next) => {
       to_warehouse_name: t.toWarehouse ? t.toWarehouse.name : null,
       department_id: t.departmentId,
       employee_id: t.employeeId,
+      company_id: company?.id || null,
+      company_name: company?.name || null,
+      company_code: company?.code || null,
       notes: t.notes,
       performed_by: t.performedBy,
       created_at: t.createdAt,

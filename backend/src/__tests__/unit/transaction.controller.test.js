@@ -91,6 +91,37 @@ describe('transaction.controller', () => {
 
       expect(next).toHaveBeenCalledWith(err);
     });
+
+    it('includes derived company fields in list response', async () => {
+      prisma.transaction.count.mockResolvedValue(1);
+      prisma.transaction.findMany.mockResolvedValue([
+        mockTransaction({
+          type: 'issue',
+          department: {
+            name: 'Engineering',
+            code: 'ENG',
+            company: { id: 1, name: 'Lavie Holdings', code: 'LAVIE' },
+          },
+          employee: { firstName: 'Juan', lastName: 'Dela Cruz', employeeCode: 'EMP-1001' },
+        }),
+      ]);
+
+      const { req, res, next } = mockReqResNext({}, {}, { page: '1', limit: '20' });
+      await controller.getAll(req, res, next);
+
+      expect(res.json).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.arrayContaining([
+            expect.objectContaining({
+              company_id: 1,
+              company_name: 'Lavie Holdings',
+              company_code: 'LAVIE',
+            }),
+          ]),
+        }),
+      );
+      expect(next).not.toHaveBeenCalled();
+    });
   });
 
   // ---------------------------------------------------------------------------
@@ -98,13 +129,26 @@ describe('transaction.controller', () => {
   // ---------------------------------------------------------------------------
   describe('getById', () => {
     it('returns transaction when found', async () => {
-      prisma.transaction.findUnique.mockResolvedValue(mockTransaction());
+      prisma.transaction.findUnique.mockResolvedValue(
+        mockTransaction({
+          department: {
+            name: 'Engineering',
+            code: 'ENG',
+            company: { id: 1, name: 'Lavie Holdings', code: 'LAVIE' },
+          },
+        }),
+      );
 
       const { req, res, next } = mockReqResNext({}, { id: 'txn-uuid-1' });
       await controller.getById(req, res, next);
 
       expect(res.json).toHaveBeenCalledWith(
-        expect.objectContaining({ id: 'txn-uuid-1', type: 'purchase' }),
+        expect.objectContaining({
+          id: 'txn-uuid-1',
+          type: 'purchase',
+          company_id: 1,
+          company_name: 'Lavie Holdings',
+        }),
       );
     });
 

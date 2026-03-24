@@ -45,6 +45,12 @@ interface Transaction {
   department_id?: number;
   department_name?: string;
   department_code?: string;
+  employee_id?: number;
+  employee_name?: string;
+  employee_code?: string;
+  company_id?: number;
+  company_name?: string;
+  company_code?: string;
 }
 interface Department {
   id: number;
@@ -344,7 +350,9 @@ export default function TransactionList() {
                   onSort={handleSort}
                 />
                 <th className="text-left px-4 py-3 font-semibold">Warehouse</th>
+                <th className="text-left px-4 py-3 font-semibold">Company</th>
                 <th className="text-left px-4 py-3 font-semibold">Department</th>
+                <th className="text-left px-4 py-3 font-semibold">Employee</th>
                 <SortableHeader
                   label="Amount"
                   field="quantity"
@@ -376,7 +384,7 @@ export default function TransactionList() {
               </tr>
             </thead>
             <tbody>
-              {loading && <TableSkeleton columns={12} />}
+              {loading && <TableSkeleton columns={14} />}
               {!loading &&
                 transactions.map((txn) => (
                   <tr
@@ -424,12 +432,36 @@ export default function TransactionList() {
                       )}
                     </td>
                     <td className="px-4 py-3">
+                      {txn.company_name ? (
+                        <span className="text-xs">
+                          <span className="font-mono bg-surface-alt px-1.5 py-0.5 rounded text-xs">
+                            {txn.company_code || '-'}
+                          </span>{' '}
+                          {txn.company_name}
+                        </span>
+                      ) : (
+                        <span className="text-muted-foreground text-xs">—</span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3">
                       {txn.department_name ? (
                         <span className="text-xs">
                           <span className="font-mono bg-surface-alt px-1.5 py-0.5 rounded text-xs">
                             {txn.department_code}
                           </span>{' '}
                           {txn.department_name}
+                        </span>
+                      ) : (
+                        <span className="text-muted-foreground text-xs">—</span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3">
+                      {txn.employee_name ? (
+                        <span className="text-xs">
+                          <span className="font-mono bg-surface-alt px-1.5 py-0.5 rounded text-xs">
+                            {txn.employee_code || '-'}
+                          </span>{' '}
+                          {txn.employee_name}
                         </span>
                       ) : (
                         <span className="text-muted-foreground text-xs">—</span>
@@ -470,7 +502,7 @@ export default function TransactionList() {
                 ))}
               {!loading && transactions.length === 0 && (
                 <tr>
-                  <td colSpan={13} className="px-4 py-8 text-center text-muted-foreground">
+                  <td colSpan={15} className="px-4 py-8 text-center text-muted-foreground">
                     No transactions found
                   </td>
                 </tr>

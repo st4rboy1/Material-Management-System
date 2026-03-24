@@ -98,6 +98,396 @@ exports.getById = async (req, res, next) => {
   }
 };
 
+exports.getIssuedMaterials = async (req, res, next) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    const employee = await prisma.employee.findUnique({
+      where: { id },
+      include: {
+        company: { select: { id: true, name: true, code: true } },
+        department: { select: { id: true, name: true, code: true } },
+      },
+    });
+
+    if (!employee) return res.status(404).json({ error: 'Employee not found.' });
+
+    const txnAgg = await prisma.transaction.groupBy({
+      by: ['materialId', 'type'],
+      where: {
+        employeeId: id,
+        type: { in: ['issue', 'return'] },
+        materialId: { not: null },
+      },
+      _sum: { quantity: true },
+      _count: { id: true },
+      _max: { createdAt: true },
+    });
+
+    const materialIds = [...new Set(txnAgg.map((r) => r.materialId).filter(Boolean))];
+    const materials =
+      materialIds.length > 0
+        ? await prisma.material.findMany({
+            where: { id: { in: materialIds } },
+            select: { id: true, name: true, sku: true, unit: true },
+          })
+        : [];
+
+    const materialMap = {};
+    for (const m of materials) materialMap[m.id] = m;
+
+    let issuedTotalQuantity = 0;
+    let returnedTotalQuantity = 0;
+    const rowsByMaterial = {};
+
+    for (const row of txnAgg) {
+      const materialId = row.materialId;
+      if (!rowsByMaterial[materialId]) {
+        rowsByMaterial[materialId] = {
+          material_id: materialId,
+          material_name: materialMap[materialId]?.name || null,
+          material_sku: materialMap[materialId]?.sku || null,
+          unit: materialMap[materialId]?.unit || null,
+          issued_quantity: 0,
+          returned_quantity: 0,
+          net_quantity: 0,
+          issue_transaction_count: 0,
+          return_transaction_count: 0,
+          last_activity_at: null,
+        };
+      }
+
+      const quantity = parseFloat(row._sum.quantity || 0);
+
+      if (row.type === 'issue') {
+        rowsByMaterial[materialId].issued_quantity += quantity;
+        rowsByMaterial[materialId].issue_transaction_count = row._count.id;
+        issuedTotalQuantity += quantity;
+      }
+
+      if (row.type === 'return') {
+        rowsByMaterial[materialId].returned_quantity += quantity;
+        rowsByMaterial[materialId].return_transaction_count = row._count.id;
+        returnedTotalQuantity += quantity;
+      }
+
+      if (
+        !rowsByMaterial[materialId].last_activity_at ||
+        (row._max.createdAt && row._max.createdAt > rowsByMaterial[materialId].last_activity_at)
+      ) {
+        rowsByMaterial[materialId].last_activity_at = row._max.createdAt || null;
+      }
+    }
+
+    const issuedMaterials = Object.values(rowsByMaterial)
+      .map((r) => ({
+        ...r,
+        net_quantity: r.issued_quantity - r.returned_quantity,
+      }))
+      .sort((a, b) => b.issued_quantity - a.issued_quantity);
+
+    const recentTransactions = await prisma.transaction.findMany({
+      where: { employeeId: id, type: { in: ['issue', 'return'] } },
+      select: {
+        id: true,
+        type: true,
+        quantity: true,
+        createdAt: true,
+        notes: true,
+        material: { select: { name: true, sku: true, unit: true } },
+        department: { select: { id: true, name: true, code: true } },
+        performer: { select: { firstName: true, lastName: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 25,
+    });
+
+    res.json({
+      employee: toEmployeeResponse(employee),
+      issued_total_quantity: issuedTotalQuantity,
+      returned_total_quantity: returnedTotalQuantity,
+      net_held_quantity: issuedTotalQuantity - returnedTotalQuantity,
+      issued_material_count: issuedMaterials.length,
+      issued_materials: issuedMaterials,
+      recent_transactions: recentTransactions.map((t) => ({
+        id: t.id,
+        type: t.type,
+        quantity: parseFloat(t.quantity || 0),
+        created_at: t.createdAt,
+        notes: t.notes || null,
+        material_name: t.material?.name || null,
+        material_sku: t.material?.sku || null,
+        unit: t.material?.unit || null,
+        department_id: t.department?.id || null,
+        department_name: t.department?.name || null,
+        department_code: t.department?.code || null,
+        performer_name: t.performer ? `${t.performer.firstName} ${t.performer.lastName}` : null,
+      })),
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+exports.getIssuedMaterials = async (req, res, next) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    const employee = await prisma.employee.findUnique({
+      where: { id },
+      include: {
+        company: { select: { id: true, name: true, code: true } },
+        department: { select: { id: true, name: true, code: true } },
+      },
+    });
+
+    if (!employee) return res.status(404).json({ error: 'Employee not found.' });
+
+    const txnAgg = await prisma.transaction.groupBy({
+      by: ['materialId', 'type'],
+      where: {
+        employeeId: id,
+        type: { in: ['issue', 'return'] },
+        materialId: { not: null },
+      },
+      _sum: { quantity: true },
+      _count: { id: true },
+      _max: { createdAt: true },
+    });
+
+    const materialIds = [...new Set(txnAgg.map((r) => r.materialId).filter(Boolean))];
+    const materials =
+      materialIds.length > 0
+        ? await prisma.material.findMany({
+            where: { id: { in: materialIds } },
+            select: { id: true, name: true, sku: true, unit: true },
+          })
+        : [];
+
+    const materialMap = {};
+    for (const m of materials) materialMap[m.id] = m;
+
+    let issuedTotalQuantity = 0;
+    let returnedTotalQuantity = 0;
+    const rowsByMaterial = {};
+
+    for (const row of txnAgg) {
+      const materialId = row.materialId;
+      if (!rowsByMaterial[materialId]) {
+        rowsByMaterial[materialId] = {
+          material_id: materialId,
+          material_name: materialMap[materialId]?.name || null,
+          material_sku: materialMap[materialId]?.sku || null,
+          unit: materialMap[materialId]?.unit || null,
+          issued_quantity: 0,
+          returned_quantity: 0,
+          net_quantity: 0,
+          issue_transaction_count: 0,
+          return_transaction_count: 0,
+          last_activity_at: null,
+        };
+      }
+
+      const quantity = parseFloat(row._sum.quantity || 0);
+
+      if (row.type === 'issue') {
+        rowsByMaterial[materialId].issued_quantity += quantity;
+        rowsByMaterial[materialId].issue_transaction_count = row._count.id;
+        issuedTotalQuantity += quantity;
+      }
+
+      if (row.type === 'return') {
+        rowsByMaterial[materialId].returned_quantity += quantity;
+        rowsByMaterial[materialId].return_transaction_count = row._count.id;
+        returnedTotalQuantity += quantity;
+      }
+
+      if (
+        !rowsByMaterial[materialId].last_activity_at ||
+        (row._max.createdAt && row._max.createdAt > rowsByMaterial[materialId].last_activity_at)
+      ) {
+        rowsByMaterial[materialId].last_activity_at = row._max.createdAt || null;
+      }
+    }
+
+    const issuedMaterials = Object.values(rowsByMaterial)
+      .map((r) => ({
+        ...r,
+        net_quantity: r.issued_quantity - r.returned_quantity,
+      }))
+      .sort((a, b) => b.issued_quantity - a.issued_quantity);
+
+    const recentTransactions = await prisma.transaction.findMany({
+      where: { employeeId: id, type: { in: ['issue', 'return'] } },
+      select: {
+        id: true,
+        type: true,
+        quantity: true,
+        createdAt: true,
+        notes: true,
+        material: { select: { name: true, sku: true, unit: true } },
+        department: { select: { id: true, name: true, code: true } },
+        performer: { select: { firstName: true, lastName: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 25,
+    });
+
+    res.json({
+      employee: toEmployeeResponse(employee),
+      issued_total_quantity: issuedTotalQuantity,
+      returned_total_quantity: returnedTotalQuantity,
+      net_held_quantity: issuedTotalQuantity - returnedTotalQuantity,
+      issued_material_count: issuedMaterials.length,
+      issued_materials: issuedMaterials,
+      recent_transactions: recentTransactions.map((t) => ({
+        id: t.id,
+        type: t.type,
+        quantity: parseFloat(t.quantity || 0),
+        created_at: t.createdAt,
+        notes: t.notes || null,
+        material_name: t.material?.name || null,
+        material_sku: t.material?.sku || null,
+        unit: t.material?.unit || null,
+        department_id: t.department?.id || null,
+        department_name: t.department?.name || null,
+        department_code: t.department?.code || null,
+        performer_name: t.performer ? `${t.performer.firstName} ${t.performer.lastName}` : null,
+      })),
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+exports.getIssuedMaterials = async (req, res, next) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    const employee = await prisma.employee.findUnique({
+      where: { id },
+      include: {
+        company: { select: { id: true, name: true, code: true } },
+        department: { select: { id: true, name: true, code: true } },
+      },
+    });
+
+    if (!employee) return res.status(404).json({ error: 'Employee not found.' });
+
+    const txnAgg = await prisma.transaction.groupBy({
+      by: ['materialId', 'type'],
+      where: {
+        employeeId: id,
+        type: { in: ['issue', 'return'] },
+        materialId: { not: null },
+      },
+      _sum: { quantity: true },
+      _count: { id: true },
+      _max: { createdAt: true },
+    });
+
+    const materialIds = [...new Set(txnAgg.map((r) => r.materialId).filter(Boolean))];
+    const materials =
+      materialIds.length > 0
+        ? await prisma.material.findMany({
+            where: { id: { in: materialIds } },
+            select: { id: true, name: true, sku: true, unit: true },
+          })
+        : [];
+
+    const materialMap = {};
+    for (const m of materials) materialMap[m.id] = m;
+
+    let issuedTotalQuantity = 0;
+    let returnedTotalQuantity = 0;
+    const rowsByMaterial = {};
+
+    for (const row of txnAgg) {
+      const materialId = row.materialId;
+      if (!rowsByMaterial[materialId]) {
+        rowsByMaterial[materialId] = {
+          material_id: materialId,
+          material_name: materialMap[materialId]?.name || null,
+          material_sku: materialMap[materialId]?.sku || null,
+          unit: materialMap[materialId]?.unit || null,
+          issued_quantity: 0,
+          returned_quantity: 0,
+          net_quantity: 0,
+          issue_transaction_count: 0,
+          return_transaction_count: 0,
+          last_activity_at: null,
+        };
+      }
+
+      const quantity = parseFloat(row._sum.quantity || 0);
+
+      if (row.type === 'issue') {
+        rowsByMaterial[materialId].issued_quantity += quantity;
+        rowsByMaterial[materialId].issue_transaction_count = row._count.id;
+        issuedTotalQuantity += quantity;
+      }
+
+      if (row.type === 'return') {
+        rowsByMaterial[materialId].returned_quantity += quantity;
+        rowsByMaterial[materialId].return_transaction_count = row._count.id;
+        returnedTotalQuantity += quantity;
+      }
+
+      if (
+        !rowsByMaterial[materialId].last_activity_at ||
+        (row._max.createdAt && row._max.createdAt > rowsByMaterial[materialId].last_activity_at)
+      ) {
+        rowsByMaterial[materialId].last_activity_at = row._max.createdAt || null;
+      }
+    }
+
+    const issuedMaterials = Object.values(rowsByMaterial)
+      .map((r) => ({
+        ...r,
+        net_quantity: r.issued_quantity - r.returned_quantity,
+      }))
+      .sort((a, b) => b.issued_quantity - a.issued_quantity);
+
+    const recentTransactions = await prisma.transaction.findMany({
+      where: { employeeId: id, type: { in: ['issue', 'return'] } },
+      select: {
+        id: true,
+        type: true,
+        quantity: true,
+        createdAt: true,
+        notes: true,
+        material: { select: { name: true, sku: true, unit: true } },
+        department: { select: { id: true, name: true, code: true } },
+        performer: { select: { firstName: true, lastName: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 25,
+    });
+
+    res.json({
+      employee: toEmployeeResponse(employee),
+      issued_total_quantity: issuedTotalQuantity,
+      returned_total_quantity: returnedTotalQuantity,
+      net_held_quantity: issuedTotalQuantity - returnedTotalQuantity,
+      issued_material_count: issuedMaterials.length,
+      issued_materials: issuedMaterials,
+      recent_transactions: recentTransactions.map((t) => ({
+        id: t.id,
+        type: t.type,
+        quantity: parseFloat(t.quantity || 0),
+        created_at: t.createdAt,
+        notes: t.notes || null,
+        material_name: t.material?.name || null,
+        material_sku: t.material?.sku || null,
+        unit: t.material?.unit || null,
+        department_id: t.department?.id || null,
+        department_name: t.department?.name || null,
+        department_code: t.department?.code || null,
+        performer_name: t.performer ? `${t.performer.firstName} ${t.performer.lastName}` : null,
+      })),
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
 exports.create = async (req, res, next) => {
   try {
     const { employee_code, first_name, last_name, email, phone, company_id, department_id, notes } =

@@ -21,6 +21,9 @@ interface IssuedMaterial {
   material_name: string;
   sku: string;
   unit: string;
+  employee_id?: number | null;
+  employee_name?: string | null;
+  employee_code?: string | null;
   total_issued: number;
   transaction_count: number;
   last_issued: string;
@@ -32,6 +35,8 @@ interface RecentTransaction {
   created_at: string;
   material_name: string;
   performer_name: string;
+  employee_name?: string | null;
+  employee_code?: string | null;
 }
 
 interface Department {
@@ -242,6 +247,9 @@ export default function DepartmentDetail() {
                       <th className="text-left px-5 py-3 font-semibold text-muted-foreground">
                         SKU
                       </th>
+                      <th className="text-left px-5 py-3 font-semibold text-muted-foreground">
+                        Employee
+                      </th>
                       <th className="text-right px-5 py-3 font-semibold text-muted-foreground">
                         Total Issued
                       </th>
@@ -264,6 +272,18 @@ export default function DepartmentDetail() {
                           {mat.material_name}
                         </td>
                         <td className="px-5 py-4 text-muted-foreground">{mat.sku}</td>
+                        <td className="px-5 py-4 text-muted-foreground">
+                          {mat.employee_name ? (
+                            <span className="text-xs">
+                              <span className="font-mono bg-surface-alt px-1.5 py-0.5 rounded text-xs">
+                                {mat.employee_code || '-'}
+                              </span>{' '}
+                              {mat.employee_name}
+                            </span>
+                          ) : (
+                            <span className="text-xs">Unassigned</span>
+                          )}
+                        </td>
                         <td className="text-right px-5 py-4 font-medium">
                           {mat.total_issued} {mat.unit}
                         </td>
@@ -367,6 +387,9 @@ export default function DepartmentDetail() {
                         Quantity
                       </th>
                       <th className="text-left px-5 py-3 font-semibold text-muted-foreground">
+                        Employee
+                      </th>
+                      <th className="text-left px-5 py-3 font-semibold text-muted-foreground">
                         Performed By
                       </th>
                       <th className="text-left px-5 py-3 font-semibold text-muted-foreground">
@@ -386,6 +409,18 @@ export default function DepartmentDetail() {
                         </td>
                         <td className="text-right px-5 py-4 font-semibold text-foreground">
                           {txn.quantity}
+                        </td>
+                        <td className="px-5 py-4 text-muted-foreground">
+                          {txn.employee_name ? (
+                            <span className="text-xs">
+                              <span className="font-mono bg-surface-alt px-1.5 py-0.5 rounded text-xs">
+                                {txn.employee_code || '-'}
+                              </span>{' '}
+                              {txn.employee_name}
+                            </span>
+                          ) : (
+                            <span className="text-xs">Unassigned</span>
+                          )}
                         </td>
                         <td className="px-5 py-4 text-muted-foreground">{txn.performer_name}</td>
                         <td className="px-5 py-4 text-muted-foreground text-sm">

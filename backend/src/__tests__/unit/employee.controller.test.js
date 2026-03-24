@@ -63,6 +63,65 @@ describe('employee.controller', () => {
     });
   });
 
+  describe('getIssuedMaterials', () => {
+    it('returns issued material summary and recent transactions', async () => {
+      prisma.employee.findUnique.mockResolvedValue(mockEmployee());
+      prisma.transaction.groupBy.mockResolvedValue([
+        {
+          materialId: 10,
+          type: 'issue',
+          _sum: { quantity: 12 },
+          _count: { id: 2 },
+          _max: { createdAt: new Date('2025-01-10') },
+        },
+      ]);
+      prisma.material.findMany.mockResolvedValue([
+        { id: 10, name: 'Gloves', sku: 'GLV-01', unit: 'pcs' },
+      ]);
+      prisma.transaction.findMany.mockResolvedValue([
+        {
+          id: 'txn-1',
+          type: 'issue',
+          quantity: 5,
+          createdAt: new Date('2025-01-10'),
+          notes: null,
+          material: { name: 'Gloves', sku: 'GLV-01', unit: 'pcs' },
+          department: { id: 10, name: 'Engineering', code: 'ENG' },
+          performer: { firstName: 'Alice', lastName: 'Admin' },
+        },
+      ]);
+
+      const { req, res, next } = mockReqResNext({}, { id: '1' });
+      await controller.getIssuedMaterials(req, res, next);
+
+      expect(res.json).toHaveBeenCalledWith(
+        expect.objectContaining({
+          employee: expect.objectContaining({ employee_code: 'EMP-1001' }),
+          issued_material_count: 1,
+          net_held_quantity: 12,
+          issued_materials: expect.arrayContaining([
+            expect.objectContaining({ material_sku: 'GLV-01', issued_quantity: 12 }),
+          ]),
+          recent_transactions: expect.arrayContaining([
+            expect.objectContaining({ id: 'txn-1', type: 'issue' }),
+          ]),
+        }),
+      );
+      expect(next).not.toHaveBeenCalled();
+    });
+
+    it('returns 404 when employee is not found', async () => {
+      prisma.employee.findUnique.mockResolvedValue(null);
+
+      const { req, res, next } = mockReqResNext({}, { id: '999' });
+      await controller.getIssuedMaterials(req, res, next);
+
+      expect(res.status).toHaveBeenCalledWith(404);
+      expect(res.json).toHaveBeenCalledWith({ error: 'Employee not found.' });
+      expect(next).not.toHaveBeenCalled();
+    });
+  });
+
   describe('create', () => {
     it('creates employee when department belongs to company', async () => {
       prisma.department.findUnique.mockResolvedValue({ id: 10, companyId: 1 });

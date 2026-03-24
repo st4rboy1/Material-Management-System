@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useSnackbar } from 'notistack';
-import { Plus, Search, SquarePen, Trash2, CheckCircle } from 'lucide-react';
+import { Plus, Search, SquarePen, Trash2, CheckCircle, Eye } from 'lucide-react';
 import api from '../../services/api';
 import PageHeader from '../../components/common/PageHeader';
 import SortableHeader from '../../components/common/SortableHeader';
@@ -75,6 +76,7 @@ const defaultForm: EmployeeForm = {
 };
 
 export default function EmployeeList() {
+  const navigate = useNavigate();
   const { hasRole } = useAuth();
   const { enqueueSnackbar } = useSnackbar();
   const { confirm, PasswordConfirmGate } = usePasswordConfirm();
@@ -342,6 +344,14 @@ export default function EmployeeList() {
                     )}
                   </td>
                   <td className="px-4 py-3 text-right">
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      onClick={() => navigate(`/employees/${employee.id}`)}
+                      title="View details"
+                    >
+                      <Eye className="size-4" />
+                    </Button>
                     {canEdit && !showArchived && (
                       <Button variant="ghost" size="icon-sm" onClick={() => openDialog(employee)}>
                         <SquarePen className="size-4" />

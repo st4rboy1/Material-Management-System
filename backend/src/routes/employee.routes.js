@@ -7,6 +7,13 @@ const validators = require('../middleware/validators');
 const validate = require('../middleware/validate');
 
 router.get('/', auth, validators.pagination, validate, employeeController.getAll);
+router.get(
+  '/:id/materials-issued',
+  auth,
+  validators.idParam,
+  validate,
+  employeeController.getIssuedMaterials,
+);
 router.get('/:id', auth, validators.idParam, validate, employeeController.getById);
 
 router.post(

@@ -18,6 +18,9 @@ interface IssuedMaterial {
   material_name: string | null;
   material_sku: string | null;
   unit: string | null;
+  employee_id?: number | null;
+  employee_name?: string | null;
+  employee_code?: string | null;
   issued_quantity: number;
   returned_quantity: number;
   net_quantity: number;
@@ -196,6 +199,9 @@ export default function CompanyDetail() {
                       <th className="text-left px-5 py-3 font-semibold text-muted-foreground">
                         SKU
                       </th>
+                      <th className="text-left px-5 py-3 font-semibold text-muted-foreground">
+                        Employee
+                      </th>
                       <th className="text-right px-5 py-3 font-semibold text-muted-foreground">
                         Issued
                       </th>
@@ -221,6 +227,18 @@ export default function CompanyDetail() {
                         </td>
                         <td className="px-5 py-4 text-muted-foreground">
                           {mat.material_sku || '—'}
+                        </td>
+                        <td className="px-5 py-4 text-muted-foreground">
+                          {mat.employee_name ? (
+                            <span className="text-xs">
+                              <span className="font-mono bg-surface-alt px-1.5 py-0.5 rounded text-xs">
+                                {mat.employee_code || '-'}
+                              </span>{' '}
+                              {mat.employee_name}
+                            </span>
+                          ) : (
+                            <span className="text-xs">Unassigned</span>
+                          )}
                         </td>
                         <td className="px-5 py-4 text-right">
                           {mat.issued_quantity} {mat.unit || ''}

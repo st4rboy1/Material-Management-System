@@ -55,10 +55,16 @@ export default function DepartmentList() {
   const [companies, setCompanies] = useState<CompanyOption[]>([]);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editItem, setEditItem] = useState<Department | null>(null);
-  const [form, setForm] = useState<DeptForm>({ name: '', code: '', company_id: '', description: '' });
+  const [form, setForm] = useState<DeptForm>({
+    name: '',
+    code: '',
+    company_id: '',
+    description: '',
+  });
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const [showArchived, setShowArchived] = useState(false);
   const [search, setSearch] = useState('');
+  const [companyFilter, setCompanyFilter] = useState('');
   const [sortBy, setSortBy] = useState('name');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
@@ -81,7 +87,13 @@ export default function DepartmentList() {
     setLoading(true);
     try {
       const res = await api.get('/departments', {
-        params: { limit: 200, show_archived: showArchived ? 'true' : undefined },
+        params: {
+          limit: 200,
+          show_archived: showArchived ? 'true' : undefined,
+          company_id: companyFilter || undefined,
+          sort_by: sortBy,
+          sort_order: sortDir,
+        },
       });
       setDepartments(res.data.data || res.data);
     } catch {
@@ -93,7 +105,7 @@ export default function DepartmentList() {
 
   useEffect(() => {
     fetchDepartments();
-  }, [showArchived]);
+  }, [showArchived, companyFilter, sortBy, sortDir]);
 
   useEffect(() => {
     api
@@ -113,13 +125,8 @@ export default function DepartmentList() {
           (d.description && d.description.toLowerCase().includes(q)),
       );
     }
-    return [...result].sort((a, b) => {
-      const aVal = (a as any)[sortBy] ?? '';
-      const bVal = (b as any)[sortBy] ?? '';
-      const cmp = typeof aVal === 'number' ? aVal - bVal : String(aVal).localeCompare(String(bVal));
-      return sortDir === 'asc' ? cmp : -cmp;
-    });
-  }, [departments, search, sortBy, sortDir]);
+    return result;
+  }, [departments, search]);
 
   const openDialog = (item: Department | null = null) => {
     setEditItem(item);
@@ -235,6 +242,22 @@ export default function DepartmentList() {
               className="pl-9"
             />
           </div>
+          <div className="min-w-[220px]">
+            <Label htmlFor="department-company-filter">Company</Label>
+            <select
+              id="department-company-filter"
+              value={companyFilter}
+              onChange={(e) => setCompanyFilter(e.target.value)}
+              className="w-full h-10 px-3 rounded-md border border-input bg-background text-sm"
+            >
+              <option value="">All Companies</option>
+              {companies.map((company) => (
+                <option key={company.id} value={company.id}>
+                  {company.name} ({company.code})
+                </option>
+              ))}
+            </select>
+          </div>
           <Button
             variant={showArchived ? 'secondary' : 'outline'}
             size="sm"
@@ -288,7 +311,13 @@ export default function DepartmentList() {
                 sortDir={sortDir}
                 onSort={handleSort}
               />
-              <th className="text-left px-4 py-3 font-semibold">Company</th>
+              <SortableHeader
+                label="Company"
+                field="company_name"
+                sortBy={sortBy}
+                sortDir={sortDir}
+                onSort={handleSort}
+              />
               <th className="text-left px-4 py-3 font-semibold">Description</th>
               <SortableHeader
                 label="Issues"

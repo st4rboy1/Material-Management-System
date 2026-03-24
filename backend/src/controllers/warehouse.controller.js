@@ -164,10 +164,8 @@ exports.getMaterials = async (req, res, next) => {
     });
     if (!wh) return res.status(404).json({ error: 'Warehouse not found.' });
 
-    const targetWarehouseIds =
-      wh.warehouseType === 'building'
-        ? [wh.id, ...(wh.subWarehouses || []).map((sw) => sw.id)]
-        : [wh.id];
+    const descendantIds = await getDescendantWarehouseIds(wh.id, true);
+    const targetWarehouseIds = [wh.id, ...descendantIds];
 
     const materials = await prisma.material.findMany({
       where: { warehouseId: { in: targetWarehouseIds }, isActive: true },
@@ -232,6 +230,9 @@ exports.create = async (req, res, next) => {
       if (!parent) {
         return res.status(400).json({ error: 'Parent warehouse not found.' });
       }
+      if (parent.warehouseType !== 'building') {
+        return res.status(400).json({ error: 'Parent must be a building (not a sub-room).' });
+      }
     }
 
     const warehouse = await prisma.warehouse.create({
@@ -240,10 +241,10 @@ exports.create = async (req, res, next) => {
         code,
         warehouseType,
         parentWarehouseId,
-        address: parentWarehouseId ? parent?.address || null : address || null,
-        city: parentWarehouseId ? parent?.city || null : city || null,
-        state: parentWarehouseId ? parent?.state || null : state || null,
-        country: parentWarehouseId ? parent?.country || 'Philippines' : country || 'Philippines',
+        address: parentWarehouseId ? parent?.address || null : address || null, // Use parent's address if available
+        city: parentWarehouseId ? parent?.city || null : city || null, // Use parent's city if available
+        state: parentWarehouseId ? parent?.state || null : state || null, // Use parent's state if available
+        country: parentWarehouseId ? parent?.country || 'Philippines' : country || 'Philippines', // Use parent's country if available
         capacity,
       },
     });
@@ -293,7 +294,6 @@ exports.update = async (req, res, next) => {
 
     if (Object.keys(data).length === 0)
       return res.status(400).json({ error: 'No fields to update.' });
-
     const nextParentWarehouseId =
       data.parentWarehouseId !== undefined ? data.parentWarehouseId : existing.parentWarehouseId;
 
@@ -301,6 +301,9 @@ exports.update = async (req, res, next) => {
     if (nextParentWarehouseId) {
       parent = await prisma.warehouse.findUnique({ where: { id: nextParentWarehouseId } });
       if (!parent) return res.status(400).json({ error: 'Parent warehouse not found.' });
+      if (parent.warehouseType !== 'building') {
+        return res.status(400).json({ error: 'Parent must be a building (not a sub-room).' });
+      }
 
       const descendantIds = await getDescendantWarehouseIds(warehouseId, false);
       if (descendantIds.includes(nextParentWarehouseId)) {

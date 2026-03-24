@@ -27,7 +27,7 @@ const mockCompany = (overrides = {}) => ({
   isActive: true,
   createdAt: new Date('2025-01-01'),
   updatedAt: new Date('2025-01-01'),
-  _count: { departments: 2, users: 10 },
+  _count: { departments: 2, employees: 10 },
   departments: [
     { id: 1, name: 'Engineering', code: 'ENG' },
     { id: 2, name: 'Operations', code: 'OPS' },
