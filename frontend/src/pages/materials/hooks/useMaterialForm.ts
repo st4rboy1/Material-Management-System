@@ -46,6 +46,15 @@ export function getUnitPriceStep(unit: string): { step: string; hint: string } {
   return { step: '0.01', hint: 'Unit price' };
 }
 
+export interface WarehouseStock {
+  warehouse_id: number;
+  quantity: number;
+  minimum_stock: number;
+  maximum_stock: number | null;
+  reorder_point: number | null;
+  warehouse_location: string;
+}
+
 export interface MaterialFormState {
   name: string;
   description: string;
@@ -53,17 +62,12 @@ export interface MaterialFormState {
   barcode: string;
   category_id: string | number;
   supplier_id: string | number;
-  warehouse_id: string | number;
-  quantity: number;
   unit: string;
   unit_price: number;
-  minimum_stock: number;
-  maximum_stock: string | number;
-  reorder_point: string | number;
-  warehouse_location: string;
   image_url: string;
   purchase_unit: string;
   conversion_factor: string | number;
+  warehouse_stocks: WarehouseStock[];
 }
 
 export interface LookupItem {
@@ -83,17 +87,12 @@ export function useMaterialForm(id?: number | null, onSaved?: () => void) {
     barcode: '',
     category_id: '',
     supplier_id: '',
-    warehouse_id: '',
-    quantity: 0,
     unit: 'pcs',
     unit_price: 0,
-    minimum_stock: 0,
-    maximum_stock: '',
-    reorder_point: '',
-    warehouse_location: '',
     image_url: '',
     purchase_unit: '',
     conversion_factor: '',
+    warehouse_stocks: [],
   });
   const [categories, setCategories] = useState<LookupItem[]>([]);
   const [suppliers, setSuppliers] = useState<LookupItem[]>([]);
@@ -110,7 +109,11 @@ export function useMaterialForm(id?: number | null, onSaved?: () => void) {
         if (!active) return;
         setCategories(catRes.data);
         setSuppliers(supRes.data.data || supRes.data);
-        setWarehouses(whRes.data);
+        // Filter warehouses: only show sub-warehouses (exclude parent buildings with no parent_warehouse_id)
+        const subWarehouses = whRes.data.filter(
+          (w: any) => w.parent_warehouse_id !== null || w.warehouse_type === 'subwarehouse',
+        );
+        setWarehouses(subWarehouses);
       })
       .catch(() => {
         if (!active) return;
@@ -130,20 +133,15 @@ export function useMaterialForm(id?: number | null, onSaved?: () => void) {
             barcode: m.barcode || '',
             category_id: m.category_id || '',
             supplier_id: m.supplier_id || '',
-            warehouse_id: m.warehouse_id || '',
-            quantity: m.quantity || 0,
             unit: m.unit || 'pcs',
             unit_price: m.unit_price || 0,
-            minimum_stock: m.minimum_stock || 0,
-            maximum_stock: m.maximum_stock || '',
-            reorder_point: m.reorder_point || '',
-            warehouse_location: m.warehouse_location || '',
             image_url: m.image_url || '',
             purchase_unit: m.purchase_unit || '',
             conversion_factor:
               m.conversion_factor !== null && m.conversion_factor !== undefined
                 ? m.conversion_factor
                 : '',
+            warehouse_stocks: m.stocks || [],
           });
         })
         .catch(() => {
@@ -170,20 +168,43 @@ export function useMaterialForm(id?: number | null, onSaved?: () => void) {
       if (field === 'barcode') barcodeManuallyEdited.current = true;
       if (field === 'sku' && !barcodeManuallyEdited.current) {
         setForm((prev) => ({ ...prev, sku: e.target.value, barcode: e.target.value }));
-      } else if (field === 'warehouse_id') {
-        // Auto-prefix location with warehouse code when warehouse changes
-        const selectedWarehouse = warehouses.find((w) => w.id === parseInt(e.target.value));
-        const warehouseCode = selectedWarehouse?.code || '';
-        const locationPrefix = warehouseCode ? `${warehouseCode}-` : '';
-        setForm((prev) => ({
-          ...prev,
-          warehouse_id: e.target.value,
-          warehouse_location: locationPrefix,
-        }));
       } else {
         setForm({ ...form, [field]: e.target.value });
       }
     };
+
+  const handleAddWarehouseStock = (warehouseId: number) => {
+    setForm((prev) => ({
+      ...prev,
+      warehouse_stocks: [
+        ...prev.warehouse_stocks,
+        {
+          warehouse_id: warehouseId,
+          quantity: 0,
+          minimum_stock: 0,
+          maximum_stock: null,
+          reorder_point: null,
+          warehouse_location: '',
+        },
+      ],
+    }));
+  };
+
+  const handleRemoveWarehouseStock = (index: number) => {
+    setForm((prev) => ({
+      ...prev,
+      warehouse_stocks: prev.warehouse_stocks.filter((_, i) => i !== index),
+    }));
+  };
+
+  const handleWarehouseStockChange = (index: number, field: keyof WarehouseStock, value: any) => {
+    setForm((prev) => ({
+      ...prev,
+      warehouse_stocks: prev.warehouse_stocks.map((stock, i) =>
+        i === index ? { ...stock, [field]: value } : stock,
+      ),
+    }));
+  };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -191,8 +212,8 @@ export function useMaterialForm(id?: number | null, onSaved?: () => void) {
     setLoading(true);
     try {
       const data: Record<string, unknown> = { ...form };
-      // Remove quantity from update payload - quantity should only be changed via Transactions
-      if (isEdit) delete data.quantity;
+      // For edit mode, exclude warehouse_stocks (stock updates via separate endpoint)
+      if (isEdit) delete data.warehouse_stocks;
       Object.keys(data).forEach((k) => {
         if (data[k] === '') data[k] = null;
       });
@@ -236,6 +257,9 @@ export function useMaterialForm(id?: number | null, onSaved?: () => void) {
     warehouses,
     barcodeManuallyEdited,
     handleChange,
+    handleAddWarehouseStock,
+    handleRemoveWarehouseStock,
+    handleWarehouseStockChange,
     handleSubmit,
     resetBarcode,
     confirm,

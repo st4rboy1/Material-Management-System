@@ -3,12 +3,10 @@ import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { UNITS, getUnitPriceStep } from '../hooks/useMaterialForm';
-import type { MaterialFormState, LookupItem } from '../hooks/useMaterialForm';
+import type { MaterialFormState } from '../hooks/useMaterialForm';
 
 interface MaterialStockPricingProps {
   form: MaterialFormState;
-  isEdit: boolean;
-  warehouses: LookupItem[];
   handleChange: (
     field: keyof MaterialFormState,
   ) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => void;
@@ -18,8 +16,6 @@ interface MaterialStockPricingProps {
 
 export default function MaterialStockPricing({
   form,
-  isEdit,
-  warehouses,
   handleChange,
   selectClass,
   labelClass,
@@ -29,7 +25,7 @@ export default function MaterialStockPricing({
       {/* Stock & Pricing */}
       <div>
         <h3 className="text-base font-semibold mb-3">Stock & Pricing</h3>
-        <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
           <div>
             <Label className={labelClass}>Unit</Label>
             <select value={form.unit} onChange={handleChange('unit')} className={selectClass}>
@@ -41,17 +37,6 @@ export default function MaterialStockPricing({
             </select>
           </div>
           <div>
-            <Label className={labelClass}>Quantity {isEdit ? '(View Only)' : ''}</Label>
-            <Input
-              type="number"
-              min={0}
-              value={form.quantity}
-              onChange={handleChange('quantity')}
-              disabled={isEdit}
-              className={cn(isEdit && 'opacity-60 cursor-not-allowed')}
-            />
-          </div>
-          <div>
             <Label className={labelClass}>Unit Price (₱)</Label>
             <Input
               type="number"
@@ -60,33 +45,6 @@ export default function MaterialStockPricing({
               value={form.unit_price}
               onChange={handleChange('unit_price')}
               title={getUnitPriceStep(form.unit).hint}
-            />
-          </div>
-          <div>
-            <Label className={labelClass}>Min Stock</Label>
-            <Input
-              type="number"
-              min={0}
-              value={form.minimum_stock}
-              onChange={handleChange('minimum_stock')}
-            />
-          </div>
-          <div>
-            <Label className={labelClass}>Max Stock</Label>
-            <Input
-              type="number"
-              min={0}
-              value={form.maximum_stock}
-              onChange={handleChange('maximum_stock')}
-            />
-          </div>
-          <div>
-            <Label className={labelClass}>Reorder Point</Label>
-            <Input
-              type="number"
-              min={0}
-              value={form.reorder_point}
-              onChange={handleChange('reorder_point')}
             />
           </div>
         </div>
@@ -145,62 +103,46 @@ export default function MaterialStockPricing({
               ) : null}
             </div>
           </div>
+
+          {/* Examples Section */}
+          <div className="mt-3 p-3 rounded-lg border border-info-200 dark:border-info-500/30 bg-info-50 dark:bg-info-500/10">
+            <p className="text-xs font-semibold text-info-900 dark:text-info-200 mb-2">
+              📋 Real-world Examples
+            </p>
+            <div className="space-y-1 text-xs text-info-800 dark:text-info-300">
+              <div>
+                <strong>Example 1:</strong> You store semiconductor components in pieces but your
+                supplier sells in reels.
+                <br />→ Purchase Unit:{' '}
+                <code className="bg-info-100 dark:bg-info-500/20 px-1 rounded">reels</code>,
+                Conversion Factor:{' '}
+                <code className="bg-info-100 dark:bg-info-500/20 px-1 rounded">500</code> (1 reel =
+                500 pcs)
+              </div>
+              <div className="mt-1">
+                <strong>Example 2:</strong> You stock paint in liters but normally order in buckets.
+                <br />→ Purchase Unit:{' '}
+                <code className="bg-info-100 dark:bg-info-500/20 px-1 rounded">buckets</code>,
+                Conversion Factor:{' '}
+                <code className="bg-info-100 dark:bg-info-500/20 px-1 rounded">20</code> (1 bucket =
+                20 liters)
+              </div>
+            </div>
+          </div>
         </div>
-        {isEdit && (
-          <p className="text-xs text-warning-600 dark:text-warning-400 mt-2 p-2 bg-warning-50 dark:bg-warning-500/10 border border-warning-200 dark:border-warning-500/30 rounded">
-            Quantity is locked. To adjust stock, use Transactions (Purchase, Issue, Return, or
-            Transfer).
-          </p>
-        )}
-        {!isEdit && (
-          <p className="text-xs text-muted-foreground mt-2">
-            {getUnitPriceStep(form.unit).hint} | To adjust stock quantity later, use Transactions
-            (Purchase, Issue, Return, or Transfer).
-          </p>
-        )}
       </div>
 
       <hr className="border-border" />
 
-      {/* Location */}
+      {/* Image & Media */}
       <div>
-        <h3 className="text-base font-semibold mb-3">
-          Location{' '}
-          {form.warehouse_id &&
-            `in ${warehouses.find((w) => w.id === Number(form.warehouse_id))?.name || 'Warehouse'}`}
-        </h3>
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
-          <div className="md:col-span-4">
-            <Label className={labelClass}>Warehouse Location</Label>
-            <div className="relative">
-              <Input
-                value={form.warehouse_location}
-                onChange={handleChange('warehouse_location')}
-                placeholder={
-                  form.warehouse_id
-                    ? `${warehouses.find((w) => w.id === Number(form.warehouse_id))?.code || 'Code'}-A-01-01`
-                    : 'Select warehouse first'
-                }
-                disabled={!form.warehouse_id}
-                className={cn(!form.warehouse_id && 'opacity-50 cursor-not-allowed')}
-              />
-            </div>
-            {form.warehouse_id && (
-              <p className="text-xs text-muted-foreground mt-1">
-                Format: {warehouses.find((w) => w.id === Number(form.warehouse_id))?.code}
-                -A-01-01 (auto-prefixed with warehouse code)
-              </p>
-            )}
-          </div>
-          <div className="md:col-span-8">
+        <h3 className="text-base font-semibold mb-3">Image & Media</h3>
+        <div className="grid grid-cols-1 gap-4">
+          <div>
             <Label className={labelClass}>Image URL</Label>
             <Input value={form.image_url} onChange={handleChange('image_url')} />
           </div>
         </div>
-        <p className="text-xs text-muted-foreground mt-2">
-          Location is auto-prefixed with warehouse code (e.g., JPZ-A-01-01 for J-PLAZA). Just enter
-          the location suffix (A-01-01).
-        </p>
       </div>
     </>
   );

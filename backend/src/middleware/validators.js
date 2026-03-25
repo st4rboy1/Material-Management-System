@@ -40,39 +40,84 @@ const validators = {
       .isLength({ min: 1, max: 200 })
       .withMessage('Material name required (max 200 chars)'),
     body('sku').trim().isLength({ min: 1, max: 100 }).withMessage('SKU required'),
+    body('barcode').optional().trim().isLength({ max: 100 }).withMessage('Barcode max 100 chars'),
+    body('description').optional().trim(),
+    body('image_url')
+      .optional({ checkFalsy: true })
+      .trim()
+      .isURL()
+      .withMessage('Image URL must be a valid URL'),
     body('unit').trim().notEmpty().withMessage('Unit required'),
-    body('quantity').optional().isFloat({ min: 0 }).withMessage('Quantity must be >= 0'),
     body('unit_price').optional().isFloat({ min: 0 }).withMessage('Price must be >= 0'),
-    body('minimum_stock').optional().isFloat({ min: 0 }).withMessage('Minimum stock must be >= 0'),
     body('category_id').optional().isInt().withMessage('Valid category ID required'),
     body('supplier_id').optional().isInt().withMessage('Valid supplier ID required'),
-    body('warehouse_id').isInt().withMessage('Warehouse ID required'),
     body('purchase_unit').optional({ checkFalsy: true }).trim().isLength({ max: 50 }),
     body('conversion_factor')
       .optional({ checkFalsy: true })
       .isFloat({ gt: 0 })
       .withMessage('Conversion factor must be greater than 0'),
+    // warehouse_stocks is an array of [{warehouse_id, quantity, minimum_stock, maximum_stock, reorder_point, warehouse_location}]
+    body('warehouse_stocks').optional().isArray().withMessage('warehouse_stocks must be an array'),
+    body('warehouse_stocks.*.warehouse_id')
+      .optional()
+      .isInt()
+      .withMessage('Each warehouse_stock warehouse_id must be valid'),
+    body('warehouse_stocks.*.quantity')
+      .optional()
+      .isFloat({ min: 0 })
+      .withMessage('Each warehouse_stock quantity must be >= 0'),
+    body('warehouse_stocks.*.minimum_stock')
+      .optional()
+      .isFloat({ min: 0 })
+      .withMessage('Each warehouse_stock minimum_stock must be >= 0'),
+    body('warehouse_stocks.*.maximum_stock')
+      .optional()
+      .isFloat({ min: 0 })
+      .withMessage('Each warehouse_stock maximum_stock must be >= 0'),
+    body('warehouse_stocks.*.reorder_point')
+      .optional()
+      .isFloat({ min: 0 })
+      .withMessage('Each warehouse_stock reorder_point must be >= 0'),
+    body('warehouse_stocks.*.warehouse_location')
+      .optional()
+      .trim()
+      .isLength({ max: 200 })
+      .withMessage('warehouse_location max 200 chars'),
   ],
 
   updateMaterial: [
     param('id').isInt().withMessage('Valid material ID required'),
     body('name').optional().trim().isLength({ min: 1, max: 200 }),
+    body('sku').optional().trim().isLength({ min: 1, max: 100 }),
+    body('barcode').optional().trim().isLength({ max: 100 }),
+    body('description').optional().trim(),
+    body('image_url')
+      .optional({ checkFalsy: true })
+      .trim()
+      .isURL()
+      .withMessage('Image URL must be a valid URL'),
     body('unit').optional().trim().notEmpty(),
-    body('quantity').optional().isFloat({ min: 0 }),
     body('unit_price').optional().isFloat({ min: 0 }),
-    body('minimum_stock').optional().isFloat({ min: 0 }),
-    body('warehouse_id').optional().isInt().withMessage('Valid warehouse ID required'),
+    body('category_id').optional().isInt().withMessage('Valid category ID required'),
+    body('supplier_id').optional().isInt().withMessage('Valid supplier ID required'),
     body('purchase_unit').optional({ nullable: true }).trim().isLength({ max: 50 }),
     body('conversion_factor')
       .optional({ nullable: true })
       .isFloat({ gt: 0 })
       .withMessage('Conversion factor must be greater than 0'),
+    body('is_active').optional().isBoolean().withMessage('is_active must be boolean'),
   ],
 
   // Category validators
   createCategory: [
     body('name').trim().isLength({ min: 1, max: 100 }).withMessage('Category name required'),
     body('description').optional().trim(),
+    body('color').optional().trim(),
+    body('logo_url')
+      .optional({ checkFalsy: true })
+      .trim()
+      .isURL()
+      .withMessage('Logo URL must be a valid URL'),
     body('parent_id').optional().isInt(),
   ],
 
@@ -80,6 +125,12 @@ const validators = {
     param('id').isInt().withMessage('Valid category ID required'),
     body('name').optional().trim().isLength({ min: 1, max: 100 }),
     body('description').optional().trim(),
+    body('color').optional().trim(),
+    body('logo_url')
+      .optional({ checkFalsy: true })
+      .trim()
+      .isURL()
+      .withMessage('Logo URL must be a valid URL'),
     body('parent_id').optional().isInt(),
     body('is_active').optional().isBoolean(),
   ],

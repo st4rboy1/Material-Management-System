@@ -1,11 +1,21 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useSnackbar } from 'notistack';
-import { ArrowLeft, Building2, Factory, Package } from 'lucide-react';
+import { ArrowLeft, Building2, Factory, Package, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from '@/components/ui/dialog';
 import { formatDate } from '../../lib/date';
 import api from '../../services/api';
+import { usePasswordConfirm } from '../../hooks/usePasswordConfirm';
 
 interface CompanyDepartment {
   id: number;
@@ -47,12 +57,25 @@ interface CompanyDetails {
   issued_materials: IssuedMaterial[];
 }
 
+interface DeptForm {
+  name: string;
+  code: string;
+  description: string;
+}
+
 export default function CompanyDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { enqueueSnackbar } = useSnackbar();
+  const { confirm, PasswordConfirmGate } = usePasswordConfirm();
   const [company, setCompany] = useState<CompanyDetails | null>(null);
   const [loading, setLoading] = useState(true);
+  const [deptDialogOpen, setDeptDialogOpen] = useState(false);
+  const [deptForm, setDeptForm] = useState<DeptForm>({
+    name: '',
+    code: '',
+    description: '',
+  });
 
   useEffect(() => {
     if (!id) return;
@@ -66,6 +89,35 @@ export default function CompanyDetail() {
       })
       .finally(() => setLoading(false));
   }, [id, navigate, enqueueSnackbar]);
+
+  const handleAddDepartment = async () => {
+    if (!id) return;
+    if (!deptForm.name.trim() || !deptForm.code.trim()) {
+      enqueueSnackbar('Department name and code are required', { variant: 'warning' });
+      return;
+    }
+    if (!(await confirm())) return;
+
+    try {
+      await api.post('/departments', {
+        ...deptForm,
+        company_id: id,
+      });
+      enqueueSnackbar('Department created', { variant: 'success' });
+      setDeptDialogOpen(false);
+      setDeptForm({ name: '', code: '', description: '' });
+      // Refresh company details
+      api
+        .get(`/companies/${id}`)
+        .then((res) => setCompany(res.data.data || res.data))
+        .catch(() => enqueueSnackbar('Failed to refresh company', { variant: 'error' }));
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { error?: string } } };
+      enqueueSnackbar(e.response?.data?.error || 'Failed to create department', {
+        variant: 'error',
+      });
+    }
+  };
 
   if (loading) {
     return (
@@ -128,10 +180,19 @@ export default function CompanyDetail() {
           </div>
 
           <div className="bg-surface dark:bg-surface/50 border border-border rounded-lg overflow-hidden">
-            <div className="border-b border-border p-5 bg-muted/30 dark:bg-muted/10">
+            <div className="border-b border-border p-5 bg-muted/30 dark:bg-muted/10 flex items-center justify-between">
               <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
                 Departments ({company.departments.length})
               </h2>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setDeptDialogOpen(true)}
+                className="gap-2"
+              >
+                <Plus className="size-3.5" />
+                Add Department
+              </Button>
             </div>
 
             {company.departments.length === 0 ? (
@@ -342,6 +403,58 @@ export default function CompanyDetail() {
           </div>
         </div>
       </div>
+
+      {/* Add Department Dialog */}
+      <Dialog open={deptDialogOpen} onOpenChange={setDeptDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>New Department</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <Label>Name *</Label>
+              <Input
+                value={deptForm.name}
+                onChange={(e) => setDeptForm({ ...deptForm, name: e.target.value })}
+                placeholder="Department name"
+                className="mt-1"
+              />
+            </div>
+            <div>
+              <Label>Code *</Label>
+              <Input
+                value={deptForm.code}
+                onChange={(e) => setDeptForm({ ...deptForm, code: e.target.value })}
+                placeholder="Department code"
+                className="mt-1"
+              />
+            </div>
+            <div>
+              <Label>Description</Label>
+              <textarea
+                rows={3}
+                value={deptForm.description}
+                onChange={(e) => setDeptForm({ ...deptForm, description: e.target.value })}
+                placeholder="Optional description"
+                className="mt-1 w-full px-3 py-2 rounded-md border border-border bg-surface focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm resize-none"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDeptDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              onClick={handleAddDepartment}
+              disabled={!deptForm.name.trim() || !deptForm.code.trim()}
+            >
+              Create
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <PasswordConfirmGate />
     </div>
   );
 }

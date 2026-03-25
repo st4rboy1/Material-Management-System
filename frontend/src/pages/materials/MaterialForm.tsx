@@ -10,6 +10,7 @@ import {
 import { useMaterialForm } from './hooks/useMaterialForm';
 import MaterialBasicInfo from './components/MaterialBasicInfo';
 import MaterialStockPricing from './components/MaterialStockPricing';
+import MaterialWarehouseStocks from './components/MaterialWarehouseStocks';
 
 interface Props {
   id?: number | null;
@@ -28,6 +29,9 @@ export default function MaterialForm({ id, onClose, onSaved }: Props) {
     suppliers,
     warehouses,
     handleChange,
+    handleAddWarehouseStock,
+    handleRemoveWarehouseStock,
+    handleWarehouseStockChange,
     handleSubmit,
     resetBarcode,
     PasswordConfirmGate,
@@ -69,7 +73,6 @@ export default function MaterialForm({ id, onClose, onSaved }: Props) {
                 isEdit={isEdit}
                 categories={categories}
                 suppliers={suppliers}
-                warehouses={warehouses}
                 handleChange={handleChange}
                 resetBarcode={resetBarcode}
                 selectClass={selectClass}
@@ -78,10 +81,19 @@ export default function MaterialForm({ id, onClose, onSaved }: Props) {
 
               <hr className="border-border" />
 
-              <MaterialStockPricing
-                form={form}
+              <MaterialWarehouseStocks
+                warehouse_stocks={form.warehouse_stocks}
                 isEdit={isEdit}
                 warehouses={warehouses}
+                onAddWarehouseStock={handleAddWarehouseStock}
+                onRemoveWarehouseStock={handleRemoveWarehouseStock}
+                onWarehouseStockChange={handleWarehouseStockChange}
+              />
+
+              <hr className="border-border" />
+
+              <MaterialStockPricing
+                form={form}
                 handleChange={handleChange}
                 selectClass={selectClass}
                 labelClass={labelClass}

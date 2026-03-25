@@ -1,7 +1,16 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSnackbar } from 'notistack';
-import { Plus, SquarePen, Trash2, Search, Eye, CheckCircle } from 'lucide-react';
+import {
+  Plus,
+  SquarePen,
+  Trash2,
+  Search,
+  Eye,
+  CheckCircle,
+  ChevronDown,
+  ChevronRight,
+} from 'lucide-react';
 import SortableHeader from '../../components/common/SortableHeader';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
@@ -79,6 +88,7 @@ export default function WarehouseList() {
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   const [bulkDeleteConfirm, setBulkDeleteConfirm] = useState(false);
+  const [expandedParents, setExpandedParents] = useState<Set<number>>(new Set());
 
   const handleSort = (field: string) => {
     if (sortBy === field) setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
@@ -114,6 +124,43 @@ export default function WarehouseList() {
       ),
     [warehouses, editing],
   );
+
+  // Organize warehouses into hierarchy for display
+  const hierarchicalWarehouses = useMemo(() => {
+    const mapped: { warehouse: Warehouse; children: Warehouse[]; isParent: boolean }[] = [];
+    const childMap = new Map<number, Warehouse[]>();
+
+    // Group children by parent
+    for (const w of filtered) {
+      if (w.parent_warehouse_id !== null && w.parent_warehouse_id !== undefined) {
+        if (!childMap.has(w.parent_warehouse_id)) {
+          childMap.set(w.parent_warehouse_id, []);
+        }
+        childMap.get(w.parent_warehouse_id)!.push(w);
+      }
+    }
+
+    // Add parents and their children
+    for (const w of filtered) {
+      if (w.parent_warehouse_id === null || w.parent_warehouse_id === undefined) {
+        // This is a parent
+        const children = childMap.get(w.id) || [];
+        mapped.push({ warehouse: w, children, isParent: children.length > 0 });
+      }
+    }
+
+    // Add orphaned children (shouldn't happen, but just in case)
+    const includedIds = new Set(
+      mapped.flatMap((m) => [m.warehouse.id, ...m.children.map((c) => c.id)]),
+    );
+    for (const w of filtered) {
+      if (!includedIds.has(w.id)) {
+        mapped.push({ warehouse: w, children: [], isParent: false });
+      }
+    }
+
+    return mapped;
+  }, [filtered]);
 
   const applyParentLocation = (nextParentId: string, prev: WarehouseForm): WarehouseForm => {
     if (!nextParentId) return prev;
@@ -340,98 +387,232 @@ export default function WarehouseList() {
           <tbody>
             {loading && <TableSkeleton columns={7} />}
             {!loading &&
-              filtered.map((wh) => (
-                <tr
-                  key={wh.id}
-                  className={cn(
-                    'border-b border-border/50 hover:bg-surface-alt/50',
-                    selectedIds.has(wh.id) && 'bg-primary-50/50 dark:bg-primary-500/5',
-                  )}
-                >
-                  <td className="px-3 py-3">
-                    <input
-                      type="checkbox"
-                      className="rounded border-border cursor-pointer"
-                      checked={selectedIds.has(wh.id)}
-                      onChange={() => toggleOne(wh.id)}
-                    />
-                  </td>
-                  <td className="px-4 py-3 font-medium">{wh.name}</td>
-                  <td className="px-4 py-3">
-                    <span className="px-2 py-0.5 rounded border border-border text-xs">
-                      {wh.code}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="text-xs">
-                      <Badge variant={wh.warehouse_type === 'subwarehouse' ? 'warning' : 'default'}>
-                        {wh.warehouse_type === 'subwarehouse' ? 'Sub-room' : 'Building'}
-                      </Badge>
-                      {wh.parent_warehouse_name && (
-                        <p className="text-muted-foreground mt-1">{wh.parent_warehouse_name}</p>
-                      )}
-                    </div>
-                  </td>
-                  <td className="px-4 py-3">
-                    {[wh.city, wh.state, wh.country].filter(Boolean).join(', ') || '\u2014'}
-                  </td>
-                  <td className="px-4 py-3">
-                    {wh.is_active ? (
-                      <Badge variant="success">Active</Badge>
-                    ) : (
-                      <Badge variant="secondary">Inactive</Badge>
+              hierarchicalWarehouses.flatMap(({ warehouse: wh, children, isParent }) => {
+                const rows = [
+                  // Parent row or standalone warehouse
+                  <tr
+                    key={`parent-${wh.id}`}
+                    className={cn(
+                      'border-b border-border/50 hover:bg-surface-alt/50',
+                      selectedIds.has(wh.id) && 'bg-primary-50/50 dark:bg-primary-500/5',
+                      isParent && 'bg-surface-alt/30 dark:bg-surface-alt/20 font-medium',
                     )}
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    <div className="flex items-center justify-end gap-1">
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        onClick={() => navigate(`/warehouses/${wh.id}`)}
-                        title="View"
-                      >
-                        <Eye className="size-4" />
-                      </Button>
-                      {canEdit && !showArchived && (
+                  >
+                    <td className="px-3 py-3">
+                      <input
+                        type="checkbox"
+                        className="rounded border-border cursor-pointer"
+                        checked={selectedIds.has(wh.id)}
+                        onChange={() => toggleOne(wh.id)}
+                      />
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-2">
+                        {isParent && (
+                          <button
+                            className="p-0.5 hover:bg-surface rounded transition-colors"
+                            onClick={() => {
+                              setExpandedParents((prev) => {
+                                const next = new Set(prev);
+                                if (next.has(wh.id)) {
+                                  next.delete(wh.id);
+                                } else {
+                                  next.add(wh.id);
+                                }
+                                return next;
+                              });
+                            }}
+                            title={expandedParents.has(wh.id) ? 'Collapse' : 'Expand'}
+                          >
+                            {expandedParents.has(wh.id) ? (
+                              <ChevronDown className="size-4" />
+                            ) : (
+                              <ChevronRight className="size-4" />
+                            )}
+                          </button>
+                        )}
+                        {!isParent && <span className="w-6" />}
+                        <span>{wh.name}</span>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className="px-2 py-0.5 rounded border border-border text-xs">
+                        {wh.code}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="text-xs">
+                        <Badge
+                          variant={wh.warehouse_type === 'subwarehouse' ? 'warning' : 'default'}
+                        >
+                          {wh.warehouse_type === 'subwarehouse' ? 'Sub-room' : 'Building'}
+                        </Badge>
+                        {wh.parent_warehouse_name && (
+                          <p className="text-muted-foreground mt-1">{wh.parent_warehouse_name}</p>
+                        )}
+                      </div>
+                    </td>
+                    <td className="px-4 py-3">
+                      {[wh.city, wh.state, wh.country].filter(Boolean).join(', ') || '\u2014'}
+                    </td>
+                    <td className="px-4 py-3">
+                      {wh.is_active ? (
+                        <Badge variant="success">Active</Badge>
+                      ) : (
+                        <Badge variant="secondary">Inactive</Badge>
+                      )}
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <div className="flex items-center justify-end gap-1">
                         <Button
                           variant="ghost"
                           size="icon-sm"
-                          onClick={() => handleOpen(wh)}
-                          title="Edit"
+                          onClick={() => navigate(`/warehouses/${wh.id}`)}
+                          title="View"
                         >
-                          <SquarePen className="size-4" />
+                          <Eye className="size-4" />
                         </Button>
-                      )}
-                      {selectedIds.size === 0 && canEdit && !showArchived && (
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          onClick={() => setDeleteTarget(wh)}
-                          title="Delete"
-                          className="text-error-500"
-                        >
-                          <Trash2 className="size-4" />
-                        </Button>
-                      )}
-                      {selectedIds.size === 0 &&
-                        canEdit &&
-                        showArchived &&
-                        wh.is_active === false && (
+                        {canEdit && !showArchived && (
                           <Button
                             variant="ghost"
                             size="icon-sm"
-                            onClick={() => handleRestore(wh.id)}
-                            title="Restore"
-                            className="text-success-500"
+                            onClick={() => handleOpen(wh)}
+                            title="Edit"
                           >
-                            <CheckCircle className="size-4" />
+                            <SquarePen className="size-4" />
                           </Button>
                         )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            {!loading && filtered.length === 0 && (
+                        {selectedIds.size === 0 && canEdit && !showArchived && (
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            onClick={() => setDeleteTarget(wh)}
+                            title="Delete"
+                            className="text-error-500"
+                          >
+                            <Trash2 className="size-4" />
+                          </Button>
+                        )}
+                        {selectedIds.size === 0 &&
+                          canEdit &&
+                          showArchived &&
+                          wh.is_active === false && (
+                            <Button
+                              variant="ghost"
+                              size="icon-sm"
+                              onClick={() => handleRestore(wh.id)}
+                              title="Restore"
+                              className="text-success-500"
+                            >
+                              <CheckCircle className="size-4" />
+                            </Button>
+                          )}
+                      </div>
+                    </td>
+                  </tr>,
+                ];
+
+                // Add child warehouses when parent is expanded
+                if (isParent && expandedParents.has(wh.id)) {
+                  rows.push(
+                    ...children.map((child) => (
+                      <tr
+                        key={`child-${child.id}`}
+                        className={cn(
+                          'border-b border-border/50 hover:bg-surface-alt/50 bg-surface/50',
+                          selectedIds.has(child.id) && 'bg-primary-50/50 dark:bg-primary-500/5',
+                        )}
+                      >
+                        <td className="px-3 py-3">
+                          <input
+                            type="checkbox"
+                            className="rounded border-border cursor-pointer"
+                            checked={selectedIds.has(child.id)}
+                            onChange={() => toggleOne(child.id)}
+                          />
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="flex items-center gap-2 pl-6">
+                            <span className="text-muted-foreground">└</span>
+                            <span>{child.name}</span>
+                          </div>
+                        </td>
+                        <td className="px-4 py-3">
+                          <span className="px-2 py-0.5 rounded border border-border text-xs">
+                            {child.code}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="text-xs">
+                            <Badge variant="warning">Sub-room</Badge>
+                          </div>
+                        </td>
+                        <td className="px-4 py-3">
+                          {[child.city, child.state, child.country].filter(Boolean).join(', ') ||
+                            '\u2014'}
+                        </td>
+                        <td className="px-4 py-3">
+                          {child.is_active ? (
+                            <Badge variant="success">Active</Badge>
+                          ) : (
+                            <Badge variant="secondary">Inactive</Badge>
+                          )}
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          <div className="flex items-center justify-end gap-1">
+                            <Button
+                              variant="ghost"
+                              size="icon-sm"
+                              onClick={() => navigate(`/warehouses/${child.id}`)}
+                              title="View"
+                            >
+                              <Eye className="size-4" />
+                            </Button>
+                            {canEdit && !showArchived && (
+                              <Button
+                                variant="ghost"
+                                size="icon-sm"
+                                onClick={() => handleOpen(child)}
+                                title="Edit"
+                              >
+                                <SquarePen className="size-4" />
+                              </Button>
+                            )}
+                            {selectedIds.size === 0 && canEdit && !showArchived && (
+                              <Button
+                                variant="ghost"
+                                size="icon-sm"
+                                onClick={() => setDeleteTarget(child)}
+                                title="Delete"
+                                className="text-error-500"
+                              >
+                                <Trash2 className="size-4" />
+                              </Button>
+                            )}
+                            {selectedIds.size === 0 &&
+                              canEdit &&
+                              showArchived &&
+                              child.is_active === false && (
+                                <Button
+                                  variant="ghost"
+                                  size="icon-sm"
+                                  onClick={() => handleRestore(child.id)}
+                                  title="Restore"
+                                  className="text-success-500"
+                                >
+                                  <CheckCircle className="size-4" />
+                                </Button>
+                              )}
+                          </div>
+                        </td>
+                      </tr>
+                    )),
+                  );
+                }
+
+                return rows;
+              })}
+            {!loading && hierarchicalWarehouses.length === 0 && (
               <tr>
                 <td colSpan={7} className="px-4 py-8 text-center text-muted-foreground">
                   No warehouses found

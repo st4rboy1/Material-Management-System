@@ -33,11 +33,13 @@ interface Category {
   created_at?: string;
   updated_at?: string;
   parent_name?: string;
+  logo_url?: string;
 }
 interface CategoryForm {
   name: string;
   description: string;
   color: string;
+  logo_url: string;
 }
 
 export default function CategoryList() {
@@ -45,7 +47,12 @@ export default function CategoryList() {
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editItem, setEditItem] = useState<Category | null>(null);
-  const [form, setForm] = useState<CategoryForm>({ name: '', description: '', color: '' });
+  const [form, setForm] = useState<CategoryForm>({
+    name: '',
+    description: '',
+    color: '',
+    logo_url: '',
+  });
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const [showArchived, setShowArchived] = useState(false);
   const [search, setSearch] = useState('');
@@ -105,8 +112,13 @@ export default function CategoryList() {
     setEditItem(item);
     setForm(
       item
-        ? { name: item.name, description: item.description || '', color: item.color || '' }
-        : { name: '', description: '', color: '' },
+        ? {
+            name: item.name,
+            description: item.description || '',
+            color: item.color || '',
+            logo_url: item.logo_url || '',
+          }
+        : { name: '', description: '', color: '', logo_url: '' },
     );
     setDialogOpen(true);
   };
@@ -292,7 +304,15 @@ export default function CategoryList() {
                   </td>
                   <td className="px-4 py-3 font-medium">
                     <span className="inline-flex items-center gap-2">
-                      {cat.color && (
+                      {cat.logo_url && (
+                        <img
+                          src={cat.logo_url}
+                          alt={cat.name}
+                          className="h-6 w-6 rounded object-cover"
+                          onError={() => console.log('Logo failed to load')}
+                        />
+                      )}
+                      {cat.color && !cat.logo_url && (
                         <span
                           className="w-2.5 h-2.5 rounded-full shrink-0"
                           style={{ backgroundColor: cat.color }}
@@ -398,6 +418,27 @@ export default function CategoryList() {
                 onChange={(e) => setForm({ ...form, description: e.target.value })}
                 className="mt-1 w-full px-3 py-2 rounded-md border border-border bg-surface focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm resize-none"
               />
+            </div>
+            <div>
+              <Label>Logo URL</Label>
+              <Input
+                type="url"
+                placeholder="https://example.com/logo.png"
+                value={form.logo_url}
+                onChange={(e) => setForm({ ...form, logo_url: e.target.value })}
+                className="mt-1"
+              />
+              {form.logo_url && (
+                <div className="mt-2 flex items-center gap-2">
+                  <img
+                    src={form.logo_url}
+                    alt="Logo preview"
+                    className="h-10 w-10 rounded object-cover"
+                    onError={() => console.log('Logo failed to load')}
+                  />
+                  <span className="text-xs text-muted-foreground">Logo preview</span>
+                </div>
+              )}
             </div>
             <div>
               <Label>Color Badge</Label>

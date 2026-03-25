@@ -19,21 +19,36 @@ const mockMaterial = (overrides = {}) => ({
   barcode: 'BAR-001',
   categoryId: 1,
   supplierId: 1,
-  warehouseId: 1,
-  quantity: 100,
   unit: 'pcs',
   unitPrice: 9.99,
+  imageUrl: null,
+  purchaseUnit: null,
+  conversionFactor: null,
+  isActive: true,
+  createdAt: new Date('2025-01-01'),
+  updatedAt: new Date('2025-01-01'),
+  category: { id: 1, name: 'Electronics' },
+  supplier: { id: 1, name: 'Acme Corp' },
+  ...overrides,
+});
+
+const mockStock = (overrides = {}) => ({
+  id: 1,
+  materialId: 1,
+  warehouseId: 1,
+  quantity: 100,
   minimumStock: 10,
   maximumStock: 500,
   reorderPoint: 20,
   warehouseLocation: 'A1',
-  imageUrl: null,
-  isActive: true,
   createdAt: new Date('2025-01-01'),
   updatedAt: new Date('2025-01-01'),
-  category: { name: 'Electronics' },
-  supplier: { name: 'Acme Corp' },
-  warehouse: { name: 'Main Warehouse' },
+  material: mockMaterial(),
+  warehouse: {
+    id: 1,
+    name: 'Main Warehouse',
+    code: 'MAIN',
+  },
   ...overrides,
 });
 
@@ -43,29 +58,26 @@ describe('Material routes', () => {
     auditLog.mockResolvedValue(undefined);
     // Auth middleware always resolves a valid admin user
     prisma.user.findUnique.mockResolvedValue(mockUser());
-    prisma.warehouse.findUnique.mockResolvedValue({
-      id: 1,
-      name: 'J Plaza Room 101',
-      code: 'JPZ-RM101',
-      isActive: true,
-      warehouseType: 'subwarehouse',
-      parentWarehouseId: 10,
-    });
   });
 
   // ---------------------------------------------------------------------------
   // GET /api/materials
   // ---------------------------------------------------------------------------
   describe('GET /api/materials', () => {
-    it('returns 200 with paginated materials (authenticated)', async () => {
-      prisma.material.findMany.mockResolvedValue([mockMaterial()]);
-      prisma.material.count.mockResolvedValue(1);
+    it('returns 200 with paginated materials (stock-expanded rows)', async () => {
+      const stock = mockStock();
+      prisma.stock.findMany.mockResolvedValue([stock]);
 
       const res = await request(app).get('/api/materials').set(authHeader());
 
       expect(res.status).toBe(200);
       expect(res.body).toHaveProperty('data');
-      expect(res.body.data[0]).toMatchObject({ name: 'Test Material', sku: 'SKU-001' });
+      expect(res.body.data[0]).toMatchObject({
+        name: 'Test Material',
+        sku: 'SKU-001',
+        quantity: 100,
+        warehouse_name: 'Main Warehouse',
+      });
       expect(res.body.pagination).toMatchObject({ total: 1 });
     });
 
@@ -73,19 +85,43 @@ describe('Material routes', () => {
       const res = await request(app).get('/api/materials');
       expect(res.status).toBe(401);
     });
+
+    it('returns multiple rows for materials with multiple warehouses', async () => {
+      const stock1 = mockStock({ id: 1, warehouseId: 1, quantity: 100 });
+      const stock2 = mockStock({
+        id: 2,
+        materialId: 1,
+        warehouseId: 2,
+        quantity: 50,
+        warehouse: { id: 2, name: 'Secondary Warehouse', code: 'SEC' },
+      });
+      prisma.stock.findMany.mockResolvedValue([stock1, stock2]);
+
+      const res = await request(app).get('/api/materials').set(authHeader());
+
+      expect(res.status).toBe(200);
+      expect(res.body.data).toHaveLength(2);
+      expect(res.body.data[0].warehouse_id).toBe(1);
+      expect(res.body.data[1].warehouse_id).toBe(2);
+    });
   });
 
   // ---------------------------------------------------------------------------
   // GET /api/materials/:id
   // ---------------------------------------------------------------------------
   describe('GET /api/materials/:id', () => {
-    it('returns 200 with material data', async () => {
-      prisma.material.findUnique.mockResolvedValue(mockMaterial());
+    it('returns 200 with material and stocks array', async () => {
+      const stocks = [mockStock({ id: 1, warehouseId: 1 }), mockStock({ id: 2, warehouseId: 2 })];
+      const material = mockMaterial({ stock: stocks });
+      prisma.material.findUnique.mockResolvedValue(material);
 
       const res = await request(app).get('/api/materials/1').set(authHeader());
 
       expect(res.status).toBe(200);
       expect(res.body).toMatchObject({ id: 1, name: 'Test Material' });
+      expect(res.body.stocks).toHaveLength(2);
+      expect(res.body.stocks[0].warehouse_id).toBe(1);
+      expect(res.body.stocks[1].warehouse_id).toBe(2);
     });
 
     it('returns 404 when material does not exist', async () => {
@@ -101,17 +137,44 @@ describe('Material routes', () => {
   // POST /api/materials
   // ---------------------------------------------------------------------------
   describe('POST /api/materials', () => {
-    it('returns 201 on successful creation (admin)', async () => {
+    it('returns 201 on successful creation without warehouse_stocks', async () => {
       const created = mockMaterial();
       prisma.material.create.mockResolvedValue(created);
 
       const res = await request(app)
         .post('/api/materials')
         .set(authHeader())
-        .send({ name: 'Test Material', sku: 'SKU-001', unit: 'pcs', warehouse_id: 1 });
+        .send({ name: 'Test Material', sku: 'SKU-001', unit: 'pcs' });
 
       expect(res.status).toBe(201);
       expect(res.body).toHaveProperty('message', 'Material created.');
+      expect(res.body.material).toMatchObject({ id: 1, name: 'Test Material' });
+    });
+
+    it('returns 201 with warehouse_stocks array', async () => {
+      const created = mockMaterial();
+      const stocks = [
+        mockStock({ id: 1, warehouseId: 1, quantity: 100 }),
+        mockStock({ id: 2, warehouseId: 2, quantity: 50 }),
+      ];
+      prisma.material.create.mockResolvedValue(created);
+      prisma.stock.create.mockResolvedValueOnce(stocks[0]).mockResolvedValueOnce(stocks[1]);
+
+      const res = await request(app)
+        .post('/api/materials')
+        .set(authHeader())
+        .send({
+          name: 'Test Material',
+          sku: 'SKU-001',
+          unit: 'pcs',
+          warehouse_stocks: [
+            { warehouse_id: 1, quantity: 100, minimum_stock: 10 },
+            { warehouse_id: 2, quantity: 50, minimum_stock: 5 },
+          ],
+        });
+
+      expect(res.status).toBe(201);
+      expect(res.body.material.stocks).toHaveLength(2);
     });
 
     it('returns 401 without token', async () => {
@@ -139,9 +202,11 @@ describe('Material routes', () => {
   // PUT /api/materials/:id
   // ---------------------------------------------------------------------------
   describe('PUT /api/materials/:id', () => {
-    it('returns 200 on update', async () => {
-      prisma.material.findUnique.mockResolvedValue(mockMaterial());
-      prisma.material.update.mockResolvedValue(mockMaterial({ name: 'Updated' }));
+    it('returns 200 on update (only material fields)', async () => {
+      const existing = mockMaterial();
+      const updated = mockMaterial({ name: 'Updated' });
+      prisma.material.findUnique.mockResolvedValue(existing);
+      prisma.material.update.mockResolvedValue(updated);
 
       const res = await request(app)
         .put('/api/materials/1')
@@ -150,6 +215,7 @@ describe('Material routes', () => {
 
       expect(res.status).toBe(200);
       expect(res.body).toHaveProperty('message', 'Material updated.');
+      expect(res.body.material).toMatchObject({ name: 'Updated' });
     });
 
     it('returns 404 when material does not exist', async () => {
@@ -162,14 +228,36 @@ describe('Material routes', () => {
 
       expect(res.status).toBe(404);
     });
+
+    it('ignores warehouse/stock fields in update payload', async () => {
+      const existing = mockMaterial();
+      const updated = mockMaterial({ name: 'Updated' });
+      prisma.material.findUnique.mockResolvedValue(existing);
+      prisma.material.update.mockResolvedValue(updated);
+
+      const res = await request(app)
+        .put('/api/materials/1')
+        .set(authHeader())
+        .send({ name: 'Updated', quantity: 999, warehouse_id: 99 });
+
+      expect(res.status).toBe(200);
+      // Verify stock-related fields were NOT passed to update
+      expect(prisma.material.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.not.objectContaining({
+            quantity: expect.anything(),
+            warehouseId: expect.anything(),
+          }),
+        }),
+      );
+    });
   });
 
   // ---------------------------------------------------------------------------
-  // DELETE /api/materials/:id
+  // PATCH /api/materials/:id (archive)
   // ---------------------------------------------------------------------------
-  describe('DELETE /api/materials/:id', () => {
-    it('returns 200 on soft delete', async () => {
-      prisma.user.findUnique.mockResolvedValue(mockUser());
+  describe('PATCH /api/materials/:id', () => {
+    it('returns 200 on soft archive', async () => {
       prisma.material.update.mockResolvedValue({ id: 1, isActive: false });
 
       const res = await request(app).patch('/api/materials/1').set(authHeader());
@@ -182,6 +270,70 @@ describe('Material routes', () => {
       prisma.material.update.mockRejectedValue({ code: 'P2025' });
 
       const res = await request(app).patch('/api/materials/9999').set(authHeader());
+
+      expect(res.status).toBe(404);
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // GET /api/materials/low-stock
+  // ---------------------------------------------------------------------------
+  describe('GET /api/materials/low-stock', () => {
+    it('returns low-stock materials with merged stock+material data', async () => {
+      const lowStock = mockStock({ quantity: 5, minimumStock: 10 });
+      prisma.stock.findMany.mockResolvedValue([lowStock]);
+
+      const res = await request(app).get('/api/materials/low-stock').set(authHeader());
+
+      expect(res.status).toBe(200);
+      expect(res.body).toHaveLength(1);
+      expect(res.body[0]).toMatchObject({
+        id: 1,
+        name: 'Test Material',
+        sku: 'SKU-001',
+        quantity: 5,
+        warehouse_name: 'Main Warehouse',
+      });
+    });
+
+    it('filters materials with quantity <= minimum_stock', async () => {
+      const lowStock1 = mockStock({ id: 1, quantity: 5, minimumStock: 10 });
+      const lowStock2 = mockStock({ id: 2, quantity: 10, minimumStock: 10 });
+      const okStock = mockStock({ id: 3, quantity: 100, minimumStock: 10 });
+      prisma.stock.findMany.mockResolvedValue([lowStock1, lowStock2, okStock]);
+
+      const res = await request(app).get('/api/materials/low-stock').set(authHeader());
+
+      expect(res.status).toBe(200);
+      expect(res.body).toHaveLength(2); // Only lowStock1 and lowStock2
+    });
+
+    it('returns 401 without auth token', async () => {
+      const res = await request(app).get('/api/materials/low-stock');
+      expect(res.status).toBe(401);
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // GET /api/materials/barcode/:barcode
+  // ---------------------------------------------------------------------------
+  describe('GET /api/materials/barcode/:barcode', () => {
+    it('returns material by barcode with stocks', async () => {
+      const stocks = [mockStock({ id: 1, warehouseId: 1 }), mockStock({ id: 2, warehouseId: 2 })];
+      const material = mockMaterial({ barcode: 'BAR-123', stock: stocks });
+      prisma.material.findUnique.mockResolvedValue(material);
+
+      const res = await request(app).get('/api/materials/barcode/BAR-123').set(authHeader());
+
+      expect(res.status).toBe(200);
+      expect(res.body).toMatchObject({ barcode: 'BAR-123' });
+      expect(res.body.stocks).toHaveLength(2);
+    });
+
+    it('returns 404 when barcode not found', async () => {
+      prisma.material.findUnique.mockResolvedValue(null);
+
+      const res = await request(app).get('/api/materials/barcode/UNKNOWN').set(authHeader());
 
       expect(res.status).toBe(404);
     });

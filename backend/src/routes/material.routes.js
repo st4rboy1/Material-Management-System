@@ -11,7 +11,7 @@ const validate = require('../middleware/validate');
  * /api/materials:
  *   get:
  *     tags: [Materials]
- *     summary: Get all materials (paginated, searchable)
+ *     summary: Get all materials (returns one row per Stock record - material + warehouse combination)
  *     parameters:
  *       - in: query
  *         name: page
@@ -29,19 +29,16 @@ const validate = require('../middleware/validate');
  *         name: supplier_id
  *         schema: { type: integer }
  *       - in: query
- *         name: warehouse_id
- *         schema: { type: integer }
- *       - in: query
  *         name: low_stock
  *         schema: { type: boolean }
  *       - in: query
  *         name: sort_by
- *         schema: { type: string, enum: [name, sku, quantity, unit_price, created_at] }
+ *         schema: { type: string, enum: [name, sku, createdAt, updatedAt] }
  *       - in: query
  *         name: sort_order
  *         schema: { type: string, enum: [asc, desc] }
  *     responses:
- *       200: { description: Paginated material list }
+ *       200: { description: Paginated material + stock list }
  */
 router.get('/', auth, materialController.getAll);
 
@@ -91,7 +88,7 @@ router.get('/:id', auth, validators.idParam, validate, materialController.getByI
  * /api/materials:
  *   post:
  *     tags: [Materials]
- *     summary: Create material (Admin/Manager)
+ *     summary: Create material with optional warehouse stocks (Admin/Manager)
  *     requestBody:
  *       required: true
  *       content:
@@ -103,12 +100,23 @@ router.get('/:id', auth, validators.idParam, validate, materialController.getByI
  *               name: { type: string }
  *               sku: { type: string }
  *               unit: { type: string }
- *               quantity: { type: number }
  *               unit_price: { type: number }
  *               category_id: { type: integer }
  *               supplier_id: { type: integer }
+ *               warehouse_stocks:
+ *                 type: array
+ *                 description: Optional array of warehouse stock records
+ *                 items:
+ *                   type: object
+ *                   properties:
+ *                     warehouse_id: { type: integer }
+ *                     quantity: { type: number }
+ *                     minimum_stock: { type: number }
+ *                     maximum_stock: { type: number }
+ *                     reorder_point: { type: number }
+ *                     warehouse_location: { type: string }
  *     responses:
- *       201: { description: Material created }
+ *       201: { description: Material created with stocks }
  */
 router.post(
   '/',
@@ -124,11 +132,29 @@ router.post(
  * /api/materials/{id}:
  *   put:
  *     tags: [Materials]
- *     summary: Update material (Admin/Manager)
+ *     summary: Update material fields (Admin/Manager). For Stock updates, use separate stock endpoint.
  *     parameters:
  *       - in: path
  *         name: id
  *         required: true
+ *     requestBody:
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               name: { type: string }
+ *               description: { type: string }
+ *               sku: { type: string }
+ *               barcode: { type: string }
+ *               unit: { type: string }
+ *               unit_price: { type: number }
+ *               category_id: { type: integer }
+ *               supplier_id: { type: integer }
+ *               purchase_unit: { type: string }
+ *               conversion_factor: { type: number }
+ *               image_url: { type: string }
+ *               is_active: { type: boolean }
  *     responses:
  *       200: { description: Material updated }
  */

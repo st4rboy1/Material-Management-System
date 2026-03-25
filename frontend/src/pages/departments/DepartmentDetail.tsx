@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useSnackbar } from 'notistack';
-import { ArrowLeft, Edit2, Package, AlertCircle, Clock, Users } from 'lucide-react';
+import { ArrowLeft, Edit2, Package, AlertCircle, Clock, Users, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -72,6 +72,16 @@ interface CompanyOption {
   code: string;
 }
 
+interface EmployeeForm {
+  employee_code: string;
+  first_name: string;
+  last_name: string;
+  email: string;
+  phone: string;
+  department_id: string;
+  notes: string;
+}
+
 export default function DepartmentDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -83,6 +93,16 @@ export default function DepartmentDetail() {
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [editForm, setEditForm] = useState({ name: '', code: '', company_id: '', description: '' });
   const [editLoading, setEditLoading] = useState(false);
+  const [empDialogOpen, setEmpDialogOpen] = useState(false);
+  const [empForm, setEmpForm] = useState<EmployeeForm>({
+    employee_code: '',
+    first_name: '',
+    last_name: '',
+    email: '',
+    phone: '',
+    department_id: '',
+    notes: '',
+  });
 
   useEffect(() => {
     api
@@ -135,6 +155,46 @@ export default function DepartmentDetail() {
       });
     } finally {
       setEditLoading(false);
+    }
+  };
+
+  const handleAddEmployee = async () => {
+    if (!department) return;
+    if (!empForm.employee_code.trim() || !empForm.first_name.trim() || !empForm.last_name.trim()) {
+      enqueueSnackbar('Employee code, first name, and last name are required', {
+        variant: 'warning',
+      });
+      return;
+    }
+    if (!(await confirm())) return;
+
+    try {
+      await api.post('/employees', {
+        ...empForm,
+        company_id: String(department.company_id),
+        department_id: String(department.id),
+      });
+      enqueueSnackbar('Employee created', { variant: 'success' });
+      setEmpDialogOpen(false);
+      setEmpForm({
+        employee_code: '',
+        first_name: '',
+        last_name: '',
+        email: '',
+        phone: '',
+        department_id: '',
+        notes: '',
+      });
+      // Refresh department details
+      api
+        .get(`/departments/${id}/details`)
+        .then((res) => setDepartment(res.data.data || res.data))
+        .catch(() => enqueueSnackbar('Failed to refresh department', { variant: 'error' }));
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { error?: string } } };
+      enqueueSnackbar(e.response?.data?.error || 'Failed to create employee', {
+        variant: 'error',
+      });
     }
   };
 
@@ -314,10 +374,19 @@ export default function DepartmentDetail() {
 
           {/* Recent Transactions table */}
           <div className="bg-surface dark:bg-surface/50 border border-border rounded-lg overflow-hidden">
-            <div className="border-b border-border p-5 bg-muted/30 dark:bg-muted/10">
+            <div className="border-b border-border p-5 bg-muted/30 dark:bg-muted/10 flex items-center justify-between">
               <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
                 Employees ({department.employees?.length || 0})
               </h2>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setEmpDialogOpen(true)}
+                className="gap-2"
+              >
+                <Plus className="size-3.5" />
+                Add Employee
+              </Button>
             </div>
 
             {(department.employees?.length || 0) === 0 ? (
@@ -602,6 +671,88 @@ export default function DepartmentDetail() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Add Employee Dialog */}
+      <Dialog open={empDialogOpen} onOpenChange={setEmpDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>New Employee</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label>Employee Code *</Label>
+                <Input
+                  value={empForm.employee_code}
+                  onChange={(e) =>
+                    setEmpForm({ ...empForm, employee_code: e.target.value.toUpperCase() })
+                  }
+                  placeholder="e.g. EMP-1001"
+                  className="font-mono"
+                />
+              </div>
+              <div>
+                <Label>Phone</Label>
+                <Input
+                  value={empForm.phone}
+                  onChange={(e) => setEmpForm({ ...empForm, phone: e.target.value })}
+                  placeholder="Optional"
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label>First Name *</Label>
+                <Input
+                  value={empForm.first_name}
+                  onChange={(e) => setEmpForm({ ...empForm, first_name: e.target.value })}
+                />
+              </div>
+              <div>
+                <Label>Last Name *</Label>
+                <Input
+                  value={empForm.last_name}
+                  onChange={(e) => setEmpForm({ ...empForm, last_name: e.target.value })}
+                />
+              </div>
+            </div>
+            <div>
+              <Label>Email</Label>
+              <Input
+                type="email"
+                value={empForm.email}
+                onChange={(e) => setEmpForm({ ...empForm, email: e.target.value })}
+                placeholder="Optional"
+              />
+            </div>
+            <div>
+              <Label>Notes</Label>
+              <textarea
+                rows={3}
+                value={empForm.notes}
+                onChange={(e) => setEmpForm({ ...empForm, notes: e.target.value })}
+                className="w-full px-3 py-2 rounded-md border border-border bg-surface focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm resize-none"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEmpDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              onClick={handleAddEmployee}
+              disabled={
+                !empForm.employee_code.trim() ||
+                !empForm.first_name.trim() ||
+                !empForm.last_name.trim()
+              }
+            >
+              Create
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       <PasswordConfirmGate />
     </div>
   );
