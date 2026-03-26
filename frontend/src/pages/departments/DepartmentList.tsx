@@ -20,6 +20,7 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogDescription,
   DialogFooter,
 } from '@/components/ui/dialog';
 
@@ -438,6 +439,11 @@ export default function DepartmentList() {
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>{editItem ? 'Edit Department' : 'New Department'}</DialogTitle>
+            <DialogDescription>
+              {editItem
+                ? 'Update department information'
+                : 'Create a new department in your organization'}
+            </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div>

@@ -10,24 +10,28 @@ exports.materialsExcel = async (req, res, next) => {
       include: {
         category: { select: { name: true } },
         supplier: { select: { name: true } },
-        warehouse: { select: { name: true } },
+        stock: {
+          include: { warehouse: { select: { name: true } } },
+        },
       },
       orderBy: { name: 'asc' },
     });
 
-    const rows = materials.map((m) => ({
-      Name: m.name,
-      SKU: m.sku,
-      Barcode: m.barcode,
-      Category: m.category ? m.category.name : '',
-      Supplier: m.supplier ? m.supplier.name : '',
-      Warehouse: m.warehouse ? m.warehouse.name : '',
-      Quantity: Number(m.quantity),
-      Unit: m.unit,
-      'Unit Price': Number(m.unitPrice),
-      'Min Stock': Number(m.minimumStock),
-      Location: m.warehouseLocation || '',
-    }));
+    const rows = materials.flatMap((m) =>
+      m.stock.map((s) => ({
+        Name: m.name,
+        SKU: m.sku,
+        Barcode: m.barcode,
+        Category: m.category ? m.category.name : '',
+        Supplier: m.supplier ? m.supplier.name : '',
+        Warehouse: s.warehouse ? s.warehouse.name : '',
+        Quantity: Number(s.quantity),
+        Unit: m.unit,
+        'Unit Price': Number(m.unitPrice),
+        'Min Stock': Number(s.minimumStock),
+        Location: s.warehouseLocation || '',
+      })),
+    );
 
     const workbook = new ExcelJS.Workbook();
     const worksheet = workbook.addWorksheet('Materials');

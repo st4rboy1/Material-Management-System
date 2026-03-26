@@ -227,7 +227,8 @@ async function seed() {
     const dept = {};
     for (const d of await prisma.department.findMany()) dept[d.code] = d.id;
 
-    // ===== Materials =====
+    // ===== Materials (Deduplicated) =====
+    // Materials are now product definitions only - warehouse assignments are in Stock table
     const materials = [
       {
         name: 'Steel Sheet 4x8',
@@ -236,30 +237,8 @@ async function seed() {
         barcode: '1000000001',
         categoryId: cat['Raw Materials'],
         supplierId: sup['SUP-001'],
-        warehouseId: wh['WH-001'],
-        quantity: 250,
         unit: 'pcs',
         unitPrice: 45.0,
-        minimumStock: 50,
-        maximumStock: 500,
-        reorderPoint: 100,
-        warehouseLocation: 'A-01-01',
-      },
-      {
-        name: 'Steel Sheet 4x8',
-        description: 'Hot rolled steel sheet, 4ft x 8ft, 16 gauge',
-        sku: 'MAT-0001',
-        barcode: '1000000001',
-        categoryId: cat['Raw Materials'],
-        supplierId: sup['SUP-001'],
-        warehouseId: wh['WH-002'],
-        quantity: 150,
-        unit: 'pcs',
-        unitPrice: 45.0,
-        minimumStock: 30,
-        maximumStock: 300,
-        reorderPoint: 60,
-        warehouseLocation: 'B-03-01',
       },
       {
         name: 'Aluminum Rod 1"',
@@ -268,30 +247,8 @@ async function seed() {
         barcode: '1000000002',
         categoryId: cat['Raw Materials'],
         supplierId: sup['SUP-001'],
-        warehouseId: wh['WH-001'],
-        quantity: 180,
         unit: 'pcs',
         unitPrice: 12.5,
-        minimumStock: 30,
-        maximumStock: 300,
-        reorderPoint: 60,
-        warehouseLocation: 'A-01-02',
-      },
-      {
-        name: 'Aluminum Rod 1"',
-        description: 'Aluminum rod, 1 inch diameter, 6ft length',
-        sku: 'MAT-0002',
-        barcode: '1000000002',
-        categoryId: cat['Raw Materials'],
-        supplierId: sup['SUP-001'],
-        warehouseId: wh['WH-004'],
-        quantity: 75,
-        unit: 'pcs',
-        unitPrice: 12.5,
-        minimumStock: 20,
-        maximumStock: 200,
-        reorderPoint: 40,
-        warehouseLocation: 'D-03-01',
       },
       {
         name: 'Copper Wire 12AWG',
@@ -300,14 +257,8 @@ async function seed() {
         barcode: '1000000003',
         categoryId: cat['Raw Materials'],
         supplierId: sup['SUP-003'],
-        warehouseId: wh['WH-001'],
-        quantity: 45,
         unit: 'rolls',
         unitPrice: 89.0,
-        minimumStock: 20,
-        maximumStock: 100,
-        reorderPoint: 30,
-        warehouseLocation: 'A-02-01',
       },
       {
         name: 'Hydrochloric Acid 37%',
@@ -316,14 +267,8 @@ async function seed() {
         barcode: '1000000004',
         categoryId: cat['Chemicals'],
         supplierId: sup['SUP-002'],
-        warehouseId: wh['WH-003'],
-        quantity: 30,
         unit: 'bottles',
         unitPrice: 28.0,
-        minimumStock: 10,
-        maximumStock: 50,
-        reorderPoint: 15,
-        warehouseLocation: 'C-01-01',
       },
       {
         name: 'Isopropyl Alcohol 99%',
@@ -332,14 +277,8 @@ async function seed() {
         barcode: '1000000005',
         categoryId: cat['Chemicals'],
         supplierId: sup['SUP-002'],
-        warehouseId: wh['WH-003'],
-        quantity: 65,
         unit: 'gallons',
         unitPrice: 15.0,
-        minimumStock: 20,
-        maximumStock: 100,
-        reorderPoint: 30,
-        warehouseLocation: 'C-01-02',
       },
       {
         name: 'Arduino Uno R3',
@@ -348,30 +287,8 @@ async function seed() {
         barcode: '1000000006',
         categoryId: cat['Electronics'],
         supplierId: sup['SUP-003'],
-        warehouseId: wh['WH-004'],
-        quantity: 120,
         unit: 'pcs',
         unitPrice: 23.0,
-        minimumStock: 25,
-        maximumStock: 200,
-        reorderPoint: 50,
-        warehouseLocation: 'D-01-01',
-      },
-      {
-        name: 'Arduino Uno R3',
-        description: 'Microcontroller development board',
-        sku: 'MAT-0006',
-        barcode: '1000000006',
-        categoryId: cat['Electronics'],
-        supplierId: sup['SUP-003'],
-        warehouseId: wh['WH-001'],
-        quantity: 80,
-        unit: 'pcs',
-        unitPrice: 23.0,
-        minimumStock: 15,
-        maximumStock: 150,
-        reorderPoint: 30,
-        warehouseLocation: 'A-05-01',
       },
       {
         name: 'Resistor Kit 1/4W',
@@ -380,14 +297,8 @@ async function seed() {
         barcode: '1000000007',
         categoryId: cat['Electronics'],
         supplierId: sup['SUP-003'],
-        warehouseId: wh['WH-004'],
-        quantity: 85,
         unit: 'kits',
         unitPrice: 8.5,
-        minimumStock: 20,
-        maximumStock: 150,
-        reorderPoint: 40,
-        warehouseLocation: 'D-01-02',
       },
       {
         name: 'Cardboard Box 12x12x12',
@@ -396,30 +307,8 @@ async function seed() {
         barcode: '1000000008',
         categoryId: cat['Packaging'],
         supplierId: sup['SUP-004'],
-        warehouseId: wh['WH-002'],
-        quantity: 500,
         unit: 'pcs',
         unitPrice: 1.25,
-        minimumStock: 100,
-        maximumStock: 2000,
-        reorderPoint: 200,
-        warehouseLocation: 'B-01-01',
-      },
-      {
-        name: 'Cardboard Box 12x12x12',
-        description: 'Corrugated shipping box',
-        sku: 'MAT-0008',
-        barcode: '1000000008',
-        categoryId: cat['Packaging'],
-        supplierId: sup['SUP-004'],
-        warehouseId: wh['WH-001'],
-        quantity: 300,
-        unit: 'pcs',
-        unitPrice: 1.25,
-        minimumStock: 50,
-        maximumStock: 1000,
-        reorderPoint: 150,
-        warehouseLocation: 'A-06-01',
       },
       {
         name: 'Bubble Wrap 12"x100ft',
@@ -428,14 +317,8 @@ async function seed() {
         barcode: '1000000009',
         categoryId: cat['Packaging'],
         supplierId: sup['SUP-004'],
-        warehouseId: wh['WH-002'],
-        quantity: 75,
         unit: 'rolls',
         unitPrice: 18.0,
-        minimumStock: 15,
-        maximumStock: 100,
-        reorderPoint: 25,
-        warehouseLocation: 'B-01-02',
       },
       {
         name: 'Safety Goggles ANSI Z87+',
@@ -444,46 +327,8 @@ async function seed() {
         barcode: '1000000010',
         categoryId: cat['Safety Equipment'],
         supplierId: sup['SUP-005'],
-        warehouseId: wh['WH-001'],
-        quantity: 200,
         unit: 'pcs',
         unitPrice: 7.5,
-        minimumStock: 50,
-        maximumStock: 500,
-        reorderPoint: 80,
-        warehouseLocation: 'A-03-01',
-      },
-      {
-        name: 'Safety Goggles ANSI Z87+',
-        description: 'Impact resistant safety goggles',
-        sku: 'MAT-0010',
-        barcode: '1000000010',
-        categoryId: cat['Safety Equipment'],
-        supplierId: sup['SUP-005'],
-        warehouseId: wh['WH-002'],
-        quantity: 120,
-        unit: 'pcs',
-        unitPrice: 7.5,
-        minimumStock: 30,
-        maximumStock: 300,
-        reorderPoint: 50,
-        warehouseLocation: 'B-04-01',
-      },
-      {
-        name: 'Safety Goggles ANSI Z87+',
-        description: 'Impact resistant safety goggles',
-        sku: 'MAT-0010',
-        barcode: '1000000010',
-        categoryId: cat['Safety Equipment'],
-        supplierId: sup['SUP-005'],
-        warehouseId: wh['WH-004'],
-        quantity: 90,
-        unit: 'pcs',
-        unitPrice: 7.5,
-        minimumStock: 20,
-        maximumStock: 200,
-        reorderPoint: 35,
-        warehouseLocation: 'D-04-01',
       },
       {
         name: 'Nitrile Gloves Large',
@@ -492,14 +337,8 @@ async function seed() {
         barcode: '1000000011',
         categoryId: cat['Safety Equipment'],
         supplierId: sup['SUP-005'],
-        warehouseId: wh['WH-001'],
-        quantity: 8,
         unit: 'boxes',
         unitPrice: 12.0,
-        minimumStock: 20,
-        maximumStock: 200,
-        reorderPoint: 30,
-        warehouseLocation: 'A-03-02',
       },
       {
         name: 'Hex Key Set Metric',
@@ -508,14 +347,8 @@ async function seed() {
         barcode: '1000000012',
         categoryId: cat['Tools'],
         supplierId: sup['SUP-001'],
-        warehouseId: wh['WH-001'],
-        quantity: 35,
         unit: 'sets',
         unitPrice: 14.0,
-        minimumStock: 10,
-        maximumStock: 50,
-        reorderPoint: 15,
-        warehouseLocation: 'A-04-01',
       },
       {
         name: 'WD-40 11oz',
@@ -524,14 +357,8 @@ async function seed() {
         barcode: '1000000013',
         categoryId: cat['Maintenance'],
         supplierId: sup['SUP-001'],
-        warehouseId: wh['WH-002'],
-        quantity: 48,
         unit: 'cans',
         unitPrice: 5.5,
-        minimumStock: 12,
-        maximumStock: 100,
-        reorderPoint: 20,
-        warehouseLocation: 'B-02-01',
       },
       {
         name: 'LED Strip 5m RGB',
@@ -540,14 +367,8 @@ async function seed() {
         barcode: '1000000014',
         categoryId: cat['Electronics'],
         supplierId: sup['SUP-003'],
-        warehouseId: wh['WH-004'],
-        quantity: 60,
         unit: 'pcs',
         unitPrice: 16.0,
-        minimumStock: 15,
-        maximumStock: 100,
-        reorderPoint: 25,
-        warehouseLocation: 'D-02-01',
       },
       {
         name: 'Thermal Paste 3g',
@@ -556,64 +377,259 @@ async function seed() {
         barcode: '1000000015',
         categoryId: cat['Electronics'],
         supplierId: sup['SUP-003'],
-        warehouseId: wh['WH-004'],
-        quantity: 5,
         unit: 'tubes',
         unitPrice: 9.0,
-        minimumStock: 20,
-        maximumStock: 150,
-        reorderPoint: 30,
-        warehouseLocation: 'D-02-02',
       },
     ];
 
-    // Create materials using createMany since we now have non-unique SKUs
-    await prisma.material.deleteMany({ where: {} }); // Clear existing materials first
+    // Material-Warehouse Stock Assignments (one per unique material-warehouse combination)
+    const materialStocks = [
+      // Steel Sheet 4x8 (MAT-0001)
+      {
+        sku: 'MAT-0001',
+        warehouseCode: 'WH-001',
+        quantity: 250,
+        min: 50,
+        max: 500,
+        reorder: 100,
+        location: 'A-01-01',
+      },
+      {
+        sku: 'MAT-0001',
+        warehouseCode: 'WH-002',
+        quantity: 150,
+        min: 30,
+        max: 300,
+        reorder: 60,
+        location: 'B-03-01',
+      },
+      // Aluminum Rod 1" (MAT-0002)
+      {
+        sku: 'MAT-0002',
+        warehouseCode: 'WH-001',
+        quantity: 180,
+        min: 30,
+        max: 300,
+        reorder: 60,
+        location: 'A-01-02',
+      },
+      {
+        sku: 'MAT-0002',
+        warehouseCode: 'WH-004',
+        quantity: 75,
+        min: 20,
+        max: 200,
+        reorder: 40,
+        location: 'D-03-01',
+      },
+      // Copper Wire 12AWG (MAT-0003)
+      {
+        sku: 'MAT-0003',
+        warehouseCode: 'WH-001',
+        quantity: 45,
+        min: 20,
+        max: 100,
+        reorder: 30,
+        location: 'A-02-01',
+      },
+      // Hydrochloric Acid 37% (MAT-0004)
+      {
+        sku: 'MAT-0004',
+        warehouseCode: 'WH-003',
+        quantity: 30,
+        min: 10,
+        max: 50,
+        reorder: 15,
+        location: 'C-01-01',
+      },
+      // Isopropyl Alcohol 99% (MAT-0005)
+      {
+        sku: 'MAT-0005',
+        warehouseCode: 'WH-003',
+        quantity: 65,
+        min: 20,
+        max: 100,
+        reorder: 30,
+        location: 'C-01-02',
+      },
+      // Arduino Uno R3 (MAT-0006)
+      {
+        sku: 'MAT-0006',
+        warehouseCode: 'WH-004',
+        quantity: 120,
+        min: 25,
+        max: 200,
+        reorder: 50,
+        location: 'D-01-01',
+      },
+      {
+        sku: 'MAT-0006',
+        warehouseCode: 'WH-001',
+        quantity: 80,
+        min: 15,
+        max: 150,
+        reorder: 30,
+        location: 'A-05-01',
+      },
+      // Resistor Kit 1/4W (MAT-0007)
+      {
+        sku: 'MAT-0007',
+        warehouseCode: 'WH-004',
+        quantity: 85,
+        min: 20,
+        max: 150,
+        reorder: 40,
+        location: 'D-01-02',
+      },
+      // Cardboard Box 12x12x12 (MAT-0008)
+      {
+        sku: 'MAT-0008',
+        warehouseCode: 'WH-002',
+        quantity: 500,
+        min: 100,
+        max: 2000,
+        reorder: 200,
+        location: 'B-01-01',
+      },
+      {
+        sku: 'MAT-0008',
+        warehouseCode: 'WH-001',
+        quantity: 300,
+        min: 50,
+        max: 1000,
+        reorder: 150,
+        location: 'A-06-01',
+      },
+      // Bubble Wrap 12"x100ft (MAT-0009)
+      {
+        sku: 'MAT-0009',
+        warehouseCode: 'WH-002',
+        quantity: 75,
+        min: 15,
+        max: 100,
+        reorder: 25,
+        location: 'B-01-02',
+      },
+      // Safety Goggles ANSI Z87+ (MAT-0010)
+      {
+        sku: 'MAT-0010',
+        warehouseCode: 'WH-001',
+        quantity: 200,
+        min: 50,
+        max: 500,
+        reorder: 80,
+        location: 'A-03-01',
+      },
+      {
+        sku: 'MAT-0010',
+        warehouseCode: 'WH-002',
+        quantity: 120,
+        min: 30,
+        max: 300,
+        reorder: 50,
+        location: 'B-04-01',
+      },
+      {
+        sku: 'MAT-0010',
+        warehouseCode: 'WH-004',
+        quantity: 90,
+        min: 20,
+        max: 200,
+        reorder: 35,
+        location: 'D-04-01',
+      },
+      // Nitrile Gloves Large (MAT-0011)
+      {
+        sku: 'MAT-0011',
+        warehouseCode: 'WH-001',
+        quantity: 8,
+        min: 20,
+        max: 200,
+        reorder: 30,
+        location: 'A-03-02',
+      },
+      // Hex Key Set Metric (MAT-0012)
+      {
+        sku: 'MAT-0012',
+        warehouseCode: 'WH-001',
+        quantity: 35,
+        min: 10,
+        max: 50,
+        reorder: 15,
+        location: 'A-04-01',
+      },
+      // WD-40 11oz (MAT-0013)
+      {
+        sku: 'MAT-0013',
+        warehouseCode: 'WH-002',
+        quantity: 48,
+        min: 12,
+        max: 100,
+        reorder: 20,
+        location: 'B-02-01',
+      },
+      // LED Strip 5m RGB (MAT-0014)
+      {
+        sku: 'MAT-0014',
+        warehouseCode: 'WH-004',
+        quantity: 60,
+        min: 15,
+        max: 100,
+        reorder: 25,
+        location: 'D-02-01',
+      },
+      // Thermal Paste 3g (MAT-0015)
+      {
+        sku: 'MAT-0015',
+        warehouseCode: 'WH-004',
+        quantity: 5,
+        min: 20,
+        max: 150,
+        reorder: 30,
+        location: 'D-02-02',
+      },
+    ];
+
+    // Create materials (clear existing first)
+    await prisma.material.deleteMany({ where: {} });
     await prisma.material.createMany({ data: materials });
+
+    // Create Stock records (warehouse assignments)
+    await prisma.stock.deleteMany({ where: {} });
+    const materialBySku = Object.fromEntries(
+      (await prisma.material.findMany()).map((m) => [m.sku, m.id]),
+    );
+    for (const stock of materialStocks) {
+      await prisma.stock.create({
+        data: {
+          materialId: materialBySku[stock.sku],
+          warehouseId: wh[stock.warehouseCode],
+          quantity: stock.quantity,
+          minimumStock: stock.min,
+          maximumStock: stock.max,
+          reorderPoint: stock.reorder,
+          warehouseLocation: stock.location,
+        },
+      });
+    }
 
     // ===== Sample Transactions =====
     const adminUser = await prisma.user.findUnique({ where: { username: 'admin' } });
     if (adminUser) {
       const txnCount = await prisma.transaction.count();
       if (txnCount === 0) {
-        // Get specific material IDs by SKU and warehouse for transactions
-        const steelWH1 = await prisma.material.findFirst({
-          where: { sku: 'MAT-0001', warehouseId: wh['WH-001'] },
-        });
-        const steelWH2 = await prisma.material.findFirst({
-          where: { sku: 'MAT-0001', warehouseId: wh['WH-002'] },
-        });
-        const aluminumWH1 = await prisma.material.findFirst({
-          where: { sku: 'MAT-0002', warehouseId: wh['WH-001'] },
-        });
-        const aluminumWH4 = await prisma.material.findFirst({
-          where: { sku: 'MAT-0002', warehouseId: wh['WH-004'] },
-        });
-        const boxWH2 = await prisma.material.findFirst({
-          where: { sku: 'MAT-0008', warehouseId: wh['WH-002'] },
-        });
-        const boxWH1 = await prisma.material.findFirst({
-          where: { sku: 'MAT-0008', warehouseId: wh['WH-001'] },
-        });
-        const arduinoWH4 = await prisma.material.findFirst({
-          where: { sku: 'MAT-0006', warehouseId: wh['WH-004'] },
-        });
-        const arduinoWH1 = await prisma.material.findFirst({
-          where: { sku: 'MAT-0006', warehouseId: wh['WH-001'] },
-        });
-        const glovesWH1 = await prisma.material.findFirst({
-          where: { sku: 'MAT-0011', warehouseId: wh['WH-001'] },
-        });
-        const copperWH1 = await prisma.material.findFirst({
-          where: { sku: 'MAT-0003', warehouseId: wh['WH-001'] },
-        });
-        const gogglesWH1 = await prisma.material.findFirst({
-          where: { sku: 'MAT-0010', warehouseId: wh['WH-001'] },
-        });
+        // Get specific material IDs by SKU (materials are now decoupled from warehouses)
+        const steel = await prisma.material.findFirst({ where: { sku: 'MAT-0001' } });
+        const aluminum = await prisma.material.findFirst({ where: { sku: 'MAT-0002' } });
+        const box = await prisma.material.findFirst({ where: { sku: 'MAT-0008' } });
+        const arduino = await prisma.material.findFirst({ where: { sku: 'MAT-0006' } });
+        const gloves = await prisma.material.findFirst({ where: { sku: 'MAT-0011' } });
+        const copper = await prisma.material.findFirst({ where: { sku: 'MAT-0003' } });
+        const goggles = await prisma.material.findFirst({ where: { sku: 'MAT-0010' } });
 
         const txns = [
           {
-            materialId: steelWH1.id,
+            materialId: steel.id,
             type: 'purchase',
             quantity: 100,
             previousQuantity: 150,
@@ -625,7 +641,7 @@ async function seed() {
             performedBy: adminUser.id,
           },
           {
-            materialId: aluminumWH1.id,
+            materialId: aluminum.id,
             type: 'purchase',
             quantity: 80,
             previousQuantity: 100,
@@ -637,7 +653,7 @@ async function seed() {
             performedBy: adminUser.id,
           },
           {
-            materialId: boxWH2.id,
+            materialId: box.id,
             type: 'purchase',
             quantity: 200,
             previousQuantity: 300,
@@ -649,7 +665,7 @@ async function seed() {
             performedBy: adminUser.id,
           },
           {
-            materialId: steelWH1.id,
+            materialId: steel.id,
             type: 'issue',
             quantity: 25,
             previousQuantity: 275,
@@ -662,7 +678,7 @@ async function seed() {
             performedBy: adminUser.id,
           },
           {
-            materialId: arduinoWH4.id,
+            materialId: arduino.id,
             type: 'issue',
             quantity: 10,
             previousQuantity: 130,
@@ -675,7 +691,7 @@ async function seed() {
             performedBy: adminUser.id,
           },
           {
-            materialId: glovesWH1.id,
+            materialId: gloves.id,
             type: 'issue',
             quantity: 5,
             previousQuantity: 13,
@@ -688,7 +704,7 @@ async function seed() {
             performedBy: adminUser.id,
           },
           {
-            materialId: copperWH1.id,
+            materialId: copper.id,
             type: 'return',
             quantity: 5,
             previousQuantity: 40,
@@ -700,7 +716,7 @@ async function seed() {
             performedBy: adminUser.id,
           },
           {
-            materialId: gogglesWH1.id,
+            materialId: goggles.id,
             type: 'purchase',
             quantity: 50,
             previousQuantity: 150,
@@ -713,7 +729,7 @@ async function seed() {
           },
           // Sample transfer transaction from aluminum WH-001 to WH-004
           {
-            materialId: aluminumWH1.id,
+            materialId: aluminum.id,
             type: 'transfer',
             quantity: 30,
             previousQuantity: 180,
@@ -728,7 +744,7 @@ async function seed() {
           },
           // Sample transfer transaction from boxes WH-002 to WH-001
           {
-            materialId: boxWH2.id,
+            materialId: box.id,
             type: 'transfer',
             quantity: 100,
             previousQuantity: 500,

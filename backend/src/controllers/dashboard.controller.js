@@ -146,17 +146,20 @@ exports.getRecentTransactions = async (req, res, next) => {
 exports.getLowStockAlerts = async (req, res, next) => {
   try {
     const result = await prisma.$queryRaw`
-      SELECT m.id, m.name, m.sku, m.quantity, m.minimum_stock, m.unit,
+      SELECT s.id, m.id as material_id, m.name, m.sku, s.quantity, s.minimum_stock, m.unit,
       c.name as category_name, w.name as warehouse_name,
-      ROUND((m.quantity / NULLIF(m.minimum_stock, 0) * 100)::numeric, 1) as stock_percentage
-      FROM materials m LEFT JOIN categories c ON m.category_id = c.id
-      LEFT JOIN warehouses w ON m.warehouse_id = w.id
-      WHERE m.is_active = true AND m.quantity <= m.minimum_stock
+      ROUND((s.quantity / NULLIF(s.minimum_stock, 0) * 100)::numeric, 1) as stock_percentage
+      FROM stock s 
+      JOIN materials m ON s.material_id = m.id
+      LEFT JOIN categories c ON m.category_id = c.id
+      LEFT JOIN warehouses w ON s.warehouse_id = w.id
+      WHERE m.is_active = true AND s.quantity <= s.minimum_stock
       ORDER BY stock_percentage ASC LIMIT 20
     `;
     res.json(
       result.map((r) => ({
-        id: r.id,
+        id: r.stock_id || r.id,
+        material_id: r.material_id,
         name: r.name,
         sku: r.sku,
         quantity: Number(r.quantity),
@@ -176,21 +179,23 @@ exports.getLowStockAlerts = async (req, res, next) => {
 exports.getReorderAlerts = async (req, res, next) => {
   try {
     const result = await prisma.$queryRaw`
-      SELECT m.id, m.name, m.sku, m.quantity, m.reorder_point, m.minimum_stock, m.unit,
-      s.name as supplier_name, w.name as warehouse_name,
-      ROUND((m.quantity / NULLIF(m.reorder_point, 0) * 100)::numeric, 1) as stock_percentage,
+      SELECT s.id, m.id as material_id, m.name, m.sku, s.quantity, s.reorder_point, s.minimum_stock, m.unit,
+      su.name as supplier_name, w.name as warehouse_name,
+      ROUND((s.quantity / NULLIF(s.reorder_point, 0) * 100)::numeric, 1) as stock_percentage,
       (SELECT COUNT(*)::int FROM purchase_orders po
         WHERE po.supplier_id = m.supplier_id AND po.status IN ('pending', 'approved')) as pending_pos
-      FROM materials m
-      LEFT JOIN suppliers s ON m.supplier_id = s.id
-      LEFT JOIN warehouses w ON m.warehouse_id = w.id
-      WHERE m.is_active = true AND m.reorder_point IS NOT NULL AND m.reorder_point > 0
-        AND m.quantity <= m.reorder_point AND m.quantity > m.minimum_stock
+      FROM stock s
+      JOIN materials m ON s.material_id = m.id
+      LEFT JOIN suppliers su ON m.supplier_id = su.id
+      LEFT JOIN warehouses w ON s.warehouse_id = w.id
+      WHERE m.is_active = true AND s.reorder_point IS NOT NULL AND s.reorder_point > 0
+        AND s.quantity <= s.reorder_point AND s.quantity > s.minimum_stock
       ORDER BY stock_percentage ASC LIMIT 20
     `;
     res.json(
       result.map((r) => ({
         id: r.id,
+        material_id: r.material_id,
         name: r.name,
         sku: r.sku,
         quantity: Number(r.quantity),
@@ -212,17 +217,19 @@ exports.getReorderAlerts = async (req, res, next) => {
 exports.getOverstockAlerts = async (req, res, next) => {
   try {
     const result = await prisma.$queryRaw`
-      SELECT m.id, m.name, m.sku, m.quantity, m.maximum_stock, m.unit,
-      w.name as warehouse_name, (m.quantity - m.maximum_stock) as excess
-      FROM materials m
-      LEFT JOIN warehouses w ON m.warehouse_id = w.id
-      WHERE m.is_active = true AND m.maximum_stock IS NOT NULL AND m.maximum_stock > 0
-        AND m.quantity > m.maximum_stock
+      SELECT s.id, m.id as material_id, m.name, m.sku, s.quantity, s.maximum_stock, m.unit,
+      w.name as warehouse_name, (s.quantity - s.maximum_stock) as excess
+      FROM stock s
+      JOIN materials m ON s.material_id = m.id
+      LEFT JOIN warehouses w ON s.warehouse_id = w.id
+      WHERE m.is_active = true AND s.maximum_stock IS NOT NULL AND s.maximum_stock > 0
+        AND s.quantity > s.maximum_stock
       ORDER BY excess DESC LIMIT 10
     `;
     res.json(
       result.map((r) => ({
         id: r.id,
+        material_id: r.material_id,
         name: r.name,
         sku: r.sku,
         quantity: Number(r.quantity),

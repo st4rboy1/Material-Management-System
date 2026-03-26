@@ -12,6 +12,7 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogDescription,
   DialogFooter,
 } from '@/components/ui/dialog';
 
@@ -139,7 +140,12 @@ export default function SupplierForm({ id, onClose, onSaved }: Props) {
     >
       <DialogContent className="sm:max-w-2xl w-[min(92vw,56rem)] max-h-[90vh] overflow-hidden bg-surface border-border text-text-primary">
         <DialogHeader>
-          <DialogTitle>{isEdit ? 'Edit Supplier' : 'New Supplier'}</DialogTitle>
+          <DialogTitle>{isEdit ? 'Edit Supplier' : 'New Supplier'}</DialogTitle>{' '}
+          <DialogDescription>
+            {isEdit
+              ? 'Update supplier contact and company information'
+              : 'Add a new supplier to your system'}
+          </DialogDescription>{' '}
         </DialogHeader>
         <div className="max-h-[calc(90vh-5rem)] overflow-y-auto pr-1">
           <form onSubmit={handleSubmit} className="space-y-5 pb-2">

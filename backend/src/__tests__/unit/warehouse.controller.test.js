@@ -46,8 +46,11 @@ describe('warehouse.controller', () => {
     jest.clearAllMocks();
     auditLog.mockResolvedValue(undefined);
     prisma.warehouse.findMany.mockResolvedValue([]);
+    prisma.warehouse.findUnique.mockResolvedValue(null);
     prisma.warehouse.groupBy.mockResolvedValue([]);
     prisma.warehouse.count.mockResolvedValue(0);
+    prisma.stock.groupBy.mockResolvedValue([]);
+    prisma.stock.findMany.mockResolvedValue([]);
   });
 
   // ---------------------------------------------------------------------------
@@ -57,7 +60,9 @@ describe('warehouse.controller', () => {
     it('returns warehouses with stock totals', async () => {
       const wh = mockWarehouse();
       prisma.warehouse.findMany.mockResolvedValue([wh]);
-      prisma.material.groupBy.mockResolvedValue([{ warehouseId: 1, _sum: { quantity: 250 } }]);
+      prisma.stock.groupBy.mockResolvedValue([
+        { warehouseId: 1, _count: { id: 8 }, _sum: { quantity: 250 } },
+      ]);
 
       const { req, res, next } = mockReqResNext({}, {}, {});
       await controller.getAll(req, res, next);
@@ -76,7 +81,7 @@ describe('warehouse.controller', () => {
 
     it('returns archived warehouses when show_archived=true', async () => {
       prisma.warehouse.findMany.mockResolvedValue([]);
-      prisma.material.groupBy.mockResolvedValue([]);
+      prisma.stock.groupBy.mockResolvedValue([]);
 
       const { req, res, next } = mockReqResNext({}, {}, { show_archived: 'true' });
       await controller.getAll(req, res, next);
@@ -88,7 +93,7 @@ describe('warehouse.controller', () => {
 
     it('applies search filter', async () => {
       prisma.warehouse.findMany.mockResolvedValue([]);
-      prisma.material.groupBy.mockResolvedValue([]);
+      prisma.stock.groupBy.mockResolvedValue([]);
 
       const { req, res, next } = mockReqResNext({}, {}, { search: 'main' });
       await controller.getAll(req, res, next);
@@ -155,21 +160,33 @@ describe('warehouse.controller', () => {
   describe('getMaterials', () => {
     it('returns warehouse with its materials', async () => {
       const wh = mockWarehouse();
-      const material = {
-        id: 10,
-        name: 'Widget',
-        sku: 'WDG-001',
-        barcode: 'BAR-010',
+      const stock = {
+        id: 100,
+        materialId: 10,
+        warehouseId: 1,
         quantity: 50,
         minimumStock: 10,
-        unit: 'pcs',
-        unitPrice: 5.0,
+        maximumStock: 200,
+        reorderPoint: 25,
         warehouseLocation: 'A1',
-        category: { name: 'Hardware' },
-        supplier: { name: 'Acme' },
+        material: {
+          id: 10,
+          name: 'Widget',
+          sku: 'WDG-001',
+          barcode: 'BAR-010',
+          unit: 'pcs',
+          unitPrice: 5.0,
+          category: { name: 'Hardware' },
+          supplier: { name: 'Acme' },
+        },
+        warehouse: {
+          id: 1,
+          name: 'Main Warehouse',
+          code: 'WH-001',
+        },
       };
       prisma.warehouse.findUnique.mockResolvedValue(wh);
-      prisma.material.findMany.mockResolvedValue([material]);
+      prisma.stock.findMany.mockResolvedValue([stock]);
 
       const { req, res, next } = mockReqResNext({}, { id: '1' });
       await controller.getMaterials(req, res, next);
@@ -179,7 +196,7 @@ describe('warehouse.controller', () => {
           id: 1,
           name: 'Main Warehouse',
           materials: expect.arrayContaining([
-            expect.objectContaining({ id: 10, name: 'Widget', warehouse_location: 'A1' }),
+            expect.objectContaining({ id: 100, name: 'Widget', warehouse_location: 'A1' }),
           ]),
           total_items: 1,
         }),

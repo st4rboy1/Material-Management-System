@@ -8,7 +8,13 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from '@/components/ui/dialog';
 import { formatDateTime } from '../lib/date';
 
 const actionBadgeVariant: Record<
@@ -264,6 +270,7 @@ export default function AuditLog() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Audit Log Details</DialogTitle>
+            <DialogDescription>View complete details of this audit log entry</DialogDescription>
           </DialogHeader>
           {viewLog && (
             <div className="space-y-3 text-sm">

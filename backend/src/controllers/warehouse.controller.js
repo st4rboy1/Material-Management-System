@@ -25,7 +25,7 @@ const getDescendantWarehouseIds = async (rootWarehouseId, activeOnly = true) => 
   return descendants;
 };
 
-const toWarehouseResponse = (w, stockMap = {}) => ({
+const toWarehouseResponse = (w, stockMap = {}, materialCount = 0, subwarehouseCount = 0) => ({
   id: w.id,
   name: w.name,
   code: w.code,
@@ -43,8 +43,8 @@ const toWarehouseResponse = (w, stockMap = {}) => ({
   created_at: w.createdAt,
   updated_at: w.updatedAt,
   manager_name: w.manager ? w.manager.firstName + ' ' + w.manager.lastName : null,
-  material_count: w._count?.materials ?? 0,
-  subwarehouse_count: w._count?.subWarehouses ?? 0,
+  material_count: materialCount,
+  subwarehouse_count: subwarehouseCount,
   total_stock: stockMap[w.id] || 0,
 });
 
@@ -70,13 +70,31 @@ exports.getAll = async (req, res, next) => {
       include: {
         manager: { select: { firstName: true, lastName: true } },
         parentWarehouse: { select: { id: true, name: true, code: true } },
-        _count: { select: { materials: { where: { isActive: true } } } },
       },
       orderBy: { name: 'asc' },
     });
 
-    for (const wh of warehouses) {
-      wh._count.subWarehouses = 0;
+    // Get material counts and stock totals per warehouse using Stock table
+    const warehouseIds = warehouses.map((w) => w.id);
+
+    const materialCounts =
+      warehouseIds.length > 0
+        ? await prisma.stock.groupBy({
+            by: ['warehouseId'],
+            where: {
+              warehouseId: { in: warehouseIds },
+              material: { isActive: true },
+            },
+            _count: { id: true },
+            _sum: { quantity: true },
+          })
+        : [];
+
+    const stockMap = {};
+    const materialCountMap = {};
+    for (const s of materialCounts) {
+      stockMap[s.warehouseId] = s._sum.quantity || 0;
+      materialCountMap[s.warehouseId] = s._count.id || 0;
     }
 
     const parentCounts = await prisma.warehouse.groupBy({
@@ -90,24 +108,9 @@ exports.getAll = async (req, res, next) => {
       parentCountMap[c.parentWarehouseId] = c._count._all;
     }
 
-    for (const wh of warehouses) {
-      wh._count.subWarehouses = parentCountMap[wh.id] || 0;
-    }
-
-    // Get total stock per warehouse
-    const warehouseIds = warehouses.map((w) => w.id);
-    const stockAgg =
-      warehouseIds.length > 0
-        ? await prisma.material.groupBy({
-            by: ['warehouseId'],
-            where: { warehouseId: { in: warehouseIds }, isActive: true },
-            _sum: { quantity: true },
-          })
-        : [];
-    const stockMap = {};
-    for (const s of stockAgg) stockMap[s.warehouseId] = s._sum.quantity || 0;
-
-    const rows = warehouses.map((w) => toWarehouseResponse(w, stockMap));
+    const rows = warehouses.map((w) =>
+      toWarehouseResponse(w, stockMap, materialCountMap[w.id] || 0, parentCountMap[w.id] || 0),
+    );
 
     res.json(rows);
   } catch (err) {
@@ -133,7 +136,7 @@ exports.getById = async (req, res, next) => {
     if (!w) return res.status(404).json({ error: 'Warehouse not found.' });
 
     res.json({
-      ...toWarehouseResponse(w),
+      ...toWarehouseResponse(w, {}, 0, 0),
       sub_warehouses: (w.subWarehouses || []).map((sw) => ({
         id: sw.id,
         name: sw.name,
@@ -167,36 +170,50 @@ exports.getMaterials = async (req, res, next) => {
     const descendantIds = await getDescendantWarehouseIds(wh.id, true);
     const targetWarehouseIds = [wh.id, ...descendantIds];
 
-    const materials = await prisma.material.findMany({
-      where: { warehouseId: { in: targetWarehouseIds }, isActive: true },
+    const stocks = await prisma.stock.findMany({
+      where: {
+        warehouseId: { in: targetWarehouseIds },
+        material: { isActive: true },
+      },
       include: {
-        category: { select: { name: true } },
-        supplier: { select: { name: true } },
+        material: {
+          select: {
+            id: true,
+            name: true,
+            sku: true,
+            barcode: true,
+            unit: true,
+            unitPrice: true,
+            category: { select: { name: true } },
+            supplier: { select: { name: true } },
+          },
+        },
         warehouse: { select: { id: true, name: true, code: true } },
       },
-      orderBy: { name: 'asc' },
+      orderBy: { material: { name: 'asc' } },
     });
 
-    const rows = materials.map((m) => ({
-      id: m.id,
-      name: m.name,
-      sku: m.sku,
-      barcode: m.barcode,
-      quantity: parseFloat(m.quantity),
-      minimum_stock: parseFloat(m.minimumStock),
-      unit: m.unit,
-      unit_price: parseFloat(m.unitPrice),
-      warehouse_location: m.warehouseLocation,
-      is_low_stock: parseFloat(m.quantity) <= parseFloat(m.minimumStock),
-      category_name: m.category?.name || null,
-      supplier_name: m.supplier?.name || null,
-      sub_warehouse_id: m.warehouse?.id || null,
-      sub_warehouse_name: m.warehouse?.name || null,
-      sub_warehouse_code: m.warehouse?.code || null,
+    const rows = stocks.map((s) => ({
+      id: s.id,
+      material_id: s.material.id,
+      name: s.material.name,
+      sku: s.material.sku,
+      barcode: s.material.barcode,
+      quantity: parseFloat(s.quantity),
+      minimum_stock: parseFloat(s.minimumStock),
+      unit: s.material.unit,
+      unit_price: parseFloat(s.material.unitPrice),
+      warehouse_location: s.warehouseLocation,
+      is_low_stock: parseFloat(s.quantity) <= parseFloat(s.minimumStock),
+      category_name: s.material.category?.name || null,
+      supplier_name: s.material.supplier?.name || null,
+      sub_warehouse_id: s.warehouse.id,
+      sub_warehouse_name: s.warehouse.name,
+      sub_warehouse_code: s.warehouse.code,
     }));
 
     res.json({
-      ...toWarehouseResponse(wh),
+      ...toWarehouseResponse(wh, {}, 0, 0),
       sub_warehouses: (wh.subWarehouses || []).map((sw) => ({
         id: sw.id,
         name: sw.name,

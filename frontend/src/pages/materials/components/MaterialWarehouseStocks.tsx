@@ -9,6 +9,7 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogDescription,
   DialogFooter,
 } from '@/components/ui/dialog';
 import type { WarehouseStock, LookupItem } from '../hooks/useMaterialForm';
@@ -249,6 +250,9 @@ export default function MaterialWarehouseStocks({
         <DialogContent className="sm:max-w-md w-[min(92vw,28rem)] bg-surface border-border text-text-primary">
           <DialogHeader>
             <DialogTitle>Add Warehouse Stock</DialogTitle>
+            <DialogDescription>
+              Select a warehouse and set the initial stock balance for this material
+            </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-4 py-4">

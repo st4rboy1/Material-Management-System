@@ -20,6 +20,7 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogDescription,
   DialogFooter,
 } from '@/components/ui/dialog';
 import { Separator } from '@/components/ui/separator';
@@ -491,6 +492,11 @@ export default function UserList() {
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>{editing ? 'Edit User' : 'Create User'}</DialogTitle>
+            <DialogDescription>
+              {editing
+                ? 'Update user account details'
+                : 'Create a new user account with login credentials'}
+            </DialogDescription>
           </DialogHeader>
           <div className="grid grid-cols-2 gap-3">
             <div>
@@ -623,6 +629,7 @@ export default function UserList() {
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
             <DialogTitle>User Profile</DialogTitle>
+            <DialogDescription>View user account information and current status</DialogDescription>
           </DialogHeader>
           {viewingUser && (
             <>

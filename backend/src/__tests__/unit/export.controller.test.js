@@ -43,12 +43,16 @@ describe('export.controller', () => {
           barcode: 'BAR-001',
           category: { name: 'Electronics' },
           supplier: { name: 'Acme' },
-          warehouse: { name: 'Main' },
-          quantity: 50,
           unit: 'pcs',
           unitPrice: 9.99,
-          minimumStock: 10,
-          warehouseLocation: 'A1',
+          stock: [
+            {
+              quantity: 50,
+              minimumStock: 10,
+              warehouseLocation: 'A1',
+              warehouse: { name: 'Main' },
+            },
+          ],
         },
       ];
       prisma.material.findMany.mockResolvedValue(materials);
@@ -113,12 +117,16 @@ describe('export.controller', () => {
           barcode: null,
           category: null,
           supplier: null,
-          warehouse: null,
-          quantity: 10,
           unit: 'pcs',
           unitPrice: 5,
-          minimumStock: 2,
-          warehouseLocation: null,
+          stock: [
+            {
+              quantity: 10,
+              minimumStock: 2,
+              warehouseLocation: null,
+              warehouse: null,
+            },
+          ],
         },
       ];
       prisma.material.findMany.mockResolvedValue(materials);

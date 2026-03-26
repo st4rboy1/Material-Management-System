@@ -82,24 +82,28 @@ exports.getMaterials = async (req, res, next) => {
       where: { categoryId: catId, isActive: true },
       include: {
         supplier: { select: { name: true } },
-        warehouse: { select: { name: true } },
+        stock: {
+          include: { warehouse: { select: { name: true } } },
+        },
       },
       orderBy: { name: 'asc' },
     });
 
-    const rows = materials.map((m) => ({
-      id: m.id,
-      name: m.name,
-      sku: m.sku,
-      barcode: m.barcode,
-      quantity: parseFloat(m.quantity),
-      minimum_stock: parseFloat(m.minimumStock),
-      unit: m.unit,
-      unit_price: parseFloat(m.unitPrice),
-      is_low_stock: parseFloat(m.quantity) <= parseFloat(m.minimumStock),
-      supplier_name: m.supplier?.name || null,
-      warehouse_name: m.warehouse?.name || null,
-    }));
+    const rows = materials.flatMap((m) =>
+      m.stock.map((s) => ({
+        id: m.id,
+        name: m.name,
+        sku: m.sku,
+        barcode: m.barcode,
+        quantity: parseFloat(s.quantity),
+        minimum_stock: parseFloat(s.minimumStock),
+        unit: m.unit,
+        unit_price: parseFloat(m.unitPrice),
+        is_low_stock: parseFloat(s.quantity) <= parseFloat(s.minimumStock),
+        supplier_name: m.supplier?.name || null,
+        warehouse_name: s.warehouse?.name || null,
+      })),
+    );
 
     res.json({
       id: cat.id,

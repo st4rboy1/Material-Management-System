@@ -5,6 +5,7 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogDescription,
   DialogFooter,
 } from '@/components/ui/dialog';
 import { useMaterialForm } from './hooks/useMaterialForm';
@@ -51,6 +52,11 @@ export default function MaterialForm({ id, onClose, onSaved }: Props) {
       <DialogContent className="sm:max-w-2xl w-[min(92vw,56rem)] max-h-[90vh] overflow-hidden bg-surface border-border text-text-primary">
         <DialogHeader>
           <DialogTitle>{isEdit ? 'Edit Material' : 'New Material'}</DialogTitle>
+          <DialogDescription>
+            {isEdit
+              ? 'Update material details and warehouse stock assignments'
+              : 'Create a new material and assign it to warehouses'}
+          </DialogDescription>
         </DialogHeader>
         {loadingData ? (
           <div className="max-h-[calc(90vh-5rem)] overflow-y-auto pr-1 py-8 text-center text-muted-foreground">
