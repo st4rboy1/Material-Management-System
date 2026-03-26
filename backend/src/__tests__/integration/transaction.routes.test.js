@@ -21,8 +21,18 @@ describe('POST /api/transactions', () => {
         material: {
           findUnique: jest
             .fn()
-            .mockResolvedValue({ id: 1, quantity: 100, sku: 'SKU-001', unit_price: 10 }),
+            .mockResolvedValue({
+              id: 1,
+              receivingWarehouseId: null,
+              sku: 'SKU-001',
+              unit_price: 10,
+            }),
           findFirst: jest.fn().mockResolvedValue(null),
+          update: jest.fn().mockResolvedValue({}),
+        },
+        stock: {
+          findUnique: jest.fn().mockResolvedValue(null),
+          create: jest.fn().mockResolvedValue({ id: 1, quantity: 0 }),
           update: jest.fn().mockResolvedValue({}),
         },
         transaction: {
@@ -53,8 +63,18 @@ describe('POST /api/transactions', () => {
         material: {
           findUnique: jest
             .fn()
-            .mockResolvedValue({ id: 1, quantity: 100, sku: 'SKU-001', unit_price: 10 }),
+            .mockResolvedValue({
+              id: 1,
+              receivingWarehouseId: null,
+              sku: 'SKU-001',
+              unit_price: 10,
+            }),
           findFirst: jest.fn().mockResolvedValue(null),
+          update: jest.fn().mockResolvedValue({}),
+        },
+        stock: {
+          findUnique: jest.fn().mockResolvedValue(null),
+          create: jest.fn().mockResolvedValue({ id: 1, quantity: 0 }),
           update: jest.fn().mockResolvedValue({}),
         },
         transaction: {
@@ -84,8 +104,18 @@ describe('POST /api/transactions', () => {
         material: {
           findUnique: jest
             .fn()
-            .mockResolvedValue({ id: 1, quantity: 100, sku: 'SKU-001', unit_price: 10 }),
+            .mockResolvedValue({
+              id: 1,
+              receivingWarehouseId: null,
+              sku: 'SKU-001',
+              unit_price: 10,
+            }),
           findFirst: jest.fn().mockResolvedValue(null),
+          update: jest.fn().mockResolvedValue({}),
+        },
+        stock: {
+          findUnique: jest.fn().mockResolvedValue(null),
+          create: jest.fn().mockResolvedValue({ id: 1, quantity: 0 }),
           update: jest.fn().mockResolvedValue({}),
         },
         transaction: {

@@ -73,11 +73,13 @@ async function seed() {
       await prisma.category.upsert({ where: { name: c.name }, update: {}, create: c });
     }
 
-    // ===== Warehouses =====
-    const warehouses = [
+    // ===== Warehouses (with hierarchy) =====
+    // Create parent facilities first
+    const parentWarehouses = [
       {
-        name: 'Main Warehouse',
+        name: 'Houston Facility',
         code: 'WH-001',
+        warehouseType: 'building',
         address: '100 Industrial Blvd',
         city: 'Houston',
         state: 'TX',
@@ -85,26 +87,19 @@ async function seed() {
         capacity: 10000,
       },
       {
-        name: 'Secondary Storage',
-        code: 'WH-002',
-        address: '200 Commerce St',
-        city: 'Houston',
+        name: 'Dallas Facility',
+        code: 'WH-003',
+        warehouseType: 'building',
+        address: '300 Freezer Rd',
+        city: 'Dallas',
         state: 'TX',
         country: 'USA',
         capacity: 5000,
       },
       {
-        name: 'Cold Storage',
-        code: 'WH-003',
-        address: '300 Freezer Rd',
-        city: 'Dallas',
-        state: 'TX',
-        country: 'USA',
-        capacity: 2000,
-      },
-      {
-        name: 'Electronics Vault',
+        name: 'Austin Facility',
         code: 'WH-004',
+        warehouseType: 'building',
         address: '400 Tech Lane',
         city: 'Austin',
         state: 'TX',
@@ -112,9 +107,109 @@ async function seed() {
         capacity: 3000,
       },
     ];
-    for (const w of warehouses) {
-      await prisma.warehouse.upsert({ where: { code: w.code }, update: {}, create: w });
+
+    const createdParents = {};
+    for (const w of parentWarehouses) {
+      const parent = await prisma.warehouse.upsert({
+        where: { code: w.code },
+        update: { warehouseType: w.warehouseType },
+        create: w,
+      });
+      createdParents[w.code] = parent;
     }
+
+    // Create child warehouses (stock rooms and receiving rooms)
+    const childWarehouses = [
+      // Houston children
+      {
+        name: 'Main Storage',
+        code: 'WH-001-SR',
+        warehouseType: 'stock_room',
+        parentCode: 'WH-001',
+        address: '100 Industrial Blvd - Storage',
+        city: 'Houston',
+        state: 'TX',
+        country: 'USA',
+        capacity: 8000,
+      },
+      {
+        name: 'Receiving Area',
+        code: 'WH-001-REC',
+        warehouseType: 'receiving_room',
+        parentCode: 'WH-001',
+        address: '100 Industrial Blvd - Receiving',
+        city: 'Houston',
+        state: 'TX',
+        country: 'USA',
+        capacity: 2000,
+      },
+      // Dallas children
+      {
+        name: 'Cold Storage Room',
+        code: 'WH-003-SR',
+        warehouseType: 'stock_room',
+        parentCode: 'WH-003',
+        address: '300 Freezer Rd - Cold Storage',
+        city: 'Dallas',
+        state: 'TX',
+        country: 'USA',
+        capacity: 4000,
+      },
+      {
+        name: 'Cold Receiving',
+        code: 'WH-003-REC',
+        warehouseType: 'receiving_room',
+        parentCode: 'WH-003',
+        address: '300 Freezer Rd - Receiving',
+        city: 'Dallas',
+        state: 'TX',
+        country: 'USA',
+        capacity: 1000,
+      },
+      // Austin children
+      {
+        name: 'Electronics Vault',
+        code: 'WH-004-SR',
+        warehouseType: 'stock_room',
+        parentCode: 'WH-004',
+        address: '400 Tech Lane - Storage',
+        city: 'Austin',
+        state: 'TX',
+        country: 'USA',
+        capacity: 2500,
+      },
+      {
+        name: 'Electronics Receiving',
+        code: 'WH-004-REC',
+        warehouseType: 'receiving_room',
+        parentCode: 'WH-004',
+        address: '400 Tech Lane - Receiving',
+        city: 'Austin',
+        state: 'TX',
+        country: 'USA',
+        capacity: 500,
+      },
+    ];
+
+    const createdChildren = {};
+    for (const w of childWarehouses) {
+      const parentWarehouse = createdParents[w.parentCode];
+      const { parentCode, ...childData } = w;
+      const child = await prisma.warehouse.upsert({
+        where: { code: w.code },
+        update: { warehouseType: w.warehouseType, parentWarehouseId: parentWarehouse.id },
+        create: {
+          ...childData,
+          parentWarehouseId: parentWarehouse.id,
+        },
+      });
+      createdChildren[w.code] = child;
+    }
+
+    // Keep parent warehouses for material assignment but use receiving rooms as defaults
+    const receivingWarehouses = Object.values(createdChildren).filter(
+      (w) => w.warehouseType === 'receiving_room',
+    );
 
     // ===== Departments =====
     const departmentData = [
@@ -239,6 +334,7 @@ async function seed() {
         supplierId: sup['SUP-001'],
         unit: 'pcs',
         unitPrice: 45.0,
+        receivingWarehouseCode: 'WH-001-REC',
       },
       {
         name: 'Aluminum Rod 1"',
@@ -249,6 +345,7 @@ async function seed() {
         supplierId: sup['SUP-001'],
         unit: 'pcs',
         unitPrice: 12.5,
+        receivingWarehouseCode: 'WH-001-REC',
       },
       {
         name: 'Copper Wire 12AWG',
@@ -259,6 +356,7 @@ async function seed() {
         supplierId: sup['SUP-003'],
         unit: 'rolls',
         unitPrice: 89.0,
+        receivingWarehouseCode: 'WH-001-REC',
       },
       {
         name: 'Hydrochloric Acid 37%',
@@ -269,6 +367,7 @@ async function seed() {
         supplierId: sup['SUP-002'],
         unit: 'bottles',
         unitPrice: 28.0,
+        receivingWarehouseCode: 'WH-003-REC',
       },
       {
         name: 'Isopropyl Alcohol 99%',
@@ -279,6 +378,7 @@ async function seed() {
         supplierId: sup['SUP-002'],
         unit: 'gallons',
         unitPrice: 15.0,
+        receivingWarehouseCode: 'WH-003-REC',
       },
       {
         name: 'Arduino Uno R3',
@@ -289,6 +389,7 @@ async function seed() {
         supplierId: sup['SUP-003'],
         unit: 'pcs',
         unitPrice: 23.0,
+        receivingWarehouseCode: 'WH-004-REC',
       },
       {
         name: 'Resistor Kit 1/4W',
@@ -299,6 +400,7 @@ async function seed() {
         supplierId: sup['SUP-003'],
         unit: 'kits',
         unitPrice: 8.5,
+        receivingWarehouseCode: 'WH-004-REC',
       },
       {
         name: 'Cardboard Box 12x12x12',
@@ -309,6 +411,7 @@ async function seed() {
         supplierId: sup['SUP-004'],
         unit: 'pcs',
         unitPrice: 1.25,
+        receivingWarehouseCode: 'WH-001-REC',
       },
       {
         name: 'Bubble Wrap 12"x100ft',
@@ -319,6 +422,7 @@ async function seed() {
         supplierId: sup['SUP-004'],
         unit: 'rolls',
         unitPrice: 18.0,
+        receivingWarehouseCode: 'WH-001-REC',
       },
       {
         name: 'Safety Goggles ANSI Z87+',
@@ -329,6 +433,7 @@ async function seed() {
         supplierId: sup['SUP-005'],
         unit: 'pcs',
         unitPrice: 7.5,
+        receivingWarehouseCode: 'WH-001-REC',
       },
       {
         name: 'Nitrile Gloves Large',
@@ -339,6 +444,7 @@ async function seed() {
         supplierId: sup['SUP-005'],
         unit: 'boxes',
         unitPrice: 12.0,
+        receivingWarehouseCode: 'WH-001-REC',
       },
       {
         name: 'Hex Key Set Metric',
@@ -349,6 +455,7 @@ async function seed() {
         supplierId: sup['SUP-001'],
         unit: 'sets',
         unitPrice: 14.0,
+        receivingWarehouseCode: 'WH-001-REC',
       },
       {
         name: 'WD-40 11oz',
@@ -359,6 +466,7 @@ async function seed() {
         supplierId: sup['SUP-001'],
         unit: 'cans',
         unitPrice: 5.5,
+        receivingWarehouseCode: 'WH-001-REC',
       },
       {
         name: 'LED Strip 5m RGB',
@@ -369,6 +477,7 @@ async function seed() {
         supplierId: sup['SUP-003'],
         unit: 'pcs',
         unitPrice: 16.0,
+        receivingWarehouseCode: 'WH-004-REC',
       },
       {
         name: 'Thermal Paste 3g',
@@ -379,6 +488,7 @@ async function seed() {
         supplierId: sup['SUP-003'],
         unit: 'tubes',
         unitPrice: 9.0,
+        receivingWarehouseCode: 'WH-004-REC',
       },
     ];
 
@@ -387,7 +497,7 @@ async function seed() {
       // Steel Sheet 4x8 (MAT-0001)
       {
         sku: 'MAT-0001',
-        warehouseCode: 'WH-001',
+        warehouseCode: 'WH-001-SR',
         quantity: 250,
         min: 50,
         max: 500,
@@ -396,7 +506,7 @@ async function seed() {
       },
       {
         sku: 'MAT-0001',
-        warehouseCode: 'WH-002',
+        warehouseCode: 'WH-003-SR',
         quantity: 150,
         min: 30,
         max: 300,
@@ -406,7 +516,7 @@ async function seed() {
       // Aluminum Rod 1" (MAT-0002)
       {
         sku: 'MAT-0002',
-        warehouseCode: 'WH-001',
+        warehouseCode: 'WH-001-SR',
         quantity: 180,
         min: 30,
         max: 300,
@@ -415,7 +525,7 @@ async function seed() {
       },
       {
         sku: 'MAT-0002',
-        warehouseCode: 'WH-004',
+        warehouseCode: 'WH-004-SR',
         quantity: 75,
         min: 20,
         max: 200,
@@ -425,7 +535,7 @@ async function seed() {
       // Copper Wire 12AWG (MAT-0003)
       {
         sku: 'MAT-0003',
-        warehouseCode: 'WH-001',
+        warehouseCode: 'WH-001-SR',
         quantity: 45,
         min: 20,
         max: 100,
@@ -435,7 +545,7 @@ async function seed() {
       // Hydrochloric Acid 37% (MAT-0004)
       {
         sku: 'MAT-0004',
-        warehouseCode: 'WH-003',
+        warehouseCode: 'WH-003-SR',
         quantity: 30,
         min: 10,
         max: 50,
@@ -445,7 +555,7 @@ async function seed() {
       // Isopropyl Alcohol 99% (MAT-0005)
       {
         sku: 'MAT-0005',
-        warehouseCode: 'WH-003',
+        warehouseCode: 'WH-003-SR',
         quantity: 65,
         min: 20,
         max: 100,
@@ -455,7 +565,7 @@ async function seed() {
       // Arduino Uno R3 (MAT-0006)
       {
         sku: 'MAT-0006',
-        warehouseCode: 'WH-004',
+        warehouseCode: 'WH-004-SR',
         quantity: 120,
         min: 25,
         max: 200,
@@ -464,7 +574,7 @@ async function seed() {
       },
       {
         sku: 'MAT-0006',
-        warehouseCode: 'WH-001',
+        warehouseCode: 'WH-001-SR',
         quantity: 80,
         min: 15,
         max: 150,
@@ -474,7 +584,7 @@ async function seed() {
       // Resistor Kit 1/4W (MAT-0007)
       {
         sku: 'MAT-0007',
-        warehouseCode: 'WH-004',
+        warehouseCode: 'WH-004-SR',
         quantity: 85,
         min: 20,
         max: 150,
@@ -484,7 +594,7 @@ async function seed() {
       // Cardboard Box 12x12x12 (MAT-0008)
       {
         sku: 'MAT-0008',
-        warehouseCode: 'WH-002',
+        warehouseCode: 'WH-003-SR',
         quantity: 500,
         min: 100,
         max: 2000,
@@ -493,7 +603,7 @@ async function seed() {
       },
       {
         sku: 'MAT-0008',
-        warehouseCode: 'WH-001',
+        warehouseCode: 'WH-001-SR',
         quantity: 300,
         min: 50,
         max: 1000,
@@ -503,7 +613,7 @@ async function seed() {
       // Bubble Wrap 12"x100ft (MAT-0009)
       {
         sku: 'MAT-0009',
-        warehouseCode: 'WH-002',
+        warehouseCode: 'WH-003-SR',
         quantity: 75,
         min: 15,
         max: 100,
@@ -513,7 +623,7 @@ async function seed() {
       // Safety Goggles ANSI Z87+ (MAT-0010)
       {
         sku: 'MAT-0010',
-        warehouseCode: 'WH-001',
+        warehouseCode: 'WH-001-SR',
         quantity: 200,
         min: 50,
         max: 500,
@@ -522,7 +632,7 @@ async function seed() {
       },
       {
         sku: 'MAT-0010',
-        warehouseCode: 'WH-002',
+        warehouseCode: 'WH-003-SR',
         quantity: 120,
         min: 30,
         max: 300,
@@ -531,7 +641,7 @@ async function seed() {
       },
       {
         sku: 'MAT-0010',
-        warehouseCode: 'WH-004',
+        warehouseCode: 'WH-004-SR',
         quantity: 90,
         min: 20,
         max: 200,
@@ -541,7 +651,7 @@ async function seed() {
       // Nitrile Gloves Large (MAT-0011)
       {
         sku: 'MAT-0011',
-        warehouseCode: 'WH-001',
+        warehouseCode: 'WH-001-SR',
         quantity: 8,
         min: 20,
         max: 200,
@@ -551,7 +661,7 @@ async function seed() {
       // Hex Key Set Metric (MAT-0012)
       {
         sku: 'MAT-0012',
-        warehouseCode: 'WH-001',
+        warehouseCode: 'WH-001-SR',
         quantity: 35,
         min: 10,
         max: 50,
@@ -561,7 +671,7 @@ async function seed() {
       // WD-40 11oz (MAT-0013)
       {
         sku: 'MAT-0013',
-        warehouseCode: 'WH-002',
+        warehouseCode: 'WH-003-SR',
         quantity: 48,
         min: 12,
         max: 100,
@@ -571,7 +681,7 @@ async function seed() {
       // LED Strip 5m RGB (MAT-0014)
       {
         sku: 'MAT-0014',
-        warehouseCode: 'WH-004',
+        warehouseCode: 'WH-004-SR',
         quantity: 60,
         min: 15,
         max: 100,
@@ -581,7 +691,7 @@ async function seed() {
       // Thermal Paste 3g (MAT-0015)
       {
         sku: 'MAT-0015',
-        warehouseCode: 'WH-004',
+        warehouseCode: 'WH-004-SR',
         quantity: 5,
         min: 20,
         max: 150,
@@ -591,8 +701,14 @@ async function seed() {
     ];
 
     // Create materials (clear existing first)
+    // Transform receivingWarehouseCode to receivingWarehouseId
     await prisma.material.deleteMany({ where: {} });
-    await prisma.material.createMany({ data: materials });
+    const materialsWithReceivingWarehouse = materials.map((m) => ({
+      ...m,
+      receivingWarehouseId: m.receivingWarehouseCode ? wh[m.receivingWarehouseCode] : null,
+      receivingWarehouseCode: undefined, // Remove the temporary code field
+    }));
+    await prisma.material.createMany({ data: materialsWithReceivingWarehouse });
 
     // Create Stock records (warehouse assignments)
     await prisma.stock.deleteMany({ where: {} });
@@ -738,8 +854,8 @@ async function seed() {
             totalPrice: 375.0,
             referenceNumber: 'TXN-20260125-001',
             notes: 'Transfer from Main to Electronics Vault',
-            fromWarehouseId: wh['WH-001'],
-            toWarehouseId: wh['WH-004'],
+            fromWarehouseId: wh['WH-001-SR'],
+            toWarehouseId: wh['WH-004-SR'],
             performedBy: adminUser.id,
           },
           // Sample transfer transaction from boxes WH-002 to WH-001
@@ -753,8 +869,8 @@ async function seed() {
             totalPrice: 125.0,
             referenceNumber: 'TXN-20260128-001',
             notes: 'Transfer packaging materials',
-            fromWarehouseId: wh['WH-002'],
-            toWarehouseId: wh['WH-001'],
+            fromWarehouseId: wh['WH-003-SR'],
+            toWarehouseId: wh['WH-001-SR'],
             performedBy: adminUser.id,
           },
         ];

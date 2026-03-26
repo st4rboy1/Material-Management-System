@@ -75,7 +75,10 @@ describe('material.controller', () => {
   describe('getAll', () => {
     it('returns paginated materials (one row per stock record)', async () => {
       const stock = mockStock();
-      prisma.stock.findMany.mockResolvedValue([stock]);
+      const material = mockMaterial({
+        stock: [stock],
+      });
+      prisma.material.findMany.mockResolvedValue([material]);
 
       const { req, res, next } = mockReqResNext({}, {}, { page: '1', limit: '20' });
       await controller.getAll(req, res, next);
@@ -97,10 +100,41 @@ describe('material.controller', () => {
       expect(next).not.toHaveBeenCalled();
     });
 
+    it('returns material without warehouse assignment (null warehouse fields)', async () => {
+      const material = mockMaterial({
+        id: 2,
+        name: 'No Warehouse Material',
+        stock: [],
+      });
+      prisma.material.findMany.mockResolvedValue([material]);
+
+      const { req, res, next } = mockReqResNext({}, {}, { page: '1', limit: '20' });
+      await controller.getAll(req, res, next);
+
+      expect(res.json).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.arrayContaining([
+            expect.objectContaining({
+              id: 2,
+              name: 'No Warehouse Material',
+              warehouse_id: null,
+              warehouse_name: null,
+              quantity: null,
+              is_low_stock: false,
+            }),
+          ]),
+          pagination: expect.objectContaining({ total: 1, page: 1 }),
+        }),
+      );
+      expect(next).not.toHaveBeenCalled();
+    });
+
     it('filters low-stock materials when low_stock=true', async () => {
       const lowStock = mockStock({ quantity: 5, minimumStock: 10 });
       const okStock = mockStock({ id: 2, warehouseId: 2, quantity: 100, minimumStock: 10 });
-      prisma.stock.findMany.mockResolvedValue([lowStock, okStock]);
+      const material1 = mockMaterial({ stock: [lowStock] });
+      const material2 = mockMaterial({ id: 2, stock: [okStock] });
+      prisma.material.findMany.mockResolvedValue([material1, material2]);
 
       const { req, res, next } = mockReqResNext(
         {},
@@ -116,8 +150,8 @@ describe('material.controller', () => {
     });
 
     it('filters by category_id', async () => {
-      const stock = mockStock({ material: mockMaterial({ categoryId: 5 }) });
-      prisma.stock.findMany.mockResolvedValue([stock]);
+      const material = mockMaterial({ categoryId: 5, stock: [] });
+      prisma.material.findMany.mockResolvedValue([material]);
 
       const { req, res, next } = mockReqResNext(
         {},
@@ -126,18 +160,16 @@ describe('material.controller', () => {
       );
       await controller.getAll(req, res, next);
 
-      expect(prisma.stock.findMany).toHaveBeenCalledWith(
+      expect(prisma.material.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: expect.objectContaining({
-            material: expect.objectContaining({ categoryId: 5 }),
-          }),
+          where: expect.objectContaining({ categoryId: 5 }),
         }),
       );
     });
 
     it('filters by supplier_id', async () => {
-      const stock = mockStock({ material: mockMaterial({ supplierId: 3 }) });
-      prisma.stock.findMany.mockResolvedValue([stock]);
+      const material = mockMaterial({ supplierId: 3, stock: [] });
+      prisma.material.findMany.mockResolvedValue([material]);
 
       const { req, res, next } = mockReqResNext(
         {},
@@ -146,18 +178,16 @@ describe('material.controller', () => {
       );
       await controller.getAll(req, res, next);
 
-      expect(prisma.stock.findMany).toHaveBeenCalledWith(
+      expect(prisma.material.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: expect.objectContaining({
-            material: expect.objectContaining({ supplierId: 3 }),
-          }),
+          where: expect.objectContaining({ supplierId: 3 }),
         }),
       );
     });
 
     it('filters by search term', async () => {
-      const stock = mockStock({ material: mockMaterial({ name: 'Widget' }) });
-      prisma.stock.findMany.mockResolvedValue([stock]);
+      const material = mockMaterial({ name: 'Widget', stock: [] });
+      prisma.material.findMany.mockResolvedValue([material]);
 
       const { req, res, next } = mockReqResNext(
         {},
@@ -166,22 +196,20 @@ describe('material.controller', () => {
       );
       await controller.getAll(req, res, next);
 
-      expect(prisma.stock.findMany).toHaveBeenCalledWith(
+      expect(prisma.material.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
-            material: expect.objectContaining({
-              OR: expect.arrayContaining([
-                expect.objectContaining({ name: expect.objectContaining({ contains: 'widget' }) }),
-              ]),
-            }),
+            OR: expect.arrayContaining([
+              expect.objectContaining({ name: expect.objectContaining({ contains: 'widget' }) }),
+            ]),
           }),
         }),
       );
     });
 
     it('shows archived materials when show_archived=true', async () => {
-      const stock = mockStock({ material: mockMaterial({ isActive: false }) });
-      prisma.stock.findMany.mockResolvedValue([stock]);
+      const material = mockMaterial({ isActive: false, stock: [] });
+      prisma.material.findMany.mockResolvedValue([material]);
 
       const { req, res, next } = mockReqResNext(
         {},
@@ -190,18 +218,16 @@ describe('material.controller', () => {
       );
       await controller.getAll(req, res, next);
 
-      expect(prisma.stock.findMany).toHaveBeenCalledWith(
+      expect(prisma.material.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: expect.objectContaining({
-            material: expect.objectContaining({ isActive: false }),
-          }),
+          where: expect.objectContaining({ isActive: false }),
         }),
       );
     });
 
     it('passes errors to next()', async () => {
       const err = new Error('DB failure');
-      prisma.stock.findMany.mockRejectedValue(err);
+      prisma.material.findMany.mockRejectedValue(err);
 
       const { req, res, next } = mockReqResNext({}, {}, {});
       await controller.getAll(req, res, next);
@@ -210,18 +236,44 @@ describe('material.controller', () => {
     });
 
     it('applies pagination correctly', async () => {
-      const stocks = [mockStock({ id: 1 }), mockStock({ id: 2 }), mockStock({ id: 3 })];
-      prisma.stock.findMany.mockResolvedValue(stocks);
+      const material1 = mockMaterial({ id: 1, stock: [mockStock({ id: 1 })] });
+      const material2 = mockMaterial({ id: 2, stock: [mockStock({ id: 2, materialId: 2 })] });
+      const material3 = mockMaterial({ id: 3, stock: [mockStock({ id: 3, materialId: 3 })] });
+      prisma.material.findMany.mockResolvedValue([material1, material2, material3]);
 
       const { req, res, next } = mockReqResNext({}, {}, { page: '2', limit: '2' });
       await controller.getAll(req, res, next);
 
       const payload = res.json.mock.calls[0][0];
-      expect(payload.data).toHaveLength(1); // Only stock 3
+      expect(payload.data).toHaveLength(1); // Only material 3
       expect(payload.pagination.page).toBe(2);
       expect(payload.pagination.total).toBe(3);
       expect(payload.pagination.hasNext).toBe(false);
       expect(payload.pagination.hasPrev).toBe(true);
+    });
+
+    it('expands materials with multiple warehouses as separate rows', async () => {
+      const stock1 = mockStock({
+        id: 1,
+        warehouseId: 1,
+        warehouse: { id: 1, name: 'Warehouse A', code: 'A' },
+      });
+      const stock2 = mockStock({
+        id: 2,
+        warehouseId: 2,
+        warehouse: { id: 2, name: 'Warehouse B', code: 'B' },
+      });
+      const material = mockMaterial({ id: 1, stock: [stock1, stock2] });
+      prisma.material.findMany.mockResolvedValue([material]);
+
+      const { req, res, next } = mockReqResNext({}, {}, { page: '1', limit: '20' });
+      await controller.getAll(req, res, next);
+
+      const payload = res.json.mock.calls[0][0];
+      expect(payload.data).toHaveLength(2);
+      expect(payload.data[0]).toEqual(expect.objectContaining({ warehouse_name: 'Warehouse A' }));
+      expect(payload.data[1]).toEqual(expect.objectContaining({ warehouse_name: 'Warehouse B' }));
+      expect(payload.pagination.total).toBe(2);
     });
   });
 
@@ -280,10 +332,7 @@ describe('material.controller', () => {
   // create
   // ---------------------------------------------------------------------------
   describe('create', () => {
-    it('creates a material without warehouse_stocks', async () => {
-      const created = mockMaterial();
-      prisma.material.create.mockResolvedValue(created);
-
+    it('returns 400 when warehouse_stocks is not provided (required field)', async () => {
       const body = {
         name: 'Test Material',
         sku: 'SKU-001',
@@ -294,27 +343,12 @@ describe('material.controller', () => {
       const { req, res, next } = mockReqResNext(body);
       await controller.create(req, res, next);
 
-      expect(res.status).toHaveBeenCalledWith(201);
+      expect(res.status).toHaveBeenCalledWith(400);
       expect(res.json).toHaveBeenCalledWith(
-        expect.objectContaining({ message: 'Material created.' }),
+        expect.objectContaining({ error: 'At least one warehouse stock is required' }),
       );
-      expect(auditLog).toHaveBeenCalledWith(
-        'user-1',
-        'CREATE',
-        'material',
-        created.id,
-        null,
-        created,
-        req,
-      );
-      expect(prisma.material.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({
-            name: 'Test Material',
-            sku: 'SKU-001',
-          }),
-        }),
-      );
+      // material.create should not be called
+      expect(prisma.material.create).not.toHaveBeenCalled();
     });
 
     it('creates a material with warehouse_stocks array', async () => {
@@ -355,7 +389,9 @@ describe('material.controller', () => {
 
     it('creates a material with purchase_unit and conversion_factor', async () => {
       const created = mockMaterial({ purchaseUnit: 'box', conversionFactor: 50 });
+      const stock = mockStock({ id: 1, warehouseId: 1, quantity: 100 });
       prisma.material.create.mockResolvedValue(created);
+      prisma.stock.create.mockResolvedValue(stock);
 
       const body = {
         name: 'Test Material',
@@ -363,6 +399,7 @@ describe('material.controller', () => {
         unit: 'pcs',
         purchase_unit: 'box',
         conversion_factor: '50',
+        warehouse_stocks: [{ warehouse_id: 1, quantity: 100, minimum_stock: 10 }],
       };
       const { req, res, next } = mockReqResNext(body);
       await controller.create(req, res, next);
@@ -382,7 +419,12 @@ describe('material.controller', () => {
       const err = new Error('Unique constraint failed');
       prisma.material.create.mockRejectedValue(err);
 
-      const { req, res, next } = mockReqResNext({ name: 'X', sku: 'SKU-DUP', unit: 'pcs' });
+      const { req, res, next } = mockReqResNext({
+        name: 'X',
+        sku: 'SKU-DUP',
+        unit: 'pcs',
+        warehouse_stocks: [{ warehouse_id: 1, quantity: 100 }],
+      });
       await controller.create(req, res, next);
 
       expect(next).toHaveBeenCalledWith(err);

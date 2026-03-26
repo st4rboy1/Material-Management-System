@@ -292,7 +292,10 @@ exports.create = async (req, res, next) => {
 
         // Lock and find source material
         const sourceMaterials = await tx.$queryRaw`
-          SELECT * FROM materials WHERE id = ${parseInt(material_id)} AND warehouse_id = ${parseInt(from_warehouse_id)} FOR UPDATE
+          SELECT s.*, m.name, m.sku, m.barcode, m.category_id, m.supplier_id, m.unit, m.unit_price, m.image_url, m.is_active
+          FROM stock s
+          JOIN materials m ON s.material_id = m.id
+          WHERE s.material_id = ${parseInt(material_id)} AND s.warehouse_id = ${parseInt(from_warehouse_id)} FOR UPDATE
         `;
         if (sourceMaterials.length === 0) {
           throw { status: 404, message: 'Material not found in source warehouse.' };
@@ -319,16 +322,18 @@ exports.create = async (req, res, next) => {
             '-' +
             Date.now().toString(36).toUpperCase();
 
-        // Update source material quantity
-        await tx.material.update({
-          where: { id: parseInt(material_id) },
+        // Update source stock quantity
+        await tx.stock.update({
+          where: { id: sourceMaterial.id },
           data: { quantity: newSourceQuantity },
         });
 
         // Lock and find destination material using raw query to ensure proper locking
         const destMaterials = await tx.$queryRaw`
-          SELECT * FROM materials 
-          WHERE sku = ${sourceMaterial.sku} AND warehouse_id = ${parseInt(to_warehouse_id)} 
+          SELECT s.*, m.name, m.sku, m.barcode, m.category_id, m.supplier_id, m.unit, m.unit_price, m.image_url, m.is_active
+          FROM stock s
+          JOIN materials m ON s.material_id = m.id
+          WHERE m.sku = ${sourceMaterial.sku} AND s.warehouse_id = ${parseInt(to_warehouse_id)}
           FOR UPDATE
         `;
 
@@ -336,30 +341,23 @@ exports.create = async (req, res, next) => {
         let destinationMaterial;
 
         if (destMaterials && destMaterials.length > 0) {
-          // Update existing destination material
+          // Update existing destination stock
           destinationMaterial = destMaterials[0];
           const prevDestQuantity = parseFloat(destinationMaterial.quantity);
           newDestinationQuantity = prevDestQuantity + transferQty;
 
-          await tx.material.update({
+          await tx.stock.update({
             where: { id: destinationMaterial.id },
             data: { quantity: newDestinationQuantity },
           });
         } else {
-          // Create new destination material record
+          // Create new destination stock record
           newDestinationQuantity = transferQty;
-          destinationMaterial = await tx.material.create({
+          destinationMaterial = await tx.stock.create({
             data: {
-              name: sourceMaterial.name,
-              description: sourceMaterial.description,
-              sku: sourceMaterial.sku,
-              barcode: sourceMaterial.barcode,
-              categoryId: sourceMaterial.category_id,
-              supplierId: sourceMaterial.supplier_id,
+              materialId: parseInt(material_id),
               warehouseId: parseInt(to_warehouse_id),
               quantity: newDestinationQuantity,
-              unit: sourceMaterial.unit,
-              unitPrice: parseFloat(sourceMaterial.unit_price),
               minimumStock: parseFloat(sourceMaterial.minimum_stock || 0),
               maximumStock: sourceMaterial.maximum_stock
                 ? parseFloat(sourceMaterial.maximum_stock)
@@ -368,8 +366,6 @@ exports.create = async (req, res, next) => {
                 ? parseFloat(sourceMaterial.reorder_point)
                 : null,
               warehouseLocation: sourceMaterial.warehouse_location,
-              imageUrl: sourceMaterial.image_url,
-              isActive: sourceMaterial.is_active,
             },
           });
         }
@@ -433,18 +429,51 @@ exports.create = async (req, res, next) => {
           }
         }
 
-        // Fetch material via Prisma (more reliable than raw SQL for object mapping)
+        // Fetch material catalog entry and determine which warehouse's stock to update
         const material = await tx.material.findUnique({
           where: { id: parseInt(material_id) },
         });
         if (!material) throw { status: 404, message: 'Material not found.' };
 
-        const previousQuantity = parseFloat(String(material.quantity));
+        // Determine target warehouse based on transaction type and provided parameters
+        // For issue: prefer from_warehouse_id, then use material's receiving warehouse, then skip if neither available
+        // For purchase/return: prefer to_warehouse_id, then use material's receiving warehouse, then skip if neither available
+        let targetWarehouseId = type === 'issue' ? from_warehouse_id : to_warehouse_id;
+        if (!targetWarehouseId) {
+          targetWarehouseId = material.receivingWarehouseId;
+        }
+
+        let stock = null;
+        let previousQuantity = 0;
+
+        // Only find/create stock if we have a warehouse
+        if (targetWarehouseId) {
+          stock = await tx.stock.findUnique({
+            where: {
+              unique_material_warehouse: {
+                materialId: parseInt(material_id),
+                warehouseId: parseInt(targetWarehouseId),
+              },
+            },
+          });
+
+          if (!stock) {
+            // Stock doesn't exist yet, create it
+            stock = await tx.stock.create({
+              data: {
+                materialId: parseInt(material_id),
+                warehouseId: parseInt(targetWarehouseId),
+                quantity: 0,
+              },
+            });
+          }
+          previousQuantity = parseFloat(String(stock.quantity));
+        }
+
         let newQuantity;
-        let returnWarehouseMaterial = null; // For return type: the material in the return warehouse
 
         console.log(
-          `[CREATE TXN] Material ${material_id} (SKU: ${material.sku}): previousQty=${previousQuantity}, type=${type}, quantity=${quantity}`,
+          `[CREATE TXN] Material ${material_id} (SKU: ${material.sku}): previousQty=${previousQuantity}, type=${type}, quantity=${quantity}, warehouseId=${targetWarehouseId}`,
         );
 
         switch (type) {
@@ -453,23 +482,9 @@ exports.create = async (req, res, next) => {
             break;
           case 'return':
             // For return type: add stock back to the selected warehouse (to_warehouse_id)
-            if (to_warehouse_id) {
-              returnWarehouseMaterial = await tx.material.findFirst({
-                where: { sku: material.sku, warehouseId: parseInt(to_warehouse_id) },
-              });
-              if (!returnWarehouseMaterial) {
-                throw {
-                  status: 404,
-                  message: `Material "${material.name}" does not exist in the selected return warehouse. Cannot return to a warehouse that never had this material.`,
-                };
-              }
-              // newQuantity is for the return warehouse material, not the original
-              newQuantity =
-                parseFloat(String(returnWarehouseMaterial.quantity)) + parseFloat(quantity);
-            } else {
-              // No to_warehouse_id: add back to original material (backwards compat)
-              newQuantity = previousQuantity + parseFloat(quantity);
-            }
+            // Note: for return type, stock (above) already points to to_warehouse_id
+            // No separate warehouse lookup needed — use the stock we already fetched
+            newQuantity = previousQuantity + parseFloat(quantity);
             break;
           case 'issue': {
             // For issue type: validate and deduct from this specific warehouse material
@@ -525,24 +540,20 @@ exports.create = async (req, res, next) => {
           `[CREATE TXN] Transaction created: ID=${txn.id}, type=${type}, quantity=${quantity}, previousQty=${previousQuantity}, newQty=${newQuantity}`,
         );
 
-        // Update the material's quantity
-        // For return type with warehouse: update the return warehouse material
-        const updateTargetId =
-          type === 'return' && returnWarehouseMaterial
-            ? returnWarehouseMaterial.id
-            : parseInt(material_id);
-        const updatePrevQty =
-          type === 'return' && returnWarehouseMaterial
-            ? parseFloat(String(returnWarehouseMaterial.quantity))
-            : previousQuantity;
-
-        console.log(
-          `[CREATE TXN] Updating material ID ${updateTargetId}: ${updatePrevQty} → ${newQuantity}`,
-        );
-        await tx.material.update({
-          where: { id: updateTargetId },
-          data: { quantity: newQuantity },
-        });
+        // Update the stock quantity in the target warehouse (if stock exists)
+        if (stock) {
+          console.log(
+            `[CREATE TXN] Updating stock ID ${stock.id}: ${previousQuantity} → ${newQuantity}`,
+          );
+          await tx.stock.update({
+            where: { id: stock.id },
+            data: { quantity: newQuantity },
+          });
+        } else {
+          console.log(
+            `[CREATE TXN] No warehouse specified or available - transaction recorded but stock not updated`,
+          );
+        }
 
         return { txn, material, newQuantity, previousQuantity };
       }

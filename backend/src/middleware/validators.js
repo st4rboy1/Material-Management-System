@@ -51,6 +51,7 @@ const validators = {
     body('unit_price').optional().isFloat({ min: 0 }).withMessage('Price must be >= 0'),
     body('category_id').optional().isInt().withMessage('Valid category ID required'),
     body('supplier_id').optional().isInt().withMessage('Valid supplier ID required'),
+    body('receiving_warehouse_id').isInt().withMessage('Valid receiving warehouse ID required'),
     body('purchase_unit').optional({ checkFalsy: true }).trim().isLength({ max: 50 }),
     body('conversion_factor')
       .optional({ checkFalsy: true })
@@ -100,6 +101,10 @@ const validators = {
     body('unit_price').optional().isFloat({ min: 0 }),
     body('category_id').optional().isInt().withMessage('Valid category ID required'),
     body('supplier_id').optional().isInt().withMessage('Valid supplier ID required'),
+    body('receiving_warehouse_id')
+      .optional()
+      .isInt()
+      .withMessage('Valid receiving warehouse ID required'),
     body('purchase_unit').optional({ nullable: true }).trim().isLength({ max: 50 }),
     body('conversion_factor')
       .optional({ nullable: true })

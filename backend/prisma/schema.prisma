@@ -122,6 +122,7 @@ model Warehouse {
   purchaseOrders     PurchaseOrder[]
   transactionsFrom   Transaction[]   @relation("TransactionFromWarehouse")
   transactionsTo     Transaction[]   @relation("TransactionToWarehouse")
+  receivingMaterials Material[]      @relation("MaterialReceivingWarehouse")
 
   @@index([parentWarehouseId], map: "idx_warehouses_parent")
   @@index([warehouseType], map: "idx_warehouses_type")
@@ -165,6 +166,7 @@ model Material {
   barcode          String?  @db.VarChar(100)
   categoryId       Int?     @map("category_id")
   supplierId       Int?     @map("supplier_id")
+  receivingWarehouseId Int? @map("receiving_warehouse_id")
   unit             String   @default("pcs") @db.VarChar(50)
   unitPrice        Decimal  @default(0) @map("unit_price") @db.Decimal(15, 2)
   imageUrl         String?  @map("image_url")
@@ -176,6 +178,7 @@ model Material {
 
   category           Category?         @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   supplier           Supplier?         @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+  receivingWarehouse Warehouse?        @relation("MaterialReceivingWarehouse", fields: [receivingWarehouseId], references: [id], onDelete: SetNull)
   stock              Stock[]
   transactions       Transaction[]
   purchaseOrderItems PurchaseOrderItem[]
@@ -184,6 +187,7 @@ model Material {
   @@index([barcode], map: "idx_materials_barcode")
   @@index([categoryId], map: "idx_materials_category")
   @@index([supplierId], map: "idx_materials_supplier")
+  @@index([receivingWarehouseId], map: "idx_materials_receiving_warehouse")
   @@map("materials")
 }
 

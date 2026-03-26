@@ -13,6 +13,7 @@ const formatMaterialResponse = (material) => {
     barcode: material.barcode,
     category_id: material.categoryId,
     supplier_id: material.supplierId,
+    receiving_warehouse_id: material.receivingWarehouseId,
     unit: material.unit,
     unit_price: material.unitPrice,
     image_url: material.imageUrl,
@@ -23,6 +24,7 @@ const formatMaterialResponse = (material) => {
     conversion_factor: material.conversionFactor ? Number(material.conversionFactor) : null,
     category_name: material.category?.name,
     supplier_name: material.supplier?.name,
+    receiving_warehouse_name: material.receivingWarehouse?.name,
   };
 };
 
@@ -45,7 +47,9 @@ const formatStockResponse = (stock) => {
 };
 
 // GET /api/materials
-// Returns one row per Stock record (material + warehouse combination)
+// Returns one row per material (with or without warehouses)
+// If material has no stocks assigned: returns one row with null warehouse fields
+// If material has stocks assigned: returns one row per stock assignment
 // Filters available: search, category_id, supplier_id, low_stock, show_archived
 exports.getAll = async (req, res, next) => {
   try {
@@ -79,43 +83,71 @@ exports.getAll = async (req, res, next) => {
     if (category_id) materialWhere.categoryId = parseInt(category_id);
     if (supplier_id) materialWhere.supplierId = parseInt(supplier_id);
 
-    // Fetch all matching stock records with related data
-    // (pagination happens after joining with warehouses)
-    const allStock = await prisma.stock.findMany({
-      where: {
-        material: materialWhere,
-      },
+    // Fetch all materials (not stocks) with their stock relationship
+    const allMaterials = await prisma.material.findMany({
+      where: materialWhere,
       include: {
-        material: {
-          include: { category: true, supplier: true },
+        category: true,
+        supplier: true,
+        receivingWarehouse: true,
+        stock: {
+          include: { warehouse: true },
         },
-        warehouse: true,
       },
       orderBy: {
         [sort_by === 'created_at' ? 'createdAt' : sort_by]: sort_order === 'asc' ? 'asc' : 'desc',
       },
     });
 
-    // Filter low stock in JS if needed
-    let filteredStock = allStock;
-    if (low_stock === 'true') {
-      filteredStock = allStock.filter((s) => Number(s.quantity) <= Number(s.minimumStock));
+    // Build rows: if material has no stocks, create one row with null warehouse fields
+    // If material has stocks, create one row per stock
+    let allRows = [];
+    for (const material of allMaterials) {
+      if (material.stock.length === 0) {
+        // No stocks: create one row with null warehouse fields
+        const materialData = formatMaterialResponse(material);
+        allRows.push({
+          ...materialData,
+          id: material.id,
+          material_id: material.id,
+          warehouse_id: null,
+          warehouse_name: null,
+          quantity: null,
+          minimum_stock: null,
+          maximum_stock: null,
+          reorder_point: null,
+          warehouse_location: null,
+          is_low_stock: false,
+        });
+      } else {
+        // Has stocks: create one row per stock
+        for (const stock of material.stock) {
+          const materialData = formatMaterialResponse(material);
+          const stockData = formatStockResponse(stock);
+          allRows.push({
+            ...materialData,
+            ...stockData,
+            id: material.id, // Preserve material ID, not stock ID
+            material_id: material.id, // Ensure explicit material_id
+          });
+        }
+      }
     }
 
-    const total = filteredStock.length;
-    const paginatedStock = filteredStock.slice(skip, skip + parseInt(limit));
+    // Filter low stock in JS if needed
+    let filteredRows = allRows;
+    if (low_stock === 'true') {
+      filteredRows = allRows.filter(
+        (row) =>
+          row.is_low_stock === true ||
+          (row.quantity !== null && Number(row.quantity) <= Number(row.minimum_stock)),
+      );
+    }
 
-    // Format response: expand stock records with material info
-    const rows = paginatedStock.map((s) => {
-      const material = formatMaterialResponse(s.material);
-      const stock = formatStockResponse(s);
-      return {
-        ...material,
-        ...stock, // Stock fields override if names overlap
-      };
-    });
+    const total = filteredRows.length;
+    const paginatedRows = filteredRows.slice(skip, skip + parseInt(limit));
 
-    res.json(formatPaginationResponse(rows, total, parseInt(page), parseInt(limit)));
+    res.json(formatPaginationResponse(paginatedRows, total, parseInt(page), parseInt(limit)));
   } catch (err) {
     next(err);
   }
@@ -123,19 +155,44 @@ exports.getAll = async (req, res, next) => {
 
 // GET /api/materials/:id
 // Returns Material with all related Stock records
+// Note: Only returns active (isActive: true) materials by default, matching getAll behavior
 exports.getById = async (req, res, next) => {
   try {
+    const materialId = parseInt(req.params.id);
+
+    // Defensive check: ensure ID is valid
+    if (isNaN(materialId)) {
+      return res.status(400).json({ error: 'Invalid material ID. Must be a number.' });
+    }
+
     const m = await prisma.material.findUnique({
-      where: { id: parseInt(req.params.id) },
+      where: { id: materialId },
       include: {
         category: true,
         supplier: true,
+        receivingWarehouse: true,
         stock: {
           include: { warehouse: true },
         },
       },
     });
-    if (!m) return res.status(404).json({ error: 'Material not found.' });
+
+    // Defensive check: material not found
+    if (!m) {
+      return res.status(404).json({ error: 'Material not found.' });
+    }
+
+    // Defensive check: material.id is null/undefined (should never happen but be safe)
+    if (!m.id) {
+      console.error('[getById] Material returned from DB has null/undefined id:', m);
+      return res.status(500).json({ error: 'Invalid material data returned from database.' });
+    }
+
+    // Filter check: only return active materials (matching getAll behavior)
+    if (!m.isActive) {
+      console.warn(`[getById] Attempt to fetch inactive material ID ${materialId}`);
+      return res.status(404).json({ error: 'Material not found.' });
+    }
 
     const material = formatMaterialResponse(m);
     const stocks = m.stock.map(formatStockResponse);
@@ -166,8 +223,25 @@ exports.create = async (req, res, next) => {
       image_url,
       purchase_unit,
       conversion_factor,
+      receiving_warehouse_id,
       warehouse_stocks,
     } = req.body;
+
+    // Validate warehouse_stocks: at least one is required
+    if (!Array.isArray(warehouse_stocks) || warehouse_stocks.length === 0) {
+      return res.status(400).json({ error: 'At least one warehouse stock is required' });
+    }
+
+    // Validate receiving_warehouse_id if provided
+    let receivingWarehouse = null;
+    if (receiving_warehouse_id) {
+      receivingWarehouse = await prisma.warehouse.findUnique({
+        where: { id: parseInt(receiving_warehouse_id) },
+      });
+      if (!receivingWarehouse) {
+        return res.status(400).json({ error: 'Receiving warehouse not found' });
+      }
+    }
 
     // Create Material first (without warehouse/stock fields)
     const material = await prisma.material.create({
@@ -181,6 +255,7 @@ exports.create = async (req, res, next) => {
         imageUrl: image_url,
         categoryId: category_id ? parseInt(category_id) : undefined,
         supplierId: supplier_id ? parseInt(supplier_id) : undefined,
+        receivingWarehouseId: receiving_warehouse_id ? parseInt(receiving_warehouse_id) : undefined,
         purchaseUnit: purchase_unit || undefined,
         conversionFactor:
           conversion_factor !== undefined && conversion_factor !== ''
@@ -190,36 +265,35 @@ exports.create = async (req, res, next) => {
       include: {
         category: true,
         supplier: true,
+        receivingWarehouse: true,
       },
     });
 
-    // Create Stock records if warehouse_stocks provided
+    // Create Stock records from warehouse_stocks (now required)
     let stocks = [];
-    if (Array.isArray(warehouse_stocks) && warehouse_stocks.length > 0) {
-      for (const ws of warehouse_stocks) {
-        const stock = await prisma.stock.create({
-          data: {
-            materialId: material.id,
-            warehouseId: parseInt(ws.warehouse_id),
-            quantity: ws.quantity !== undefined && ws.quantity !== '' ? parseFloat(ws.quantity) : 0,
-            minimumStock:
-              ws.minimum_stock !== undefined && ws.minimum_stock !== ''
-                ? parseFloat(ws.minimum_stock)
-                : 0,
-            maximumStock:
-              ws.maximum_stock !== undefined && ws.maximum_stock !== ''
-                ? parseFloat(ws.maximum_stock)
-                : undefined,
-            reorderPoint:
-              ws.reorder_point !== undefined && ws.reorder_point !== ''
-                ? parseFloat(ws.reorder_point)
-                : undefined,
-            warehouseLocation: ws.warehouse_location,
-          },
-          include: { warehouse: true },
-        });
-        stocks.push(stock);
-      }
+    for (const ws of warehouse_stocks) {
+      const stock = await prisma.stock.create({
+        data: {
+          materialId: material.id,
+          warehouseId: parseInt(ws.warehouse_id),
+          quantity: ws.quantity !== undefined && ws.quantity !== '' ? parseFloat(ws.quantity) : 0,
+          minimumStock:
+            ws.minimum_stock !== undefined && ws.minimum_stock !== ''
+              ? parseFloat(ws.minimum_stock)
+              : 0,
+          maximumStock:
+            ws.maximum_stock !== undefined && ws.maximum_stock !== ''
+              ? parseFloat(ws.maximum_stock)
+              : undefined,
+          reorderPoint:
+            ws.reorder_point !== undefined && ws.reorder_point !== ''
+              ? parseFloat(ws.reorder_point)
+              : undefined,
+          warehouseLocation: ws.warehouse_location,
+        },
+        include: { warehouse: true },
+      });
+      stocks.push(stock);
     }
 
     await auditLog(req.user.id, 'CREATE', 'material', material.id, null, material, req);
@@ -240,14 +314,14 @@ exports.create = async (req, res, next) => {
 };
 
 // PUT /api/materials/:id
-// Updates Material fields only (name, description, sku, barcode, category, supplier, unit, unit_price, purchase_unit, conversion_factor, image_url, is_active)
+// Updates Material fields only (name, description, sku, barcode, category, supplier, unit, unit_price, purchase_unit, conversion_factor, image_url, receiving_warehouse_id, is_active)
 // Note: Stock records should be updated via PATCH /api/materials/:id/stock/:stock_id (separate endpoint)
 exports.update = async (req, res, next) => {
   try {
     const { id } = req.params;
     const existing = await prisma.material.findUnique({
       where: { id: parseInt(id) },
-      include: { category: true, supplier: true },
+      include: { category: true, supplier: true, receivingWarehouse: true },
     });
     if (!existing) return res.status(404).json({ error: 'Material not found.' });
 
@@ -259,6 +333,7 @@ exports.update = async (req, res, next) => {
       barcode: 'barcode',
       category_id: 'categoryId',
       supplier_id: 'supplierId',
+      receiving_warehouse_id: 'receivingWarehouseId',
       unit: 'unit',
       unit_price: 'unitPrice',
       image_url: 'imageUrl',
@@ -267,7 +342,7 @@ exports.update = async (req, res, next) => {
       is_active: 'isActive',
     };
 
-    const intFields = new Set(['categoryId', 'supplierId']);
+    const intFields = new Set(['categoryId', 'supplierId', 'receivingWarehouseId']);
     const floatFields = new Set(['unitPrice', 'conversionFactor']);
     const boolFields = new Set(['isActive']);
 
@@ -293,7 +368,7 @@ exports.update = async (req, res, next) => {
     const updated = await prisma.material.update({
       where: { id: parseInt(id) },
       data,
-      include: { category: true, supplier: true },
+      include: { category: true, supplier: true, receivingWarehouse: true },
     });
 
     await auditLog(req.user.id, 'UPDATE', 'material', id, existing, updated, req);

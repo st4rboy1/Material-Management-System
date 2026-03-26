@@ -1,0 +1,142 @@
+
+> mms-backend@1.0.0 test
+> cross-env NODE_ENV=test jest --coverage material.routes.test.js
+
+  console.warn
+    [getById] Attempt to fetch inactive material ID 1
+
+      187 |     // Filter check: only return active materials (matching getAll behavior)
+      188 |     if (!m.isActive) {
+    > 189 |       console.warn(`[getById] Attempt to fetch inactive material ID ${materialId}`);
+          |               ^
+      190 |       return res.status(404).json({ error: 'Material not found.' });
+      191 |     }
+      192 |
+
+      at warn (src/controllers/material.controller.js:189:15)
+
+FAIL src/__tests__/integration/material.routes.test.js
+  Material routes
+    GET /api/materials
+      ✓ returns 200 with paginated materials (stock-expanded rows) (74 ms)
+      ✓ returns 401 without auth token (7 ms)
+      ✓ returns multiple rows for materials with multiple warehouses (9 ms)
+    GET /api/materials/:id
+      ✓ returns 200 with material and stocks array (12 ms)
+      ✓ returns 404 when material does not exist (9 ms)
+      ✓ returns 404 when material is inactive (isActive: false) (28 ms)
+      ✓ returns 400 for invalid material ID format (8 ms)
+    Create material and immediately fetch by ID
+      ✕ should allow fetching material immediately after creation (47 ms)
+    POST /api/materials
+      ✓ returns 400 when warehouse_stocks is empty (required field) (13 ms)
+      ✓ returns 201 with warehouse_stocks array (13 ms)
+      ✓ returns 401 without token (4 ms)
+      ✓ returns 403 for staff role (restricted endpoint) (6 ms)
+    PUT /api/materials/:id
+      ✓ returns 200 on update (only material fields) (9 ms)
+      ✓ returns 404 when material does not exist (7 ms)
+      ✓ ignores warehouse/stock fields in update payload (13 ms)
+    PATCH /api/materials/:id
+      ✓ returns 200 on soft archive (7 ms)
+      ✓ returns 404 when material not found (17 ms)
+    GET /api/materials/low-stock
+      ✓ returns low-stock materials with merged stock+material data (7 ms)
+      ✓ filters materials with quantity <= minimum_stock (9 ms)
+      ✓ returns 401 without auth token (3 ms)
+    GET /api/materials/barcode/:barcode
+      ✓ returns material by barcode with stocks (10 ms)
+      ✓ returns 404 when barcode not found (12 ms)
+
+  ● Material routes › Create material and immediately fetch by ID › should allow fetching material immediately after creation
+
+    expect(received).toMatchObject(expected)
+
+    - Expected  - 1
+    + Received  + 1
+
+      Object {
+        "id": 44,
+        "is_active": true,
+    -   "name": "New Material",
+    +   "name": "Test Material",
+      }
+
+      205 |
+      206 |       expect(getRes.status).toBe(200);
+    > 207 |       expect(getRes.body).toMatchObject({
+          |                           ^
+      208 |         id: 44,
+      209 |         name: 'New Material',
+      210 |         is_active: true,
+
+      at Object.toMatchObject (src/__tests__/integration/material.routes.test.js:207:27)
+
+------------------------------|---------|----------|---------|---------|-----------------------------------------------------------------------------------------------
+File                          | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s                                                                             
+------------------------------|---------|----------|---------|---------|-----------------------------------------------------------------------------------------------
+All files                     |    26.8 |     5.82 |    9.91 |   28.91 |                                                                                               
+ src                          |   93.93 |     37.5 |      50 |   93.93 |                                                                                               
+  app.js                      |   93.93 |     37.5 |      50 |   93.93 | 50,72,80,121                                                                                  
+ src/__tests__/helpers        |     100 |    57.14 |     100 |     100 |                                                                                               
+  auth.js                     |     100 |    57.14 |     100 |     100 | 3-14                                                                                          
+ src/config                   |   26.41 |        0 |       0 |   29.16 |                                                                                               
+  passwordPolicy.js           |      28 |        0 |       0 |   31.11 | 17-19,31-41,46-49,53-56,62-69,73-91                                                           
+  prisma.js                   |       0 |        0 |     100 |       0 | 1-7                                                                                           
+ src/controllers              |   14.78 |      4.8 |    6.09 |   16.08 |                                                                                               
+  audit.controller.js         |   11.11 |        0 |       0 |   13.79 | 6-75,81-107                                                                                   
+  auth.controller.js          |    17.1 |        0 |       0 |   17.56 | 9,16-58,64-117,123-153,159-181,186-197,203-213,219-250                                        
+  category.controller.js      |   10.11 |        0 |       0 |      12 | 6-41,47-67,73-124,130-144,150-169,175-193,199-212                                             
+  company.controller.js       |    7.69 |        0 |       0 |    8.73 | 7-54,60-197,203-217,223-244,250-260,266-276                                                   
+  dashboard.controller.js     |   15.38 |        0 |       0 |   15.62 | 5-56,62-80,86-103,109-141,147-174,180-212,218-243,249-293,299-315                             
+  department.controller.js    |    8.69 |        0 |       0 |    10.1 | 7-76,82-107,113-125,131-150,156-278,284-307,313-326                                           
+  employee.controller.js      |    6.25 |        0 |       0 |    6.98 | 25-79,84-97,102-227,232-357,362-487,492-525,530-579,584-593,598-607                           
+  export.controller.js        |   16.66 |        0 |       0 |   19.23 | 7-52,58-69                                                                                    
+  material.controller.js      |   77.07 |    55.75 |   85.71 |   78.14 | 72,77,108-109,138-139,148,183-184,201,238,308,350,352,354,361,375,385,397,403,409-427,471,499 
+  notification.controller.js  |   16.27 |        0 |       0 |   17.94 | 6-34,40-46,52-59,65-72,78-85                                                                  
+  purchaseOrder.controller.js |    7.47 |        0 |       0 |    8.12 | 9-37,42-113,119-172,178-227,233-290,296-332,338-379,385-536,542-583,589-602,608-622           
+  supplier.controller.js      |   10.52 |        0 |       0 |   11.76 | 7-73,79-103,109-168,174-212,218-251,257-274,280-293                                           
+  transaction.controller.js   |    4.97 |        0 |       0 |    5.31 | 9-123,129-189,195-601,607-616,622-697,703-782                                                 
+  user.controller.js          |    7.85 |        0 |       0 |    8.87 | 7-34,39-119,125-158,164-249,255-276,282-362,368-379                                           
+  warehouse.controller.js     |    7.23 |        0 |       0 |    7.91 | 5-25,53-117,123-148,154-227,233-271,277-348,354-381,387-400                                   
+ src/middleware               |   52.11 |    22.44 |      50 |   52.11 |                                                                                               
+  auth.js                     |      70 |    58.33 |     100 |      70 | 20,34-40                                                                                      
+  errorHandler.js             |   19.04 |        0 |       0 |   19.04 | 4,11-57                                                                                       
+  roleCheck.js                |    87.5 |       75 |     100 |    87.5 | 4                                                                                             
+  validate.js                 |      75 |       50 |      50 |      75 | 6-8                                                                                           
+  validators.js               |   42.85 |        0 |   33.33 |   42.85 | 6-10,301-305                                                                                  
+ src/routes                   |     100 |      100 |     100 |     100 |                                                                                               
+  audit.routes.js             |     100 |      100 |     100 |     100 |                                                                                               
+  auth.routes.js              |     100 |      100 |     100 |     100 |                                                                                               
+  category.routes.js          |     100 |      100 |     100 |     100 |                                                                                               
+  company.routes.js           |     100 |      100 |     100 |     100 |                                                                                               
+  dashboard.routes.js         |     100 |      100 |     100 |     100 |                                                                                               
+  department.routes.js        |     100 |      100 |     100 |     100 |                                                                                               
+  employee.routes.js          |     100 |      100 |     100 |     100 |                                                                                               
+  export.routes.js            |     100 |      100 |     100 |     100 |                                                                                               
+  material.routes.js          |     100 |      100 |     100 |     100 |                                                                                               
+  notification.routes.js      |     100 |      100 |     100 |     100 |                                                                                               
+  purchaseOrder.routes.js     |     100 |      100 |     100 |     100 |                                                                                               
+  supplier.routes.js          |     100 |      100 |     100 |     100 |                                                                                               
+  transaction.routes.js       |     100 |      100 |     100 |     100 |                                                                                               
+  user.routes.js              |     100 |      100 |     100 |     100 |                                                                                               
+  warehouse.routes.js         |     100 |      100 |     100 |     100 |                                                                                               
+ src/utils                    |   21.79 |      4.3 |      10 |   24.63 |                                                                                               
+  auditLog.js                 |   36.36 |        0 |       0 |   36.36 | 5-29                                                                                          
+  buildAuditDetails.js        |    7.14 |        0 |       0 |    9.52 | 19-54                                                                                         
+  createNotification.js       |   14.28 |        0 |       0 |   16.66 | 8-30                                                                                          
+  email.js                    |   28.57 |    33.33 |       0 |   28.57 | 14-56                                                                                         
+  pagination.js               |   45.45 |        0 |      50 |   45.45 | 5-13                                                                                          
+------------------------------|---------|----------|---------|---------|-----------------------------------------------------------------------------------------------
+Test Suites: 1 failed, 1 total
+Tests:       1 failed, 21 passed, 22 total
+Snapshots:   0 total
+Time:        4.502 s
+Ran all test suites matching material.routes.test.js.
+npm error Lifecycle script `test` failed with error:
+npm error code 1
+npm error path /home/lavie/mms/backend
+npm error workspace mms-backend@1.0.0
+npm error location /home/lavie/mms/backend
+npm error command failed
+npm error command sh -c cross-env NODE_ENV=test jest --coverage material.routes.test.js

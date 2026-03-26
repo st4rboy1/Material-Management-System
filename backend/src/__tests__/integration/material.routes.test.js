@@ -19,6 +19,7 @@ const mockMaterial = (overrides = {}) => ({
   barcode: 'BAR-001',
   categoryId: 1,
   supplierId: 1,
+  receivingWarehouseId: 1,
   unit: 'pcs',
   unitPrice: 9.99,
   imageUrl: null,
@@ -29,6 +30,7 @@ const mockMaterial = (overrides = {}) => ({
   updatedAt: new Date('2025-01-01'),
   category: { id: 1, name: 'Electronics' },
   supplier: { id: 1, name: 'Acme Corp' },
+  receivingWarehouse: { id: 1, name: 'Receiving Area', code: 'REC-001' },
   ...overrides,
 });
 
@@ -66,7 +68,10 @@ describe('Material routes', () => {
   describe('GET /api/materials', () => {
     it('returns 200 with paginated materials (stock-expanded rows)', async () => {
       const stock = mockStock();
-      prisma.stock.findMany.mockResolvedValue([stock]);
+      const material = mockMaterial({
+        stock: [stock],
+      });
+      prisma.material.findMany.mockResolvedValue([material]);
 
       const res = await request(app).get('/api/materials').set(authHeader());
 
@@ -95,7 +100,10 @@ describe('Material routes', () => {
         quantity: 50,
         warehouse: { id: 2, name: 'Secondary Warehouse', code: 'SEC' },
       });
-      prisma.stock.findMany.mockResolvedValue([stock1, stock2]);
+      const material = mockMaterial({
+        stock: [stock1, stock2],
+      });
+      prisma.material.findMany.mockResolvedValue([material]);
 
       const res = await request(app).get('/api/materials').set(authHeader());
 
@@ -131,24 +139,94 @@ describe('Material routes', () => {
 
       expect(res.status).toBe(404);
     });
+
+    it('returns 404 when material is inactive (isActive: false)', async () => {
+      const inactiveMaterial = mockMaterial({ isActive: false });
+      prisma.material.findUnique.mockResolvedValue(inactiveMaterial);
+
+      const res = await request(app).get('/api/materials/1').set(authHeader());
+
+      expect(res.status).toBe(404);
+      expect(res.body).toHaveProperty('error', 'Material not found.');
+    });
+
+    it('returns 400 for invalid material ID format', async () => {
+      const res = await request(app).get('/api/materials/invalid').set(authHeader());
+
+      expect(res.status).toBe(400);
+      expect(res.body).toHaveProperty('error');
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // Create Material + Immediately Fetch (Integration)
+  // ---------------------------------------------------------------------------
+  describe('Create material and immediately fetch by ID', () => {
+    it('should allow fetching material immediately after creation', async () => {
+      // Setup: new material with isActive: true
+      const newMaterial = mockMaterial({ id: 44, isActive: true });
+      const newStocks = [mockStock({ id: 101, materialId: 44, warehouseId: 1 })];
+
+      // Mock warehouse lookup for receiving_warehouse_id
+      prisma.warehouse.findUnique.mockResolvedValue({
+        id: 1,
+        name: 'Receiving Area',
+        code: 'REC-001',
+      });
+
+      // Mock material creation
+      prisma.material.create.mockResolvedValue(newMaterial);
+      prisma.stock.create.mockResolvedValue(newStocks[0]);
+
+      // Step 1: Create the material
+      const createRes = await request(app)
+        .post('/api/materials')
+        .set(authHeader())
+        .send({
+          name: 'New Material',
+          sku: 'SKU-044',
+          unit: 'pcs',
+          receiving_warehouse_id: 1,
+          warehouse_stocks: [{ warehouse_id: 1, quantity: 100, minimum_stock: 10 }],
+        });
+
+      expect(createRes.status).toBe(201);
+      expect(createRes.body.material.id).toBe(44);
+
+      // Step 2: Now fetch it by ID (should succeed, not 404)
+      const fetchedMaterial = mockMaterial({
+        id: 44,
+        name: 'New Material',
+        sku: 'SKU-044',
+        isActive: true,
+        stock: newStocks,
+      });
+      prisma.material.findUnique.mockResolvedValue(fetchedMaterial);
+
+      const getRes = await request(app).get('/api/materials/44').set(authHeader());
+
+      expect(getRes.status).toBe(200);
+      expect(getRes.body).toMatchObject({
+        id: 44,
+        name: 'New Material',
+        is_active: true,
+      });
+      expect(getRes.body.stocks).toHaveLength(1);
+    });
   });
 
   // ---------------------------------------------------------------------------
   // POST /api/materials
   // ---------------------------------------------------------------------------
   describe('POST /api/materials', () => {
-    it('returns 201 on successful creation without warehouse_stocks', async () => {
-      const created = mockMaterial();
-      prisma.material.create.mockResolvedValue(created);
-
+    it('returns 400 when warehouse_stocks is empty (required field)', async () => {
       const res = await request(app)
         .post('/api/materials')
         .set(authHeader())
-        .send({ name: 'Test Material', sku: 'SKU-001', unit: 'pcs' });
+        .send({ name: 'Test Material', sku: 'SKU-001', unit: 'pcs', receiving_warehouse_id: 1 });
 
-      expect(res.status).toBe(201);
-      expect(res.body).toHaveProperty('message', 'Material created.');
-      expect(res.body.material).toMatchObject({ id: 1, name: 'Test Material' });
+      expect(res.status).toBe(400);
+      expect(res.body).toHaveProperty('error', 'At least one warehouse stock is required');
     });
 
     it('returns 201 with warehouse_stocks array', async () => {
@@ -157,6 +235,11 @@ describe('Material routes', () => {
         mockStock({ id: 1, warehouseId: 1, quantity: 100 }),
         mockStock({ id: 2, warehouseId: 2, quantity: 50 }),
       ];
+      prisma.warehouse.findUnique.mockResolvedValue({
+        id: 1,
+        name: 'Receiving Area',
+        code: 'REC-001',
+      });
       prisma.material.create.mockResolvedValue(created);
       prisma.stock.create.mockResolvedValueOnce(stocks[0]).mockResolvedValueOnce(stocks[1]);
 
@@ -167,6 +250,7 @@ describe('Material routes', () => {
           name: 'Test Material',
           sku: 'SKU-001',
           unit: 'pcs',
+          receiving_warehouse_id: 1,
           warehouse_stocks: [
             { warehouse_id: 1, quantity: 100, minimum_stock: 10 },
             { warehouse_id: 2, quantity: 50, minimum_stock: 5 },

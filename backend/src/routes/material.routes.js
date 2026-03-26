@@ -95,7 +95,7 @@ router.get('/:id', auth, validators.idParam, validate, materialController.getByI
  *         application/json:
  *           schema:
  *             type: object
- *             required: [name, sku, unit]
+ *             required: [name, sku, unit, receiving_warehouse_id]
  *             properties:
  *               name: { type: string }
  *               sku: { type: string }
@@ -103,9 +103,10 @@ router.get('/:id', auth, validators.idParam, validate, materialController.getByI
  *               unit_price: { type: number }
  *               category_id: { type: integer }
  *               supplier_id: { type: integer }
+ *               receiving_warehouse_id: { type: integer, description: "Required. Default warehouse for receiving materials." }
  *               warehouse_stocks:
  *                 type: array
- *                 description: Optional array of warehouse stock records
+ *                 description: Optional array of warehouse stock records. Auto-created in receiving_warehouse with 0 qty.
  *                 items:
  *                   type: object
  *                   properties:
@@ -151,6 +152,7 @@ router.post(
  *               unit_price: { type: number }
  *               category_id: { type: integer }
  *               supplier_id: { type: integer }
+ *               receiving_warehouse_id: { type: integer, description: "Default warehouse for receiving materials." }
  *               purchase_unit: { type: string }
  *               conversion_factor: { type: number }
  *               image_url: { type: string }
