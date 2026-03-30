@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useSnackbar } from 'notistack';
 import api from '../../../services/api';
 import { usePasswordConfirm } from '../../../hooks/usePasswordConfirm';

@@ -9,8 +9,8 @@ exports.getStats = async (req, res, next) => {
     const [materials, lowStockAll, suppliers, recentTxns, pendingPOs, warehouses] =
       await Promise.all([
         prisma.material.count({ where: { isActive: true } }),
-        prisma.material.findMany({
-          where: { isActive: true },
+        prisma.stock.findMany({
+          where: { material: { isActive: true } },
           select: { quantity: true, minimumStock: true, reorderPoint: true, maximumStock: true },
         }),
         prisma.supplier.count({ where: { isActive: true } }),
@@ -32,12 +32,12 @@ exports.getStats = async (req, res, next) => {
       (m) => m.maximumStock && parseFloat(m.quantity) > parseFloat(m.maximumStock),
     ).length;
 
-    const valueRes = await prisma.material.findMany({
-      where: { isActive: true },
-      select: { quantity: true, unitPrice: true },
+    const valueRes = await prisma.stock.findMany({
+      where: { material: { isActive: true } },
+      select: { quantity: true, material: { select: { unitPrice: true } } },
     });
     const totalValue = valueRes.reduce(
-      (sum, m) => sum + parseFloat(m.quantity) * parseFloat(m.unitPrice),
+      (sum, s) => sum + parseFloat(s.quantity) * parseFloat(s.material.unitPrice),
       0,
     );
 
@@ -86,9 +86,11 @@ exports.getStockByCategory = async (req, res, next) => {
   try {
     const result = await prisma.$queryRaw`
       SELECT c.name as category, COUNT(m.id)::int as material_count,
-      COALESCE(SUM(m.quantity), 0) as total_quantity,
-      COALESCE(SUM(m.quantity * m.unit_price), 0) as total_value
-      FROM categories c LEFT JOIN materials m ON m.category_id = c.id AND m.is_active = true
+      COALESCE(SUM(s.quantity), 0) as total_quantity,
+      COALESCE(SUM(s.quantity * m.unit_price), 0) as total_value
+      FROM categories c
+      LEFT JOIN materials m ON m.category_id = c.id AND m.is_active = true
+      LEFT JOIN stock s ON s.material_id = m.id
       WHERE c.is_active = true GROUP BY c.id, c.name ORDER BY total_value DESC
     `;
     res.json(
@@ -264,10 +266,11 @@ exports.getStatusSummary = async (req, res, next) => {
       prisma.transaction.count({ where: { type: 'return' } }),
       prisma.$queryRaw`
         SELECT 
-          SUM(CASE WHEN m.quantity <= m.minimum_stock THEN 1 ELSE 0 END) as low_stock,
-          SUM(CASE WHEN m.quantity = 0 THEN 1 ELSE 0 END) as out_of_stock,
-          SUM(CASE WHEN m.maximum_stock IS NOT NULL AND m.quantity > m.maximum_stock THEN 1 ELSE 0 END) as overstock
-        FROM materials m
+          SUM(CASE WHEN s.quantity <= s.minimum_stock THEN 1 ELSE 0 END) as low_stock,
+          SUM(CASE WHEN s.quantity = 0 THEN 1 ELSE 0 END) as out_of_stock,
+          SUM(CASE WHEN s.maximum_stock IS NOT NULL AND s.quantity > s.maximum_stock THEN 1 ELSE 0 END) as overstock
+        FROM stock s
+        JOIN materials m ON s.material_id = m.id
         WHERE m.is_active = true
       `,
     ]);
