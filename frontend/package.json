@@ -3,6 +3,10 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
+  "overrides": {
+    "flatted": "^3.3.3",
+    "picomatch": ">=4.0.4"
+  },
   "dependencies": {
     "@radix-ui/react-avatar": "^1.1.11",
     "@radix-ui/react-dialog": "^1.1.15",
@@ -18,7 +22,6 @@
     "axios": "^1.13.6",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "flatted": "^3.3.3",
     "lucide-react": "^0.577.0",
     "notistack": "^3.0.1",
     "react": "^19.2.4",
