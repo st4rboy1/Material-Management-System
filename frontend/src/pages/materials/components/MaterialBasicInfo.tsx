@@ -11,7 +11,6 @@ interface MaterialBasicInfoProps {
   isEdit: boolean;
   categories: LookupItem[];
   suppliers: LookupItem[];
-  warehouses: LookupItem[];
   handleChange: (
     field: keyof MaterialFormState,
   ) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => void;
@@ -25,7 +24,6 @@ export default function MaterialBasicInfo({
   isEdit,
   categories,
   suppliers,
-  warehouses,
   handleChange,
   resetBarcode,
   selectClass,
@@ -97,7 +95,7 @@ export default function MaterialBasicInfo({
       {/* Classification */}
       <div>
         <h3 className="text-base font-semibold mb-3">Classification & Source</h3>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <Label className={labelClass}>Category</Label>
             <select
@@ -127,27 +125,6 @@ export default function MaterialBasicInfo({
                 </option>
               ))}
             </select>
-          </div>
-          <div>
-            <Label className={labelClass}>Warehouse {isEdit ? '(Fixed)' : '*'}</Label>
-            <select
-              value={form.warehouse_id as string}
-              onChange={handleChange('warehouse_id')}
-              disabled={isEdit}
-              className={cn(selectClass, isEdit && 'opacity-60 cursor-not-allowed')}
-            >
-              <option value="">None</option>
-              {warehouses.map((w) => (
-                <option key={w.id} value={w.id}>
-                  {w.name}
-                </option>
-              ))}
-            </select>
-            {isEdit && (
-              <p className="text-xs text-muted-foreground mt-1">
-                Warehouse is fixed for existing materials
-              </p>
-            )}
           </div>
         </div>
       </div>

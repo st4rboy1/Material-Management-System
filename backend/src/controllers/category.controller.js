@@ -27,6 +27,7 @@ exports.getAll = async (req, res, next) => {
       name: c.name,
       description: c.description,
       color: c.color,
+      logo_url: c.logoUrl || null,
       parent_id: c.parentId,
       is_active: c.isActive,
       created_at: c.createdAt,
@@ -55,6 +56,7 @@ exports.getById = async (req, res, next) => {
       name: c.name,
       description: c.description,
       color: c.color,
+      logo_url: c.logoUrl || null,
       parent_id: c.parentId,
       is_active: c.isActive,
       created_at: c.createdAt,
@@ -80,30 +82,35 @@ exports.getMaterials = async (req, res, next) => {
       where: { categoryId: catId, isActive: true },
       include: {
         supplier: { select: { name: true } },
-        warehouse: { select: { name: true } },
+        stock: {
+          include: { warehouse: { select: { name: true } } },
+        },
       },
       orderBy: { name: 'asc' },
     });
 
-    const rows = materials.map((m) => ({
-      id: m.id,
-      name: m.name,
-      sku: m.sku,
-      barcode: m.barcode,
-      quantity: parseFloat(m.quantity),
-      minimum_stock: parseFloat(m.minimumStock),
-      unit: m.unit,
-      unit_price: parseFloat(m.unitPrice),
-      is_low_stock: parseFloat(m.quantity) <= parseFloat(m.minimumStock),
-      supplier_name: m.supplier?.name || null,
-      warehouse_name: m.warehouse?.name || null,
-    }));
+    const rows = materials.flatMap((m) =>
+      m.stock.map((s) => ({
+        id: m.id,
+        name: m.name,
+        sku: m.sku,
+        barcode: m.barcode,
+        quantity: parseFloat(s.quantity),
+        minimum_stock: parseFloat(s.minimumStock),
+        unit: m.unit,
+        unit_price: parseFloat(m.unitPrice),
+        is_low_stock: parseFloat(s.quantity) <= parseFloat(s.minimumStock),
+        supplier_name: m.supplier?.name || null,
+        warehouse_name: s.warehouse?.name || null,
+      })),
+    );
 
     res.json({
       id: cat.id,
       name: cat.name,
       description: cat.description,
       color: cat.color,
+      logo_url: cat.logoUrl || null,
       parent_id: cat.parentId,
       is_active: cat.isActive,
       created_at: cat.createdAt,
@@ -121,9 +128,15 @@ exports.getMaterials = async (req, res, next) => {
 // POST /api/categories
 exports.create = async (req, res, next) => {
   try {
-    const { name, description, color, parent_id } = req.body;
+    const { name, description, color, logo_url, parent_id } = req.body;
     const category = await prisma.category.create({
-      data: { name, description, color: color || null, parentId: parent_id || undefined },
+      data: {
+        name,
+        description,
+        color: color || null,
+        logoUrl: logo_url || null,
+        parentId: parent_id || undefined,
+      },
     });
     await auditLog(req.user.id, 'CREATE', 'category', category.id, null, category, req);
     res.status(201).json({ message: 'Category created.', category });
@@ -136,7 +149,7 @@ exports.create = async (req, res, next) => {
 exports.update = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { name, description, color, parent_id, is_active } = req.body;
+    const { name, description, color, logo_url, parent_id, is_active } = req.body;
 
     const existing = await prisma.category.findUnique({ where: { id: parseInt(id) } });
     if (!existing) return res.status(404).json({ error: 'Category not found.' });
@@ -145,6 +158,7 @@ exports.update = async (req, res, next) => {
     if (name !== undefined) data.name = name;
     if (description !== undefined) data.description = description;
     if (color !== undefined) data.color = color;
+    if (logo_url !== undefined) data.logoUrl = logo_url;
     if (parent_id !== undefined) data.parentId = parent_id;
     if (is_active !== undefined) data.isActive = is_active;
 

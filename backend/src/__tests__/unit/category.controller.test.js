@@ -140,12 +140,16 @@ describe('category.controller', () => {
         name: 'Resistor',
         sku: 'RES-001',
         barcode: 'BAR-010',
-        quantity: 50,
-        minimumStock: 10,
         unit: 'pcs',
         unitPrice: 0.5,
         supplier: { name: 'Acme' },
-        warehouse: { name: 'Main' },
+        stock: [
+          {
+            quantity: 50,
+            minimumStock: 10,
+            warehouse: { name: 'Main' },
+          },
+        ],
       };
       prisma.category.findUnique.mockResolvedValue(cat);
       prisma.material.findMany.mockResolvedValue([material]);

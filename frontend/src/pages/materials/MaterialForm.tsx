@@ -5,11 +5,13 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogDescription,
   DialogFooter,
 } from '@/components/ui/dialog';
 import { useMaterialForm } from './hooks/useMaterialForm';
 import MaterialBasicInfo from './components/MaterialBasicInfo';
 import MaterialStockPricing from './components/MaterialStockPricing';
+import MaterialWarehouseStocks from './components/MaterialWarehouseStocks';
 
 interface Props {
   id?: number | null;
@@ -28,6 +30,9 @@ export default function MaterialForm({ id, onClose, onSaved }: Props) {
     suppliers,
     warehouses,
     handleChange,
+    handleAddWarehouseStock,
+    handleRemoveWarehouseStock,
+    handleWarehouseStockChange,
     handleSubmit,
     resetBarcode,
     PasswordConfirmGate,
@@ -47,6 +52,11 @@ export default function MaterialForm({ id, onClose, onSaved }: Props) {
       <DialogContent className="sm:max-w-2xl w-[min(92vw,56rem)] max-h-[90vh] overflow-hidden bg-surface border-border text-text-primary">
         <DialogHeader>
           <DialogTitle>{isEdit ? 'Edit Material' : 'New Material'}</DialogTitle>
+          <DialogDescription>
+            {isEdit
+              ? 'Update material details and warehouse stock assignments'
+              : 'Create a new material and assign it to warehouses'}
+          </DialogDescription>
         </DialogHeader>
         {loadingData ? (
           <div className="max-h-[calc(90vh-5rem)] overflow-y-auto pr-1 py-8 text-center text-muted-foreground">
@@ -69,7 +79,6 @@ export default function MaterialForm({ id, onClose, onSaved }: Props) {
                 isEdit={isEdit}
                 categories={categories}
                 suppliers={suppliers}
-                warehouses={warehouses}
                 handleChange={handleChange}
                 resetBarcode={resetBarcode}
                 selectClass={selectClass}
@@ -78,10 +87,19 @@ export default function MaterialForm({ id, onClose, onSaved }: Props) {
 
               <hr className="border-border" />
 
-              <MaterialStockPricing
-                form={form}
+              <MaterialWarehouseStocks
+                warehouse_stocks={form.warehouse_stocks}
                 isEdit={isEdit}
                 warehouses={warehouses}
+                onAddWarehouseStock={handleAddWarehouseStock}
+                onRemoveWarehouseStock={handleRemoveWarehouseStock}
+                onWarehouseStockChange={handleWarehouseStockChange}
+              />
+
+              <hr className="border-border" />
+
+              <MaterialStockPricing
+                form={form}
                 handleChange={handleChange}
                 selectClass={selectClass}
                 labelClass={labelClass}
