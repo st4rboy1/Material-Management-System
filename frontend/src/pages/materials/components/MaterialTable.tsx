@@ -1,4 +1,4 @@
-import React from 'react';
+import { Fragment } from 'react';
 import {
   SquarePen,
   Trash2,
@@ -133,7 +133,7 @@ export default function MaterialTable({
             {!loading &&
               viewMode === 'grouped' &&
               groupedMaterials.map((group) => (
-                <React.Fragment key={group.sku}>
+                <Fragment key={`${group.sku}-${group.locations.map((loc) => loc.id).join('_')}`}>
                   <tr
                     className={cn(
                       'border-b border-border/50 hover:bg-surface-alt/50',
@@ -247,9 +247,9 @@ export default function MaterialTable({
 
                   {/* Expanded warehouse details */}
                   {expandedGroups.has(group.sku) &&
-                    group.locations.map((location) => (
+                    group.locations.map((location, idx) => (
                       <tr
-                        key={`${group.sku}-${location.id}`}
+                        key={`${group.sku}-${location.id}-${idx}`}
                         className="bg-surface-alt/30 border-b border-border/30"
                       >
                         <td className="px-3 py-2"></td>
@@ -319,7 +319,7 @@ export default function MaterialTable({
                         </td>
                       </tr>
                     ))}
-                </React.Fragment>
+                </Fragment>
               ))}
 
             {/* Detailed View */}

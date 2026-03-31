@@ -11,6 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogFooter,
+  DialogDescription,
 } from '@/components/ui/dialog';
 import { Card } from '@/components/ui/card';
 import api from '../../services/api';
@@ -188,6 +189,9 @@ export default function PurchaseOrderForm({ id, onClose, onSaved }: Props) {
       }}
     >
       <DialogContent className="sm:max-w-4xl w-[min(95vw,72rem)] max-h-[90vh] overflow-hidden p-0 bg-surface border-border text-text-primary">
+        <DialogDescription className="sr-only">
+          Form to create or edit a purchase order
+        </DialogDescription>
         <DialogHeader className="px-5 pt-5">
           <DialogTitle>{isEdit ? 'Edit Purchase Order' : 'New Purchase Order'}</DialogTitle>
         </DialogHeader>
@@ -306,7 +310,7 @@ export default function PurchaseOrderForm({ id, onClose, onSaved }: Props) {
                                   >
                                     <option value="">All</option>
                                     {categories.map((c) => (
-                                      <option key={c.id} value={c.id}>
+                                      <option key={`${idx}-${c.id}`} value={c.id}>
                                         {c.name}
                                       </option>
                                     ))}
@@ -328,7 +332,7 @@ export default function PurchaseOrderForm({ id, onClose, onSaved }: Props) {
                                             m.warehouse_id === parseInt(form.warehouse_id)),
                                       )
                                       .map((m) => (
-                                        <option key={m.id} value={m.id}>
+                                        <option key={`${idx}-${m.id}`} value={m.id}>
                                           {m.name} ({m.sku})
                                         </option>
                                       ))}

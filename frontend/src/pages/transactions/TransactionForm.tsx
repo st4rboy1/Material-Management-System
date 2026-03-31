@@ -8,6 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogFooter,
+  DialogDescription,
 } from '@/components/ui/dialog';
 import { useTransactionForm } from './hooks/useTransactionForm';
 import TransactionTypeSelect from './components/TransactionTypeSelect';
@@ -60,6 +61,9 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
       }}
     >
       <DialogContent className="sm:max-w-2xl w-[min(92vw,56rem)] max-h-[90vh] overflow-hidden bg-surface border-border text-text-primary">
+        <DialogDescription className="sr-only">
+          Form to create or edit a transaction
+        </DialogDescription>
         <DialogHeader>
           <DialogTitle>{isEdit ? 'Edit Transaction' : 'New Transaction'}</DialogTitle>
         </DialogHeader>
