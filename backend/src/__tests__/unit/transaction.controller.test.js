@@ -210,7 +210,13 @@ describe('transaction.controller', () => {
     });
 
     it('creates an issue transaction (deducts stock)', async () => {
-      buildTxMock({ quantity: 100 });
+      buildTxMock({
+        id: 1,
+        quantity: 100,
+        sku: 'SKU-001',
+        name: 'Test Material',
+        unit_price: 9.99,
+      });
 
       const body = { material_id: 1, type: 'issue', quantity: 30 };
       const { req, res, next } = mockReqResNext(body);
@@ -390,6 +396,7 @@ describe('transaction.controller', () => {
             .mockResolvedValueOnce([sourceMaterial]) // First call: find source material
             .mockResolvedValueOnce([destinationMaterial]), // Second call: find existing destination material
           material: {
+            findUnique: jest.fn().mockResolvedValue(sourceMaterial),
             update: jest.fn().mockResolvedValue({}),
             create: jest.fn(),
           },
@@ -441,6 +448,7 @@ describe('transaction.controller', () => {
             .mockResolvedValueOnce([sourceMaterial]) // First call: find source material
             .mockResolvedValueOnce([]), // Second call: destination material doesn't exist
           material: {
+            findUnique: jest.fn().mockResolvedValue(sourceMaterial),
             update: jest.fn().mockResolvedValue({}),
             create: jest
               .fn()

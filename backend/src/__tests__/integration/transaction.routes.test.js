@@ -185,6 +185,7 @@ describe('POST /api/transactions', () => {
       const txClient = {
         $queryRaw: jest.fn().mockResolvedValue([sourceMaterial]),
         material: {
+          findUnique: jest.fn().mockResolvedValue(sourceMaterial),
           update: jest.fn().mockResolvedValue({}),
           findFirst: jest.fn().mockResolvedValue(destinationMaterial),
           create: jest.fn(),
