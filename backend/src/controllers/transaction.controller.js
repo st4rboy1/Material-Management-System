@@ -511,11 +511,8 @@ exports.create = async (req, res, next) => {
             '-' +
             Date.now().toString(36).toUpperCase();
 
-        // For return: previousQuantity and newQuantity reference the return warehouse, not the original material
-        const txnPreviousQty =
-          type === 'return' && returnWarehouseMaterial
-            ? parseFloat(String(returnWarehouseMaterial.quantity))
-            : previousQuantity;
+        // For all transaction types: use the calculated previousQuantity
+        const txnPreviousQty = previousQuantity;
 
         const txn = await tx.transaction.create({
           data: {
