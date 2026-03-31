@@ -154,15 +154,29 @@ export default function OrderHeader({
           >
             {order.status.toUpperCase()}
           </Badge>
-          <div className="flex gap-2 print:hidden">
+          <div className="flex gap-2 print:hidden flex-wrap justify-end">
             {onPrint && (
-              <Button variant="outline" size="sm" onClick={onPrint} title="Print Purchase Order">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={onPrint}
+                title="Print Purchase Order"
+                className="flex items-center gap-2"
+              >
                 <Printer className="size-4" />
+                Print
               </Button>
             )}
             {onExportPDF && (
-              <Button variant="outline" size="sm" onClick={onExportPDF} title="Export as PDF">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={onExportPDF}
+                title="Save as PDF (use Print dialog → Save as PDF)"
+                className="flex items-center gap-2"
+              >
                 <FileText className="size-4" />
+                PDF
               </Button>
             )}
           </div>
