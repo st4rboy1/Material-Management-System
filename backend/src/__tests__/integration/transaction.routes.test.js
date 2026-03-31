@@ -19,14 +19,12 @@ describe('POST /api/transactions', () => {
       const txClient = {
         $queryRaw: jest.fn().mockResolvedValue([{ quantity: 100 }]),
         material: {
-          findUnique: jest
-            .fn()
-            .mockResolvedValue({
-              id: 1,
-              receivingWarehouseId: null,
-              sku: 'SKU-001',
-              unit_price: 10,
-            }),
+          findUnique: jest.fn().mockResolvedValue({
+            id: 1,
+            receivingWarehouseId: null,
+            sku: 'SKU-001',
+            unit_price: 10,
+          }),
           findFirst: jest.fn().mockResolvedValue(null),
           update: jest.fn().mockResolvedValue({}),
         },
@@ -61,14 +59,12 @@ describe('POST /api/transactions', () => {
       const txClient = {
         $queryRaw: jest.fn().mockResolvedValue([{ quantity: 100 }]),
         material: {
-          findUnique: jest
-            .fn()
-            .mockResolvedValue({
-              id: 1,
-              receivingWarehouseId: null,
-              sku: 'SKU-001',
-              unit_price: 10,
-            }),
+          findUnique: jest.fn().mockResolvedValue({
+            id: 1,
+            receivingWarehouseId: null,
+            sku: 'SKU-001',
+            unit_price: 10,
+          }),
           findFirst: jest.fn().mockResolvedValue(null),
           update: jest.fn().mockResolvedValue({}),
         },
@@ -102,14 +98,12 @@ describe('POST /api/transactions', () => {
       const txClient = {
         $queryRaw: jest.fn().mockResolvedValue([{ quantity: 100 }]),
         material: {
-          findUnique: jest
-            .fn()
-            .mockResolvedValue({
-              id: 1,
-              receivingWarehouseId: null,
-              sku: 'SKU-001',
-              unit_price: 10,
-            }),
+          findUnique: jest.fn().mockResolvedValue({
+            id: 1,
+            receivingWarehouseId: null,
+            sku: 'SKU-001',
+            unit_price: 10,
+          }),
           findFirst: jest.fn().mockResolvedValue(null),
           update: jest.fn().mockResolvedValue({}),
         },
