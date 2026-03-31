@@ -182,8 +182,12 @@ describe('WarehouseList', () => {
     setupApiMocks();
     await renderWarehouseList();
     await waitFor(() => {
-      expect(screen.getByText('John Doe')).toBeInTheDocument();
-      expect(screen.getByText('Jane Smith')).toBeInTheDocument();
+      expect(
+        screen.getByText((_, element) => element?.textContent === 'John Doe'),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText((_, element) => element?.textContent === 'Jane Smith'),
+      ).toBeInTheDocument();
     });
   });
 
