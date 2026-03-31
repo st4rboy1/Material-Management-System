@@ -1,10 +1,5 @@
-# Dependabot — Automated Dependency Updates
-# Automatically opens PRs when vulnerable or outdated packages are found.
-# Free for all GitHub repositories (public and private).
-
 version: 2
 updates:
-  # Backend npm dependencies
   - package-ecosystem: npm
     directory: /backend
     schedule:
@@ -18,13 +13,11 @@ updates:
     commit-message:
       prefix: 'chore(deps)'
     groups:
-      # Group minor/patch updates together to reduce PR noise
       backend-minor-patch:
         update-types:
           - minor
           - patch
 
-  # Frontend npm dependencies
   - package-ecosystem: npm
     directory: /frontend
     schedule:
@@ -43,20 +36,6 @@ updates:
           - minor
           - patch
 
-  # Root npm dependencies (workspace tooling)
-  - package-ecosystem: npm
-    directory: /
-    schedule:
-      interval: weekly
-      day: monday
-      time: '09:00'
-    open-pull-requests-limit: 5
-    labels:
-      - dependencies
-    commit-message:
-      prefix: 'chore(deps)'
-
-  # GitHub Actions version updates
   - package-ecosystem: github-actions
     directory: /
     schedule:
