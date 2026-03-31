@@ -1,4 +1,13 @@
-import { ArrowLeft, Calendar, AlertCircle, DollarSign, Package, Check } from 'lucide-react';
+import {
+  ArrowLeft,
+  Calendar,
+  AlertCircle,
+  DollarSign,
+  Package,
+  Check,
+  Printer,
+  FileText,
+} from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -89,11 +98,20 @@ interface PurchaseOrder {
 interface OrderHeaderProps {
   order: PurchaseOrder;
   onBack: () => void;
+  onPrint?: () => void;
+  onExportPDF?: () => void;
   actions?: React.ReactNode;
   children?: React.ReactNode;
 }
 
-export default function OrderHeader({ order, onBack, actions, children }: OrderHeaderProps) {
+export default function OrderHeader({
+  order,
+  onBack,
+  onPrint,
+  onExportPDF,
+  actions,
+  children,
+}: OrderHeaderProps) {
   const totalAmount = parseFloat(order.total_amount);
   const receivedAmount =
     order.items?.reduce((sum, item) => {
@@ -129,12 +147,26 @@ export default function OrderHeader({ order, onBack, actions, children }: OrderH
             )}
           </p>
         </div>
-        <Badge
-          variant={statusVariant[order.status] || 'secondary'}
-          className="h-fit text-sm px-3 py-1"
-        >
-          {order.status.toUpperCase()}
-        </Badge>
+        <div className="flex items-start gap-3">
+          <Badge
+            variant={statusVariant[order.status] || 'secondary'}
+            className="h-fit text-sm px-3 py-1"
+          >
+            {order.status.toUpperCase()}
+          </Badge>
+          <div className="flex gap-2 print:hidden">
+            {onPrint && (
+              <Button variant="outline" size="sm" onClick={onPrint} title="Print Purchase Order">
+                <Printer className="size-4" />
+              </Button>
+            )}
+            {onExportPDF && (
+              <Button variant="outline" size="sm" onClick={onExportPDF} title="Export as PDF">
+                <FileText className="size-4" />
+              </Button>
+            )}
+          </div>
+        </div>
       </div>
 
       {/* Status Alert Banner */}

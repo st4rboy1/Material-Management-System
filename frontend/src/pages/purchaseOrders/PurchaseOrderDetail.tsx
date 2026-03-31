@@ -3,6 +3,8 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useSnackbar } from 'notistack';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
+import { exportToPDF, triggerPrint } from '../../lib/exportUtils';
+import '../../styles/print.css';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import { usePasswordConfirm } from '../../hooks/usePasswordConfirm';
 import PurchaseOrderForm from './PurchaseOrderForm';
@@ -57,6 +59,7 @@ export default function PurchaseOrderDetail() {
   >(null);
   const [receiveQtys, setReceiveQtys] = useState<Record<number, string>>({});
   const [materialStocks, setMaterialStocks] = useState<Record<number, number>>({});
+  const [demoStatus, setDemoStatus] = useState<string | null>(null);
 
   const fetchOrder = () => {
     if (!id) return;
@@ -149,25 +152,55 @@ export default function PurchaseOrderDetail() {
 
   if (!order) return null;
 
+  const handlePrint = () => triggerPrint();
+  const handleExportPDF = () => exportToPDF('po-content', order.order_number);
+
+  // Create a display order that uses demo status if set
+  const displayOrder = demoStatus ? { ...order, status: demoStatus } : order;
+
   return (
     <div className="max-w-6xl mx-auto space-y-6">
-      <OrderHeader
-        order={order}
-        onBack={() => navigate('/purchase-orders')}
-        actions={
-          <OrderActions
-            status={order.status}
-            hasRole={hasRole}
-            onApprove={() => setActionDialog('approve')}
-            onReject={() => setActionDialog('reject')}
-            onCancel={() => setActionDialog('cancel')}
-            onReceive={() => setActionDialog('receive')}
-            onEdit={() => setFormOpen(true)}
-          />
-        }
-      >
-        <OrderItems items={order.items ?? []} />
-      </OrderHeader>
+      {/* Demo Status Toggle */}
+      <div className="flex items-center gap-3 p-3 rounded-lg bg-info-50 dark:bg-info-500/10 border border-info-200 dark:border-info-500/30 print:hidden">
+        <span className="text-sm font-medium text-info-700 dark:text-info-300">Demo Mode:</span>
+        <select
+          value={demoStatus || 'live'}
+          onChange={(e) => setDemoStatus(e.target.value === 'live' ? null : e.target.value)}
+          className="px-3 py-1.5 text-sm border rounded-md bg-white dark:bg-slate-900 dark:border-slate-700 dark:text-white"
+        >
+          <option value="live">Live Status</option>
+          <option value="pending">Pending</option>
+          <option value="approved">Approved</option>
+          <option value="partial">Partial</option>
+          <option value="received">Received</option>
+          <option value="cancelled">Cancelled</option>
+        </select>
+        <span className="text-xs text-info-600 dark:text-info-400">
+          Currently showing: <strong>{displayOrder.status.toUpperCase()}</strong>
+        </span>
+      </div>
+
+      <div className="max-w-6xl mx-auto space-y-6" id="po-content">
+        <OrderHeader
+          order={displayOrder}
+          onBack={() => navigate('/purchase-orders')}
+          onPrint={handlePrint}
+          onExportPDF={handleExportPDF}
+          actions={
+            <OrderActions
+              status={displayOrder.status}
+              hasRole={hasRole}
+              onApprove={() => setActionDialog('approve')}
+              onReject={() => setActionDialog('reject')}
+              onCancel={() => setActionDialog('cancel')}
+              onReceive={() => setActionDialog('receive')}
+              onEdit={() => setFormOpen(true)}
+            />
+          }
+        >
+          <OrderItems items={order.items ?? []} />
+        </OrderHeader>
+      </div>
 
       {/* Confirmation Dialogs */}
 

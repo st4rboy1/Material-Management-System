@@ -21,7 +21,7 @@ export default function OrderActions({
   onEdit,
 }: OrderActionsProps) {
   return (
-    <>
+    <div className="print:hidden">
       {status === 'pending' && hasRole('admin', 'manager') && (
         <div className="flex flex-wrap gap-3">
           <Button className="bg-success-600 hover:bg-success-700 text-white" onClick={onApprove}>
@@ -46,6 +46,6 @@ export default function OrderActions({
           {status === 'partial' ? 'Record Remaining Delivery' : 'Mark as Received'}
         </Button>
       )}
-    </>
+    </div>
   );
 }
