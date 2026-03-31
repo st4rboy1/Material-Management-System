@@ -1,7 +1,7 @@
 @media print {
   /* Page setup */
   @page {
-    margin: 0.5in;
+    margin: 0.35in;
     size: A4;
   }
 
@@ -26,27 +26,11 @@
   .max-w-6xl {
     max-width: 100%;
     margin: 0;
-    padding: 0.5in;
+    padding: 0.35in;
   }
 
   .mx-auto {
     margin: 0;
-  }
-
-  .space-y-6 > * + * {
-    margin-top: 1.5rem !important;
-  }
-
-  .space-y-5 > * + * {
-    margin-top: 1.25rem !important;
-  }
-
-  .space-y-4 > * + * {
-    margin-top: 1rem !important;
-  }
-
-  .space-y-3 > * + * {
-    margin-top: 0.75rem !important;
   }
 
   /* Remove shadows and gradients */
@@ -80,12 +64,13 @@
     color: #424242 !important;
   }
 
-  /* Tables */
+  /* Tables - compact for single page */
   table {
     width: 100%;
     border-collapse: collapse;
-    margin: 1rem 0;
-    font-size: 11pt;
+    margin: 0.5rem 0 !important;
+    font-size: 8pt;
+    page-break-inside: avoid;
   }
 
   thead {
@@ -97,16 +82,18 @@
   th {
     color: #000 !important;
     text-align: left;
-    padding: 0.5rem;
+    padding: 0.25rem !important;
     font-weight: bold;
     border: 1px solid #999 !important;
     background: #f5f5f5 !important;
+    font-size: 7pt !important;
   }
 
   td {
-    padding: 0.5rem;
+    padding: 0.2rem !important;
     border: 1px solid #ccc !important;
     color: #000 !important;
+    font-size: 7pt !important;
   }
 
   tbody {
@@ -199,27 +186,122 @@
     font-size: 14pt;
   }
 
-  /* Card backgrounds */
-  [class*="bg-surface"] {
-    background: white !important;
-    border: 1px solid #ddd !important;
-    color: #000 !important;
+  /* Card styling for print - compact for single page */
+  [class*="Card"],
+  .p-6 {
+    padding: 0.5rem !important;
+    margin-bottom: 0.25rem !important;
+    break-inside: avoid;
   }
 
-  /* Grid and flex for print */
-  .lg\:grid-cols-3,
+  .p-5 {
+    padding: 0.5rem !important;
+  }
+
+  .p-4 {
+    padding: 0.25rem !important;
+  }
+
+  .p-3 {
+    padding: 0.125rem !important;
+  }
+
+  /* Reduce spacing between sections */
+  .space-y-6 > * + * {
+    margin-top: 0.5rem !important;
+  }
+
+  .space-y-5 > * + * {
+    margin-top: 0.5rem !important;
+  }
+
+  .space-y-4 > * + * {
+    margin-top: 0.25rem !important;
+  }
+
+  .space-y-3 > * + * {
+    margin-top: 0.125rem !important;
+  }
+
+  /* Optimize text sizes for print */
+  h1 {
+    font-size: 16pt !important;
+    margin: 0 0 0.25rem 0 !important;
+  }
+
+  h2 {
+    font-size: 12pt !important;
+    margin: 0.5rem 0 0.25rem 0 !important;
+  }
+
+  h3 {
+    font-size: 11pt !important;
+    margin: 0.25rem 0 !important;
+  }
+
+  .text-muted-foreground {
+    font-size: 8pt !important;
+  }
+
+  .text-sm {
+    font-size: 9pt !important;
+  }
+
+  .text-xs {
+    font-size: 7pt !important;
+  }
+
+  /* Date and title styling */
+  .text-3xl {
+    font-size: 18pt !important;
+  }
+
+  /* Grid and flex for print - let Tailwind utilities work */
+  
+  /* Main content wrapper - convert grid to block in print */
+  .max-w-6xl .gap-5.grid {
+    display: block !important;
+    gap: unset !important;
+  }
+
+  /* Order Details Card - 3 columns in print (Supplier, Warehouse, Expected Delivery) */
+  .space-y-5 .p-6:first-of-type .grid-cols-2 {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr 1fr !important;
+    gap: 1rem !important;
+  }
+
+  /* Hide Total Items box in Order Details for print */
+  .space-y-5 .p-6:first-of-type .grid-cols-2 > div:nth-child(4) {
+    display: none !important;
+  }
+
+  /* Financial Summary - keep 2-column layout for Received/Pending values */
+  .space-y-5 .p-6:nth-of-type(2) .grid-cols-2 {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 1rem !important;
+  }
+
+  /* Main left content column - full width */
+  .lg\:col-span-2 {
+    width: 100% !important;
+    margin-bottom: 1rem !important;
+  }
+
+  /* Sidebar cards - display as 2 columns at bottom */
+  .max-w-6xl .space-y-5:last-of-type {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 1rem !important;
+    margin-top: 1rem !important;
+    width: 100% !important;
+  }
+
+  /* Flex layouts normalize */
   .lg\:flex,
-  .grid-cols-2,
   .flex-col {
     display: block !important;
-  }
-
-  .lg\:col-span-2 {
-    width: 100%;
-  }
-
-  .lg\:col-span-3 {
-    width: 100%;
   }
 
   /* Remove overflow controls */
