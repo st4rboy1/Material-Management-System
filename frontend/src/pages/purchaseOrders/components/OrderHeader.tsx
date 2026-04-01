@@ -131,7 +131,7 @@ export default function OrderHeader({
   return (
     <>
       {/* Header */}
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-3 print:hidden">
         <Button variant="ghost" size="sm" onClick={onBack}>
           <ArrowLeft className="size-4" /> Back to Purchase Orders
         </Button>
@@ -187,7 +187,9 @@ export default function OrderHeader({
       </div>
 
       {/* Status Alert Banner */}
-      <div className={`flex items-start gap-3 p-4 rounded-lg ${colors.bg} border ${colors.border}`}>
+      <div
+        className={`flex items-start gap-3 p-4 rounded-lg ${colors.bg} border ${colors.border} print:hidden`}
+      >
         <AlertCircle className={`h-5 w-5 shrink-0 mt-0.5 ${colors.icon}`} />
         <div className={colors.text}>
           {order.status === 'pending' && <p className="font-semibold">Awaiting Approval</p>}
@@ -207,9 +209,9 @@ export default function OrderHeader({
         </div>
       </div>
 
-      {actions}
+      <div className="print:hidden">{actions}</div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 print:grid-cols-1">
         {/* Main Content */}
         <div className="lg:col-span-2 space-y-5">
           {/* Supplier & Delivery Info */}

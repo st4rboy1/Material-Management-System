@@ -4,6 +4,7 @@ import { useSnackbar } from 'notistack';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { exportToPDF, triggerPrint } from '../../lib/exportUtils';
+import { formatDate } from '../../lib/date';
 import '../../styles/print.css';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import { usePasswordConfirm } from '../../hooks/usePasswordConfirm';
@@ -175,6 +176,12 @@ export default function PurchaseOrderDetail() {
       >
         <OrderItems items={order.items ?? []} />
       </OrderHeader>
+
+      {/* Print-only footer */}
+      <div className="hidden print:block text-center text-xs text-gray-500 border-t border-gray-300 pt-2 mt-8">
+        Printed from Material Management System · {order.order_number} ·{' '}
+        {formatDate(order.created_at, 'en-PH', { year: 'numeric', month: 'long', day: 'numeric' })}
+      </div>
 
       {/* Confirmation Dialogs */}
 
