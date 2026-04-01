@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSnackbar } from 'notistack';
 import { Plus, SquarePen, Trash2, Search, Eye, CheckCircle } from 'lucide-react';
@@ -73,7 +73,7 @@ export default function CategoryList() {
     }
   };
 
-  const fetchCategories = async () => {
+  const fetchCategories = useCallback(async () => {
     setLoading(true);
     try {
       const res = await api.get('/categories', {
@@ -85,10 +85,10 @@ export default function CategoryList() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [showArchived, enqueueSnackbar]);
   useEffect(() => {
     fetchCategories();
-  }, [showArchived]);
+  }, [fetchCategories]);
 
   const filtered = useMemo(() => {
     let result = categories;
