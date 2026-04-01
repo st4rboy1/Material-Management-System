@@ -124,6 +124,7 @@ export default function UserFormDialog({
               <Label className="text-xs mb-1">First Name *</Label>
               <Input
                 required
+                autoComplete="given-name"
                 value={form.first_name}
                 onChange={(e) => onFormChange({ ...form, first_name: e.target.value })}
               />
@@ -132,6 +133,7 @@ export default function UserFormDialog({
               <Label className="text-xs mb-1">Last Name *</Label>
               <Input
                 required
+                autoComplete="family-name"
                 value={form.last_name}
                 onChange={(e) => onFormChange({ ...form, last_name: e.target.value })}
               />
@@ -141,6 +143,8 @@ export default function UserFormDialog({
               <Input
                 type="email"
                 required
+                autoComplete="email"
+                spellCheck={false}
                 value={form.email}
                 onChange={(e) => onFormChange({ ...form, email: e.target.value })}
               />
@@ -194,6 +198,7 @@ export default function UserFormDialog({
                 <Input
                   type={showPassword ? 'text' : 'password'}
                   required={!editing}
+                  autoComplete="new-password"
                   value={form.password}
                   onChange={(e) => onFormChange({ ...form, password: e.target.value })}
                   className="pr-9"
@@ -202,6 +207,7 @@ export default function UserFormDialog({
                   type="button"
                   onClick={() => onShowPasswordChange(!showPassword)}
                   className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  aria-label="Toggle password visibility"
                 >
                   {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                 </button>
@@ -223,6 +229,7 @@ export default function UserFormDialog({
                   <Input
                     type={showConfirm ? 'text' : 'password'}
                     required={!editing}
+                    autoComplete="new-password"
                     value={form.confirm_password}
                     onChange={(e) => onFormChange({ ...form, confirm_password: e.target.value })}
                     className={cn(
@@ -236,6 +243,7 @@ export default function UserFormDialog({
                     type="button"
                     onClick={() => onShowConfirmChange(!showConfirm)}
                     className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                    aria-label="Toggle password visibility"
                   >
                     {showConfirm ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                   </button>
@@ -292,6 +300,8 @@ export default function UserFormDialog({
                   <img
                     src={getAvatarUrl(viewingUser)}
                     alt={`${viewingUser.first_name} ${viewingUser.last_name}`}
+                    width={64}
+                    height={64}
                     className="w-16 h-16 rounded-full object-cover"
                   />
                 ) : (

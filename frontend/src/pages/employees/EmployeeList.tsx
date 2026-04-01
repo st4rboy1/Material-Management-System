@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSnackbar } from 'notistack';
 import { Plus, Search, SquarePen, Trash2, CheckCircle, Eye } from 'lucide-react';
@@ -96,7 +96,7 @@ export default function EmployeeList() {
 
   const canEdit = hasRole('admin', 'manager');
 
-  const loadEmployees = async () => {
+  const loadEmployees = useCallback(async () => {
     setLoading(true);
     try {
       const res = await api.get('/employees', {
@@ -108,11 +108,11 @@ export default function EmployeeList() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [showArchived, enqueueSnackbar]);
 
   useEffect(() => {
     loadEmployees();
-  }, [showArchived]);
+  }, [loadEmployees]);
 
   useEffect(() => {
     Promise.all([
@@ -258,7 +258,10 @@ export default function EmployeeList() {
       <Card className="p-4 mb-4">
         <div className="flex items-end gap-3">
           <div className="relative flex-1 max-w-xs">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground size-4" />
+            <Search
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground size-4"
+              aria-hidden="true"
+            />
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -349,11 +352,17 @@ export default function EmployeeList() {
                       size="icon-sm"
                       onClick={() => navigate(`/employees/${employee.id}`)}
                       title="View details"
+                      aria-label="View details"
                     >
                       <Eye className="size-4" />
                     </Button>
                     {canEdit && !showArchived && (
-                      <Button variant="ghost" size="icon-sm" onClick={() => openDialog(employee)}>
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        onClick={() => openDialog(employee)}
+                        aria-label="Edit"
+                      >
                         <SquarePen className="size-4" />
                       </Button>
                     )}
@@ -363,6 +372,7 @@ export default function EmployeeList() {
                         size="icon-sm"
                         onClick={() => setArchiveTarget(employee)}
                         className="text-error-500"
+                        aria-label="Delete"
                       >
                         <Trash2 className="size-4" />
                       </Button>
@@ -373,6 +383,7 @@ export default function EmployeeList() {
                         size="icon-sm"
                         onClick={() => handleRestore(employee.id)}
                         className="text-success-500"
+                        aria-label="Restore"
                       >
                         <CheckCircle className="size-4" />
                       </Button>

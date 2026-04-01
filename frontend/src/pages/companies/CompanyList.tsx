@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSnackbar } from 'notistack';
 import { Plus, SquarePen, Trash2, Search, CheckCircle, Eye } from 'lucide-react';
@@ -58,7 +58,7 @@ export default function CompanyList() {
 
   const canEdit = hasRole('admin', 'manager');
 
-  const loadCompanies = async () => {
+  const loadCompanies = useCallback(async () => {
     setLoading(true);
     try {
       const res = await api.get('/companies', {
@@ -70,11 +70,11 @@ export default function CompanyList() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [showArchived, enqueueSnackbar]);
 
   useEffect(() => {
     loadCompanies();
-  }, [showArchived]);
+  }, [loadCompanies]);
 
   const filtered = useMemo(() => {
     let result = companies;

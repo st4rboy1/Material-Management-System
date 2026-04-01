@@ -25,7 +25,9 @@ export default function PreferencesTab({ mode }: PreferencesTabProps) {
                 : 'border-border bg-surface-alt',
             )}
           >
-            <span className="text-lg">{mode === 'dark' ? '🌙' : '☀️'}</span>
+            <span className="text-lg" aria-hidden="true">
+              {mode === 'dark' ? '🌙' : '☀️'}
+            </span>
             <div>
               <p className="text-sm font-medium capitalize">{mode} Mode</p>
               <p className="text-xs text-muted-foreground">Currently active display mode</p>

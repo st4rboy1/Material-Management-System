@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSnackbar } from 'notistack';
 import { Plus, SquarePen, Trash2, Search, Eye, CheckCircle } from 'lucide-react';
@@ -84,7 +84,7 @@ export default function DepartmentList() {
     }
   };
 
-  const fetchDepartments = async () => {
+  const fetchDepartments = useCallback(async () => {
     setLoading(true);
     try {
       const res = await api.get('/departments', {
@@ -102,11 +102,11 @@ export default function DepartmentList() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [showArchived, companyFilter, sortBy, sortDir, enqueueSnackbar]);
 
   useEffect(() => {
     fetchDepartments();
-  }, [showArchived, companyFilter, sortBy, sortDir]);
+  }, [fetchDepartments]);
 
   useEffect(() => {
     api
@@ -235,7 +235,10 @@ export default function DepartmentList() {
       <Card className="p-4 mb-4">
         <div className="flex items-end gap-3">
           <div className="relative flex-1 max-w-xs">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground size-4" />
+            <Search
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground size-4"
+              aria-hidden="true"
+            />
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -385,6 +388,7 @@ export default function DepartmentList() {
                           size="icon-sm"
                           onClick={() => navigate(`/departments/${dept.id}`)}
                           title="View details"
+                          aria-label="View details"
                         >
                           <Eye className="size-4" />
                         </Button>
@@ -393,6 +397,7 @@ export default function DepartmentList() {
                           size="icon-sm"
                           onClick={() => openDialog(dept)}
                           title="Edit"
+                          aria-label="Edit"
                         >
                           <SquarePen className="size-4" />
                         </Button>
@@ -403,6 +408,7 @@ export default function DepartmentList() {
                             onClick={() => handleRestore(dept.id)}
                             className="text-success-500"
                             title="Restore"
+                            aria-label="Restore"
                           >
                             <CheckCircle className="size-4" />
                           </Button>
@@ -414,6 +420,7 @@ export default function DepartmentList() {
                             onClick={() => setDeleteId(dept.id)}
                             className="text-error-500"
                             title="Deactivate"
+                            aria-label="Deactivate"
                           >
                             <Trash2 className="size-4" />
                           </Button>

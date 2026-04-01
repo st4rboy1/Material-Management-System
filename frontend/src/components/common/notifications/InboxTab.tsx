@@ -65,11 +65,12 @@ export default function InboxTab({
   return (
     <>
       {notifications.map((n) => (
-        <div
+        <button
+          type="button"
           key={n.id}
           onClick={() => onNotifClick(n)}
           className={cn(
-            'px-4 py-3 border-b border-border/50 last:border-0 flex items-start gap-3 transition-colors',
+            'w-full text-left px-4 py-3 border-b border-border/50 last:border-0 flex items-start gap-3 transition-colors',
             n.link ? 'cursor-pointer' : 'cursor-default',
             !n.is_read ? 'bg-primary-500/5 hover:bg-primary-500/10' : 'hover:bg-surface-alt/50',
           )}
@@ -108,7 +109,7 @@ export default function InboxTab({
             <p className="text-[11px] text-muted-foreground mt-1">{timeAgo(n.created_at)}</p>
           </div>
           {!n.is_read && <span className="mt-1.5 shrink-0 w-2 h-2 rounded-full bg-primary-500" />}
-        </div>
+        </button>
       ))}
     </>
   );

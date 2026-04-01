@@ -135,6 +135,8 @@ export default function UserTable({
                       <img
                         src={getAvatarUrl(user)}
                         alt={`${user.first_name} ${user.last_name}`}
+                        width={32}
+                        height={32}
                         className="w-8 h-8 rounded-full object-cover"
                       />
                     ) : (
@@ -169,6 +171,7 @@ export default function UserTable({
                     size="icon-sm"
                     onClick={() => onViewUser(user)}
                     title="View Profile"
+                    aria-label="View details"
                   >
                     <User className="size-4" />
                   </Button>
@@ -178,6 +181,7 @@ export default function UserTable({
                       size="icon-sm"
                       onClick={() => onEditUser(user)}
                       title="Edit"
+                      aria-label="Edit"
                     >
                       <SquarePen className="size-4" />
                     </Button>
@@ -189,6 +193,7 @@ export default function UserTable({
                       onClick={() => onToggleStatus(user)}
                       className={cn(user.is_active ? 'text-error-500' : 'text-success-500')}
                       title={user.is_active ? 'Deactivate' : 'Activate'}
+                      aria-label="Toggle status"
                     >
                       {user.is_active ? (
                         <Ban className="size-4" />

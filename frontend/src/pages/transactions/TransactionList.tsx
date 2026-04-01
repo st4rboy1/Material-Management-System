@@ -202,7 +202,10 @@ export default function TransactionList() {
         <div className="space-y-4">
           <div className="flex flex-col lg:flex-row gap-3 items-end">
             <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground size-4" />
+              <Search
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground size-4"
+                aria-hidden="true"
+              />
               <Input
                 value={search}
                 onChange={(e) => {
@@ -315,6 +318,7 @@ export default function TransactionList() {
           <button
             onClick={() => setSelectedIds(new Set())}
             className="ml-auto text-xs text-error-600 dark:text-error-400 hover:underline"
+            aria-label="Clear filters"
           >
             Clear
           </button>
@@ -483,6 +487,7 @@ export default function TransactionList() {
                         size="icon-sm"
                         onClick={() => navigate(`/transactions/${txn.id}`)}
                         title="View"
+                        aria-label="View details"
                       >
                         <Eye className="size-4" />
                       </Button>
@@ -493,6 +498,7 @@ export default function TransactionList() {
                           onClick={() => setDeleteId(txn.id)}
                           className="text-error-500 hover:bg-error-100"
                           title="Delete"
+                          aria-label="Delete"
                         >
                           <Trash2 className="size-4" />
                         </Button>

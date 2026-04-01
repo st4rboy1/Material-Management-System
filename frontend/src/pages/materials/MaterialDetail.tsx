@@ -346,7 +346,7 @@ export default function MaterialDetail() {
                     navigate(`/transactions?search=${encodeURIComponent(material.sku)}`)
                   }
                 >
-                  <Clock className="size-3.5 mr-2" /> View All Transactions
+                  <Clock className="size-3.5 mr-2" aria-hidden="true" /> View All Transactions
                 </Button>
               )}
             </Card>
@@ -406,7 +406,7 @@ export default function MaterialDetail() {
               className="w-full justify-start"
               onClick={() => navigate(`/transactions?search=${encodeURIComponent(material.sku)}`)}
             >
-              <Clock className="size-3.5 mr-2" /> View All Transactions
+              <Clock className="size-3.5 mr-2" aria-hidden="true" /> View All Transactions
             </Button>
             {hasRole('admin', 'manager') && (
               <Button
@@ -414,7 +414,7 @@ export default function MaterialDetail() {
                 className="w-full justify-start"
                 onClick={() => navigate(`/purchase-orders?material=${material.id}`)}
               >
-                <Link className="size-3.5 mr-2" /> Related Purchase Orders
+                <Link className="size-3.5 mr-2" aria-hidden="true" /> Related Purchase Orders
               </Button>
             )}
           </Card>

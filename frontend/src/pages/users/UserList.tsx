@@ -249,7 +249,10 @@ export default function UserList() {
       <Card className="p-4 mb-4">
         <div className="flex flex-wrap items-center gap-3">
           <div className="relative flex-1 min-w-[180px]">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground size-4" />
+            <Search
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground size-4"
+              aria-hidden="true"
+            />
             <Input
               value={search}
               onChange={(e) => {
@@ -386,6 +389,8 @@ export default function UserList() {
                         <img
                           src={getAvatarUrl(user)}
                           alt={`${user.first_name} ${user.last_name}`}
+                          width={32}
+                          height={32}
                           className="w-8 h-8 rounded-full object-cover"
                         />
                       ) : (
@@ -420,6 +425,7 @@ export default function UserList() {
                       size="icon-sm"
                       onClick={() => setViewingUser(user)}
                       title="View Profile"
+                      aria-label="View details"
                     >
                       <User className="size-4" />
                     </Button>
@@ -429,6 +435,7 @@ export default function UserList() {
                         size="icon-sm"
                         onClick={() => handleOpen(user)}
                         title="Edit"
+                        aria-label="Edit"
                       >
                         <SquarePen className="size-4" />
                       </Button>
@@ -440,6 +447,7 @@ export default function UserList() {
                         onClick={() => toggleStatus(user)}
                         className={cn(user.is_active ? 'text-error-500' : 'text-success-500')}
                         title={user.is_active ? 'Deactivate' : 'Activate'}
+                        aria-label="Toggle status"
                       >
                         {user.is_active ? (
                           <Ban className="size-4" />
@@ -503,6 +511,7 @@ export default function UserList() {
               <Label className="text-xs mb-1">First Name *</Label>
               <Input
                 required
+                autoComplete="given-name"
                 value={form.first_name}
                 onChange={(e) => setForm({ ...form, first_name: e.target.value })}
               />
@@ -511,6 +520,7 @@ export default function UserList() {
               <Label className="text-xs mb-1">Last Name *</Label>
               <Input
                 required
+                autoComplete="family-name"
                 value={form.last_name}
                 onChange={(e) => setForm({ ...form, last_name: e.target.value })}
               />
@@ -520,6 +530,8 @@ export default function UserList() {
               <Input
                 type="email"
                 required
+                autoComplete="email"
+                spellCheck={false}
                 value={form.email}
                 onChange={(e) => setForm({ ...form, email: e.target.value })}
               />
@@ -532,6 +544,7 @@ export default function UserList() {
                 <Input
                   type={showPassword ? 'text' : 'password'}
                   required={!editing}
+                  autoComplete="new-password"
                   value={form.password}
                   onChange={(e) => setForm({ ...form, password: e.target.value })}
                   className="pr-9"
@@ -540,6 +553,7 @@ export default function UserList() {
                   type="button"
                   onClick={() => setShowPassword((v) => !v)}
                   className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  aria-label="Toggle password visibility"
                 >
                   {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                 </button>
@@ -561,6 +575,7 @@ export default function UserList() {
                   <Input
                     type={showConfirm ? 'text' : 'password'}
                     required={!editing}
+                    autoComplete="new-password"
                     value={form.confirm_password}
                     onChange={(e) => setForm({ ...form, confirm_password: e.target.value })}
                     className={cn(
@@ -574,6 +589,7 @@ export default function UserList() {
                     type="button"
                     onClick={() => setShowConfirm((v) => !v)}
                     className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                    aria-label="Toggle password visibility"
                   >
                     {showConfirm ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                   </button>
@@ -639,6 +655,8 @@ export default function UserList() {
                   <img
                     src={getAvatarUrl(viewingUser)}
                     alt={`${viewingUser.first_name} ${viewingUser.last_name}`}
+                    width={64}
+                    height={64}
                     className="w-16 h-16 rounded-full object-cover"
                   />
                 ) : (

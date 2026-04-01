@@ -226,6 +226,7 @@ export default function MaterialTable({
                           size="icon-sm"
                           onClick={() => onToggleGroupExpanded(group.sku)}
                           title="Expand"
+                          aria-label="Expand/Collapse"
                         >
                           {expandedGroups.has(group.sku) ? (
                             <ChevronDown className="h-4 w-4" />
@@ -238,6 +239,7 @@ export default function MaterialTable({
                           size="icon-sm"
                           onClick={() => onEdit(group.locations[0].id)}
                           title="Quick Edit"
+                          aria-label="Edit"
                         >
                           <SquarePen className="h-4 w-4" />
                         </Button>
@@ -280,6 +282,7 @@ export default function MaterialTable({
                               size="icon-sm"
                               onClick={() => onNavigate(`/materials/${location.id}`)}
                               title="View"
+                              aria-label="View details"
                             >
                               <Eye className="h-3.5 w-3.5" />
                             </Button>
@@ -290,6 +293,7 @@ export default function MaterialTable({
                                 className="text-success-500"
                                 onClick={() => onRestore(location.id)}
                                 title="Restore"
+                                aria-label="Restore"
                               >
                                 <CheckCircle className="h-3.5 w-3.5" />
                               </Button>
@@ -301,6 +305,7 @@ export default function MaterialTable({
                                   size="icon-sm"
                                   onClick={() => onEdit(location.id)}
                                   title="Edit"
+                                  aria-label="Edit"
                                 >
                                   <SquarePen className="h-3.5 w-3.5" />
                                 </Button>
@@ -310,6 +315,7 @@ export default function MaterialTable({
                                   className="text-error-500"
                                   onClick={() => onDelete(location.id)}
                                   title="Archive"
+                                  aria-label="Delete"
                                 >
                                   <Trash2 className="h-3.5 w-3.5" />
                                 </Button>
@@ -369,6 +375,7 @@ export default function MaterialTable({
                         size="icon-sm"
                         onClick={() => onNavigate(`/materials/${m.id}`)}
                         title="View"
+                        aria-label="View details"
                       >
                         <Eye className="h-4 w-4" />
                       </Button>
@@ -379,6 +386,7 @@ export default function MaterialTable({
                           className="text-success-500"
                           onClick={() => onRestore(m.id)}
                           title="Restore"
+                          aria-label="Restore"
                         >
                           <CheckCircle className="h-4 w-4" />
                         </Button>
@@ -390,6 +398,7 @@ export default function MaterialTable({
                             size="icon-sm"
                             onClick={() => onEdit(m.id)}
                             title="Edit"
+                            aria-label="Edit"
                           >
                             <SquarePen className="h-4 w-4" />
                           </Button>
@@ -399,6 +408,7 @@ export default function MaterialTable({
                             className="text-error-500"
                             onClick={() => onDelete(m.id)}
                             title="Archive"
+                            aria-label="Delete"
                           >
                             <Trash2 className="h-4 w-4" />
                           </Button>

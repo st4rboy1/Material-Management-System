@@ -117,6 +117,7 @@ export default function AuditLog() {
               <select
                 value={filters.action}
                 onChange={handleFilterChange('action')}
+                aria-label="Filter by action"
                 className="w-full px-3 py-2 rounded-lg border border-border bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
               >
                 <option value="">All Actions</option>
@@ -144,6 +145,7 @@ export default function AuditLog() {
               <select
                 value={filters.entity_type}
                 onChange={handleFilterChange('entity_type')}
+                aria-label="Filter by entity type"
                 className="w-full px-3 py-2 rounded-lg border border-border bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
               >
                 <option value="">All Entities</option>
@@ -218,6 +220,7 @@ export default function AuditLog() {
                         size="icon-sm"
                         onClick={() => setViewLog(log)}
                         title="View details"
+                        aria-label="View details"
                       >
                         <Eye className="size-4" />
                       </Button>

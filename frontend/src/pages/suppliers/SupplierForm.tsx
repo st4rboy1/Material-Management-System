@@ -43,7 +43,13 @@ function StarInput({ value, onChange }: { value: number; onChange: (v: number) =
   return (
     <div className="flex gap-1">
       {[1, 2, 3, 4, 5].map((i) => (
-        <button key={i} type="button" onClick={() => onChange(i)} className="focus:outline-none">
+        <button
+          key={i}
+          type="button"
+          onClick={() => onChange(i)}
+          className="focus:outline-none"
+          aria-label={`Rate ${i} stars`}
+        >
           <Star
             size={24}
             className={cn(

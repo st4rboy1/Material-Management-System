@@ -44,7 +44,10 @@ export default function MaterialFilters({
     <Card className="p-4 mb-4">
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative flex-1 min-w-[200px]">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground h-4 w-4" />
+          <Search
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground h-4 w-4"
+            aria-hidden="true"
+          />
           <Input
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
@@ -105,6 +108,7 @@ export default function MaterialFilters({
           size="icon-sm"
           onClick={() => onExport('excel')}
           title="Export Excel"
+          aria-label="Export materials"
         >
           <Download className="h-4 w-4" />
         </Button>

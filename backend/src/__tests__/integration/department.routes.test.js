@@ -76,12 +76,13 @@ describe('Department routes', () => {
   // ---------------------------------------------------------------------------
   describe('POST /api/departments', () => {
     it('creates a department (admin)', async () => {
+      prisma.company.findUnique.mockResolvedValue({ id: 1, name: 'Test Co' });
       prisma.department.create.mockResolvedValue(mockDept());
 
       const res = await request(app)
         .post('/api/departments')
         .set(authHeader())
-        .send({ name: 'Engineering', code: 'ENG' });
+        .send({ name: 'Engineering', code: 'ENG', company_id: 1 });
 
       expect(res.status).toBe(201);
       expect(res.body).toHaveProperty('message');

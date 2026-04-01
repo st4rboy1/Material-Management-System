@@ -194,7 +194,13 @@ export default function NotificationBell() {
     <Popover open={open} onOpenChange={setOpen}>
       {/* Bell button */}
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="icon-sm" className="relative" title="Notifications">
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          className="relative"
+          title="Notifications"
+          aria-label="Notifications"
+        >
           <Bell className="size-5" />
           {totalBadge > 0 && (
             <span className="absolute top-1 right-1 min-w-[16px] h-4 px-0.5 rounded-full bg-error-500 text-white text-[10px] font-bold flex items-center justify-center leading-none">
@@ -234,11 +240,13 @@ export default function NotificationBell() {
         </div>
 
         {/* Tabs */}
-        <div className="flex border-b border-border shrink-0">
+        <div className="flex border-b border-border shrink-0" role="tablist">
           {(['alerts', 'activity', 'inbox'] as const).map((t) => (
             <button
               key={t}
               onClick={() => setTab(t)}
+              role="tab"
+              aria-selected={tab === t}
               className={cn(
                 'flex-1 py-2.5 text-xs font-medium transition-colors',
                 tab === t

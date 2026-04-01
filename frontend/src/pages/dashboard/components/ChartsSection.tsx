@@ -110,7 +110,13 @@ export default function ChartsSection({
                     <Cell key={i} fill={COLORS[i % COLORS.length]} />
                   ))}
                 </Pie>
-                <Tooltip formatter={(v: any) => `₱${parseFloat(String(v)).toLocaleString()}`} />
+                <Tooltip
+                  formatter={(v: any) =>
+                    new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' }).format(
+                      parseFloat(String(v)),
+                    )
+                  }
+                />
               </PieChart>
             </ResponsiveContainer>
           </CardContent>

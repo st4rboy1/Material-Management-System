@@ -172,43 +172,42 @@ export default function SupplierDetail() {
                 </div>
               )}
               {supplier.email && (
-                <Button
-                  variant="outline"
-                  className="h-auto p-4 justify-start flex-col items-start rounded-lg hover:bg-surface-alt"
-                  onClick={() => (window.location.href = `mailto:${supplier.email}`)}
+                <a
+                  href={`mailto:${supplier.email}`}
+                  className="h-auto p-4 flex flex-col items-start rounded-lg border border-border hover:bg-surface-alt transition-colors"
                 >
                   <div className="flex items-center gap-2 w-full">
                     <Mail className="h-4 w-4 text-primary-500 shrink-0" />
                     <span className="text-xs text-muted-foreground">Email</span>
                   </div>
                   <p className="font-semibold mt-1 break-all">{supplier.email}</p>
-                </Button>
+                </a>
               )}
               {supplier.phone && (
-                <Button
-                  variant="outline"
-                  className="h-auto p-4 justify-start flex-col items-start rounded-lg hover:bg-surface-alt"
-                  onClick={() => (window.location.href = `tel:${supplier.phone}`)}
+                <a
+                  href={`tel:${supplier.phone}`}
+                  className="h-auto p-4 flex flex-col items-start rounded-lg border border-border hover:bg-surface-alt transition-colors"
                 >
                   <div className="flex items-center gap-2 w-full">
                     <Phone className="h-4 w-4 text-primary-500 shrink-0" />
                     <span className="text-xs text-muted-foreground">Phone</span>
                   </div>
                   <p className="font-semibold mt-1">{supplier.phone}</p>
-                </Button>
+                </a>
               )}
               {supplier.website && (
-                <Button
-                  variant="outline"
-                  className="h-auto p-4 justify-start flex-col items-start rounded-lg hover:bg-surface-alt"
-                  onClick={() => window.open(supplier.website, '_blank')}
+                <a
+                  href={supplier.website}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="h-auto p-4 flex flex-col items-start rounded-lg border border-border hover:bg-surface-alt transition-colors"
                 >
                   <div className="flex items-center gap-2 w-full">
                     <Globe className="h-4 w-4 text-primary-500 shrink-0" />
                     <span className="text-xs text-muted-foreground">Website</span>
                   </div>
                   <p className="font-semibold mt-1 truncate">{supplier.website}</p>
-                </Button>
+                </a>
               )}
             </div>
           </Card>
@@ -327,10 +326,8 @@ export default function SupplierDetail() {
                   Total Received Value
                 </span>
                 <span className="text-2xl font-bold text-primary-600 dark:text-primary-400">
-                  ₱
-                  {parseFloat(String(performance.total_received_value || 0)).toLocaleString(
-                    'en-PH',
-                    { minimumFractionDigits: 2, maximumFractionDigits: 2 },
+                  {new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' }).format(
+                    parseFloat(String(performance.total_received_value || 0)),
                   )}
                 </span>
               </div>
@@ -379,7 +376,10 @@ export default function SupplierDetail() {
                                 </Badge>
                               </td>
                               <td className="px-4 py-3 text-right font-semibold">
-                                ₱{parseFloat(order.total_amount).toLocaleString()}
+                                {new Intl.NumberFormat('en-PH', {
+                                  style: 'currency',
+                                  currency: 'PHP',
+                                }).format(parseFloat(order.total_amount))}
                               </td>
                               <td className="px-4 py-3 text-center text-xs text-muted-foreground">
                                 {order.actual_delivery

@@ -152,8 +152,8 @@ describe('PurchaseOrderList', () => {
     setupApiMocks();
     await renderPurchaseOrderList();
     await waitFor(() => {
-      expect(screen.getAllByText(/15000\.00/).length).toBeGreaterThanOrEqual(1);
-      expect(screen.getAllByText(/5000\.00/).length).toBeGreaterThanOrEqual(1);
+      expect(screen.getAllByText(/15,000\.00/).length).toBeGreaterThanOrEqual(1);
+      expect(screen.getAllByText(/5,000\.00/).length).toBeGreaterThanOrEqual(1);
     });
   });
 

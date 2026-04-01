@@ -28,7 +28,7 @@ describe('dashboard.controller', () => {
   describe('getStats', () => {
     it('returns aggregated dashboard stats', async () => {
       prisma.material.count.mockResolvedValue(50);
-      prisma.material.findMany
+      prisma.stock.findMany
         .mockResolvedValueOnce([
           // lowStockAll
           { quantity: 5, minimumStock: 10, reorderPoint: 15, maximumStock: 100 },
@@ -37,8 +37,8 @@ describe('dashboard.controller', () => {
         ])
         .mockResolvedValueOnce([
           // valueRes
-          { quantity: 10, unitPrice: 5 },
-          { quantity: 20, unitPrice: 3 },
+          { quantity: 10, material: { unitPrice: 5 } },
+          { quantity: 20, material: { unitPrice: 3 } },
         ]);
       prisma.supplier.count.mockResolvedValue(10);
       prisma.transaction.count.mockResolvedValue(25);

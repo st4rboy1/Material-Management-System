@@ -117,6 +117,15 @@ export default function ProfileInfoTab({
               <Avatar
                 className="h-20 w-20 cursor-pointer hover:opacity-80 transition-opacity"
                 onClick={() => fileInputRef.current?.click()}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    fileInputRef.current?.click();
+                  }
+                }}
+                role="button"
+                tabIndex={0}
+                aria-label="Upload profile photo"
               >
                 {avatarUrl && <AvatarImage src={avatarUrl} alt="avatar" />}
                 <AvatarFallback className="text-2xl font-semibold">{initials}</AvatarFallback>

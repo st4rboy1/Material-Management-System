@@ -174,6 +174,7 @@ describe('transaction.controller', () => {
         sku: 'SKU-001',
         name: 'Test Material',
         unit_price: 9.99,
+        receivingWarehouseId: null,
       },
       createdTxn = mockTransaction(),
     ) => {
@@ -182,6 +183,11 @@ describe('transaction.controller', () => {
         material: {
           findUnique: jest.fn().mockResolvedValue(materialRow),
           findFirst: jest.fn().mockResolvedValue(null),
+          update: jest.fn().mockResolvedValue({}),
+        },
+        stock: {
+          findUnique: jest.fn().mockResolvedValue(null),
+          create: jest.fn().mockResolvedValue({ id: 1, quantity: 0 }),
           update: jest.fn().mockResolvedValue({}),
         },
         transaction: { create: jest.fn().mockResolvedValue(createdTxn) },
@@ -210,7 +216,27 @@ describe('transaction.controller', () => {
     });
 
     it('creates an issue transaction (deducts stock)', async () => {
-      buildTxMock({ quantity: 100 });
+      const txClient = buildTxMock({
+        id: 1,
+        quantity: 100,
+        sku: 'SKU-001',
+        name: 'Test Material',
+        unit_price: 9.99,
+        receivingWarehouseId: null,
+      });
+      // No warehouse → stock stays null, previousQuantity = 0, issue of 30 > 0 → should fail
+      // We need to NOT have a warehouse so stock is never looked up, but then issue fails.
+      // Actually the controller: if no targetWarehouseId, stock=null, previousQuantity=0,
+      // then issue 30 > 0 → throws 400. We need to provide a warehouse.
+      // Let's set receivingWarehouseId on the material so stock is looked up.
+      txClient.material.findUnique.mockResolvedValue({
+        id: 1,
+        sku: 'SKU-001',
+        name: 'Test Material',
+        unit_price: 9.99,
+        receivingWarehouseId: 1,
+      });
+      txClient.stock.findUnique.mockResolvedValue({ id: 1, quantity: 100 });
 
       const body = { material_id: 1, type: 'issue', quantity: 30 };
       const { req, res, next } = mockReqResNext(body);
@@ -389,7 +415,7 @@ describe('transaction.controller', () => {
             .fn()
             .mockResolvedValueOnce([sourceMaterial]) // First call: find source material
             .mockResolvedValueOnce([destinationMaterial]), // Second call: find existing destination material
-          material: {
+          stock: {
             update: jest.fn().mockResolvedValue({}),
             create: jest.fn(),
           },
@@ -417,7 +443,7 @@ describe('transaction.controller', () => {
         await controller.create(req, res, next);
 
         expect(res.status).toHaveBeenCalledWith(201);
-        expect(txClient.material.update).toHaveBeenCalledTimes(2); // source decrease + destination increase
+        expect(txClient.stock.update).toHaveBeenCalledTimes(2); // source decrease + destination increase
         expect(res.json).toHaveBeenCalledWith(
           expect.objectContaining({ message: 'Transaction created.' }),
         );
@@ -440,11 +466,11 @@ describe('transaction.controller', () => {
             .fn()
             .mockResolvedValueOnce([sourceMaterial]) // First call: find source material
             .mockResolvedValueOnce([]), // Second call: destination material doesn't exist
-          material: {
+          stock: {
             update: jest.fn().mockResolvedValue({}),
             create: jest
               .fn()
-              .mockResolvedValue({ id: 3, sku: 'MAT-001', warehouseId: 2, quantity: 30 }),
+              .mockResolvedValue({ id: 3, materialId: 1, warehouseId: 2, quantity: 30 }),
           },
           transaction: {
             create: jest.fn().mockResolvedValue(mockTransaction({ type: 'transfer' })),
@@ -463,10 +489,9 @@ describe('transaction.controller', () => {
         await controller.create(req, res, next);
 
         expect(res.status).toHaveBeenCalledWith(201);
-        expect(txClient.material.create).toHaveBeenCalledWith(
+        expect(txClient.stock.create).toHaveBeenCalledWith(
           expect.objectContaining({
             data: expect.objectContaining({
-              sku: 'MAT-001',
               warehouseId: 2,
               quantity: 30,
             }),

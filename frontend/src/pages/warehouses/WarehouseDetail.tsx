@@ -303,6 +303,7 @@ export default function WarehouseDetail() {
               size="sm"
               onClick={() => navigate('/warehouses')}
               className="h-8 w-8 p-0 hover:bg-muted text-foreground"
+              aria-label="Go back"
             >
               <ArrowLeft size={16} />
             </Button>
@@ -314,7 +315,7 @@ export default function WarehouseDetail() {
                 </span>
               </h1>
               <p className="text-sm text-muted-foreground mt-1 flex items-center gap-1">
-                <MapPin size={14} /> {warehouse.city}, {warehouse.state}
+                <MapPin size={14} aria-hidden="true" /> {warehouse.city}, {warehouse.state}
               </p>
             </div>
           </div>
@@ -411,7 +412,10 @@ export default function WarehouseDetail() {
 
             {warehouse.materials.length === 0 ? (
               <div className="p-12 text-center">
-                <Package className="h-12 w-12 text-muted-foreground/30 mx-auto mb-3" />
+                <Package
+                  className="h-12 w-12 text-muted-foreground/30 mx-auto mb-3"
+                  aria-hidden="true"
+                />
                 <p className="text-muted-foreground">No materials in this warehouse</p>
               </div>
             ) : (

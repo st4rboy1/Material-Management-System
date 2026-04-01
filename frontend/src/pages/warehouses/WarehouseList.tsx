@@ -311,7 +311,10 @@ export default function WarehouseList() {
       <Card className="p-4 mb-4">
         <div className="flex items-end gap-3">
           <div className="relative flex-1 max-w-xs">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground size-4" />
+            <Search
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground size-4"
+              aria-hidden="true"
+            />
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -423,6 +426,7 @@ export default function WarehouseList() {
                               });
                             }}
                             title={expandedParents.has(wh.id) ? 'Collapse' : 'Expand'}
+                            aria-label={expandedParents.has(wh.id) ? 'Collapse' : 'Expand'}
                           >
                             {expandedParents.has(wh.id) ? (
                               <ChevronDown className="size-4" />
@@ -469,6 +473,7 @@ export default function WarehouseList() {
                           size="icon-sm"
                           onClick={() => navigate(`/warehouses/${wh.id}`)}
                           title="View"
+                          aria-label="View details"
                         >
                           <Eye className="size-4" />
                         </Button>
@@ -478,6 +483,7 @@ export default function WarehouseList() {
                             size="icon-sm"
                             onClick={() => handleOpen(wh)}
                             title="Edit"
+                            aria-label="Edit"
                           >
                             <SquarePen className="size-4" />
                           </Button>
@@ -489,6 +495,7 @@ export default function WarehouseList() {
                             onClick={() => setDeleteTarget(wh)}
                             title="Delete"
                             className="text-error-500"
+                            aria-label="Delete"
                           >
                             <Trash2 className="size-4" />
                           </Button>
@@ -503,6 +510,7 @@ export default function WarehouseList() {
                               onClick={() => handleRestore(wh.id)}
                               title="Restore"
                               className="text-success-500"
+                              aria-label="Restore"
                             >
                               <CheckCircle className="size-4" />
                             </Button>
@@ -565,6 +573,7 @@ export default function WarehouseList() {
                               size="icon-sm"
                               onClick={() => navigate(`/warehouses/${child.id}`)}
                               title="View"
+                              aria-label="View details"
                             >
                               <Eye className="size-4" />
                             </Button>
@@ -574,6 +583,7 @@ export default function WarehouseList() {
                                 size="icon-sm"
                                 onClick={() => handleOpen(child)}
                                 title="Edit"
+                                aria-label="Edit"
                               >
                                 <SquarePen className="size-4" />
                               </Button>
@@ -585,6 +595,7 @@ export default function WarehouseList() {
                                 onClick={() => setDeleteTarget(child)}
                                 title="Delete"
                                 className="text-error-500"
+                                aria-label="Delete"
                               >
                                 <Trash2 className="size-4" />
                               </Button>
@@ -599,6 +610,7 @@ export default function WarehouseList() {
                                   onClick={() => handleRestore(child.id)}
                                   title="Restore"
                                   className="text-success-500"
+                                  aria-label="Restore"
                                 >
                                   <CheckCircle className="size-4" />
                                 </Button>

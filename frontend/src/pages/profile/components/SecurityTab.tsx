@@ -49,6 +49,7 @@ function PasswordInput({
           tabIndex={-1}
           onClick={() => setShow((v) => !v)}
           className="absolute inset-y-0 right-0 my-auto h-7 w-7 text-muted-foreground hover:text-foreground hover:bg-transparent"
+          aria-label="Toggle password visibility"
         >
           {show ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
         </Button>

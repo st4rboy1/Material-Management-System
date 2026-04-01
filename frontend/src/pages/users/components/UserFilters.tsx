@@ -26,7 +26,10 @@ export default function UserFilters({
     <Card className="p-4 mb-4">
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative flex-1 min-w-[180px]">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground size-4" />
+          <Search
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground size-4"
+            aria-hidden="true"
+          />
           <Input
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}

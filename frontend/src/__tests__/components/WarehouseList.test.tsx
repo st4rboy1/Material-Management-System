@@ -178,12 +178,12 @@ describe('WarehouseList', () => {
     });
   });
 
-  it('shows manager names', async () => {
+  it('shows warehouse type badges', async () => {
     setupApiMocks();
     await renderWarehouseList();
     await waitFor(() => {
-      expect(screen.getByText('John Doe')).toBeInTheDocument();
-      expect(screen.getByText('Jane Smith')).toBeInTheDocument();
+      const buildingBadges = screen.getAllByText('Building');
+      expect(buildingBadges.length).toBeGreaterThanOrEqual(2);
     });
   });
 

@@ -120,7 +120,12 @@ export default function TransactionDetail() {
     <div className="max-w-5xl mx-auto space-y-6">
       {/* Header */}
       <div className="flex items-center gap-3">
-        <Button variant="ghost" size="sm" onClick={() => navigate('/transactions')}>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => navigate('/transactions')}
+          aria-label="Go back"
+        >
           <ArrowLeft className="size-4" /> Back to Transactions
         </Button>
       </div>
@@ -181,10 +186,12 @@ export default function TransactionDetail() {
                   {quantityChange < 0 ? (
                     <TrendingDown
                       className={`h-5 w-5 ${quantityChange < 0 ? 'text-destructive' : 'text-success'}`}
+                      aria-hidden="true"
                     />
                   ) : (
                     <TrendingUp
                       className={`h-5 w-5 ${quantityChange < 0 ? 'text-destructive' : 'text-success'}`}
+                      aria-hidden="true"
                     />
                   )}
                 </div>

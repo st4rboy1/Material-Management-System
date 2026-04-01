@@ -50,7 +50,12 @@ describe('Company routes', () => {
 
   describe('GET /api/companies/:id', () => {
     it('returns company details', async () => {
-      prisma.company.findUnique.mockResolvedValue(mockCompany());
+      prisma.company.findUnique.mockResolvedValue(
+        mockCompany({
+          _count: { departments: 2, employees: 8 },
+        }),
+      );
+      prisma.transaction.groupBy.mockResolvedValue([]);
 
       const res = await request(app).get('/api/companies/1').set(authHeader());
 

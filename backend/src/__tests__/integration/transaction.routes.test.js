@@ -19,19 +19,17 @@ describe('POST /api/transactions', () => {
       const txClient = {
         $queryRaw: jest.fn().mockResolvedValue([{ quantity: 100 }]),
         material: {
-          findUnique: jest
-            .fn()
-            .mockResolvedValue({
-              id: 1,
-              receivingWarehouseId: null,
-              sku: 'SKU-001',
-              unit_price: 10,
-            }),
+          findUnique: jest.fn().mockResolvedValue({
+            id: 1,
+            receivingWarehouseId: 1,
+            sku: 'SKU-001',
+            unit_price: 10,
+          }),
           findFirst: jest.fn().mockResolvedValue(null),
           update: jest.fn().mockResolvedValue({}),
         },
         stock: {
-          findUnique: jest.fn().mockResolvedValue(null),
+          findUnique: jest.fn().mockResolvedValue({ id: 1, quantity: 100 }),
           create: jest.fn().mockResolvedValue({ id: 1, quantity: 0 }),
           update: jest.fn().mockResolvedValue({}),
         },
@@ -61,19 +59,17 @@ describe('POST /api/transactions', () => {
       const txClient = {
         $queryRaw: jest.fn().mockResolvedValue([{ quantity: 100 }]),
         material: {
-          findUnique: jest
-            .fn()
-            .mockResolvedValue({
-              id: 1,
-              receivingWarehouseId: null,
-              sku: 'SKU-001',
-              unit_price: 10,
-            }),
+          findUnique: jest.fn().mockResolvedValue({
+            id: 1,
+            receivingWarehouseId: 1,
+            sku: 'SKU-001',
+            unit_price: 10,
+          }),
           findFirst: jest.fn().mockResolvedValue(null),
           update: jest.fn().mockResolvedValue({}),
         },
         stock: {
-          findUnique: jest.fn().mockResolvedValue(null),
+          findUnique: jest.fn().mockResolvedValue({ id: 1, quantity: 100 }),
           create: jest.fn().mockResolvedValue({ id: 1, quantity: 0 }),
           update: jest.fn().mockResolvedValue({}),
         },
@@ -102,14 +98,12 @@ describe('POST /api/transactions', () => {
       const txClient = {
         $queryRaw: jest.fn().mockResolvedValue([{ quantity: 100 }]),
         material: {
-          findUnique: jest
-            .fn()
-            .mockResolvedValue({
-              id: 1,
-              receivingWarehouseId: null,
-              sku: 'SKU-001',
-              unit_price: 10,
-            }),
+          findUnique: jest.fn().mockResolvedValue({
+            id: 1,
+            receivingWarehouseId: null,
+            sku: 'SKU-001',
+            unit_price: 10,
+          }),
           findFirst: jest.fn().mockResolvedValue(null),
           update: jest.fn().mockResolvedValue({}),
         },
@@ -178,8 +172,10 @@ describe('POST /api/transactions', () => {
       const sourceMaterial = {
         id: 1,
         sku: 'MAT-001',
+        name: 'Test Material',
         quantity: 100,
         unit_price: 10.0,
+        minimum_stock: 10,
       };
       const destinationMaterial = {
         id: 2,
@@ -189,10 +185,12 @@ describe('POST /api/transactions', () => {
       };
 
       const txClient = {
-        $queryRaw: jest.fn().mockResolvedValue([sourceMaterial]),
-        material: {
+        $queryRaw: jest
+          .fn()
+          .mockResolvedValueOnce([sourceMaterial])
+          .mockResolvedValueOnce([destinationMaterial]),
+        stock: {
           update: jest.fn().mockResolvedValue({}),
-          findFirst: jest.fn().mockResolvedValue(destinationMaterial),
           create: jest.fn(),
         },
         transaction: {
