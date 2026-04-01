@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSnackbar } from 'notistack';
 import { Plus, Search, SquarePen, Trash2, CheckCircle, Eye } from 'lucide-react';
@@ -96,7 +96,7 @@ export default function EmployeeList() {
 
   const canEdit = hasRole('admin', 'manager');
 
-  const loadEmployees = async () => {
+  const loadEmployees = useCallback(async () => {
     setLoading(true);
     try {
       const res = await api.get('/employees', {
@@ -108,11 +108,11 @@ export default function EmployeeList() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [showArchived, enqueueSnackbar]);
 
   useEffect(() => {
     loadEmployees();
-  }, [showArchived]);
+  }, [loadEmployees]);
 
   useEffect(() => {
     Promise.all([

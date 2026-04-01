@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSnackbar } from 'notistack';
 import { Plus, SquarePen, Trash2, Search, Eye, CheckCircle } from 'lucide-react';
@@ -84,7 +84,7 @@ export default function DepartmentList() {
     }
   };
 
-  const fetchDepartments = async () => {
+  const fetchDepartments = useCallback(async () => {
     setLoading(true);
     try {
       const res = await api.get('/departments', {
@@ -102,11 +102,11 @@ export default function DepartmentList() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [showArchived, companyFilter, sortBy, sortDir, enqueueSnackbar]);
 
   useEffect(() => {
     fetchDepartments();
-  }, [showArchived, companyFilter, sortBy, sortDir]);
+  }, [fetchDepartments]);
 
   useEffect(() => {
     api
