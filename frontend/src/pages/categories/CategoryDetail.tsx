@@ -164,6 +164,7 @@ export default function CategoryDetail() {
               size="sm"
               onClick={() => navigate('/categories')}
               className="h-8 w-8 p-0 hover:bg-muted text-foreground"
+              aria-label="Go back"
             >
               <ArrowLeft size={16} />
             </Button>
@@ -425,6 +426,7 @@ export default function CategoryDetail() {
                     )}
                     style={{ backgroundColor: c }}
                     title={c}
+                    aria-label={`Select color ${c}`}
                   />
                 ))}
                 <button
@@ -435,6 +437,7 @@ export default function CategoryDetail() {
                     !editForm.color && 'border-gray-800 dark:border-white',
                   )}
                   title="No color"
+                  aria-label="Select color none"
                 >
                   ✕
                 </button>

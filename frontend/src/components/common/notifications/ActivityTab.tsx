@@ -94,11 +94,12 @@ export default function ActivityTab({
       {activity.map((entry) => {
         const isUnread = !readIds.has(entry.id);
         return (
-          <div
+          <button
+            type="button"
             key={entry.id}
             onClick={() => onEntryClick(entry)}
             className={cn(
-              'px-4 py-3 border-b border-border/50 last:border-0 transition-colors',
+              'w-full text-left px-4 py-3 border-b border-border/50 last:border-0 transition-colors',
               ENTITY_ROUTES[entry.entity_type] ? 'cursor-pointer' : 'cursor-default',
               isUnread ? 'bg-primary-500/5 hover:bg-primary-500/10' : 'hover:bg-surface-alt/50',
             )}
@@ -133,7 +134,7 @@ export default function ActivityTab({
                 {isUnread && <span className="w-2 h-2 rounded-full bg-primary-500" />}
               </div>
             </div>
-          </div>
+          </button>
         );
       })}
     </>

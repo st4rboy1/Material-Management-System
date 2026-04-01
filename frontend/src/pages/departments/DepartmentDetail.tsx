@@ -230,6 +230,7 @@ export default function DepartmentDetail() {
               size="sm"
               onClick={() => navigate('/departments')}
               className="h-8 w-8 p-0 hover:bg-muted text-foreground"
+              aria-label="Go back"
             >
               <ArrowLeft size={16} />
             </Button>
@@ -259,7 +260,10 @@ export default function DepartmentDetail() {
           {/* Status banner */}
           {!department.is_active && (
             <div className="p-4 bg-warning-50 dark:bg-warning-500/10 border border-warning-200 dark:border-warning-500/30 rounded-lg flex gap-3">
-              <AlertCircle className="h-5 w-5 shrink-0 mt-0.5 text-warning-600 dark:text-warning-400" />
+              <AlertCircle
+                className="h-5 w-5 shrink-0 mt-0.5 text-warning-600 dark:text-warning-400"
+                aria-hidden="true"
+              />
               <div>
                 <p className="font-medium text-warning-900 dark:text-warning-200">
                   Inactive Department
@@ -293,7 +297,10 @@ export default function DepartmentDetail() {
 
             {department.issued_materials.length === 0 ? (
               <div className="p-12 text-center">
-                <Package className="h-12 w-12 text-muted-foreground/30 mx-auto mb-3" />
+                <Package
+                  className="h-12 w-12 text-muted-foreground/30 mx-auto mb-3"
+                  aria-hidden="true"
+                />
                 <p className="text-muted-foreground">No materials issued to this department</p>
               </div>
             ) : (
@@ -391,7 +398,10 @@ export default function DepartmentDetail() {
 
             {(department.employees?.length || 0) === 0 ? (
               <div className="p-12 text-center">
-                <Users className="h-12 w-12 text-muted-foreground/30 mx-auto mb-3" />
+                <Users
+                  className="h-12 w-12 text-muted-foreground/30 mx-auto mb-3"
+                  aria-hidden="true"
+                />
                 <p className="text-muted-foreground">No active employees assigned</p>
               </div>
             ) : (
@@ -441,7 +451,10 @@ export default function DepartmentDetail() {
 
             {department.recent_transactions.length === 0 ? (
               <div className="p-12 text-center">
-                <Clock className="h-12 w-12 text-muted-foreground/30 mx-auto mb-3" />
+                <Clock
+                  className="h-12 w-12 text-muted-foreground/30 mx-auto mb-3"
+                  aria-hidden="true"
+                />
                 <p className="text-muted-foreground">No recent transactions</p>
               </div>
             ) : (

@@ -227,6 +227,7 @@ export default function SupplierList() {
           <button
             onClick={() => setSelectedIds(new Set())}
             className="ml-auto text-xs text-error-600 dark:text-error-400 hover:underline"
+            aria-label="Clear filters"
           >
             Clear
           </button>
@@ -325,6 +326,7 @@ export default function SupplierList() {
                         size="icon-sm"
                         onClick={() => navigate(`/suppliers/${s.id}`)}
                         title="View"
+                        aria-label="View details"
                       >
                         <Eye size={16} />
                       </Button>
@@ -337,6 +339,7 @@ export default function SupplierList() {
                             setFormOpen(true);
                           }}
                           title="Edit"
+                          aria-label="Edit"
                         >
                           <SquarePen size={16} />
                         </Button>
@@ -348,6 +351,7 @@ export default function SupplierList() {
                           onClick={() => setDeleteId(s.id)}
                           className="text-error-500"
                           title="Delete"
+                          aria-label="Delete"
                         >
                           <Trash2 size={16} />
                         </Button>
@@ -362,6 +366,7 @@ export default function SupplierList() {
                             onClick={() => handleRestore(s.id)}
                             className="text-success-500"
                             title="Restore"
+                            aria-label="Restore"
                           >
                             <CheckCircle size={16} />
                           </Button>

@@ -108,6 +108,7 @@ export default function EmployeeDetail() {
               size="sm"
               onClick={() => navigate('/employees')}
               className="h-8 w-8 p-0 hover:bg-muted text-foreground"
+              aria-label="Go back"
             >
               <ArrowLeft size={16} />
             </Button>
@@ -140,7 +141,10 @@ export default function EmployeeDetail() {
 
             {payload.issued_materials.length === 0 ? (
               <div className="p-12 text-center">
-                <Package className="h-12 w-12 text-muted-foreground/30 mx-auto mb-3" />
+                <Package
+                  className="h-12 w-12 text-muted-foreground/30 mx-auto mb-3"
+                  aria-hidden="true"
+                />
                 <p className="text-muted-foreground">
                   No issued-material activity for this employee
                 </p>
@@ -216,7 +220,10 @@ export default function EmployeeDetail() {
 
             {payload.recent_transactions.length === 0 ? (
               <div className="p-12 text-center">
-                <Clock className="h-12 w-12 text-muted-foreground/30 mx-auto mb-3" />
+                <Clock
+                  className="h-12 w-12 text-muted-foreground/30 mx-auto mb-3"
+                  aria-hidden="true"
+                />
                 <p className="text-muted-foreground">No recent employee transactions</p>
               </div>
             ) : (

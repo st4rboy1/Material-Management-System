@@ -119,7 +119,7 @@ export default function Settings() {
             <Card>
               <CardHeader>
                 <CardTitle className="text-base flex items-center gap-2">
-                  <Info className="size-[18px] text-primary-500" />
+                  <Info className="size-[18px] text-primary-500" aria-hidden="true" />
                   System Information
                 </CardTitle>
                 <p className="text-xs text-muted-foreground">
@@ -152,7 +152,7 @@ export default function Settings() {
             <Card>
               <CardHeader>
                 <CardTitle className="text-base flex items-center gap-2">
-                  <Globe className="size-[18px] text-primary-500" />
+                  <Globe className="size-[18px] text-primary-500" aria-hidden="true" />
                   System Configuration
                 </CardTitle>
                 <p className="text-xs text-muted-foreground">
@@ -200,7 +200,7 @@ export default function Settings() {
               <CardHeader>
                 <div className="flex items-center justify-between gap-3">
                   <CardTitle className="text-base flex items-center gap-2">
-                    <KeyRound className="size-[18px] text-primary-500" />
+                    <KeyRound className="size-[18px] text-primary-500" aria-hidden="true" />
                     Password Policy
                   </CardTitle>
                   {isAdmin && (
@@ -312,7 +312,7 @@ export default function Settings() {
             <Card>
               <CardHeader>
                 <CardTitle className="text-base flex items-center gap-2">
-                  <Clock className="size-[18px] text-primary-500" />
+                  <Clock className="size-[18px] text-primary-500" aria-hidden="true" />
                   Session Policy
                 </CardTitle>
                 <p className="text-xs text-muted-foreground">
@@ -352,7 +352,7 @@ export default function Settings() {
             <Card>
               <CardHeader>
                 <CardTitle className="text-base flex items-center gap-2">
-                  <ShieldCheck className="size-[18px] text-primary-500" />
+                  <ShieldCheck className="size-[18px] text-primary-500" aria-hidden="true" />
                   Role-Based Access Control
                 </CardTitle>
                 <p className="text-xs text-muted-foreground">
@@ -434,7 +434,9 @@ export default function Settings() {
                       : 'border-border bg-surface-alt',
                   )}
                 >
-                  <span className="text-lg">{mode === 'dark' ? '🌙' : '☀️'}</span>
+                  <span className="text-lg" aria-hidden="true">
+                    {mode === 'dark' ? '🌙' : '☀️'}
+                  </span>
                   <div>
                     <p className="text-sm font-medium capitalize">{mode} Mode</p>
                     <p className="text-xs text-muted-foreground">Currently active display mode</p>

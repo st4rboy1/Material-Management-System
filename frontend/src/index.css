@@ -149,7 +149,7 @@ body {
 
 /* ─── Transition defaults ─── */
 * {
-  transition-property: color, background-color, border-color, box-shadow;
+  transition-property: color, background-color, border-color, box-shadow, opacity;
   transition-duration: 150ms;
 }
 

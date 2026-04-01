@@ -65,6 +65,7 @@ export default function MaterialBasicInfo({
                   title="Reset to SKU value"
                   onClick={resetBarcode}
                   className="absolute right-2 top-1/2 -translate-y-1/2 h-auto w-auto p-0 text-muted-foreground hover:text-primary-500"
+                  aria-label="Reset"
                 >
                   <RotateCcw size={14} />
                 </Button>

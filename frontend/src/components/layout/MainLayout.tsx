@@ -247,6 +247,7 @@ export default function MainLayout() {
               size="icon-sm"
               className="lg:hidden"
               onClick={() => setMobileOpen(true)}
+              aria-label="Toggle menu"
             >
               <Menu size={20} />
             </Button>
@@ -256,7 +257,12 @@ export default function MainLayout() {
 
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <Button variant="ghost" size="icon-sm" onClick={toggleTheme}>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    onClick={toggleTheme}
+                    aria-label="Toggle theme"
+                  >
                     {mode === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
                   </Button>
                 </TooltipTrigger>

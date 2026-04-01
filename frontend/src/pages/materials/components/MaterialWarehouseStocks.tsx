@@ -233,6 +233,7 @@ export default function MaterialWarehouseStocks({
                         size="sm"
                         onClick={() => onRemoveWarehouseStock(idx)}
                         className="h-auto w-auto p-1 text-error-600 hover:text-error-700 hover:bg-error-100/20 dark:text-error-400 dark:hover:text-error-300 dark:hover:bg-error-500/10"
+                        aria-label="Remove"
                       >
                         <Trash2 size={16} />
                       </Button>

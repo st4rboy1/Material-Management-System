@@ -239,6 +239,7 @@ export default function CategoryList() {
           <button
             onClick={() => setSelectedIds(new Set())}
             className="ml-auto text-xs text-error-600 dark:text-error-400 hover:underline"
+            aria-label="Clear filters"
           >
             Clear
           </button>
@@ -308,6 +309,8 @@ export default function CategoryList() {
                         <img
                           src={cat.logo_url}
                           alt={cat.name}
+                          width={24}
+                          height={24}
                           className="h-6 w-6 rounded object-cover"
                           onError={() => console.log('Logo failed to load')}
                         />
@@ -337,6 +340,7 @@ export default function CategoryList() {
                         size="icon-sm"
                         onClick={() => navigate(`/categories/${cat.id}`)}
                         title="View"
+                        aria-label="View details"
                       >
                         <Eye className="h-4 w-4" />
                       </Button>
@@ -346,6 +350,7 @@ export default function CategoryList() {
                           size="icon-sm"
                           onClick={() => openDialog(cat)}
                           title="Edit"
+                          aria-label="Edit"
                         >
                           <SquarePen className="h-4 w-4" />
                         </Button>
@@ -357,6 +362,7 @@ export default function CategoryList() {
                           className="text-error-500"
                           onClick={() => setDeleteId(cat.id)}
                           title="Delete"
+                          aria-label="Delete"
                         >
                           <Trash2 className="h-4 w-4" />
                         </Button>
@@ -371,6 +377,7 @@ export default function CategoryList() {
                             className="text-success-500"
                             onClick={() => handleRestore(cat.id)}
                             title="Restore"
+                            aria-label="Restore"
                           >
                             <CheckCircle className="h-4 w-4" />
                           </Button>
@@ -433,6 +440,8 @@ export default function CategoryList() {
                   <img
                     src={form.logo_url}
                     alt="Logo preview"
+                    width={40}
+                    height={40}
                     className="h-10 w-10 rounded object-cover"
                     onError={() => console.log('Logo failed to load')}
                   />
@@ -467,6 +476,7 @@ export default function CategoryList() {
                     )}
                     style={{ backgroundColor: c }}
                     title={c}
+                    aria-label={`Select color ${c}`}
                   />
                 ))}
                 <button
@@ -477,6 +487,7 @@ export default function CategoryList() {
                     !form.color && 'border-gray-800 dark:border-white',
                   )}
                   title="No color"
+                  aria-label="Select color none"
                 >
                   ✕
                 </button>

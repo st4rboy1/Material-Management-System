@@ -4,6 +4,9 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { formatDate } from '../../../lib/date';
 
+const formatCurrency = (value: number) =>
+  new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' }).format(value);
+
 const statusVariant: Record<
   string,
   'secondary' | 'warning' | 'info' | 'success' | 'destructive' | 'purple'
@@ -201,7 +204,7 @@ export default function OrderHeader({ order, onBack, actions, children }: OrderH
             <div className="space-y-3">
               <div className="flex items-center justify-between p-4 rounded-lg bg-surface-alt border border-border">
                 <span className="text-sm font-medium text-muted-foreground">Total Order Value</span>
-                <span className="text-2xl font-bold">₱{totalAmount.toFixed(2)}</span>
+                <span className="text-2xl font-bold">{formatCurrency(totalAmount)}</span>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="flex items-center justify-between p-3 rounded-lg bg-success-50 dark:bg-success-500/10 border border-success-200 dark:border-success-500/30">
@@ -209,7 +212,7 @@ export default function OrderHeader({ order, onBack, actions, children }: OrderH
                     Received Value
                   </span>
                   <span className="font-bold text-success-700 dark:text-success-300">
-                    ₱{receivedAmount.toFixed(2)}
+                    {formatCurrency(receivedAmount)}
                   </span>
                 </div>
                 <div className="flex items-center justify-between p-3 rounded-lg bg-warning-50 dark:bg-warning-500/10 border border-warning-200 dark:border-warning-500/30">
@@ -217,7 +220,7 @@ export default function OrderHeader({ order, onBack, actions, children }: OrderH
                     Pending Value
                   </span>
                   <span className="font-bold text-warning-700 dark:text-warning-300">
-                    ₱{pendingAmount.toFixed(2)}
+                    {formatCurrency(pendingAmount)}
                   </span>
                 </div>
               </div>
@@ -325,7 +328,7 @@ export default function OrderHeader({ order, onBack, actions, children }: OrderH
                 <span className="text-xs text-muted-foreground flex items-center gap-2">
                   <DollarSign className="h-3.5 w-3.5" /> Total Amount
                 </span>
-                <span className="font-semibold">₱{totalAmount.toFixed(2)}</span>
+                <span className="font-semibold">{formatCurrency(totalAmount)}</span>
               </div>
               {order.status === 'partial' || order.status === 'approved' ? (
                 <>

@@ -145,6 +145,7 @@ export default function CompanyDetail() {
               size="sm"
               onClick={() => navigate('/companies')}
               className="h-8 w-8 p-0 hover:bg-muted text-foreground"
+              aria-label="Go back"
             >
               <ArrowLeft size={16} />
             </Button>
@@ -373,7 +374,7 @@ export default function CompanyDetail() {
                 </span>
               </div>
               <div className="flex items-center gap-2">
-                <Package className="h-4 w-4 text-muted-foreground" />
+                <Package className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
                 <span className="text-muted-foreground">Tracked Materials:</span>
                 <span className="font-medium text-foreground">{company.issued_material_count}</span>
               </div>

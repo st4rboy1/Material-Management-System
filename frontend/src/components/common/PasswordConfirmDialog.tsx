@@ -84,6 +84,8 @@ export default function PasswordConfirmDialog({
               onKeyDown={handleKeyDown}
               placeholder="Your password"
               autoFocus
+              autoComplete="current-password"
+              spellCheck={false}
               className="pr-10"
             />
             <button
@@ -91,6 +93,7 @@ export default function PasswordConfirmDialog({
               onClick={() => setShowPassword((v) => !v)}
               className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
               tabIndex={-1}
+              aria-label="Toggle password visibility"
             >
               {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
             </button>

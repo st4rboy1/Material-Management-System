@@ -267,6 +267,7 @@ export default function PurchaseOrderList() {
             size="sm"
             onClick={() => setSelectedIds(new Set())}
             className="ml-auto text-xs text-error-600 dark:text-error-400"
+            aria-label="Clear filters"
           >
             Clear
           </Button>
@@ -356,7 +357,10 @@ export default function PurchaseOrderList() {
                       </span>
                     </td>
                     <td className="px-4 py-3 text-right font-medium">
-                      ₱{parseFloat(po.total_amount).toFixed(2)}
+                      {new Intl.NumberFormat('en-PH', {
+                        style: 'currency',
+                        currency: 'PHP',
+                      }).format(parseFloat(po.total_amount))}
                     </td>
                     <td className="px-4 py-3">
                       <Badge variant={statusVariant[po.status] || 'secondary'}>{po.status}</Badge>
@@ -371,6 +375,7 @@ export default function PurchaseOrderList() {
                         size="icon-sm"
                         onClick={() => navigate(`/purchase-orders/${po.id}`)}
                         title="View"
+                        aria-label="View details"
                       >
                         <Eye className="size-4" />
                       </Button>
@@ -381,6 +386,7 @@ export default function PurchaseOrderList() {
                           onClick={() => handleRestore(po.id)}
                           className="text-success-500"
                           title="Restore"
+                          aria-label="Restore"
                         >
                           <CheckCircle className="size-4" />
                         </Button>
@@ -394,6 +400,7 @@ export default function PurchaseOrderList() {
                             setFormOpen(true);
                           }}
                           title="Edit"
+                          aria-label="Edit"
                         >
                           <SquarePen className="size-4" />
                         </Button>
@@ -405,6 +412,7 @@ export default function PurchaseOrderList() {
                           onClick={() => setDeleteId(po.id)}
                           className="text-error-500 hover:bg-error-100"
                           title="Delete"
+                          aria-label="Delete"
                         >
                           <Trash2 className="size-4" />
                         </Button>

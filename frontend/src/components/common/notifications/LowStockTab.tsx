@@ -49,10 +49,11 @@ export default function LowStockTab({ loading, error, alerts, onAlertClick }: Lo
         const pct = Math.min(100, Math.round(alert.stock_percentage));
         const critical = pct <= 25;
         return (
-          <div
+          <button
+            type="button"
             key={alert.id}
             onClick={onAlertClick}
-            className="px-4 py-3 border-b border-border/50 hover:bg-surface-alt/50 last:border-0 cursor-pointer"
+            className="w-full text-left px-4 py-3 border-b border-border/50 hover:bg-surface-alt/50 last:border-0 cursor-pointer"
           >
             <div className="flex items-start justify-between gap-2 mb-1.5">
               <div>
@@ -85,7 +86,7 @@ export default function LowStockTab({ loading, error, alerts, onAlertClick }: Lo
                 {alert.quantity} / {alert.minimum_stock} min
               </span>
             </div>
-          </div>
+          </button>
         );
       })}
     </>
