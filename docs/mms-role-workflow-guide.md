@@ -55,9 +55,9 @@ Based on the system's three access levels (`admin`, `manager`, `staff`), here's 
 **During the day:**
 3. **Raising a PO:** Goes to Purchase Orders → clicks Add → selects Supplier → adds line items (materials + quantities + unit prices) → submits (status = `pending`). For materials with a **purchase unit** configured (e.g. 1 box = 50 pcs), a live *Stock Impact* hint shows the base-unit change per line item as quantities are entered.
 4. **Approving a PO:** Receives notification/sees pending POs → reviews → clicks Approve
-   - System runs a database transaction: for each line item, locks the material row, adds `quantity` to material stock, creates a `purchase` type Transaction record, marks PO items as received
-   - PO status changes: `pending` → `approved`
-5. **After goods arrive physically:** Clicks Receive on the approved PO → a **per-item receive dialog** opens. For materials with purchase unit conversion, the dialog shows a *Stock Impact* column (e.g. "2 box × 50 = 100 pcs") and a running *New Total* before confirmation. Clicking *Mark as Received* triggers the conversion and updates stock.
+  - PO status changes: `pending` → `approved`
+  - No stock movement happens on approval; approval only authorizes receiving
+5. **After goods arrive physically:** Clicks Receive on the approved PO → a **per-item receive dialog** opens. For materials with purchase unit conversion, the dialog shows a *Stock Impact* column (e.g. "2 box × 50 = 100 pcs") and a running *New Total* before confirmation. Clicking *Mark as Received* triggers conversion, updates stock, and creates `purchase` transaction records for received quantities.
 6. **Issuing stock to departments:** Goes to Transactions → creates an `issue` transaction → selects material, quantity, destination
 7. **Setting up purchase unit conversion (one-time per material):** Goes to Materials → edits a material → in the *Purchase Unit Conversion* panel, sets **Purchase Unit** (e.g. `box`) and **Conversion Factor** (e.g. `50`). All future POs for that material auto-inherit this factor.
 
@@ -67,7 +67,7 @@ Based on the system's three access levels (`admin`, `manager`, `staff`), here's 
 - Suppliers (external) linked via the Suppliers module
 
 **Triggers:**
-- Approving a PO → automatically creates Transaction records (type: `purchase`) for every line item → material quantities update
+- Receiving a PO (full or partial) → automatically creates Transaction records (type: `purchase`) for received line items → stock quantities update
 - Creating an `issue` transaction → quantity decreases → may trigger low-stock alert on Dashboard
 
 ---
@@ -118,26 +118,24 @@ Dashboard → Low Stock Alerts panel shows items where quantity ≤ minimum_stoc
         │
         ▼
 [Manager] Reviews PO → clicks Approve
-  ┌─ System runs atomic DB transaction ──────────────────┐
-  │  For each line item:                                  │
-  │    1. SELECT material FOR UPDATE (row lock)           │
-  │    2. prev_qty = material.quantity                    │
-  │    3. new_qty  = prev_qty + item.quantity             │
-  │    4. UPDATE material SET quantity = new_qty          │
-  │    5. CREATE Transaction {                            │
-  │         type: 'purchase',                            │
-  │         previous_quantity: prev_qty,                  │
-  │         new_quantity: new_qty,                        │
-  │         reference_number: 'PO-2026-0001'             │
-  │       }                                              │
-  │    6. UPDATE PO item received_quantity = quantity     │
-  └──────────────────────────────────────────────────────┘
   PO status: PENDING → APPROVED
-  Material quantities: updated immediately
+  No stock change yet
         │
         ▼
 [Physical goods arrive at warehouse]
-[Manager] clicks Receive → PO status: APPROVED → RECEIVED
+[Manager] clicks Receive
+  ┌─ System runs atomic DB transaction per received line ──────────────┐
+  │  For each received PO line item:                                   │
+  │    1. Resolve base qty (apply purchase unit conversion if present) │
+  │    2. Lock stock row(s) in the target warehouse                    │
+  │    3. prev_qty = current warehouse stock quantity                  │
+  │    4. new_qty  = prev_qty + base_qty                               │
+  │    5. UPDATE/CREATE stock record                                   │
+  │    6. CREATE Transaction { type:'purchase', previous_quantity, new_quantity } │
+  │    7. UPDATE PO item received_quantity                             │
+  └─────────────────────────────────────────────────────────────────────┘
+  PO status transitions based on receipts:
+  APPROVED → PARTIAL (if some qty remains) or RECEIVED (if complete)
         │
         ▼
 [Audit Log] Records: APPROVE action + UPDATE actions on materials
@@ -158,14 +156,14 @@ Transactions → Create → type: 'issue'
         │
         ▼
 [System validates]
-  material.quantity (50) >= requested (10)? YES → proceed
-  material.quantity (50) >= requested (60)? NO  → ERROR: "Insufficient stock"
+  stock quantity in selected source warehouse (50) >= requested (10)? YES → proceed
+  stock quantity in selected source warehouse (50) >= requested (60)? NO  → ERROR: "Insufficient stock"
         │
         ▼
 [If valid] DB transaction:
   prev_qty = 50
   new_qty  = 50 - 10 = 40
-  UPDATE material SET quantity = 40
+  UPDATE stock record in source warehouse
   CREATE Transaction { type:'issue', previous_quantity:50, new_quantity:40 }
         │
         ▼
@@ -189,9 +187,9 @@ Transactions → Create → type: 'transfer'
         │
         ▼
 [System]
-  1. Validates quantity available in from_warehouse context
-  2. Deducts quantity from material record
-  3. Updates material.warehouse_id to to_warehouse_id
+  1. Validates quantity available in `from_warehouse_id` stock context
+  2. Deducts quantity from source warehouse stock record
+  3. Adds quantity to destination warehouse stock record (creates record if missing)
   4. Creates Transaction record with both warehouse IDs stored
         │
         ▼
@@ -208,7 +206,7 @@ PO submitted by Manager A
         ▼
 [Admin or Senior Manager] reviews → decides to reject (wrong supplier, over budget)
   Clicks Reject → PO status: PENDING → REJECTED
-  No stock changes occur (stock only changes on Approve)
+  No stock changes occur (stock only changes on Receive)
         │
 ── OR ──
 Manager changes mind before approval
@@ -293,9 +291,9 @@ Purchase Orders → New Order
 | Staff tries to issue more than available stock | Blocked immediately: "Insufficient stock. Available: X" |
 | Two users approve/issue same material simultaneously | Row-level `SELECT FOR UPDATE` lock prevents race condition — second user gets accurate remaining quantity |
 | PO received for material with purchase unit conversion | System multiplies received qty × conversion factor before adding to stock. Audit transaction note records the full calculation (e.g. "2 box × 50 = 100 pcs") |
-| PO approved but goods arrive short (partial delivery) | Manager marks PO as `received` regardless; the quantity difference is handled by creating a second PO for the remainder, or a `return` transaction 
+| PO approved but goods arrive short (partial delivery) | Manager records actual received quantities; PO moves to `partial` and can be received again later until fully `received` |
 | Wrong quantity entered in a transaction | Cannot edit transactions. Manager creates a corrective `return` transaction. Both records visible in audit trail
-| Manager accidentally approves wrong PO | No undo on approval (stock already updated). Admin creates offsetting `return` transactions for each line item, then raises a credit PO with the supplier |
+| Manager accidentally approves wrong PO | Approval alone does not move stock. If items were already received incorrectly, create offsetting `return` transactions to correct inventory |
 | Supplier is deleted | Soft-delete only (`is_active = false`) — all POs linked to that supplier remain intact in history |
 | Material deleted | Soft-delete only — all historical transactions for that material are preserved |
 
@@ -314,7 +312,7 @@ Users ────────────────────────�
                    │      (stock moves) │
                    └──▶ PurchaseOrders ─┘
                             │
-                            └──▶ Transactions (auto-created on Approve)
+                            └──▶ Transactions (auto-created on Receive)
                                       │
                                       └──▶ Dashboard (reads aggregated data)
 ```
