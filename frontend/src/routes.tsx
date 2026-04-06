@@ -15,6 +15,7 @@ const TransactionList = lazy(() => import('./pages/transactions/TransactionList'
 const TransactionDetail = lazy(() => import('./pages/transactions/TransactionDetail'));
 const PurchaseOrderList = lazy(() => import('./pages/purchaseOrders/PurchaseOrderList'));
 const PurchaseOrderDetail = lazy(() => import('./pages/purchaseOrders/PurchaseOrderDetail'));
+const PurchaseOrderPreview = lazy(() => import('./pages/purchaseOrders/PurchaseOrderPreview'));
 const WarehouseList = lazy(() => import('./pages/warehouses/WarehouseList'));
 const WarehouseDetail = lazy(() => import('./pages/warehouses/WarehouseDetail'));
 const UserList = lazy(() => import('./pages/users/UserList'));
@@ -54,6 +55,14 @@ export default function AppRoutes() {
       <Routes>
         <Route path="/login" element={user ? <Navigate to="/" /> : <Login />} />
         <Route path="/register" element={<Navigate to="/login" replace />} />
+        <Route
+          path="/purchase-orders/:id/preview"
+          element={
+            <PrivateRoute>
+              <PurchaseOrderPreview />
+            </PrivateRoute>
+          }
+        />
         <Route
           path="/"
           element={

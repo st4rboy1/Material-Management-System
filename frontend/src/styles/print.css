@@ -1,351 +1,200 @@
+body.po-preview-scope {
+  background: #e5e7eb;
+}
+
+body.po-preview-scope #print-area {
+  width: min(100%, 210mm);
+  min-height: 297mm;
+  margin: 0 auto;
+  padding: 16px;
+  background: #fff;
+  border: 1px solid #d4d4d4;
+  box-shadow: 0 20px 45px rgba(15, 23, 42, 0.18);
+}
+
+@media (max-width: 768px) {
+  body.po-preview-scope #print-area {
+    min-height: auto;
+    padding: 12px;
+  }
+}
+
 @media print {
-  /* Page setup */
   @page {
-    margin: 0.35in;
     size: A4;
+    margin: 12mm;
   }
 
-  body,
-  html {
-    background: white !important;
-    margin: 0;
-    padding: 0;
-    color: #000;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  body.po-preview-scope {
+    background: #fff !important;
   }
 
-  /* Hide interactive elements during print */
-  .print\:hidden,
-  button,
-  [role="button"],
-  .no-print {
+  body.po-preview-scope #print-area {
+    margin: 0 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    min-height: auto !important;
+  }
+
+  body.po-print-scope {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+    color: #000 !important;
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  body.po-print-scope * {
+    visibility: hidden !important;
+  }
+
+  body.po-print-scope #print-area,
+  body.po-print-scope #print-area * {
+    visibility: visible !important;
+  }
+
+  body.po-print-scope #print-area {
+    position: absolute;
+    inset: 0;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: auto !important;
+    max-width: none !important;
+    background: #fff !important;
+    color: #000 !important;
+  }
+
+  body.po-print-scope #print-area .print\:hidden,
+  body.po-print-scope #print-area button,
+  body.po-print-scope #print-area [role="button"],
+  body.po-print-scope #print-area .no-print {
     display: none !important;
   }
 
-  /* Optimize spacing for print */
-  .max-w-6xl {
-    max-width: 100%;
-    margin: 0;
-    padding: 0.35in;
-  }
-
-  .mx-auto {
-    margin: 0;
-  }
-
-  /* Remove shadows and gradients */
-  [class*="shadow"] {
+  body.po-print-scope #print-area [class*="shadow"] {
     box-shadow: none !important;
   }
 
-  [class*="gradient"] {
-    background: none !important;
-  }
-
-  /* Status badges - preserve colors for print */
-  .bg-orange-50,
-  .bg-amber-50 {
-    background: #fff8e1 !important;
-    color: #f57f17 !important;
-  }
-
-  .bg-green-50 {
-    background: #e8f5e9 !important;
-    color: #2e7d32 !important;
-  }
-
-  .bg-blue-50 {
-    background: #e3f2fd !important;
-    color: #1565c0 !important;
-  }
-
-  .bg-gray-50 {
-    background: #f5f5f5 !important;
-    color: #424242 !important;
-  }
-
-  /* Tables - compact for single page */
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    margin: 0.5rem 0 !important;
-    font-size: 8pt;
-    page-break-inside: avoid;
-  }
-
-  thead {
-    background: #f5f5f5 !important;
-    border-bottom: 2px solid #333 !important;
-    display: table-header-group;
-  }
-
-  th {
-    color: #000 !important;
-    text-align: left;
-    padding: 0.25rem !important;
-    font-weight: bold;
-    border: 1px solid #999 !important;
-    background: #f5f5f5 !important;
-    font-size: 7pt !important;
-  }
-
-  td {
-    padding: 0.2rem !important;
-    border: 1px solid #ccc !important;
-    color: #000 !important;
-    font-size: 7pt !important;
-  }
-
-  tbody {
-    display: table-row-group;
-  }
-
-  tbody tr {
-    display: table-row;
-    page-break-inside: avoid;
-  }
-
-  tbody tr:nth-child(odd) {
-    background: #fafafa !important;
-  }
-
-  tbody tr:nth-child(even) {
-    background: white !important;
-  }
-
-  /* Page breaks */
-  .page-break,
-  .page-break-after {
-    page-break-after: always;
-    break-after: page;
-  }
-
-  .page-break-before {
-    page-break-before: always;
-    break-before: page;
-  }
-
-  .avoid-break {
-    page-break-inside: avoid;
-    break-inside: avoid;
-  }
-
-  /* Links */
-  a {
-    color: #000;
-    text-decoration: underline;
-  }
-
-  /* Images */
-  img {
-    max-width: 100%;
-    height: auto;
-  }
-
-  /* Override dark mode styles for print */
-  .dark {
-    color: #000 !important;
-    background: white !important;
-  }
-
-  .dark * {
-    color: #000 !important;
-    background: inherit !important;
-  }
-
-  .text-white {
+  body.po-print-scope #print-area .dark,
+  body.po-print-scope #print-area .dark * {
+    background: transparent !important;
     color: #000 !important;
   }
 
-  .text-muted-foreground {
-    color: #666 !important;
-  }
-
-  /* Headings */
-  h1,
-  h2,
-  h3,
-  h4,
-  h5,
-  h6 {
+  body.po-print-scope #print-area h1,
+  body.po-print-scope #print-area h2,
+  body.po-print-scope #print-area h3,
+  body.po-print-scope #print-area h4 {
     color: #000 !important;
-    margin-top: 1rem;
-    margin-bottom: 0.5rem;
     page-break-after: avoid;
   }
 
-  h1 {
-    font-size: 24pt;
+  body.po-print-scope #print-area h1 {
+    font-size: 22px !important;
+    margin: 0 0 6px !important;
   }
 
-  h2 {
-    font-size: 16pt;
+  body.po-print-scope #print-area h2 {
+    font-size: 14px !important;
+    margin: 0 !important;
   }
 
-  h3 {
-    font-size: 14pt;
-  }
-
-  /* Card styling for print - compact for single page */
-  [class*="Card"],
-  .p-6 {
-    padding: 0.5rem !important;
-    margin-bottom: 0.25rem !important;
-    break-inside: avoid;
-  }
-
-  .p-5 {
-    padding: 0.5rem !important;
-  }
-
-  .p-4 {
-    padding: 0.25rem !important;
-  }
-
-  .p-3 {
-    padding: 0.125rem !important;
-  }
-
-  /* Reduce spacing between sections */
-  .space-y-6 > * + * {
-    margin-top: 0.5rem !important;
-  }
-
-  .space-y-5 > * + * {
-    margin-top: 0.5rem !important;
-  }
-
-  .space-y-4 > * + * {
-    margin-top: 0.25rem !important;
-  }
-
-  .space-y-3 > * + * {
-    margin-top: 0.125rem !important;
-  }
-
-  /* Optimize text sizes for print */
-  h1 {
-    font-size: 16pt !important;
-    margin: 0 0 0.25rem 0 !important;
-  }
-
-  h2 {
-    font-size: 12pt !important;
-    margin: 0.5rem 0 0.25rem 0 !important;
-  }
-
-  h3 {
-    font-size: 11pt !important;
-    margin: 0.25rem 0 !important;
-  }
-
-  .text-muted-foreground {
-    font-size: 8pt !important;
-  }
-
-  .text-sm {
-    font-size: 9pt !important;
-  }
-
-  .text-xs {
-    font-size: 7pt !important;
-  }
-
-  /* Date and title styling */
-  .text-3xl {
-    font-size: 18pt !important;
-  }
-
-  /* Grid and flex for print - let Tailwind utilities work */
-  
-  /* Main content wrapper - convert grid to block in print */
-  .max-w-6xl .gap-5.grid {
-    display: block !important;
-    gap: unset !important;
-  }
-
-  /* Order Details Card - 3 columns in print (Supplier, Warehouse, Expected Delivery) */
-  .space-y-5 .p-6:first-of-type .grid-cols-2 {
-    display: grid !important;
-    grid-template-columns: 1fr 1fr 1fr !important;
-    gap: 1rem !important;
-  }
-
-  /* Hide Total Items box in Order Details for print */
-  .space-y-5 .p-6:first-of-type .grid-cols-2 > div:nth-child(4) {
-    display: none !important;
-  }
-
-  /* Financial Summary - keep 2-column layout for Received/Pending values */
-  .space-y-5 .p-6:nth-of-type(2) .grid-cols-2 {
-    display: grid !important;
-    grid-template-columns: 1fr 1fr !important;
-    gap: 1rem !important;
-  }
-
-  /* Main left content column - full width */
-  .lg\:col-span-2 {
-    width: 100% !important;
-    margin-bottom: 1rem !important;
-  }
-
-  /* Sidebar cards - display as 2 columns at bottom */
-  .max-w-6xl .space-y-5:last-of-type {
-    display: grid !important;
-    grid-template-columns: 1fr 1fr !important;
-    gap: 1rem !important;
-    margin-top: 1rem !important;
-    width: 100% !important;
-  }
-
-  /* Flex layouts normalize */
-  .lg\:flex,
-  .flex-col {
-    display: block !important;
-  }
-
-  /* Remove overflow controls */
-  [class*="overflow-x"],
-  [class*="overflow-y"] {
-    overflow: visible !important;
-  }
-
-  /* Borders */
-  [class*="border-"] {
-    border-color: #ddd !important;
-  }
-
-  /* General text color override */
-  * {
+  body.po-print-scope #print-area p,
+  body.po-print-scope #print-area span,
+  body.po-print-scope #print-area td,
+  body.po-print-scope #print-area th {
     color: #000 !important;
   }
 
-  /* Exception for intentional backgrounds */
-  .bg-warning-500,
-  .bg-success-500,
-  .bg-info-500 {
-    color: white !important;
+  body.po-print-scope #print-area .text-muted-foreground {
+    color: #525252 !important;
   }
 
-  /* Footer hidden in print */
-  footer {
-    display: none !important;
+  body.po-print-scope #print-area .bg-surface-alt,
+  body.po-print-scope #print-area .bg-muted,
+  body.po-print-scope #print-area .bg-success-50,
+  body.po-print-scope #print-area .bg-warning-50,
+  body.po-print-scope #print-area .bg-info-50,
+  body.po-print-scope #print-area .bg-blue-50 {
+    background: #f5f5f5 !important;
   }
 
-  /* Optimal line height */
-  body {
-    line-height: 1.6;
+  body.po-print-scope #print-area .border,
+  body.po-print-scope #print-area [class*="border-"] {
+    border-color: #d4d4d4 !important;
   }
 
-  p {
-    orphans: 3;
-    widows: 3;
-    margin: 0.5rem 0;
+  body.po-print-scope #print-area .rounded-lg,
+  body.po-print-scope #print-area .rounded-md,
+  body.po-print-scope #print-area .rounded-sm {
+    border-radius: 0 !important;
   }
 
-  /* Card and content spacing */
-  [class*="rounded-lg"],
-  [class*="rounded-md"] {
+  body.po-print-scope #print-area .space-y-6 > * + * {
+    margin-top: 16px !important;
+  }
+
+  body.po-print-scope #print-area .space-y-5 > * + * {
+    margin-top: 14px !important;
+  }
+
+  body.po-print-scope #print-area .space-y-4 > * + * {
+    margin-top: 12px !important;
+  }
+
+  body.po-print-scope #print-area .space-y-3 > * + * {
+    margin-top: 10px !important;
+  }
+
+  body.po-print-scope #print-area table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    font-size: 11px !important;
+  }
+
+  body.po-print-scope #print-area thead {
+    display: table-header-group;
+  }
+
+  body.po-print-scope #print-area th {
+    background: #efefef !important;
+    font-weight: 600 !important;
+    text-align: left;
+  }
+
+  body.po-print-scope #print-area th,
+  body.po-print-scope #print-area td {
+    border: 1px solid #d4d4d4 !important;
+    padding: 6px 8px !important;
+    break-inside: avoid;
+  }
+
+  body.po-print-scope #print-area tr {
+    break-inside: avoid;
+  }
+
+  body.po-preview-scope.po-print-scope #print-area {
+    position: static !important;
+    inset: auto !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-height: auto !important;
+  }
+
+  body.po-preview-scope.po-print-scope #print-area .po-timeline-card {
+    break-inside: avoid;
     page-break-inside: avoid;
+  }
+
+  body.po-preview-scope.po-print-scope #print-area .po-summary-card {
+    break-before: page;
+    page-break-before: always;
+  }
+
+  body.po-print-scope #print-area a {
+    color: #000 !important;
+    text-decoration: none !important;
   }
 }

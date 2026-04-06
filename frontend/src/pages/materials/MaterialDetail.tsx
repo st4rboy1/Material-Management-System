@@ -25,12 +25,13 @@ interface MaterialDetail {
   sku: string;
   category_name?: string;
   supplier_name?: string;
+  receiving_warehouse_name?: string;
   warehouse_name?: string;
   warehouse_location?: string;
-  quantity: number | string;
+  quantity?: number | string;
   unit: string;
   unit_price: string | number;
-  is_low_stock: boolean;
+  is_low_stock?: boolean;
   is_active?: boolean;
   description?: string;
   barcode?: string;
@@ -42,6 +43,19 @@ interface MaterialDetail {
   warehouse_id?: number;
   created_at?: string;
   updated_at?: string;
+  stocks?: MaterialStock[];
+}
+
+interface MaterialStock {
+  id: number;
+  warehouse_id: number;
+  warehouse_name?: string;
+  warehouse_location?: string;
+  quantity: number | string;
+  minimum_stock?: number | null;
+  maximum_stock?: number | null;
+  reorder_point?: number | null;
+  is_low_stock?: boolean;
 }
 
 interface Transaction {
@@ -106,11 +120,72 @@ export default function MaterialDetail() {
 
   if (!material) return null;
 
-  const totalValue =
-    parseFloat(String(material.quantity)) * parseFloat(String(material.unit_price));
-  const stockPercentage = material.maximum_stock
-    ? Math.round((parseFloat(String(material.quantity)) / material.maximum_stock) * 100)
-    : 0;
+  const formatQty = (value: number) =>
+    new Intl.NumberFormat('en-PH', { maximumFractionDigits: 2 }).format(value);
+
+  const stockRows = Array.isArray(material.stocks) ? material.stocks : [];
+  const unitPrice = Number(material.unit_price ?? 0);
+
+  const totalQuantity = stockRows.length
+    ? stockRows.reduce((sum, stock) => sum + (Number(stock.quantity) || 0), 0)
+    : Number(material.quantity ?? 0);
+
+  const minimumStock =
+    material.minimum_stock ??
+    (stockRows.length
+      ? stockRows.reduce((sum, stock) => sum + (Number(stock.minimum_stock ?? 0) || 0), 0)
+      : null);
+
+  const maximumStock =
+    material.maximum_stock ??
+    (stockRows.length
+      ? stockRows.reduce((sum, stock) => sum + (Number(stock.maximum_stock ?? 0) || 0), 0)
+      : null);
+
+  const reorderPoint =
+    material.reorder_point ??
+    (stockRows.length
+      ? stockRows.reduce((sum, stock) => sum + (Number(stock.reorder_point ?? 0) || 0), 0)
+      : null);
+
+  const isLowStock =
+    typeof material.is_low_stock === 'boolean'
+      ? material.is_low_stock
+      : stockRows.some((stock) => stock.is_low_stock === true) ||
+        (minimumStock != null && totalQuantity <= Number(minimumStock));
+
+  const totalValue = totalQuantity * unitPrice;
+
+  const stockPercentage =
+    maximumStock != null && Number(maximumStock) > 0
+      ? Math.round((totalQuantity / Number(maximumStock)) * 100)
+      : 0;
+
+  const warehouseNames = Array.from(
+    new Set(
+      stockRows
+        .map((stock) => stock.warehouse_name)
+        .filter((name): name is string => Boolean(name && name.trim())),
+    ),
+  );
+
+  const locationRows = Array.from(
+    new Map(
+      stockRows
+        .map((stock) => ({
+          warehouse: stock.warehouse_name || 'Unassigned Warehouse',
+          location: stock.warehouse_location || '—',
+        }))
+        .map((row) => [`${row.warehouse}|${row.location}`, row]),
+    ).values(),
+  );
+
+  const warehouseSummary =
+    warehouseNames.length > 0
+      ? warehouseNames.join(', ')
+      : material.warehouse_name || material.receiving_warehouse_name || '—';
+
+  const hasStockConfig = minimumStock != null || maximumStock != null || reorderPoint != null;
 
   const getTransactionBadgeVariant = (
     type: string,
@@ -149,7 +224,7 @@ export default function MaterialDetail() {
           </div>
         </div>
         <div className="flex flex-col gap-2">
-          {material.is_low_stock && (
+          {isLowStock && (
             <Badge variant="warning" className="h-fit">
               Low Stock
             </Badge>
@@ -163,7 +238,7 @@ export default function MaterialDetail() {
       </div>
 
       {/* Low Stock Warning */}
-      {material.is_low_stock && (
+      {isLowStock && (
         <div className="flex items-center gap-3 p-4 rounded-lg bg-warning-50 dark:bg-warning-500/10 border border-warning-200 dark:border-warning-500/30">
           <AlertTriangle className="h-5 w-5 text-warning-600 dark:text-warning-400 shrink-0" />
           <div className="flex-1">
@@ -190,15 +265,13 @@ export default function MaterialDetail() {
                 <div className="p-4 rounded-lg bg-surface-alt border border-border">
                   <p className="text-xs text-muted-foreground mb-2">Current Stock</p>
                   <p className="text-3xl font-bold text-primary-600 dark:text-primary-400">
-                    {material.quantity}
+                    {formatQty(totalQuantity)}
                   </p>
                   <p className="text-xs text-muted-foreground mt-1">{material.unit}</p>
                 </div>
                 <div className="p-4 rounded-lg bg-surface-alt border border-border">
                   <p className="text-xs text-muted-foreground mb-2">Unit Price</p>
-                  <p className="text-2xl font-bold">
-                    ₱{parseFloat(String(material.unit_price)).toFixed(2)}
-                  </p>
+                  <p className="text-2xl font-bold">₱{unitPrice.toFixed(2)}</p>
                 </div>
                 <div className="p-4 rounded-lg bg-surface-alt border border-primary-200 dark:border-primary-500/30">
                   <p className="text-xs text-muted-foreground mb-2">Total Value</p>
@@ -209,7 +282,7 @@ export default function MaterialDetail() {
               </div>
             </div>
 
-            {material.maximum_stock && (
+            {maximumStock != null && Number(maximumStock) > 0 && (
               <>
                 <Separator />
                 <div className="space-y-3">
@@ -218,7 +291,7 @@ export default function MaterialDetail() {
                       Capacity: {stockPercentage}%
                     </h3>
                     <span className="text-xs text-muted-foreground">
-                      {material.quantity} / {material.maximum_stock}
+                      {formatQty(totalQuantity)} / {formatQty(Number(maximumStock))}
                     </span>
                   </div>
                   <div className="w-full h-3 bg-surface-alt rounded-full overflow-hidden border border-border">
@@ -247,25 +320,38 @@ export default function MaterialDetail() {
                 Details
               </h2>
               <div className="grid grid-cols-2 gap-4 text-sm">
-                {[
-                  ['Category', material.category_name],
-                  ['Supplier', material.supplier_name],
-                  ['Warehouse', material.warehouse_name],
-                  ['Location', material.warehouse_location],
-                ].map(([label, val]) => (
-                  <div key={label as string} className="p-3 rounded-lg bg-surface-alt">
-                    <p className="text-xs text-muted-foreground mb-1">{label}</p>
-                    <p className="font-semibold">{val || '—'}</p>
-                  </div>
-                ))}
+                <div className="p-3 rounded-lg bg-surface-alt">
+                  <p className="text-xs text-muted-foreground mb-1">Category</p>
+                  <p className="font-semibold">{material.category_name || '—'}</p>
+                </div>
+                <div className="p-3 rounded-lg bg-surface-alt">
+                  <p className="text-xs text-muted-foreground mb-1">Supplier</p>
+                  <p className="font-semibold">{material.supplier_name || '—'}</p>
+                </div>
+                <div className="p-3 rounded-lg bg-surface-alt col-span-2">
+                  <p className="text-xs text-muted-foreground mb-1">Warehouses</p>
+                  <p className="font-semibold">{warehouseSummary}</p>
+                </div>
+                <div className="p-3 rounded-lg bg-surface-alt col-span-2">
+                  <p className="text-xs text-muted-foreground mb-2">Locations</p>
+                  {locationRows.length > 0 ? (
+                    <div className="space-y-1">
+                      {locationRows.map((row) => (
+                        <p key={`${row.warehouse}-${row.location}`} className="font-medium">
+                          {row.warehouse}: {row.location}
+                        </p>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="font-semibold">{material.warehouse_location || '—'}</p>
+                  )}
+                </div>
               </div>
             </div>
           </Card>
 
           {/* Stock Levels (Min/Max/Reorder) */}
-          {(material.minimum_stock != null ||
-            material.maximum_stock != null ||
-            material.reorder_point != null) && (
+          {hasStockConfig && (
             <Card className="p-6 space-y-4">
               <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
                 Stock Configuration
@@ -273,17 +359,21 @@ export default function MaterialDetail() {
               <div className="grid grid-cols-3 gap-4">
                 <div className="p-4 rounded-lg bg-surface-alt border border-border">
                   <p className="text-xs text-muted-foreground mb-2">Minimum Stock</p>
-                  <p className="text-xl font-bold">{material.minimum_stock ?? '—'}</p>
+                  <p className="text-xl font-bold">
+                    {minimumStock != null ? formatQty(Number(minimumStock)) : '—'}
+                  </p>
                 </div>
                 <div className="p-4 rounded-lg bg-surface-alt border border-info-200 dark:border-info-500/30">
                   <p className="text-xs text-muted-foreground mb-2">Reorder Point</p>
                   <p className="text-xl font-bold text-info-600 dark:text-info-400">
-                    {material.reorder_point ?? '—'}
+                    {reorderPoint != null ? formatQty(Number(reorderPoint)) : '—'}
                   </p>
                 </div>
                 <div className="p-4 rounded-lg bg-surface-alt border border-border">
                   <p className="text-xs text-muted-foreground mb-2">Maximum Stock</p>
-                  <p className="text-xl font-bold">{material.maximum_stock ?? '—'}</p>
+                  <p className="text-xl font-bold">
+                    {maximumStock != null ? formatQty(Number(maximumStock)) : '—'}
+                  </p>
                 </div>
               </div>
             </Card>
@@ -364,8 +454,8 @@ export default function MaterialDetail() {
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-sm p-2 rounded bg-surface-alt">
                   <span className="text-muted-foreground">Stock Status</span>
-                  <Badge variant={material.is_low_stock ? 'warning' : 'success'}>
-                    {material.is_low_stock ? 'Low' : 'OK'}
+                  <Badge variant={isLowStock ? 'warning' : 'success'}>
+                    {isLowStock ? 'Low' : 'OK'}
                   </Badge>
                 </div>
               </div>

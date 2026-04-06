@@ -7,6 +7,7 @@ import {
   Check,
   Printer,
   FileText,
+  Eye,
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -101,6 +102,7 @@ interface PurchaseOrder {
 interface OrderHeaderProps {
   order: PurchaseOrder;
   onBack: () => void;
+  onPreview?: () => void;
   onPrint?: () => void;
   onExportPDF?: () => void;
   actions?: React.ReactNode;
@@ -110,6 +112,7 @@ interface OrderHeaderProps {
 export default function OrderHeader({
   order,
   onBack,
+  onPreview,
   onPrint,
   onExportPDF,
   actions,
@@ -158,6 +161,18 @@ export default function OrderHeader({
             {order.status.toUpperCase()}
           </Badge>
           <div className="flex gap-2 print:hidden flex-wrap justify-end">
+            {onPreview && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={onPreview}
+                title="Open a dedicated print preview in a new tab"
+                className="flex items-center gap-2"
+              >
+                <Eye className="size-4" />
+                Preview
+              </Button>
+            )}
             {onPrint && (
               <Button
                 variant="outline"
@@ -175,7 +190,7 @@ export default function OrderHeader({
                 variant="outline"
                 size="sm"
                 onClick={onExportPDF}
-                title="Save as PDF (use Print dialog → Save as PDF)"
+                title="Download server-generated PDF"
                 className="flex items-center gap-2"
               >
                 <FileText className="size-4" />
@@ -307,7 +322,7 @@ export default function OrderHeader({
         {/* Sidebar */}
         <div className="space-y-5">
           {/* Order Timeline */}
-          <Card className="p-5 space-y-4">
+          <Card className="p-5 space-y-4 po-timeline-card">
             <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
               Timeline
             </h3>
@@ -361,7 +376,7 @@ export default function OrderHeader({
           </Card>
 
           {/* Order Stats */}
-          <Card className="p-5 space-y-3">
+          <Card className="p-5 space-y-3 po-summary-card">
             <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
               Summary
             </h3>

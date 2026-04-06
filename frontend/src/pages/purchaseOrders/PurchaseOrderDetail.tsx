@@ -1,9 +1,9 @@
 import { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { useSnackbar } from 'notistack';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
-import { exportToPDF, triggerPrint } from '../../lib/exportUtils';
+import { downloadPurchaseOrderPDF, triggerPrint } from '../../lib/exportUtils';
 import { formatDate } from '../../lib/date';
 import '../../styles/print.css';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
@@ -79,6 +79,14 @@ export default function PurchaseOrderDetail() {
     fetchOrder();
   }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  useEffect(() => {
+    document.body.classList.add('po-print-scope');
+
+    return () => {
+      document.body.classList.remove('po-print-scope');
+    };
+  }, []);
+
   // Pre-fill receive quantities and fetch material stocks when receive dialog opens
   useEffect(() => {
     if (actionDialog === 'receive' && order?.items) {
@@ -153,34 +161,56 @@ export default function PurchaseOrderDetail() {
   if (!order) return null;
 
   const handlePrint = () => triggerPrint();
-  const handleExportPDF = () => exportToPDF();
+  const handlePreview = () => {
+    const previewUrl = `/purchase-orders/${order.id}/preview`;
+    const previewWindow = window.open(previewUrl, '_blank', 'noopener,noreferrer');
+
+    if (!previewWindow) {
+      navigate(previewUrl);
+    }
+  };
+
+  const handleExportPDF = async () => {
+    try {
+      await downloadPurchaseOrderPDF(order.id);
+    } catch {
+      enqueueSnackbar('Failed to export purchase order PDF', { variant: 'error' });
+    }
+  };
 
   return (
-    <div className="max-w-6xl mx-auto space-y-6" id="po-content">
-      <OrderHeader
-        order={order}
-        onBack={() => navigate('/purchase-orders')}
-        onPrint={handlePrint}
-        onExportPDF={handleExportPDF}
-        actions={
-          <OrderActions
-            status={order.status}
-            hasRole={hasRole}
-            onApprove={() => setActionDialog('approve')}
-            onReject={() => setActionDialog('reject')}
-            onCancel={() => setActionDialog('cancel')}
-            onReceive={() => setActionDialog('receive')}
-            onEdit={() => setFormOpen(true)}
-          />
-        }
-      >
-        <OrderItems items={order.items ?? []} />
-      </OrderHeader>
+    <div className="max-w-6xl mx-auto space-y-6">
+      <div id="print-area" className="space-y-6">
+        <OrderHeader
+          order={order}
+          onBack={() => navigate('/purchase-orders')}
+          onPreview={handlePreview}
+          onPrint={handlePrint}
+          onExportPDF={hasRole('admin', 'manager') ? handleExportPDF : undefined}
+          actions={
+            <OrderActions
+              status={order.status}
+              hasRole={hasRole}
+              onApprove={() => setActionDialog('approve')}
+              onReject={() => setActionDialog('reject')}
+              onCancel={() => setActionDialog('cancel')}
+              onReceive={() => setActionDialog('receive')}
+              onEdit={() => setFormOpen(true)}
+            />
+          }
+        >
+          <OrderItems items={order.items ?? []} />
+        </OrderHeader>
 
-      {/* Print-only footer */}
-      <div className="hidden print:block text-center text-xs text-gray-500 border-t border-gray-300 pt-2 mt-8">
-        Printed from Material Management System · {order.order_number} ·{' '}
-        {formatDate(order.created_at, 'en-PH', { year: 'numeric', month: 'long', day: 'numeric' })}
+        {/* Print-only footer */}
+        <div className="hidden print:block text-center text-xs text-gray-500 border-t border-gray-300 pt-2 mt-8">
+          Printed from Material Management System · {order.order_number} ·{' '}
+          {formatDate(order.created_at, 'en-PH', {
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric',
+          })}
+        </div>
       </div>
 
       {/* Confirmation Dialogs */}
