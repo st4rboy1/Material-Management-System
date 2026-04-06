@@ -175,6 +175,14 @@ body.po-preview-scope #print-area {
     break-inside: avoid;
   }
 
+  body.po-print-scope #print-area .grid {
+    display: block !important;
+  }
+
+  body.po-print-scope #print-area .lg\:col-span-2 {
+    margin-bottom: 14px !important;
+  }
+
   body.po-preview-scope.po-print-scope #print-area {
     position: static !important;
     inset: auto !important;
@@ -183,14 +191,21 @@ body.po-preview-scope #print-area {
     min-height: auto !important;
   }
 
-  body.po-preview-scope.po-print-scope #print-area .po-timeline-card {
+  body.po-print-scope #print-area .po-timeline-card {
     break-inside: avoid;
     page-break-inside: avoid;
   }
 
-  body.po-preview-scope.po-print-scope #print-area .po-summary-card {
+  body.po-print-scope #print-area .po-timeline-card .flex.gap-3 {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  body.po-print-scope #print-area .po-summary-card {
     break-before: page;
     page-break-before: always;
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
 
   body.po-print-scope #print-area a {

@@ -39,7 +39,7 @@ const formatDate = (value) => {
 };
 
 const toText = (value, fallback = '—') => {
-  if (value == null) return fallback;
+  if (value === null || value === undefined) return fallback;
   const text = String(value).trim();
   return text.length > 0 ? text : fallback;
 };

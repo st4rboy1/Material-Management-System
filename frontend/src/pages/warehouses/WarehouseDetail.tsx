@@ -17,6 +17,8 @@ import { usePasswordConfirm } from '../../hooks/usePasswordConfirm';
 
 interface Material {
   id: number;
+  material_id: number;
+  stock_id?: number;
   name: string;
   sku: string;
   warehouse_location: string;
@@ -77,7 +79,25 @@ const normalizeWarehouseDetails = (raw: Record<string, unknown>): WarehouseDetai
   created_at: String(raw.created_at ?? raw.createdAt ?? ''),
   updated_at: String(raw.updated_at ?? raw.updatedAt ?? ''),
   sub_warehouses: Array.isArray(raw.sub_warehouses) ? (raw.sub_warehouses as SubWarehouse[]) : [],
-  materials: Array.isArray(raw.materials) ? (raw.materials as Material[]) : [],
+  materials: Array.isArray(raw.materials)
+    ? (raw.materials as Record<string, unknown>[]).map((m) => {
+        const materialId = Number(m.material_id ?? m.id ?? 0);
+        const stockId = Number(m.id ?? 0);
+        return {
+          id: stockId,
+          stock_id: stockId,
+          material_id: materialId,
+          name: String(m.name ?? ''),
+          sku: String(m.sku ?? ''),
+          warehouse_location: String(m.warehouse_location ?? ''),
+          category_name: String(m.category_name ?? ''),
+          quantity: Number(m.quantity ?? 0),
+          unit: String(m.unit ?? ''),
+          is_low_stock: Boolean(m.is_low_stock),
+          sub_warehouse_name: m.sub_warehouse_name == null ? null : String(m.sub_warehouse_name),
+        };
+      })
+    : [],
   total_items: Number(raw.total_items ?? 0),
   low_stock_count: Number(raw.low_stock_count ?? 0),
 });
@@ -444,11 +464,11 @@ export default function WarehouseDetail() {
                     </tr>
                   </thead>
                   <tbody>
-                    {warehouse.materials.map((mat) => (
+                    {warehouse.materials.map((mat, idx) => (
                       <tr
-                        key={mat.id}
+                        key={`${mat.stock_id ?? mat.id}-${mat.material_id}-${idx}`}
                         className="border-b border-border hover:bg-muted/30 dark:hover:bg-muted/10 transition-colors cursor-pointer"
-                        onClick={() => navigate(`/materials/${mat.id}`)}
+                        onClick={() => navigate(`/materials/${mat.material_id}`)}
                       >
                         <td className="px-5 py-4 font-medium text-foreground">{mat.name}</td>
                         <td className="px-5 py-4 text-muted-foreground">{mat.sku}</td>
