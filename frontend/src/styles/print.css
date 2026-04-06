@@ -148,6 +148,16 @@ body.po-preview-scope #print-area {
     margin-top: 10px !important;
   }
 
+  body.po-print-scope #print-area [data-slot="card"] {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  body.po-print-scope #print-area .po-timeline-card,
+  body.po-print-scope #print-area .po-summary-card {
+    display: block !important;
+  }
+
   body.po-print-scope #print-area table {
     width: 100% !important;
     border-collapse: collapse !important;
