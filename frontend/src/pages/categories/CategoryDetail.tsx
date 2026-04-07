@@ -421,7 +421,7 @@ export default function CategoryDetail() {
                     className={cn(
                       'w-7 h-7 rounded-full border-2 transition-transform hover:scale-110 cursor-pointer',
                       editForm.color === c
-                        ? 'border-gray-800 dark:border-white scale-110'
+                        ? 'border-primary-600 dark:border-primary-400 scale-110'
                         : 'border-transparent',
                     )}
                     style={{ backgroundColor: c }}
@@ -433,8 +433,8 @@ export default function CategoryDetail() {
                   type="button"
                   onClick={() => setEditForm({ ...editForm, color: '' })}
                   className={cn(
-                    'w-7 h-7 rounded-full border-2 border-dashed border-border flex items-center justify-center text-muted-foreground text-xs hover:border-gray-400 cursor-pointer',
-                    !editForm.color && 'border-gray-800 dark:border-white',
+                    'w-7 h-7 rounded-full border-2 border-dashed border-border flex items-center justify-center text-muted-foreground text-xs hover:border-muted-foreground/60 cursor-pointer',
+                    !editForm.color && 'border-primary-600 dark:border-primary-400',
                   )}
                   title="No color"
                   aria-label="Select color none"

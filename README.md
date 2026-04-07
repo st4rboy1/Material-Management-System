@@ -73,6 +73,13 @@ Once running, see [TESTING.md](./TESTING.md) for:
 - API testing (Swagger docs)
 - Load testing with k6
 
+## 🛠️ Recent Stability Fixes (Apr 2026)
+
+- **Materials API sorting fix**: `sort_by=quantity` now works reliably without server errors in the Materials module.
+- **Materials table key stability**: detailed view rows now use stable unique keys to prevent duplicate-key React warnings.
+- **Purchase Order preview theming**: dark-mode preview styling now stays visually consistent while keeping print/PDF output forced to light mode.
+- **Category logo fallback UX**: broken or invalid category logo URLs now gracefully fall back to color/initial markers instead of showing broken image icons.
+
 ---
 
 ## Manual Setup (Without Docker)

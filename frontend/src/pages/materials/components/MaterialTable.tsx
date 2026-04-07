@@ -331,9 +331,9 @@ export default function MaterialTable({
             {/* Detailed View */}
             {!loading &&
               viewMode === 'detailed' &&
-              materials.map((m) => (
+              materials.map((m, idx) => (
                 <tr
-                  key={m.id}
+                  key={`${m.id}-${m.warehouse_name || 'unassigned'}-${idx}`}
                   className={cn(
                     'border-b border-border/50 hover:bg-surface-alt/50',
                     selectedIds.has(m.id) && 'bg-primary-50/50 dark:bg-primary-500/5',

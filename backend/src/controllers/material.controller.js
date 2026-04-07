@@ -61,10 +61,27 @@ exports.getAll = async (req, res, next) => {
       supplier_id,
       low_stock,
       show_archived,
-      sort_by = 'createdAt',
+      sort_by = 'created_at',
       sort_order = 'desc',
     } = req.query;
-    const skip = (page - 1) * limit;
+    const pageNum = parseInt(page, 10) || 1;
+    const limitNum = parseInt(limit, 10) || 20;
+    const skip = (pageNum - 1) * limitNum;
+    const direction = sort_order === 'asc' ? 'asc' : 'desc';
+
+    // Map API sort fields to Prisma Material model fields.
+    // Quantity is stock-row-level and must be sorted after rows are flattened.
+    const materialSortFieldMap = {
+      created_at: 'createdAt',
+      createdAt: 'createdAt',
+      updated_at: 'updatedAt',
+      updatedAt: 'updatedAt',
+      name: 'name',
+      sku: 'sku',
+      unit_price: 'unitPrice',
+      unitPrice: 'unitPrice',
+    };
+    const materialOrderField = materialSortFieldMap[sort_by] || 'createdAt';
 
     // Build Material filter
     let materialWhere = {};
@@ -95,7 +112,7 @@ exports.getAll = async (req, res, next) => {
         },
       },
       orderBy: {
-        [sort_by === 'created_at' ? 'createdAt' : sort_by]: sort_order === 'asc' ? 'asc' : 'desc',
+        [materialOrderField]: direction,
       },
     });
 
@@ -144,10 +161,23 @@ exports.getAll = async (req, res, next) => {
       );
     }
 
-    const total = filteredRows.length;
-    const paginatedRows = filteredRows.slice(skip, skip + parseInt(limit));
+    if (sort_by === 'quantity') {
+      filteredRows = [...filteredRows].sort((a, b) => {
+        const aQty = a.quantity === null || a.quantity === undefined ? null : Number(a.quantity);
+        const bQty = b.quantity === null || b.quantity === undefined ? null : Number(b.quantity);
 
-    res.json(formatPaginationResponse(paginatedRows, total, parseInt(page), parseInt(limit)));
+        if (aQty === null && bQty === null) return 0;
+        if (aQty === null) return 1;
+        if (bQty === null) return -1;
+
+        return direction === 'asc' ? aQty - bQty : bQty - aQty;
+      });
+    }
+
+    const total = filteredRows.length;
+    const paginatedRows = filteredRows.slice(skip, skip + limitNum);
+
+    res.json(formatPaginationResponse(paginatedRows, total, pageNum, limitNum));
   } catch (err) {
     next(err);
   }

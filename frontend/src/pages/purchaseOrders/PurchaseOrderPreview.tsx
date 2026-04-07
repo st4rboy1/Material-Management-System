@@ -118,7 +118,7 @@ export default function PurchaseOrderPreview() {
           <OrderItems items={order.items ?? []} />
         </OrderHeader>
 
-        <div className="hidden print:block text-center text-xs text-gray-500 border-t border-gray-300 pt-2 mt-8">
+        <div className="hidden print:block text-center text-xs text-muted-foreground border-t border-border pt-2 mt-8">
           Printed from Material Management System · {order.order_number} ·{' '}
           {formatDate(order.created_at, 'en-PH', {
             year: 'numeric',

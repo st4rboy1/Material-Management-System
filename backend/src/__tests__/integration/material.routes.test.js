@@ -112,6 +112,46 @@ describe('Material routes', () => {
       expect(res.body.data[0].warehouse_id).toBe(1);
       expect(res.body.data[1].warehouse_id).toBe(2);
     });
+
+    it('supports sorting by quantity without 500 errors', async () => {
+      const lowQtyMaterial = mockMaterial({
+        id: 1,
+        sku: 'SKU-LOW',
+        stock: [
+          mockStock({
+            id: 11,
+            materialId: 1,
+            warehouseId: 1,
+            quantity: 10,
+          }),
+        ],
+      });
+
+      const highQtyMaterial = mockMaterial({
+        id: 2,
+        sku: 'SKU-HIGH',
+        stock: [
+          mockStock({
+            id: 22,
+            materialId: 2,
+            warehouseId: 2,
+            quantity: 50,
+            warehouse: { id: 2, name: 'Secondary Warehouse', code: 'SEC' },
+          }),
+        ],
+      });
+
+      prisma.material.findMany.mockResolvedValue([lowQtyMaterial, highQtyMaterial]);
+
+      const res = await request(app)
+        .get('/api/materials?sort_by=quantity&sort_order=desc')
+        .set(authHeader());
+
+      expect(res.status).toBe(200);
+      expect(res.body.data).toHaveLength(2);
+      expect(res.body.data[0].quantity).toBe(50);
+      expect(res.body.data[1].quantity).toBe(10);
+    });
   });
 
   // ---------------------------------------------------------------------------

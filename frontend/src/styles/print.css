@@ -1,15 +1,24 @@
 body.po-preview-scope {
-  background: #e5e7eb;
+  background: hsl(var(--muted));
 }
 
 body.po-preview-scope #print-area {
-  width: min(100%, 210mm);
-  min-height: 297mm;
+  width: min(100%, 297mm);
+  min-height: 210mm;
   margin: 0 auto;
   padding: 16px;
-  background: #fff;
-  border: 1px solid #d4d4d4;
-  box-shadow: 0 20px 45px rgba(15, 23, 42, 0.18);
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
+  border: 1px solid hsl(var(--border));
+  box-shadow: 0 20px 45px rgba(2, 6, 23, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.04);
+}
+
+.dark body.po-preview-scope {
+  background: hsl(var(--background));
+}
+
+.dark body.po-preview-scope #print-area {
+  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.58), 0 0 0 1px rgba(255, 255, 255, 0.08);
 }
 
 @media (max-width: 768px) {
@@ -21,8 +30,38 @@ body.po-preview-scope #print-area {
 
 @media print {
   @page {
-    size: A4;
-    margin: 12mm;
+    size: A4 landscape;
+    margin: 6mm;
+  }
+
+  html {
+    color-scheme: light;
+  }
+
+  #print-area,
+  #print-area * {
+    --background: 0 0% 100% !important;
+    --foreground: 0 0% 9% !important;
+    --card: 0 0% 100% !important;
+    --card-foreground: 0 0% 9% !important;
+    --popover: 0 0% 100% !important;
+    --popover-foreground: 0 0% 9% !important;
+    --secondary: 0 0% 96% !important;
+    --secondary-foreground: 0 0% 13% !important;
+    --muted: 0 0% 96% !important;
+    --muted-foreground: 0 0% 40% !important;
+    --accent: 0 0% 96% !important;
+    --accent-foreground: 0 0% 13% !important;
+    --border: 0 0% 89% !important;
+    --input: 0 0% 89% !important;
+    color-scheme: light !important;
+  }
+
+  #print-area .print\:hidden,
+  #print-area button,
+  #print-area [role="button"],
+  #print-area .no-print {
+    display: none !important;
   }
 
   body.po-preview-scope {
@@ -92,12 +131,18 @@ body.po-preview-scope #print-area {
   }
 
   body.po-print-scope #print-area h1 {
-    font-size: 22px !important;
-    margin: 0 0 6px !important;
+    font-size: 18px !important;
+    margin: 0 0 2px !important;
   }
 
   body.po-print-scope #print-area h2 {
-    font-size: 14px !important;
+    font-size: 12px !important;
+    margin: 0 !important;
+  }
+
+  body.po-print-scope #print-area h3,
+  body.po-print-scope #print-area h4 {
+    font-size: 11px !important;
     margin: 0 !important;
   }
 
@@ -106,6 +151,8 @@ body.po-preview-scope #print-area {
   body.po-print-scope #print-area td,
   body.po-print-scope #print-area th {
     color: #000 !important;
+    font-size: 10px !important;
+    line-height: 1.25 !important;
   }
 
   body.po-print-scope #print-area .text-muted-foreground {
@@ -133,24 +180,57 @@ body.po-preview-scope #print-area {
   }
 
   body.po-print-scope #print-area .space-y-6 > * + * {
-    margin-top: 16px !important;
-  }
-
-  body.po-print-scope #print-area .space-y-5 > * + * {
-    margin-top: 14px !important;
-  }
-
-  body.po-print-scope #print-area .space-y-4 > * + * {
     margin-top: 12px !important;
   }
 
-  body.po-print-scope #print-area .space-y-3 > * + * {
+  body.po-print-scope #print-area .space-y-5 > * + * {
     margin-top: 10px !important;
   }
 
+  body.po-print-scope #print-area .space-y-4 > * + * {
+    margin-top: 8px !important;
+  }
+
+  body.po-print-scope #print-area .space-y-3 > * + * {
+    margin-top: 6px !important;
+  }
+
   body.po-print-scope #print-area [data-slot="card"] {
-    break-inside: avoid;
-    page-break-inside: avoid;
+    background: #fff !important;
+    break-inside: auto;
+    page-break-inside: auto;
+  }
+
+  body.po-print-scope #print-area .p-6 {
+    padding: 10px !important;
+  }
+
+  body.po-print-scope #print-area .p-5 {
+    padding: 8px !important;
+  }
+
+  body.po-print-scope #print-area .p-4 {
+    padding: 6px !important;
+  }
+
+  body.po-print-scope #print-area .p-3 {
+    padding: 5px !important;
+  }
+
+  body.po-print-scope #print-area .p-2 {
+    padding: 4px !important;
+  }
+
+  body.po-print-scope #print-area .gap-5 {
+    gap: 8px !important;
+  }
+
+  body.po-print-scope #print-area .gap-4 {
+    gap: 6px !important;
+  }
+
+  body.po-print-scope #print-area .gap-3 {
+    gap: 4px !important;
   }
 
   body.po-print-scope #print-area .po-timeline-card,
@@ -161,7 +241,7 @@ body.po-preview-scope #print-area {
   body.po-print-scope #print-area table {
     width: 100% !important;
     border-collapse: collapse !important;
-    font-size: 11px !important;
+    font-size: 10px !important;
   }
 
   body.po-print-scope #print-area thead {
@@ -177,7 +257,7 @@ body.po-preview-scope #print-area {
   body.po-print-scope #print-area th,
   body.po-print-scope #print-area td {
     border: 1px solid #d4d4d4 !important;
-    padding: 6px 8px !important;
+    padding: 4px 6px !important;
     break-inside: avoid;
   }
 
@@ -185,17 +265,20 @@ body.po-preview-scope #print-area {
     break-inside: avoid;
   }
 
-  body.po-print-scope #print-area .grid {
-    display: block !important;
+  body.po-print-scope #print-area .grid.grid-cols-1.lg\:grid-cols-3 {
+    display: grid !important;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) !important;
+    gap: 8px !important;
   }
 
   body.po-print-scope #print-area .lg\:col-span-2 {
-    margin-bottom: 14px !important;
+    grid-column: 1 / 2 !important;
+    margin-bottom: 0 !important;
   }
 
   body.po-preview-scope.po-print-scope #print-area {
-    position: static !important;
-    inset: auto !important;
+    position: absolute !important;
+    inset: 0 !important;
     width: 100% !important;
     max-width: none !important;
     min-height: auto !important;
@@ -211,11 +294,20 @@ body.po-preview-scope #print-area {
     page-break-inside: avoid;
   }
 
+  body.po-print-scope #print-area .po-timeline-card .pb-6 {
+    padding-bottom: 8px !important;
+  }
+
   body.po-print-scope #print-area .po-summary-card {
-    break-before: page;
-    page-break-before: always;
+    break-before: auto;
+    page-break-before: auto;
     break-inside: avoid;
     page-break-inside: avoid;
+  }
+
+  body.po-print-scope #print-area .print\:block {
+    margin-top: 6px !important;
+    padding-top: 4px !important;
   }
 
   body.po-print-scope #print-area a {

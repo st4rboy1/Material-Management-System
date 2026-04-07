@@ -42,6 +42,22 @@ interface CategoryForm {
   logo_url: string;
 }
 
+const normalizeLogoUrl = (rawUrl?: string) => {
+  const value = String(rawUrl || '').trim();
+  if (!value) return '';
+
+  if (
+    value.startsWith('http://') ||
+    value.startsWith('https://') ||
+    value.startsWith('data:image/') ||
+    value.startsWith('/')
+  ) {
+    return value;
+  }
+
+  return `https://${value}`;
+};
+
 export default function CategoryList() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
@@ -60,6 +76,8 @@ export default function CategoryList() {
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   const [bulkDeleteConfirm, setBulkDeleteConfirm] = useState(false);
+  const [brokenLogoIds, setBrokenLogoIds] = useState<Set<number>>(new Set());
+  const [logoPreviewError, setLogoPreviewError] = useState(false);
   const navigate = useNavigate();
   const { hasRole } = useAuth();
   const { enqueueSnackbar } = useSnackbar();
@@ -80,6 +98,7 @@ export default function CategoryList() {
         params: { show_archived: showArchived ? 'true' : undefined },
       });
       setCategories(res.data);
+      setBrokenLogoIds(new Set());
     } catch {
       enqueueSnackbar('Failed to load categories', { variant: 'error' });
     } finally {
@@ -120,17 +139,23 @@ export default function CategoryList() {
           }
         : { name: '', description: '', color: '', logo_url: '' },
     );
+    setLogoPreviewError(false);
     setDialogOpen(true);
   };
 
   const handleSave = async () => {
     if (!(await confirm())) return;
+    const payload = {
+      ...form,
+      logo_url: normalizeLogoUrl(form.logo_url),
+    };
+
     try {
       if (editItem) {
-        await api.put(`/categories/${editItem.id}`, form);
+        await api.put(`/categories/${editItem.id}`, payload);
         enqueueSnackbar('Category updated', { variant: 'success' });
       } else {
-        await api.post('/categories', form);
+        await api.post('/categories', payload);
         enqueueSnackbar('Category created', { variant: 'success' });
       }
       setDialogOpen(false);
@@ -287,105 +312,127 @@ export default function CategoryList() {
           <tbody>
             {loading && <TableSkeleton columns={6} />}
             {!loading &&
-              filtered.map((cat) => (
-                <tr
-                  key={cat.id}
-                  className={cn(
-                    'border-b border-border/50 hover:bg-surface-alt/50',
-                    selectedIds.has(cat.id) && 'bg-primary-50/50 dark:bg-primary-500/5',
-                  )}
-                >
-                  <td className="px-3 py-3">
-                    <input
-                      type="checkbox"
-                      className="rounded border-border cursor-pointer"
-                      checked={selectedIds.has(cat.id)}
-                      onChange={() => toggleOne(cat.id)}
-                    />
-                  </td>
-                  <td className="px-4 py-3 font-medium">
-                    <span className="inline-flex items-center gap-2">
-                      {cat.logo_url && (
-                        <img
-                          src={cat.logo_url}
-                          alt={cat.name}
-                          width={24}
-                          height={24}
-                          className="h-6 w-6 rounded object-cover"
-                          onError={() => console.log('Logo failed to load')}
-                        />
-                      )}
-                      {cat.color && !cat.logo_url && (
-                        <span
-                          className="w-2.5 h-2.5 rounded-full shrink-0"
-                          style={{ backgroundColor: cat.color }}
-                        />
-                      )}
-                      {cat.name}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-muted-foreground">{cat.description || '\u2014'}</td>
-                  <td className="px-4 py-3 text-center">
-                    <Badge variant="secondary">{cat.material_count || 0}</Badge>
-                  </td>
-                  <td className="px-4 py-3">
-                    <Badge variant={cat.is_active ? 'success' : 'secondary'}>
-                      {cat.is_active ? 'Active' : 'Inactive'}
-                    </Badge>
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    <div className="flex items-center justify-end gap-1">
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        onClick={() => navigate(`/categories/${cat.id}`)}
-                        title="View"
-                        aria-label="View details"
-                      >
-                        <Eye className="h-4 w-4" />
-                      </Button>
-                      {hasRole('admin', 'manager') && !showArchived && (
+              filtered.map((cat) => {
+                const logoSrc = normalizeLogoUrl(cat.logo_url);
+                const showLogo = Boolean(logoSrc) && !brokenLogoIds.has(cat.id);
+
+                return (
+                  <tr
+                    key={cat.id}
+                    className={cn(
+                      'border-b border-border/50 hover:bg-surface-alt/50',
+                      selectedIds.has(cat.id) && 'bg-primary-50/50 dark:bg-primary-500/5',
+                    )}
+                  >
+                    <td className="px-3 py-3">
+                      <input
+                        type="checkbox"
+                        className="rounded border-border cursor-pointer"
+                        checked={selectedIds.has(cat.id)}
+                        onChange={() => toggleOne(cat.id)}
+                      />
+                    </td>
+                    <td className="px-4 py-3 font-medium">
+                      <span className="inline-flex items-center gap-2">
+                        {showLogo && (
+                          <img
+                            src={logoSrc}
+                            alt={`${cat.name} logo`}
+                            width={24}
+                            height={24}
+                            className="h-6 w-6 rounded object-cover"
+                            onError={() =>
+                              setBrokenLogoIds((prev) => {
+                                const next = new Set(prev);
+                                next.add(cat.id);
+                                return next;
+                              })
+                            }
+                          />
+                        )}
+                        {!showLogo && cat.color && (
+                          <span
+                            className="w-2.5 h-2.5 rounded-full shrink-0"
+                            style={{ backgroundColor: cat.color }}
+                            aria-label={`${cat.name} logo fallback`}
+                          />
+                        )}
+                        {!showLogo && !cat.color && (
+                          <span
+                            className="h-6 w-6 rounded bg-surface-alt border border-border inline-flex items-center justify-center text-xs text-muted-foreground font-semibold shrink-0"
+                            aria-label={`${cat.name} logo fallback`}
+                          >
+                            {cat.name.charAt(0).toUpperCase()}
+                          </span>
+                        )}
+                        {cat.name}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-muted-foreground">
+                      {cat.description || '\u2014'}
+                    </td>
+                    <td className="px-4 py-3 text-center">
+                      <Badge variant="secondary">{cat.material_count || 0}</Badge>
+                    </td>
+                    <td className="px-4 py-3">
+                      <Badge variant={cat.is_active ? 'success' : 'secondary'}>
+                        {cat.is_active ? 'Active' : 'Inactive'}
+                      </Badge>
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <div className="flex items-center justify-end gap-1">
                         <Button
                           variant="ghost"
                           size="icon-sm"
-                          onClick={() => openDialog(cat)}
-                          title="Edit"
-                          aria-label="Edit"
+                          onClick={() => navigate(`/categories/${cat.id}`)}
+                          title="View"
+                          aria-label="View details"
                         >
-                          <SquarePen className="h-4 w-4" />
+                          <Eye className="h-4 w-4" />
                         </Button>
-                      )}
-                      {selectedIds.size === 0 && hasRole('admin') && !showArchived && (
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          className="text-error-500"
-                          onClick={() => setDeleteId(cat.id)}
-                          title="Delete"
-                          aria-label="Delete"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      )}
-                      {selectedIds.size === 0 &&
-                        hasRole('admin') &&
-                        showArchived &&
-                        cat.is_active === false && (
+                        {hasRole('admin', 'manager') && !showArchived && (
                           <Button
                             variant="ghost"
                             size="icon-sm"
-                            className="text-success-500"
-                            onClick={() => handleRestore(cat.id)}
-                            title="Restore"
-                            aria-label="Restore"
+                            onClick={() => openDialog(cat)}
+                            title="Edit"
+                            aria-label="Edit"
                           >
-                            <CheckCircle className="h-4 w-4" />
+                            <SquarePen className="h-4 w-4" />
                           </Button>
                         )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
+                        {selectedIds.size === 0 && hasRole('admin') && !showArchived && (
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            className="text-error-500"
+                            onClick={() => setDeleteId(cat.id)}
+                            title="Delete"
+                            aria-label="Delete"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        )}
+                        {selectedIds.size === 0 &&
+                          hasRole('admin') &&
+                          showArchived &&
+                          cat.is_active === false && (
+                            <Button
+                              variant="ghost"
+                              size="icon-sm"
+                              className="text-success-500"
+                              onClick={() => handleRestore(cat.id)}
+                              title="Restore"
+                              aria-label="Restore"
+                            >
+                              <CheckCircle className="h-4 w-4" />
+                            </Button>
+                          )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
             {!loading && filtered.length === 0 && (
               <tr>
                 <td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">
@@ -432,20 +479,31 @@ export default function CategoryList() {
                 type="url"
                 placeholder="https://example.com/logo.png"
                 value={form.logo_url}
-                onChange={(e) => setForm({ ...form, logo_url: e.target.value })}
+                onChange={(e) => {
+                  setForm({ ...form, logo_url: e.target.value });
+                  setLogoPreviewError(false);
+                }}
                 className="mt-1"
               />
               {form.logo_url && (
                 <div className="mt-2 flex items-center gap-2">
-                  <img
-                    src={form.logo_url}
-                    alt="Logo preview"
-                    width={40}
-                    height={40}
-                    className="h-10 w-10 rounded object-cover"
-                    onError={() => console.log('Logo failed to load')}
-                  />
-                  <span className="text-xs text-muted-foreground">Logo preview</span>
+                  {!logoPreviewError ? (
+                    <img
+                      src={normalizeLogoUrl(form.logo_url)}
+                      alt="Logo preview"
+                      width={40}
+                      height={40}
+                      className="h-10 w-10 rounded object-cover"
+                      onError={() => setLogoPreviewError(true)}
+                    />
+                  ) : (
+                    <span className="h-10 w-10 rounded bg-surface-alt border border-border inline-flex items-center justify-center text-sm text-muted-foreground font-semibold">
+                      {(form.name || '?').charAt(0).toUpperCase()}
+                    </span>
+                  )}
+                  <span className="text-xs text-muted-foreground">
+                    {logoPreviewError ? 'Logo preview unavailable' : 'Logo preview'}
+                  </span>
                 </div>
               )}
             </div>
@@ -471,7 +529,7 @@ export default function CategoryList() {
                     className={cn(
                       'w-7 h-7 rounded-full border-2 transition-transform hover:scale-110 cursor-pointer',
                       form.color === c
-                        ? 'border-gray-800 dark:border-white scale-110'
+                        ? 'border-primary-600 dark:border-primary-400 scale-110'
                         : 'border-transparent',
                     )}
                     style={{ backgroundColor: c }}
@@ -483,8 +541,8 @@ export default function CategoryList() {
                   type="button"
                   onClick={() => setForm({ ...form, color: '' })}
                   className={cn(
-                    'w-7 h-7 rounded-full border-2 border-dashed border-border flex items-center justify-center text-muted-foreground text-xs hover:border-gray-400 cursor-pointer',
-                    !form.color && 'border-gray-800 dark:border-white',
+                    'w-7 h-7 rounded-full border-2 border-dashed border-border flex items-center justify-center text-muted-foreground text-xs hover:border-muted-foreground/60 cursor-pointer',
+                    !form.color && 'border-primary-600 dark:border-primary-400',
                   )}
                   title="No color"
                   aria-label="Select color none"
