@@ -67,7 +67,7 @@ export default function TransactionForm({
   return (
     <Dialog
       open={true}
-      onOpenChange={(open) => {
+      onOpenChange={(open: boolean) => {
         if (!open) onClose();
       }}
     >

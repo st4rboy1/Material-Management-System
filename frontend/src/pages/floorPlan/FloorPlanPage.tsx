@@ -16,6 +16,15 @@ import {
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import ConfirmDialog from '@/components/common/ConfirmDialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import api from '@/services/api';
@@ -203,7 +212,10 @@ export default function FloorPlanPage() {
   const [editSaving, setEditSaving] = useState(false);
   const [creatingPlan, setCreatingPlan] = useState(false);
   const [renamingPlan, setRenamingPlan] = useState(false);
+  const [renameDialogOpen, setRenameDialogOpen] = useState(false);
+  const [renameDraft, setRenameDraft] = useState('');
   const [deletingPlan, setDeletingPlan] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [testingBgImage, setTestingBgImage] = useState(false);
   const [bgImageTestState, setBgImageTestState] = useState<'idle' | 'success' | 'error'>('idle');
   const [bgImageTestMessage, setBgImageTestMessage] = useState<string | null>(null);
@@ -262,6 +274,15 @@ export default function FloorPlanPage() {
   }, [activeZones, selectedSeatId]);
 
   const selectedSeat = selectedSeatContext?.seat || null;
+
+  const selectedPlanSummary = useMemo(
+    () => plans.find((plan) => String(plan.id) === selectedPlanId) || null,
+    [plans, selectedPlanId],
+  );
+
+  const selectedPlanLabel = selectedPlanSummary
+    ? `${selectedPlanSummary.name} (Floor ${selectedPlanSummary.floor})`
+    : 'this floor plan';
 
   const employeesForSelectedZone = useMemo(() => {
     if (!selectedZone?.department_id) return [];
@@ -395,6 +416,12 @@ export default function FloorPlanPage() {
     if (!selectedPlanId) return;
     loadPlanDetails(selectedPlanId);
   }, [loadPlanDetails, selectedPlanId]);
+
+  useEffect(() => {
+    setDeleteDialogOpen(false);
+    setRenameDialogOpen(false);
+    setRenameDraft('');
+  }, [selectedCompanyId, selectedPlanId]);
 
   useEffect(() => {
     if (isEditMode || !selectedSeatId || selectedSeatId < 1) {
@@ -680,22 +707,10 @@ export default function FloorPlanPage() {
   const deleteSelectedFloorPlan = async () => {
     if (!canDeletePlan || !selectedPlanId || !selectedCompanyId || deletingPlan) return;
 
-    const selectedPlan = plans.find((plan) => String(plan.id) === selectedPlanId);
-    const planLabel = selectedPlan
-      ? `${selectedPlan.name} - Floor ${selectedPlan.floor}`
-      : 'this floor plan';
-
-    if (
-      !window.confirm(
-        `Delete ${planLabel}? This will archive the floor plan and remove it from active view.`,
-      )
-    ) {
-      return;
-    }
-
     setDeletingPlan(true);
     try {
       await api.delete(`/floor-plans/${selectedPlanId}`);
+      setDeleteDialogOpen(false);
 
       const refreshedPlansRes = await api.get('/floor-plans', {
         params: {
@@ -730,6 +745,11 @@ export default function FloorPlanPage() {
     } finally {
       setDeletingPlan(false);
     }
+  };
+
+  const openDeleteFloorPlanDialog = () => {
+    if (!canDeletePlan || !selectedPlanId || !selectedCompanyId || deletingPlan) return;
+    setDeleteDialogOpen(true);
   };
 
   const createFloorPlan = async () => {
@@ -829,22 +849,29 @@ export default function FloorPlanPage() {
     }
   };
 
+  const openRenameFloorPlanDialog = () => {
+    if (!canEditLayout || !selectedPlanId || !selectedCompanyId || renamingPlan) return;
+
+    const currentName = selectedPlanSummary?.name || planDetails?.name || '';
+    setRenameDraft(currentName);
+    setRenameDialogOpen(true);
+  };
+
   const renameSelectedFloorPlan = async () => {
     if (!canEditLayout || !selectedPlanId || !selectedCompanyId || renamingPlan) return;
 
-    const selectedPlan = plans.find((plan) => String(plan.id) === selectedPlanId);
-    const currentName = selectedPlan?.name || planDetails?.name || '';
+    const currentName = selectedPlanSummary?.name || planDetails?.name || '';
+    const nextName = renameDraft.trim();
 
-    const nextNameInput = window.prompt('Rename floor plan', currentName);
-    if (nextNameInput === null) return;
-
-    const nextName = nextNameInput.trim();
     if (!nextName) {
       enqueueSnackbar('Floor plan name cannot be empty.', { variant: 'warning' });
       return;
     }
 
-    if (nextName === currentName) return;
+    if (nextName === currentName) {
+      setRenameDialogOpen(false);
+      return;
+    }
 
     setRenamingPlan(true);
     try {
@@ -875,6 +902,8 @@ export default function FloorPlanPage() {
           : prev,
       );
 
+      setRenameDialogOpen(false);
+      setRenameDraft(updatedName);
       enqueueSnackbar('Floor plan renamed successfully.', { variant: 'success' });
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { error?: string } } };
@@ -1281,7 +1310,7 @@ export default function FloorPlanPage() {
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={renameSelectedFloorPlan}
+                  onClick={openRenameFloorPlanDialog}
                   disabled={!selectedPlanId || renamingPlan}
                 >
                   <PencilLine className="size-4" />
@@ -1291,7 +1320,7 @@ export default function FloorPlanPage() {
                   <Button
                     size="sm"
                     variant="destructive"
-                    onClick={deleteSelectedFloorPlan}
+                    onClick={openDeleteFloorPlanDialog}
                     disabled={!selectedPlanId || deletingPlan}
                   >
                     <Trash2 className="size-4" />
@@ -1665,6 +1694,69 @@ export default function FloorPlanPage() {
           </CardContent>
         </Card>
       </div>
+
+      <Dialog
+        open={renameDialogOpen}
+        onOpenChange={(nextOpen: boolean) => {
+          if (renamingPlan) return;
+          setRenameDialogOpen(nextOpen);
+          if (!nextOpen) setRenameDraft('');
+        }}
+      >
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Rename Floor Plan</DialogTitle>
+            <DialogDescription>Update the name for {selectedPlanLabel}.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2">
+            <Label htmlFor="rename-floor-plan-name">Floor Plan Name</Label>
+            <Input
+              id="rename-floor-plan-name"
+              value={renameDraft}
+              onChange={(event) => setRenameDraft(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  event.preventDefault();
+                  void renameSelectedFloorPlan();
+                }
+              }}
+              disabled={renamingPlan}
+              autoFocus
+            />
+          </div>
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button
+              variant="outline"
+              onClick={() => {
+                if (renamingPlan) return;
+                setRenameDialogOpen(false);
+                setRenameDraft('');
+              }}
+              disabled={renamingPlan}
+            >
+              Cancel
+            </Button>
+            <Button onClick={() => void renameSelectedFloorPlan()} disabled={renamingPlan}>
+              {renamingPlan ? 'Renaming...' : 'Save Name'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <ConfirmDialog
+        open={deleteDialogOpen}
+        title={`Delete ${selectedPlanLabel}?`}
+        message="This will archive the floor plan and remove it from active view."
+        onCancel={() => {
+          if (deletingPlan) return;
+          setDeleteDialogOpen(false);
+        }}
+        onConfirm={() => {
+          void deleteSelectedFloorPlan();
+        }}
+        confirmText={deletingPlan ? 'Deleting...' : 'Delete Floor Plan'}
+        confirmColor="error"
+      />
 
       {transactionOpen && (
         <TransactionForm
