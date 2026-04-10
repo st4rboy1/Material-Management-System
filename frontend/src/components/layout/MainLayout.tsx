@@ -37,12 +37,17 @@ import {
   Building,
   Building2,
   Layers,
+  MapPinned,
 } from 'lucide-react';
 
 const navSections = [
   {
     label: 'Overview',
     items: [{ path: '/', icon: LayoutDashboard, label: 'Dashboard' }],
+  },
+  {
+    label: 'Workspace',
+    items: [{ path: '/floor-plan', icon: MapPinned, label: 'Floor Plan' }],
   },
   {
     label: 'Inventory',

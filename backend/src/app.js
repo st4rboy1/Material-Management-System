@@ -23,6 +23,8 @@ const departmentRoutes = require('./routes/department.routes');
 const companyRoutes = require('./routes/company.routes');
 const employeeRoutes = require('./routes/employee.routes');
 const notificationRoutes = require('./routes/notification.routes');
+const floorPlanRoutes = require('./routes/floorPlan.routes');
+const floorSeatRoutes = require('./routes/floorSeat.routes');
 
 const { errorHandler, notFound } = require('./middleware/errorHandler');
 
@@ -115,6 +117,8 @@ app.use('/api/departments', departmentRoutes);
 app.use('/api/companies', companyRoutes);
 app.use('/api/employees', employeeRoutes);
 app.use('/api/notifications', notificationRoutes);
+app.use('/api/floor-plans', floorPlanRoutes);
+app.use('/api/floor-seats', floorSeatRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {

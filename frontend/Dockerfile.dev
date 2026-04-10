@@ -2,14 +2,18 @@ FROM node:20-alpine
 
 WORKDIR /app
 
-# Copy package.json only — root lock file has glibc-specific binaries
-# that don't work on Alpine, and exact versions aren't critical for dev
-COPY frontend/package.json ./
+# Copy dependency manifests for initial layer install
+COPY frontend/package.json frontend/package-lock.json ./
 
 # Install all dependencies (including devDependencies)
 # --force: skip platform checks for optional deps (glibc vs musl)
-RUN npm install --force
+RUN npm ci --force
+
+# Entrypoint keeps /app/node_modules in sync with package-lock.json
+# even when docker compose reuses the named node_modules volume.
+COPY frontend/docker-dev-entrypoint.sh /usr/local/bin/frontend-dev-entrypoint.sh
+RUN chmod +x /usr/local/bin/frontend-dev-entrypoint.sh
 
 # Source code is mounted as a volume — not copied
 # CMD runs vite dev server with host binding for container access
-CMD ["npx", "vite", "--host"]
+CMD ["frontend-dev-entrypoint.sh"]

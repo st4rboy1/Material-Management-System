@@ -11,6 +11,7 @@ import {
   DialogDescription,
 } from '@/components/ui/dialog';
 import { useTransactionForm } from './hooks/useTransactionForm';
+import type { TransactionFormInitialValues } from './hooks/useTransactionForm';
 import TransactionTypeSelect from './components/TransactionTypeSelect';
 import TransactionMaterialSelect from './components/TransactionMaterialSelect';
 import TransactionQuantityFields from './components/TransactionQuantityFields';
@@ -19,9 +20,17 @@ interface Props {
   id?: string | null;
   onClose: () => void;
   onSaved: () => void;
+  initialValues?: TransactionFormInitialValues;
+  lockContext?: boolean;
 }
 
-export default function TransactionForm({ id, onClose, onSaved }: Props) {
+export default function TransactionForm({
+  id,
+  onClose,
+  onSaved,
+  initialValues,
+  lockContext = false,
+}: Props) {
   const {
     form,
     setForm,
@@ -47,7 +56,9 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
     handleChange,
     handleSubmit,
     PasswordConfirmGate,
-  } = useTransactionForm(id, onSaved);
+  } = useTransactionForm(id, onSaved, initialValues);
+
+  const contextLocked = lockContext && !isEdit;
 
   const inputClass =
     'w-full px-3 py-2 rounded-lg border border-border bg-surface focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm';
@@ -76,6 +87,7 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
                 handleChange={handleChange}
                 inputClass={inputClass}
                 labelClass={labelClass}
+                disabled={contextLocked && !!form.type}
               />
 
               {/* Material selection with warehouse filtering */}
@@ -101,6 +113,7 @@ export default function TransactionForm({ id, onClose, onSaved }: Props) {
                 issuedMaterialsLoading={issuedMaterialsLoading}
                 inputClass={inputClass}
                 labelClass={labelClass}
+                lockContext={contextLocked}
               />
 
               {/* Quantity input, stock display, warnings (non-transfer types) */}

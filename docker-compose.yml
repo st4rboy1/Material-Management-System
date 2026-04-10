@@ -2,8 +2,6 @@
 # Docker Compose Configuration
 # Material Management System
 # ============================================
-version: '3.9'
-
 services:
   # PostgreSQL Database
   database:

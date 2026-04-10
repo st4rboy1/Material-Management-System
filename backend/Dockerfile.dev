@@ -23,6 +23,10 @@ RUN npm install
 # Generate Prisma client
 RUN npx prisma generate
 
+# Entrypoint keeps generated Prisma client synced with schema.prisma
+COPY backend/docker-dev-entrypoint.sh /usr/local/bin/backend-dev-entrypoint.sh
+RUN chmod +x /usr/local/bin/backend-dev-entrypoint.sh
+
 # Source code is mounted as a volume — not copied
-# Entrypoint runs migrations, then starts nodemon for hot-reload
-ENTRYPOINT ["sh", "-c", "npx prisma migrate deploy && exec nodemon src/server.js"]
+# Entrypoint syncs Prisma client, runs migrations, then starts nodemon
+ENTRYPOINT ["backend-dev-entrypoint.sh"]

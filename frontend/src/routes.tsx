@@ -28,6 +28,7 @@ const CompanyList = lazy(() => import('./pages/companies/CompanyList'));
 const CompanyDetail = lazy(() => import('./pages/companies/CompanyDetail'));
 const EmployeeList = lazy(() => import('./pages/employees/EmployeeList'));
 const EmployeeDetail = lazy(() => import('./pages/employees/EmployeeDetail'));
+const FloorPlanPage = lazy(() => import('./pages/floorPlan/FloorPlanPage'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 
 function Spinner() {
@@ -146,6 +147,7 @@ export default function AppRoutes() {
               </PrivateRoute>
             }
           />
+          <Route path="floor-plan" element={<FloorPlanPage />} />
           <Route
             path="users"
             element={

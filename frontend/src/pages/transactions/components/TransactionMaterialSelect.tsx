@@ -37,6 +37,7 @@ interface TransactionMaterialSelectProps {
   issuedMaterialsLoading: boolean;
   inputClass: string;
   labelClass: string;
+  lockContext?: boolean;
 }
 
 export default function TransactionMaterialSelect({
@@ -61,7 +62,12 @@ export default function TransactionMaterialSelect({
   issuedMaterialsLoading,
   inputClass,
   labelClass,
+  lockContext = false,
 }: TransactionMaterialSelectProps) {
+  const selectedCompany = companies.find((c) => String(c.id) === form.company_id) || null;
+  const selectedDepartment = departments.find((d) => String(d.id) === form.department_id) || null;
+  const selectedEmployee = employees.find((e) => String(e.id) === form.employee_id) || null;
+
   return (
     <>
       {/* For transfers: warehouse-first flow */}
@@ -265,63 +271,105 @@ export default function TransactionMaterialSelect({
 
       {form.type === 'issue' && (
         <div className="md:col-span-12">
-          <Label className={labelClass}>Company *</Label>
-          <select
-            required
-            value={form.company_id}
-            onChange={handleChange('company_id')}
-            className={inputClass}
-          >
-            <option value="">Select company...</option>
-            {companies.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name} ({c.code})
-              </option>
-            ))}
-          </select>
-
-          <div className="h-3" />
-          <Label className={labelClass}>
-            Department *{' '}
-            <span className="text-muted-foreground font-normal">(required for issues)</span>
-          </Label>
-          <select
-            required
-            disabled={!form.company_id}
-            value={form.department_id}
-            onChange={handleChange('department_id')}
-            className={cn(inputClass, !form.company_id && 'opacity-50 cursor-not-allowed')}
-          >
-            <option value="">
-              {form.company_id
-                ? 'Select department receiving materials...'
-                : 'Select company first...'}
-            </option>
-            {departments
-              .filter((d) => !form.company_id || String(d.company_id) === form.company_id)
-              .map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name} ({d.code})
-                </option>
-              ))}
-          </select>
-
-          {form.department_id && (
+          {lockContext ? (
+            <div className="rounded-lg border border-border bg-card/50 px-3 py-3 space-y-3">
+              <p className="text-xs text-muted-foreground">
+                Recipient context is fixed from the selected floor-plan seat.
+              </p>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
+                <div>
+                  <p className="text-xs text-muted-foreground mb-1">Company</p>
+                  <p className="font-medium">
+                    {selectedCompany
+                      ? `${selectedCompany.name} (${selectedCompany.code})`
+                      : form.company_id
+                        ? `Company #${form.company_id}`
+                        : 'Not set'}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground mb-1">Department</p>
+                  <p className="font-medium">
+                    {selectedDepartment
+                      ? `${selectedDepartment.name} (${selectedDepartment.code})`
+                      : form.department_id
+                        ? `Department #${form.department_id}`
+                        : 'Not set'}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground mb-1">Employee</p>
+                  <p className="font-medium">
+                    {selectedEmployee
+                      ? `${selectedEmployee.first_name} ${selectedEmployee.last_name} (${selectedEmployee.employee_code})`
+                      : form.employee_id
+                        ? `Employee #${form.employee_id}`
+                        : 'Department only (no specific employee)'}
+                  </p>
+                </div>
+              </div>
+            </div>
+          ) : (
             <>
-              <div className="h-3" />
-              <Label className={labelClass}>Employee (optional)</Label>
+              <Label className={labelClass}>Company *</Label>
               <select
-                value={form.employee_id || ''}
-                onChange={handleChange('employee_id')}
+                required
+                value={form.company_id}
+                onChange={handleChange('company_id')}
                 className={inputClass}
               >
-                <option value="">Department only (no specific employee)</option>
-                {employees.map((e) => (
-                  <option key={e.id} value={e.id}>
-                    {e.first_name} {e.last_name} ({e.employee_code})
+                <option value="">Select company...</option>
+                {companies.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name} ({c.code})
                   </option>
                 ))}
               </select>
+
+              <div className="h-3" />
+              <Label className={labelClass}>
+                Department *{' '}
+                <span className="text-muted-foreground font-normal">(required for issues)</span>
+              </Label>
+              <select
+                required
+                disabled={!form.company_id}
+                value={form.department_id}
+                onChange={handleChange('department_id')}
+                className={cn(inputClass, !form.company_id && 'opacity-50 cursor-not-allowed')}
+              >
+                <option value="">
+                  {form.company_id
+                    ? 'Select department receiving materials...'
+                    : 'Select company first...'}
+                </option>
+                {departments
+                  .filter((d) => !form.company_id || String(d.company_id) === form.company_id)
+                  .map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.name} ({d.code})
+                    </option>
+                  ))}
+              </select>
+
+              {form.department_id && (
+                <>
+                  <div className="h-3" />
+                  <Label className={labelClass}>Employee (optional)</Label>
+                  <select
+                    value={form.employee_id || ''}
+                    onChange={handleChange('employee_id')}
+                    className={inputClass}
+                  >
+                    <option value="">Department only (no specific employee)</option>
+                    {employees.map((e) => (
+                      <option key={e.id} value={e.id}>
+                        {e.first_name} {e.last_name} ({e.employee_code})
+                      </option>
+                    ))}
+                  </select>
+                </>
+              )}
             </>
           )}
 
@@ -389,22 +437,32 @@ export default function TransactionMaterialSelect({
               Department *{' '}
               <span className="text-muted-foreground font-normal">(who is returning)</span>
             </Label>
-            <select
-              required
-              value={form.department_id}
-              onChange={handleChange('department_id')}
-              className={inputClass}
-            >
-              <option value="">Select department returning materials...</option>
-              {departments
-                .filter((d) => departmentsWithIssues.includes(d.id))
-                .map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.name} ({d.code})
-                  </option>
-                ))}
-            </select>
-            {departmentsWithIssues.length === 0 && (
+            {lockContext ? (
+              <div className={cn(inputClass, 'flex items-center')}>
+                {selectedDepartment
+                  ? `${selectedDepartment.name} (${selectedDepartment.code})`
+                  : form.department_id
+                    ? `Department #${form.department_id}`
+                    : 'Not set'}
+              </div>
+            ) : (
+              <select
+                required
+                value={form.department_id}
+                onChange={handleChange('department_id')}
+                className={inputClass}
+              >
+                <option value="">Select department returning materials...</option>
+                {departments
+                  .filter((d) => departmentsWithIssues.includes(d.id))
+                  .map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.name} ({d.code})
+                    </option>
+                  ))}
+              </select>
+            )}
+            {!lockContext && departmentsWithIssues.length === 0 && (
               <p className="text-xs text-muted-foreground mt-1">
                 No departments have received issued materials yet.
               </p>
