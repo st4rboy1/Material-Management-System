@@ -10,6 +10,23 @@ const passwordPolicyValidator = (fieldName = 'password') =>
     return true;
   });
 
+const isValidFloorPlanBackgroundValue = (value) => {
+  if (typeof value !== 'string') return false;
+  const trimmed = value.trim();
+  if (!trimmed) return true;
+
+  if (/^data:image\/[a-zA-Z0-9.+-]+;base64,/i.test(trimmed)) {
+    return true;
+  }
+
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+};
+
 const validators = {
   // Auth validators
   register: [
@@ -312,6 +329,102 @@ const validators = {
     body('company_id').optional({ nullable: true }).isInt(),
     body('department_id').optional({ nullable: true }).isInt(),
     body('is_active').optional().isBoolean(),
+  ],
+
+  // Floor plan validators
+  floorPlanIdParam: [param('id').isInt().withMessage('Valid floor plan ID required')],
+
+  floorSeatIdParam: [param('id').isInt().withMessage('Valid floor seat ID required')],
+
+  createFloorPlan: [
+    body('name').trim().isLength({ min: 1, max: 150 }).withMessage('Floor plan name is required'),
+    body('company_id').isInt().withMessage('Valid company ID required'),
+    body('floor').optional().isInt({ min: 1 }).withMessage('floor must be an integer >= 1'),
+    body('width').optional().isInt({ min: 100 }).withMessage('width must be an integer >= 100'),
+    body('height').optional().isInt({ min: 100 }).withMessage('height must be an integer >= 100'),
+    body('bg_image_url')
+      .optional({ nullable: true, checkFalsy: true })
+      .trim()
+      .custom((value) => {
+        if (!isValidFloorPlanBackgroundValue(value)) {
+          throw new Error('bg_image_url must be a valid image URL or data URL');
+        }
+        return true;
+      }),
+    body('zones').optional().isArray().withMessage('zones must be an array'),
+    body('zones.*.label').optional().trim().isLength({ min: 1, max: 150 }),
+    body('zones.*.department_id').optional({ nullable: true }).isInt(),
+    body('zones.*.x').optional().isInt(),
+    body('zones.*.y').optional().isInt(),
+    body('zones.*.width').optional().isInt({ min: 1 }),
+    body('zones.*.height').optional().isInt({ min: 1 }),
+    body('zones.*.color').optional({ nullable: true }).trim().isLength({ max: 50 }),
+    body('zones.*.seats').optional().isArray(),
+    body('zones.*.seats.*.label').optional().trim().isLength({ min: 1, max: 80 }),
+    body('zones.*.seats.*.x').optional().isInt(),
+    body('zones.*.seats.*.y').optional().isInt(),
+    body('zones.*.seats.*.status').optional().trim().isLength({ min: 1, max: 30 }),
+    body('zones.*.seats.*.employee_id').optional({ nullable: true }).isInt(),
+  ],
+
+  updateFloorPlan: [
+    param('id').isInt().withMessage('Valid floor plan ID required'),
+    body('name').optional().trim().isLength({ min: 1, max: 150 }),
+    body('company_id').optional().isInt(),
+    body('floor').optional().isInt({ min: 1 }),
+    body('width').optional().isInt({ min: 100 }),
+    body('height').optional().isInt({ min: 100 }),
+    body('is_active').optional().isBoolean(),
+    body('bg_image_url')
+      .optional({ nullable: true, checkFalsy: true })
+      .trim()
+      .custom((value) => {
+        if (!isValidFloorPlanBackgroundValue(value)) {
+          throw new Error('bg_image_url must be a valid image URL or data URL');
+        }
+        return true;
+      }),
+  ],
+
+  updateFloorPlanLayout: [
+    param('id').isInt().withMessage('Valid floor plan ID required'),
+    body('zones').isArray().withMessage('zones must be an array'),
+    body('zones.*.label').trim().isLength({ min: 1, max: 150 }),
+    body('zones.*.department_id').optional({ nullable: true }).isInt(),
+    body('zones.*.x').isInt(),
+    body('zones.*.y').isInt(),
+    body('zones.*.width').isInt({ min: 1 }),
+    body('zones.*.height').isInt({ min: 1 }),
+    body('zones.*.color').optional({ nullable: true }).trim().isLength({ max: 50 }),
+    body('zones.*.seats').optional().isArray(),
+    body('zones.*.seats.*.label').trim().isLength({ min: 1, max: 80 }),
+    body('zones.*.seats.*.x').isInt(),
+    body('zones.*.seats.*.y').isInt(),
+    body('zones.*.seats.*.status').optional().trim().isLength({ min: 1, max: 30 }),
+    body('zones.*.seats.*.employee_id').optional({ nullable: true }).isInt(),
+  ],
+
+  createFloorSeat: [
+    body('zone_id').isInt().withMessage('Valid zone_id required'),
+    body('label').trim().isLength({ min: 1, max: 80 }).withMessage('Seat label is required'),
+    body('x').isInt().withMessage('x is required'),
+    body('y').isInt().withMessage('y is required'),
+    body('status').optional().trim().isLength({ min: 1, max: 30 }),
+    body('employee_id').optional({ nullable: true }).isInt(),
+  ],
+
+  updateFloorSeat: [
+    param('id').isInt().withMessage('Valid floor seat ID required'),
+    body('label').optional().trim().isLength({ min: 1, max: 80 }),
+    body('x').optional().isInt(),
+    body('y').optional().isInt(),
+    body('status').optional().trim().isLength({ min: 1, max: 30 }),
+    body('employee_id').optional({ nullable: true }).isInt(),
+  ],
+
+  assignFloorSeat: [
+    param('id').isInt().withMessage('Valid floor seat ID required'),
+    body('employee_id').optional({ nullable: true }).isInt(),
   ],
 
   passwordPolicy: [

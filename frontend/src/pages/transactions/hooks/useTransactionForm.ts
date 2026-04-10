@@ -69,7 +69,13 @@ export interface TransactionFormState {
   unit_price: string;
 }
 
-export function useTransactionForm(id?: string | null, onSaved?: () => void) {
+export type TransactionFormInitialValues = Partial<TransactionFormState>;
+
+export function useTransactionForm(
+  id?: string | null,
+  onSaved?: () => void,
+  initialValues?: TransactionFormInitialValues,
+) {
   const { enqueueSnackbar } = useSnackbar();
   const { confirm, PasswordConfirmGate } = usePasswordConfirm();
   const [loading, setLoading] = useState(false);
@@ -102,6 +108,7 @@ export function useTransactionForm(id?: string | null, onSaved?: () => void) {
     reference_number: '',
     unit_price: '',
   });
+  const initialValuesAppliedRef = React.useRef(false);
 
   useEffect(() => {
     const load = async () => {
@@ -152,12 +159,44 @@ export function useTransactionForm(id?: string | null, onSaved?: () => void) {
             unit_price: txn.unit_price ? String(txn.unit_price) : '',
           });
         }
-      } catch (err) {
+      } catch {
         enqueueSnackbar('Failed to load data', { variant: 'error' });
       }
     };
     load();
   }, [isEdit, id, enqueueSnackbar]);
+
+  React.useEffect(() => {
+    if (isEdit || initialValuesAppliedRef.current || !initialValues) return;
+
+    const entries = Object.entries(initialValues).filter(
+      ([, value]) => value !== undefined && value !== null,
+    ) as [keyof TransactionFormState, string | number][];
+
+    if (entries.length === 0) return;
+
+    setForm((prev) => {
+      const next = { ...prev };
+      for (const [key, value] of entries) {
+        next[key] = String(value);
+      }
+      return next;
+    });
+
+    const materialIdRaw = initialValues.material_id;
+    if (materialIdRaw !== undefined && materialIdRaw !== null) {
+      const materialId = parseInt(String(materialIdRaw), 10);
+      if (!Number.isNaN(materialId)) {
+        const preselected =
+          availableMaterials.find((material) => material.id === materialId) ||
+          materials.find((material) => material.id === materialId) ||
+          null;
+        setSelectedMaterial(preselected);
+      }
+    }
+
+    initialValuesAppliedRef.current = true;
+  }, [isEdit, initialValues, availableMaterials, materials]);
 
   const handleChange =
     (field: keyof TransactionFormState) =>
