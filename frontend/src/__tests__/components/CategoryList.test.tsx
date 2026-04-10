@@ -52,6 +52,7 @@ const mockCategories = [
     name: 'Electronics',
     description: 'Electronic components',
     color: '#3b82f6',
+    logo_url: 'invalid-logo.test/logo.png',
     material_count: 15,
     is_active: true,
   },
@@ -173,5 +174,17 @@ describe('CategoryList', () => {
       expect(screen.getByText('Electronic components')).toBeInTheDocument();
     });
     expect(screen.getByText('Pipes and fittings')).toBeInTheDocument();
+  });
+
+  it('shows fallback marker when category logo fails to load', async () => {
+    await renderCategoryList();
+    await waitFor(() => {
+      expect(screen.getByText('Electronics')).toBeInTheDocument();
+    });
+
+    const logo = screen.getByAltText('Electronics logo');
+    fireEvent.error(logo);
+
+    expect(screen.getByLabelText('Electronics logo fallback')).toBeInTheDocument();
   });
 });

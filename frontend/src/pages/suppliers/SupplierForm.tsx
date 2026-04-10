@@ -53,7 +53,9 @@ function StarInput({ value, onChange }: { value: number; onChange: (v: number) =
           <Star
             size={24}
             className={cn(
-              i <= value ? 'text-yellow-400 fill-yellow-400' : 'text-gray-300 dark:text-gray-600',
+              i <= value
+                ? 'text-yellow-400 fill-yellow-400'
+                : 'text-muted-foreground/40 dark:text-muted-foreground/70',
             )}
           />
         </button>

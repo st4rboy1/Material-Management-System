@@ -163,23 +163,23 @@ select {
 }
 
 select option {
-  background-color: white;
-  color: black;
+  background-color: hsl(var(--background));
+  color: hsl(var(--foreground));
 }
 
 .dark select option {
-  background-color: #1e293b;
-  color: #f1f5f9;
+  background-color: hsl(var(--popover));
+  color: hsl(var(--popover-foreground));
 }
 
 select option:checked {
-  background: linear-gradient(#0d47a1, #0d47a1);
-  background-color: #0d47a1;
+  background: linear-gradient(var(--color-primary-700), var(--color-primary-700));
+  background-color: var(--color-primary-700);
   color: white;
 }
 
 .dark select option:checked {
-  background: linear-gradient(#4f46e5, #4f46e5);
-  background-color: #4f46e5;
-  color: #f1f5f9;
+  background: linear-gradient(var(--color-primary-500), var(--color-primary-500));
+  background-color: var(--color-primary-500);
+  color: white;
 }

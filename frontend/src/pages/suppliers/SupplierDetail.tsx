@@ -72,7 +72,7 @@ function StarRating({ value }: { value: number }) {
           className={
             i <= Math.round(value)
               ? 'text-yellow-400 fill-yellow-400'
-              : 'text-gray-300 dark:text-gray-600'
+              : 'text-muted-foreground/40 dark:text-muted-foreground/70'
           }
         />
       ))}
@@ -166,7 +166,7 @@ export default function SupplierDetail() {
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {supplier.contact_person && (
-                <div className="p-4 rounded-lg bg-surface-alt">
+                <div className="h-auto p-4 flex flex-col items-start rounded-lg border border-border">
                   <p className="text-xs text-muted-foreground mb-1">Contact Person</p>
                   <p className="font-semibold">{supplier.contact_person}</p>
                 </div>

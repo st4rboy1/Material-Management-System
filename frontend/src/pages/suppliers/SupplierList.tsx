@@ -53,7 +53,7 @@ function StarRating({ value }: { value: number }) {
           className={
             i <= Math.round(value)
               ? 'text-yellow-400 fill-yellow-400'
-              : 'text-gray-300 dark:text-gray-600'
+              : 'text-muted-foreground/40 dark:text-muted-foreground/70'
           }
         />
       ))}
