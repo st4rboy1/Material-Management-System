@@ -9,10 +9,10 @@ on:
       - 'feature/**'
       - 'fix/**'
 
-# Cancel in-progress runs for the same PR/branch
+# Cancel in-progress runs for PR/feature branches only (not main)
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   lint:

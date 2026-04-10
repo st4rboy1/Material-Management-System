@@ -180,13 +180,68 @@ ode -e "console.log(require('crypto').randomBytes(64).toString('hex'))"
 
 ---
 
-## CI Security Gates
+## CI/CD Security Standards
 
-The CI pipeline (.github/workflows/ci.yml) enforces:
-- 
-pm audit — builds fail on **high** or **critical** severity findings
-- ESLint with eslint-plugin-security — flags dangerous code patterns
-- Full test suite (backend Jest + frontend Vitest) must pass before merge
+The project enforces comprehensive security gates across three dedicated workflows:
+
+### 1. Continuous Integration (.github/workflows/ci.yml)
+**Runs on:** Every PR to main + every push to main/feature/fix branches
+
+- **Linting:** Prettier + ESLint (frontend & backend) — catches code style and security anti-patterns
+- **Type Checking:** TypeScript strict mode + Prisma schema validation — eliminates entire classes of bugs
+- **Unit Tests:** Backend Jest (23+ tests) + Frontend Vitest (12+ tests) — ensures functionality before merge
+- **Build Validation:** Full frontend build with TypeScript compilation — catches build-time errors
+- **Concurrency:** Cancels previous runs on feature branches (fast feedback), but **never cancels on main** (ensures all security checks complete)
+
+### 2. Secret Scanning (.github/workflows/gitleaks.yml)
+**Runs on:** Every PR + every push to main + weekly scheduled scan
+
+- **Detects:** API keys, tokens, passwords, database credentials, SSH keys
+- **Scope:** Scans entire git history (including commits before this project started)
+- **Action:** Fails the build if any secrets are detected
+- **Metadata:** Posts detailed findings to PR comments with remediation steps
+
+### 3. Dependency Vulnerability Scanning (.github/workflows/trivy.yml)
+**Runs on:** Every PR + every push to main + weekly scheduled scan
+
+- **Detects:** Known CVEs in npm dependencies (frontend + backend node_modules)
+- **Severity Threshold:** **Fails the build on CRITICAL or HIGH** severity vulnerabilities
+- **Scanners:** Runs both vulnerability + built-in secret scanners
+- **Reports:** Uploads SARIF results to GitHub Security tab for tracking
+- **Dependencies Scanned:** All transitive dependencies in package-lock.json
+
+### Branch Protection Requirements
+
+To enforce all CI/CD security standards, enable **branch protection on main**:
+
+1. Go to **Settings → Branches → Branch protection rules**
+2. Create rule for branch name pattern: `main`
+3. Enable:
+   - ✅ **Require a pull request before merging** (dismiss stale PR approvals on push)
+   - ✅ **Require approvals** (minimum 1 reviewer)
+   - ✅ **Require status checks to pass before merging:**
+     - `CI / Lint`
+     - `CI / Type Check`
+     - `CI / Backend Tests`
+     - `CI / Frontend Tests`
+     - `CI / Build`
+     - `Gitleaks`
+     - `Trivy`
+   - ✅ **Require branches to be up to date before merging**
+   - ✅ **Include administrators** (admins must also pass checks)
+   - ✅ **Restrict who can push to matching branches** (optional: limit to admins)
+
+### Security Check Timeline
+
+**On every PR:**
+- CI workflow: ~2-5 minutes (lint + typecheck + tests + build)
+- Gitleaks scan: ~30 seconds
+- Trivy scan: ~1-2 minutes
+- **Total:** ~4-8 minutes before merge is permitted
+
+**On main branch push (after squash/merge):**
+- All checks **must complete** (no cancellation)
+- Ensures production code quality gate is never bypassed
 
 ---
 
