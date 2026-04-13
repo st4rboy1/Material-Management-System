@@ -488,27 +488,33 @@ exports.updateStock = async (req, res, next) => {
     const nextMaximum =
       data.maximumStock !== undefined
         ? data.maximumStock
-        : existingStock.maximumStock != null
+        : existingStock.maximumStock !== null && existingStock.maximumStock !== undefined
           ? Number(existingStock.maximumStock)
           : null;
     const nextReorder =
       data.reorderPoint !== undefined
         ? data.reorderPoint
-        : existingStock.reorderPoint != null
+        : existingStock.reorderPoint !== null && existingStock.reorderPoint !== undefined
           ? Number(existingStock.reorderPoint)
           : null;
 
-    if (nextMaximum != null && nextMaximum < nextMinimum) {
+    if (nextMaximum !== null && nextMaximum !== undefined && nextMaximum < nextMinimum) {
       return res.status(400).json({
         error: 'maximum_stock must be greater than or equal to minimum_stock.',
       });
     }
-    if (nextReorder != null && nextReorder < nextMinimum) {
+    if (nextReorder !== null && nextReorder !== undefined && nextReorder < nextMinimum) {
       return res.status(400).json({
         error: 'reorder_point must be greater than or equal to minimum_stock.',
       });
     }
-    if (nextMaximum != null && nextReorder != null && nextReorder > nextMaximum) {
+    if (
+      nextMaximum !== null &&
+      nextMaximum !== undefined &&
+      nextReorder !== null &&
+      nextReorder !== undefined &&
+      nextReorder > nextMaximum
+    ) {
       return res.status(400).json({
         error: 'reorder_point must be less than or equal to maximum_stock.',
       });
