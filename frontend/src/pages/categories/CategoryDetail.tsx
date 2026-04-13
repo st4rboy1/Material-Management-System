@@ -44,6 +44,26 @@ interface CategoryDetails extends Category {
   low_stock_count: number;
 }
 
+const COLOR_CLASS_MAP: Record<string, string> = {
+  '#ef4444': 'bg-red-500',
+  '#f97316': 'bg-orange-500',
+  '#eab308': 'bg-yellow-500',
+  '#22c55e': 'bg-green-500',
+  '#14b8a6': 'bg-teal-500',
+  '#3b82f6': 'bg-blue-500',
+  '#6366f1': 'bg-indigo-500',
+  '#a855f7': 'bg-purple-500',
+  '#ec4899': 'bg-pink-500',
+  '#64748b': 'bg-slate-500',
+};
+
+const colorClassName = (value: string | null | undefined, fallback = 'bg-slate-500') => {
+  const normalized = String(value || '')
+    .trim()
+    .toLowerCase();
+  return COLOR_CLASS_MAP[normalized] || fallback;
+};
+
 const normalizeCategoryDetails = (raw: Record<string, unknown>): CategoryDetails => ({
   id: Number(raw.id),
   name: String(raw.name || ''),
@@ -148,6 +168,7 @@ export default function CategoryDetail() {
   }
 
   const colorDot = category.color || '#6B7280';
+  const colorDotClass = colorClassName(colorDot);
   const statusColor = category.is_active
     ? 'text-success-600 dark:text-success-400'
     : 'text-muted-foreground';
@@ -171,8 +192,7 @@ export default function CategoryDetail() {
             <div>
               <h1 className="text-2xl font-bold text-foreground flex items-center gap-3">
                 <div
-                  className="w-4 h-4 rounded-full border border-border"
-                  style={{ backgroundColor: colorDot }}
+                  className={cn('w-4 h-4 rounded-full border border-border', colorDotClass)}
                   title={`Color: ${category.color}`}
                 />
                 {category.name}
@@ -257,9 +277,9 @@ export default function CategoryDetail() {
                     </tr>
                   </thead>
                   <tbody>
-                    {category.materials.map((mat) => (
+                    {category.materials.map((mat, matIdx) => (
                       <tr
-                        key={mat.id}
+                        key={`${mat.id}-${mat.warehouse_name}-${matIdx}`}
                         className="border-b border-border hover:bg-muted/30 dark:hover:bg-muted/10 transition-colors cursor-pointer"
                         onClick={() => navigate(`/materials/${mat.id}`)}
                       >
@@ -305,8 +325,10 @@ export default function CategoryDetail() {
                 </p>
                 <div className="flex items-center gap-3">
                   <div
-                    className="w-12 h-12 rounded-lg border-2 border-border shadow-sm"
-                    style={{ backgroundColor: colorDot }}
+                    className={cn(
+                      'w-12 h-12 rounded-lg border-2 border-border shadow-sm',
+                      colorDotClass,
+                    )}
                   />
                   <div>
                     <p className="font-mono text-sm text-foreground">{category.color}</p>
@@ -389,8 +411,10 @@ export default function CategoryDetail() {
               />
             </div>
             <div>
-              <Label>Description</Label>
+              <Label htmlFor="category-description">Description</Label>
               <textarea
+                id="category-description"
+                aria-label="Category description"
                 rows={3}
                 value={editForm.description}
                 onChange={(e) => setEditForm({ ...editForm, description: e.target.value })}
@@ -420,11 +444,11 @@ export default function CategoryDetail() {
                     }
                     className={cn(
                       'w-7 h-7 rounded-full border-2 transition-transform hover:scale-110 cursor-pointer',
+                      colorClassName(c),
                       editForm.color === c
                         ? 'border-primary-600 dark:border-primary-400 scale-110'
                         : 'border-transparent',
                     )}
-                    style={{ backgroundColor: c }}
                     title={c}
                     aria-label={`Select color ${c}`}
                   />
@@ -447,8 +471,7 @@ export default function CategoryDetail() {
                   Preview:{' '}
                   <span className="inline-flex items-center gap-1">
                     <span
-                      className="w-2.5 h-2.5 rounded-full"
-                      style={{ backgroundColor: editForm.color }}
+                      className={cn('w-2.5 h-2.5 rounded-full', colorClassName(editForm.color))}
                     />
                     {editForm.name || 'Category'}
                   </span>
