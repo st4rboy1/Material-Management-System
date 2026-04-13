@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useSnackbar } from 'notistack';
 import {
   ArrowLeft,
@@ -73,6 +73,7 @@ interface Transaction {
 
 export default function MaterialDetail() {
   const { id } = useParams<{ id: string }>();
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { enqueueSnackbar } = useSnackbar();
   const { hasRole } = useAuth();
@@ -120,39 +121,58 @@ export default function MaterialDetail() {
 
   if (!material) return null;
 
+  const requestedStockId = searchParams.get('stock_id')
+    ? Number(searchParams.get('stock_id'))
+    : null;
+  const requestedWarehouseId = searchParams.get('warehouse_id')
+    ? Number(searchParams.get('warehouse_id'))
+    : null;
+
   const formatQty = (value: number) =>
     new Intl.NumberFormat('en-PH', { maximumFractionDigits: 2 }).format(value);
 
   const stockRows = Array.isArray(material.stocks) ? material.stocks : [];
+  const focusedStock =
+    requestedStockId != null
+      ? stockRows.find((stock) => stock.id === requestedStockId)
+      : requestedWarehouseId != null
+        ? stockRows.find((stock) => stock.warehouse_id === requestedWarehouseId)
+        : null;
+  const isScopedView =
+    (requestedStockId != null || requestedWarehouseId != null) && Boolean(focusedStock);
+  const visibleStockRows = isScopedView && focusedStock ? [focusedStock] : stockRows;
   const unitPrice = Number(material.unit_price ?? 0);
 
-  const totalQuantity = stockRows.length
-    ? stockRows.reduce((sum, stock) => sum + (Number(stock.quantity) || 0), 0)
+  const totalQuantity = visibleStockRows.length
+    ? visibleStockRows.reduce((sum, stock) => sum + (Number(stock.quantity) || 0), 0)
     : Number(material.quantity ?? 0);
 
   const minimumStock =
     material.minimum_stock ??
-    (stockRows.length
-      ? stockRows.reduce((sum, stock) => sum + (Number(stock.minimum_stock ?? 0) || 0), 0)
+    (visibleStockRows.length
+      ? visibleStockRows.reduce((sum, stock) => sum + (Number(stock.minimum_stock ?? 0) || 0), 0)
       : null);
 
   const maximumStock =
     material.maximum_stock ??
-    (stockRows.length
-      ? stockRows.reduce((sum, stock) => sum + (Number(stock.maximum_stock ?? 0) || 0), 0)
+    (visibleStockRows.length
+      ? visibleStockRows.reduce((sum, stock) => sum + (Number(stock.maximum_stock ?? 0) || 0), 0)
       : null);
 
   const reorderPoint =
     material.reorder_point ??
-    (stockRows.length
-      ? stockRows.reduce((sum, stock) => sum + (Number(stock.reorder_point ?? 0) || 0), 0)
+    (visibleStockRows.length
+      ? visibleStockRows.reduce((sum, stock) => sum + (Number(stock.reorder_point ?? 0) || 0), 0)
       : null);
 
   const isLowStock =
-    typeof material.is_low_stock === 'boolean'
-      ? material.is_low_stock
-      : stockRows.some((stock) => stock.is_low_stock === true) ||
-        (minimumStock != null && totalQuantity <= Number(minimumStock));
+    isScopedView && focusedStock
+      ? Boolean(focusedStock.is_low_stock) ||
+        (minimumStock != null && totalQuantity <= Number(minimumStock))
+      : typeof material.is_low_stock === 'boolean'
+        ? material.is_low_stock
+        : visibleStockRows.some((stock) => stock.is_low_stock === true) ||
+          (minimumStock != null && totalQuantity <= Number(minimumStock));
 
   const totalValue = totalQuantity * unitPrice;
 
@@ -163,7 +183,7 @@ export default function MaterialDetail() {
 
   const warehouseNames = Array.from(
     new Set(
-      stockRows
+      visibleStockRows
         .map((stock) => stock.warehouse_name)
         .filter((name): name is string => Boolean(name && name.trim())),
     ),
@@ -171,7 +191,7 @@ export default function MaterialDetail() {
 
   const locationRows = Array.from(
     new Map(
-      stockRows
+      visibleStockRows
         .map((stock) => ({
           warehouse: stock.warehouse_name || 'Unassigned Warehouse',
           location: stock.warehouse_location || '—',
@@ -184,6 +204,7 @@ export default function MaterialDetail() {
     warehouseNames.length > 0
       ? warehouseNames.join(', ')
       : material.warehouse_name || material.receiving_warehouse_name || '—';
+  const selectedWarehouseLabel = focusedStock?.warehouse_name || focusedStock?.warehouse_location;
 
   const hasStockConfig = minimumStock != null || maximumStock != null || reorderPoint != null;
 
@@ -221,6 +242,9 @@ export default function MaterialDetail() {
           <div className="flex items-center gap-3 mt-2">
             <Badge variant="outline">SKU: {material.sku}</Badge>
             {material.barcode && <Badge variant="outline">Barcode: {material.barcode}</Badge>}
+            {isScopedView && selectedWarehouseLabel && (
+              <Badge variant="outline">Location: {selectedWarehouseLabel}</Badge>
+            )}
           </div>
         </div>
         <div className="flex flex-col gap-2">
@@ -246,7 +270,9 @@ export default function MaterialDetail() {
               Low Stock Warning
             </p>
             <p className="text-sm text-warning-800 dark:text-warning-400">
-              Current stock is below minimum reorder point. Consider placing a new purchase order.
+              {isScopedView
+                ? 'Selected location stock is below minimum reorder point.'
+                : 'Current stock is below minimum reorder point. Consider placing a new purchase order.'}
             </p>
           </div>
         </div>
@@ -263,7 +289,9 @@ export default function MaterialDetail() {
               </h2>
               <div className="grid grid-cols-3 gap-4">
                 <div className="p-4 rounded-lg bg-surface-alt border border-border">
-                  <p className="text-xs text-muted-foreground mb-2">Current Stock</p>
+                  <p className="text-xs text-muted-foreground mb-2">
+                    {isScopedView ? 'Current Stock (Selected Location)' : 'Current Stock'}
+                  </p>
                   <p className="text-3xl font-bold text-primary-600 dark:text-primary-400">
                     {formatQty(totalQuantity)}
                   </p>
@@ -329,7 +357,9 @@ export default function MaterialDetail() {
                   <p className="font-semibold">{material.supplier_name || '—'}</p>
                 </div>
                 <div className="p-3 rounded-lg bg-surface-alt col-span-2">
-                  <p className="text-xs text-muted-foreground mb-1">Warehouses</p>
+                  <p className="text-xs text-muted-foreground mb-1">
+                    {isScopedView ? 'Warehouse' : 'Warehouses'}
+                  </p>
                   <p className="font-semibold">{warehouseSummary}</p>
                 </div>
                 <div className="p-3 rounded-lg bg-surface-alt col-span-2">
@@ -514,6 +544,8 @@ export default function MaterialDetail() {
       {formOpen && (
         <MaterialForm
           id={material.id}
+          focusStockId={isScopedView ? (focusedStock?.id ?? null) : null}
+          focusWarehouseId={isScopedView ? (focusedStock?.warehouse_id ?? null) : null}
           onClose={() => setFormOpen(false)}
           onSaved={() => {
             setFormOpen(false);

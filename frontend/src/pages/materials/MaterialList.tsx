@@ -15,6 +15,9 @@ import MaterialTable from './components/MaterialTable';
 
 interface Material {
   id: number;
+  material_id?: number;
+  stock_id?: number | null;
+  warehouse_id?: number | null;
   name: string;
   sku: string;
   category_name?: string;
@@ -65,6 +68,8 @@ export default function MaterialList() {
   const [bulkDeleteConfirm, setBulkDeleteConfirm] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
   const [formEditId, setFormEditId] = useState<number | null>(null);
+  const [formFocusStockId, setFormFocusStockId] = useState<number | null>(null);
+  const [formFocusWarehouseId, setFormFocusWarehouseId] = useState<number | null>(null);
   const { hasRole } = useAuth();
   const { enqueueSnackbar } = useSnackbar();
   const { confirm, PasswordConfirmGate } = usePasswordConfirm();
@@ -79,6 +84,7 @@ export default function MaterialList() {
         sort_by: sortBy,
         sort_order: sortOrder,
       };
+      if (viewMode === 'grouped') params.grouped = 'true';
       if (search) params.search = search;
       if (categoryFilter) params.category_id = categoryFilter;
       if (lowStockFilter) params.low_stock = 'true';
@@ -90,7 +96,7 @@ export default function MaterialList() {
       // Group materials by SKU for the grouped view
       const grouped: MaterialGroup[] = Object.values(
         materialData.reduce((acc: Record<string, MaterialGroup>, material: Material) => {
-          const key = material.sku;
+          const key = String(material.material_id ?? material.id ?? material.sku);
           if (!acc[key]) {
             acc[key] = {
               sku: material.sku,
@@ -127,6 +133,7 @@ export default function MaterialList() {
     categoryFilter,
     lowStockFilter,
     showArchived,
+    viewMode,
     sortBy,
     sortOrder,
     enqueueSnackbar,
@@ -246,6 +253,8 @@ export default function MaterialList() {
             <Button
               onClick={() => {
                 setFormEditId(null);
+                setFormFocusStockId(null);
+                setFormFocusWarehouseId(null);
                 setFormOpen(true);
               }}
             >
@@ -273,7 +282,10 @@ export default function MaterialList() {
           setPagination((p) => ({ ...p, page: 1 }));
         }}
         viewMode={viewMode}
-        onViewModeToggle={() => setViewMode(viewMode === 'grouped' ? 'detailed' : 'grouped')}
+        onViewModeToggle={() => {
+          setViewMode(viewMode === 'grouped' ? 'detailed' : 'grouped');
+          setPagination((p) => ({ ...p, page: 1 }));
+        }}
         sortBy={sortBy}
         onSortByChange={(value) => {
           setSortBy(value);
@@ -315,8 +327,10 @@ export default function MaterialList() {
         onToggleGroupExpanded={toggleGroupExpanded}
         onSetSelectedIds={setSelectedIds}
         onNavigate={(path) => navigate(path)}
-        onEdit={(id) => {
+        onEdit={(id, context) => {
           setFormEditId(id);
+          setFormFocusStockId(context?.stockId ?? null);
+          setFormFocusWarehouseId(context?.warehouseId ?? null);
           setFormOpen(true);
         }}
         onDelete={(id) => setDeleteId(id)}
@@ -343,13 +357,19 @@ export default function MaterialList() {
       {formOpen && (
         <MaterialForm
           id={formEditId}
+          focusStockId={formFocusStockId}
+          focusWarehouseId={formFocusWarehouseId}
           onClose={() => {
             setFormOpen(false);
             setFormEditId(null);
+            setFormFocusStockId(null);
+            setFormFocusWarehouseId(null);
           }}
           onSaved={() => {
             setFormOpen(false);
             setFormEditId(null);
+            setFormFocusStockId(null);
+            setFormFocusWarehouseId(null);
             fetchMaterials();
           }}
         />

@@ -19,6 +19,9 @@ import TableSkeleton from '../../../components/common/TableSkeleton';
 
 interface Material {
   id: number;
+  material_id?: number;
+  stock_id?: number | null;
+  warehouse_id?: number | null;
   name: string;
   sku: string;
   category_name?: string;
@@ -68,7 +71,7 @@ interface MaterialTableProps {
   onToggleGroupExpanded: (sku: string) => void;
   onSetSelectedIds: (ids: Set<number | string>) => void;
   onNavigate: (path: string) => void;
-  onEdit: (id: number) => void;
+  onEdit: (id: number, context?: { stockId?: number | null; warehouseId?: number | null }) => void;
   onDelete: (id: number) => void;
   onRestore: (id: number) => void;
   onPageChange: (page: number) => void;
@@ -133,7 +136,11 @@ export default function MaterialTable({
             {!loading &&
               viewMode === 'grouped' &&
               groupedMaterials.map((group) => (
-                <Fragment key={`${group.sku}-${group.locations.map((loc) => loc.id).join('_')}`}>
+                <Fragment
+                  key={`${group.sku}-${group.locations
+                    .map((loc) => loc.stock_id ?? loc.warehouse_id ?? `${loc.id}`)
+                    .join('_')}`}
+                >
                   <tr
                     className={cn(
                       'border-b border-border/50 hover:bg-surface-alt/50',
@@ -251,7 +258,7 @@ export default function MaterialTable({
                   {expandedGroups.has(group.sku) &&
                     group.locations.map((location, idx) => (
                       <tr
-                        key={`${group.sku}-${location.id}-${idx}`}
+                        key={`${group.sku}-${location.stock_id ?? location.warehouse_id ?? `${location.id}-${idx}`}`}
                         className="bg-surface-alt/30 border-b border-border/30"
                       >
                         <td className="px-3 py-2"></td>
@@ -280,7 +287,15 @@ export default function MaterialTable({
                             <Button
                               variant="ghost"
                               size="icon-sm"
-                              onClick={() => onNavigate(`/materials/${location.id}`)}
+                              onClick={() => {
+                                const path =
+                                  location.stock_id != null
+                                    ? `/materials/${location.id}?stock_id=${location.stock_id}`
+                                    : location.warehouse_id != null
+                                      ? `/materials/${location.id}?warehouse_id=${location.warehouse_id}`
+                                      : `/materials/${location.id}`;
+                                onNavigate(path);
+                              }}
                               title="View"
                               aria-label="View details"
                             >
@@ -303,7 +318,12 @@ export default function MaterialTable({
                                 <Button
                                   variant="ghost"
                                   size="icon-sm"
-                                  onClick={() => onEdit(location.id)}
+                                  onClick={() =>
+                                    onEdit(location.id, {
+                                      stockId: location.stock_id,
+                                      warehouseId: location.warehouse_id,
+                                    })
+                                  }
                                   title="Edit"
                                   aria-label="Edit"
                                 >
@@ -331,9 +351,9 @@ export default function MaterialTable({
             {/* Detailed View */}
             {!loading &&
               viewMode === 'detailed' &&
-              materials.map((m, idx) => (
+              materials.map((m) => (
                 <tr
-                  key={`${m.id}-${m.warehouse_name || 'unassigned'}-${idx}`}
+                  key={`${m.id}-${m.stock_id ?? m.warehouse_id ?? m.warehouse_name ?? 'unassigned'}`}
                   className={cn(
                     'border-b border-border/50 hover:bg-surface-alt/50',
                     selectedIds.has(m.id) && 'bg-primary-50/50 dark:bg-primary-500/5',
@@ -373,7 +393,15 @@ export default function MaterialTable({
                       <Button
                         variant="ghost"
                         size="icon-sm"
-                        onClick={() => onNavigate(`/materials/${m.id}`)}
+                        onClick={() => {
+                          const path =
+                            m.stock_id != null
+                              ? `/materials/${m.id}?stock_id=${m.stock_id}`
+                              : m.warehouse_id != null
+                                ? `/materials/${m.id}?warehouse_id=${m.warehouse_id}`
+                                : `/materials/${m.id}`;
+                          onNavigate(path);
+                        }}
                         title="View"
                         aria-label="View details"
                       >
@@ -396,7 +424,12 @@ export default function MaterialTable({
                           <Button
                             variant="ghost"
                             size="icon-sm"
-                            onClick={() => onEdit(m.id)}
+                            onClick={() =>
+                              onEdit(m.id, {
+                                stockId: m.stock_id,
+                                warehouseId: m.warehouse_id,
+                              })
+                            }
                             title="Edit"
                             aria-label="Edit"
                           >

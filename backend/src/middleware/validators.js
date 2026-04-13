@@ -130,6 +130,38 @@ const validators = {
     body('is_active').optional().isBoolean().withMessage('is_active must be boolean'),
   ],
 
+  updateMaterialStock: [
+    param('id').isInt().withMessage('Valid material ID required'),
+    param('stock_id').isInt().withMessage('Valid stock ID required'),
+    body('minimum_stock').optional().isFloat({ min: 0 }).withMessage('minimum_stock must be >= 0'),
+    body('maximum_stock')
+      .optional({ nullable: true })
+      .isFloat({ min: 0 })
+      .withMessage('maximum_stock must be >= 0'),
+    body('reorder_point')
+      .optional({ nullable: true })
+      .isFloat({ min: 0 })
+      .withMessage('reorder_point must be >= 0'),
+    body('warehouse_location')
+      .optional({ nullable: true })
+      .trim()
+      .isLength({ max: 200 })
+      .withMessage('warehouse_location max 200 chars'),
+    body().custom((payload) => {
+      const hasAnyField = [
+        'minimum_stock',
+        'maximum_stock',
+        'reorder_point',
+        'warehouse_location',
+      ].some((field) => payload[field] !== undefined);
+
+      if (!hasAnyField) {
+        throw new Error('At least one stock field is required');
+      }
+      return true;
+    }),
+  ],
+
   // Category validators
   createCategory: [
     body('name').trim().isLength({ min: 1, max: 100 }).withMessage('Category name required'),

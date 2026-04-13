@@ -99,8 +99,8 @@ export default function MaterialWarehouseStocks({
 
       {isEdit && warehouse_stocks.length > 0 && (
         <div className="mb-3 p-3 rounded-lg border border-info-200 dark:border-info-500/30 bg-info-50 dark:bg-info-500/10 text-xs text-info-900 dark:text-info-200">
-          Stock details are managed separately. To modify quantities and thresholds, use the Stock
-          Management interface or Transactions.
+          Quantities are managed via Transactions. You can edit Min/Max/Reorder thresholds here,
+          then click Update Material to save.
         </div>
       )}
 
@@ -147,66 +147,54 @@ export default function MaterialWarehouseStocks({
                     )}
                   </td>
                   <td className="px-4 py-2 text-right">
-                    {!isEdit ? (
-                      <input
-                        type="number"
-                        min={0}
-                        step="0.001"
-                        value={stock.minimum_stock}
-                        onChange={(e) =>
-                          onWarehouseStockChange(
-                            idx,
-                            'minimum_stock',
-                            parseFloat(e.target.value) || 0,
-                          )
-                        }
-                        className={cn(inputClass, 'text-right')}
-                      />
-                    ) : (
-                      <span>{stock.minimum_stock}</span>
-                    )}
+                    <input
+                      type="number"
+                      min={0}
+                      step="0.001"
+                      value={stock.minimum_stock}
+                      onChange={(e) =>
+                        onWarehouseStockChange(
+                          idx,
+                          'minimum_stock',
+                          parseFloat(e.target.value) || 0,
+                        )
+                      }
+                      className={cn(inputClass, 'text-right')}
+                    />
                   </td>
                   <td className="px-4 py-2 text-right">
-                    {!isEdit ? (
-                      <input
-                        type="number"
-                        min={0}
-                        step="0.001"
-                        value={stock.maximum_stock ?? ''}
-                        onChange={(e) =>
-                          onWarehouseStockChange(
-                            idx,
-                            'maximum_stock',
-                            e.target.value ? parseFloat(e.target.value) : null,
-                          )
-                        }
-                        className={cn(inputClass, 'text-right')}
-                        placeholder="Optional"
-                      />
-                    ) : (
-                      <span>{stock.maximum_stock ?? '—'}</span>
-                    )}
+                    <input
+                      type="number"
+                      min={0}
+                      step="0.001"
+                      value={stock.maximum_stock ?? ''}
+                      onChange={(e) =>
+                        onWarehouseStockChange(
+                          idx,
+                          'maximum_stock',
+                          e.target.value ? parseFloat(e.target.value) : null,
+                        )
+                      }
+                      className={cn(inputClass, 'text-right')}
+                      placeholder="Optional"
+                    />
                   </td>
                   <td className="px-4 py-2 text-right">
-                    {!isEdit ? (
-                      <input
-                        type="number"
-                        min={0}
-                        step="0.001"
-                        value={stock.reorder_point ?? ''}
-                        onChange={(e) =>
-                          onWarehouseStockChange(
-                            idx,
-                            'reorder_point',
-                            e.target.value ? parseFloat(e.target.value) : null,
-                          )
-                        }
-                        className={cn(inputClass, 'text-right')}
-                        placeholder="Optional"
-                      />
-                    ) : (
-                      <span>{stock.reorder_point ?? '—'}</span>
-                    )}
+                    <input
+                      type="number"
+                      min={0}
+                      step="0.001"
+                      value={stock.reorder_point ?? ''}
+                      onChange={(e) =>
+                        onWarehouseStockChange(
+                          idx,
+                          'reorder_point',
+                          e.target.value ? parseFloat(e.target.value) : null,
+                        )
+                      }
+                      className={cn(inputClass, 'text-right')}
+                      placeholder="Optional"
+                    />
                   </td>
                   <td className="px-4 py-2 text-left">
                     {!isEdit ? (
