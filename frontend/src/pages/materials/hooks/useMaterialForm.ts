@@ -161,7 +161,8 @@ export function useMaterialForm(
             });
           }
 
-          const rowsForForm = isLocationScopedEdit && stockRows.length === 0 ? allStockRows : stockRows;
+          const rowsForForm =
+            isLocationScopedEdit && stockRows.length === 0 ? allStockRows : stockRows;
 
           initialWarehouseStocks.current = rowsForForm.reduce(
             (acc, stock) => {

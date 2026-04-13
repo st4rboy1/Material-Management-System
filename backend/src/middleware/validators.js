@@ -133,10 +133,7 @@ const validators = {
   updateMaterialStock: [
     param('id').isInt().withMessage('Valid material ID required'),
     param('stock_id').isInt().withMessage('Valid stock ID required'),
-    body('minimum_stock')
-      .optional()
-      .isFloat({ min: 0 })
-      .withMessage('minimum_stock must be >= 0'),
+    body('minimum_stock').optional().isFloat({ min: 0 }).withMessage('minimum_stock must be >= 0'),
     body('maximum_stock')
       .optional({ nullable: true })
       .isFloat({ min: 0 })

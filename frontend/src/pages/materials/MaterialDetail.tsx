@@ -170,9 +170,9 @@ export default function MaterialDetail() {
       ? Boolean(focusedStock.is_low_stock) ||
         (minimumStock != null && totalQuantity <= Number(minimumStock))
       : typeof material.is_low_stock === 'boolean'
-      ? material.is_low_stock
-      : visibleStockRows.some((stock) => stock.is_low_stock === true) ||
-        (minimumStock != null && totalQuantity <= Number(minimumStock));
+        ? material.is_low_stock
+        : visibleStockRows.some((stock) => stock.is_low_stock === true) ||
+          (minimumStock != null && totalQuantity <= Number(minimumStock));
 
   const totalValue = totalQuantity * unitPrice;
 
