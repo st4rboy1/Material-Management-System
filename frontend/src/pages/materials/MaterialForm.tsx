@@ -15,14 +15,23 @@ import MaterialWarehouseStocks from './components/MaterialWarehouseStocks';
 
 interface Props {
   id?: number | null;
+  focusStockId?: number | null;
+  focusWarehouseId?: number | null;
   onClose: () => void;
   onSaved: () => void;
 }
 
-export default function MaterialForm({ id, onClose, onSaved }: Props) {
+export default function MaterialForm({
+  id,
+  focusStockId = null,
+  focusWarehouseId = null,
+  onClose,
+  onSaved,
+}: Props) {
   const {
     form,
     isEdit,
+    isLocationScopedEdit,
     loading,
     loadingData,
     loadError,
@@ -36,7 +45,10 @@ export default function MaterialForm({ id, onClose, onSaved }: Props) {
     handleSubmit,
     resetBarcode,
     PasswordConfirmGate,
-  } = useMaterialForm(id, onSaved);
+  } = useMaterialForm(id, onSaved, {
+    focusStockId,
+    focusWarehouseId,
+  });
 
   const selectClass =
     'flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] disabled:pointer-events-none disabled:opacity-50';
@@ -54,7 +66,9 @@ export default function MaterialForm({ id, onClose, onSaved }: Props) {
           <DialogTitle>{isEdit ? 'Edit Material' : 'New Material'}</DialogTitle>
           <DialogDescription>
             {isEdit
-              ? 'Update material details and warehouse stock assignments'
+              ? isLocationScopedEdit
+                ? 'Update material details and stock settings for the selected storage location'
+                : 'Update material details and warehouse stock assignments'
               : 'Create a new material and assign it to warehouses'}
           </DialogDescription>
         </DialogHeader>

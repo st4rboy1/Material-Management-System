@@ -77,6 +77,9 @@ Once running, see [TESTING.md](./TESTING.md) for:
 
 - **Materials API sorting fix**: `sort_by=quantity` now works reliably without server errors in the Materials module.
 - **Materials table key stability**: detailed view rows now use stable unique keys to prevent duplicate-key React warnings.
+- **Grouped materials pagination fix**: grouped Materials view now paginates by material (not flattened stock rows), preventing multi-location items from appearing split across pages after edits.
+- **Per-location stock threshold editing**: existing materials now support saving warehouse-level `minimum_stock`, `maximum_stock`, and `reorder_point` updates via dedicated stock endpoint.
+- **Location-scoped detail/edit context**: opening a material from a specific warehouse row now carries stock context so detail metrics and threshold edits can be scoped to that selected storage location.
 - **Purchase Order preview theming**: dark-mode preview styling now stays visually consistent while keeping print/PDF output forced to light mode.
 - **Category logo fallback UX**: broken or invalid category logo URLs now gracefully fall back to color/initial markers instead of showing broken image icons.
 

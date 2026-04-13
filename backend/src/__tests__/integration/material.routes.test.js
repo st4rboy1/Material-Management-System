@@ -152,6 +152,34 @@ describe('Material routes', () => {
       expect(res.body.data[0].quantity).toBe(50);
       expect(res.body.data[1].quantity).toBe(10);
     });
+
+    it('when grouped=true paginates by material and keeps stock rows together', async () => {
+      const stock1 = mockStock({ id: 1, materialId: 1, warehouseId: 1, quantity: 100 });
+      const stock2 = mockStock({
+        id: 2,
+        materialId: 1,
+        warehouseId: 2,
+        quantity: 50,
+        warehouse: { id: 2, name: 'Secondary Warehouse', code: 'SEC' },
+      });
+      const material = mockMaterial({
+        id: 1,
+        sku: 'SKU-GROUP',
+        stock: [stock1, stock2],
+      });
+
+      prisma.material.findMany.mockResolvedValue([material]);
+
+      const res = await request(app)
+        .get('/api/materials?grouped=true&page=1&limit=1&sort_by=created_at&sort_order=desc')
+        .set(authHeader());
+
+      expect(res.status).toBe(200);
+      expect(res.body.pagination).toMatchObject({ total: 1, page: 1, limit: 1 });
+      expect(res.body.data).toHaveLength(2);
+      expect(res.body.data.every((r) => r.material_id === 1)).toBe(true);
+      expect(res.body.data.map((r) => r.stock_id).sort((a, b) => a - b)).toEqual([1, 2]);
+    });
   });
 
   // ---------------------------------------------------------------------------
@@ -373,6 +401,89 @@ describe('Material routes', () => {
             warehouseId: expect.anything(),
           }),
         }),
+      );
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // PATCH /api/materials/:id/stock/:stock_id
+  // ---------------------------------------------------------------------------
+  describe('PATCH /api/materials/:id/stock/:stock_id', () => {
+    it('returns 200 and updates stock threshold fields', async () => {
+      const existingStock = mockStock({
+        id: 7,
+        materialId: 1,
+        minimumStock: 10,
+        maximumStock: 200,
+        reorderPoint: 20,
+      });
+      const updatedStock = mockStock({
+        id: 7,
+        materialId: 1,
+        minimumStock: 15,
+        maximumStock: 250,
+        reorderPoint: 30,
+      });
+
+      prisma.stock.findFirst.mockResolvedValue(existingStock);
+      prisma.stock.update.mockResolvedValue(updatedStock);
+
+      const res = await request(app)
+        .patch('/api/materials/1/stock/7')
+        .set(authHeader())
+        .send({ minimum_stock: 15, maximum_stock: 250, reorder_point: 30 });
+
+      expect(res.status).toBe(200);
+      expect(res.body).toHaveProperty('message', 'Stock settings updated.');
+      expect(res.body.stock).toMatchObject({
+        id: 7,
+        minimum_stock: 15,
+        maximum_stock: 250,
+        reorder_point: 30,
+      });
+      expect(prisma.stock.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 7 },
+          data: expect.objectContaining({
+            minimumStock: 15,
+            maximumStock: 250,
+            reorderPoint: 30,
+          }),
+        }),
+      );
+    });
+
+    it('returns 404 when stock does not belong to material', async () => {
+      prisma.stock.findFirst.mockResolvedValue(null);
+
+      const res = await request(app)
+        .patch('/api/materials/1/stock/999')
+        .set(authHeader())
+        .send({ minimum_stock: 15 });
+
+      expect(res.status).toBe(404);
+      expect(res.body).toHaveProperty('error', 'Stock record not found for this material.');
+    });
+
+    it('returns 400 when maximum_stock is below minimum_stock', async () => {
+      const existingStock = mockStock({
+        id: 8,
+        materialId: 1,
+        minimumStock: 10,
+        maximumStock: 200,
+        reorderPoint: 20,
+      });
+      prisma.stock.findFirst.mockResolvedValue(existingStock);
+
+      const res = await request(app)
+        .patch('/api/materials/1/stock/8')
+        .set(authHeader())
+        .send({ minimum_stock: 50, maximum_stock: 40 });
+
+      expect(res.status).toBe(400);
+      expect(res.body).toHaveProperty(
+        'error',
+        'maximum_stock must be greater than or equal to minimum_stock.',
       );
     });
   });
