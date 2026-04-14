@@ -142,7 +142,6 @@ export default function CategoryDetail() {
       </div>
     );
   }
-
   const statusColor = category.is_active
     ? 'text-success-600 dark:text-success-400'
     : 'text-muted-foreground';
