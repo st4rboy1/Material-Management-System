@@ -20,6 +20,7 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogDescription,
   DialogFooter,
 } from '@/components/ui/dialog';
 
@@ -27,36 +28,16 @@ interface Category {
   id: number;
   name: string;
   description?: string;
-  color?: string;
   material_count?: number;
   is_active: boolean;
   created_at?: string;
   updated_at?: string;
   parent_name?: string;
-  logo_url?: string;
 }
 interface CategoryForm {
   name: string;
   description: string;
-  color: string;
-  logo_url: string;
 }
-
-const normalizeLogoUrl = (rawUrl?: string) => {
-  const value = String(rawUrl || '').trim();
-  if (!value) return '';
-
-  if (
-    value.startsWith('http://') ||
-    value.startsWith('https://') ||
-    value.startsWith('data:image/') ||
-    value.startsWith('/')
-  ) {
-    return value;
-  }
-
-  return `https://${value}`;
-};
 
 export default function CategoryList() {
   const [categories, setCategories] = useState<Category[]>([]);
@@ -66,8 +47,6 @@ export default function CategoryList() {
   const [form, setForm] = useState<CategoryForm>({
     name: '',
     description: '',
-    color: '',
-    logo_url: '',
   });
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const [showArchived, setShowArchived] = useState(false);
@@ -76,8 +55,6 @@ export default function CategoryList() {
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   const [bulkDeleteConfirm, setBulkDeleteConfirm] = useState(false);
-  const [brokenLogoIds, setBrokenLogoIds] = useState<Set<number>>(new Set());
-  const [logoPreviewError, setLogoPreviewError] = useState(false);
   const navigate = useNavigate();
   const { hasRole } = useAuth();
   const { enqueueSnackbar } = useSnackbar();
@@ -98,7 +75,6 @@ export default function CategoryList() {
         params: { show_archived: showArchived ? 'true' : undefined },
       });
       setCategories(res.data);
-      setBrokenLogoIds(new Set());
     } catch {
       enqueueSnackbar('Failed to load categories', { variant: 'error' });
     } finally {
@@ -134,21 +110,15 @@ export default function CategoryList() {
         ? {
             name: item.name,
             description: item.description || '',
-            color: item.color || '',
-            logo_url: item.logo_url || '',
           }
-        : { name: '', description: '', color: '', logo_url: '' },
+        : { name: '', description: '' },
     );
-    setLogoPreviewError(false);
     setDialogOpen(true);
   };
 
   const handleSave = async () => {
     if (!(await confirm())) return;
-    const payload = {
-      ...form,
-      logo_url: normalizeLogoUrl(form.logo_url),
-    };
+    const payload = { ...form };
 
     try {
       if (editItem) {
@@ -278,6 +248,7 @@ export default function CategoryList() {
               <th className="w-10 px-3 py-3">
                 <input
                   type="checkbox"
+                  aria-label="Select all categories"
                   className="rounded border-border cursor-pointer"
                   checked={selectedIds.size === filtered.length && filtered.length > 0}
                   onChange={toggleAll}
@@ -313,9 +284,6 @@ export default function CategoryList() {
             {loading && <TableSkeleton columns={6} />}
             {!loading &&
               filtered.map((cat) => {
-                const logoSrc = normalizeLogoUrl(cat.logo_url);
-                const showLogo = Boolean(logoSrc) && !brokenLogoIds.has(cat.id);
-
                 return (
                   <tr
                     key={cat.id}
@@ -327,6 +295,7 @@ export default function CategoryList() {
                     <td className="px-3 py-3">
                       <input
                         type="checkbox"
+                        aria-label={`Select category ${cat.name}`}
                         className="rounded border-border cursor-pointer"
                         checked={selectedIds.has(cat.id)}
                         onChange={() => toggleOne(cat.id)}
@@ -334,37 +303,12 @@ export default function CategoryList() {
                     </td>
                     <td className="px-4 py-3 font-medium">
                       <span className="inline-flex items-center gap-2">
-                        {showLogo && (
-                          <img
-                            src={logoSrc}
-                            alt={`${cat.name} logo`}
-                            width={24}
-                            height={24}
-                            className="h-6 w-6 rounded object-cover"
-                            onError={() =>
-                              setBrokenLogoIds((prev) => {
-                                const next = new Set(prev);
-                                next.add(cat.id);
-                                return next;
-                              })
-                            }
-                          />
-                        )}
-                        {!showLogo && cat.color && (
-                          <span
-                            className="w-2.5 h-2.5 rounded-full shrink-0"
-                            style={{ backgroundColor: cat.color }}
-                            aria-label={`${cat.name} logo fallback`}
-                          />
-                        )}
-                        {!showLogo && !cat.color && (
-                          <span
-                            className="h-6 w-6 rounded bg-surface-alt border border-border inline-flex items-center justify-center text-xs text-muted-foreground font-semibold shrink-0"
-                            aria-label={`${cat.name} logo fallback`}
-                          >
-                            {cat.name.charAt(0).toUpperCase()}
-                          </span>
-                        )}
+                        <span
+                          className="h-6 w-6 rounded bg-surface-alt border border-border inline-flex items-center justify-center text-xs text-muted-foreground font-semibold shrink-0"
+                          aria-label={`${cat.name} category marker`}
+                        >
+                          {cat.name.charAt(0).toUpperCase()}
+                        </span>
                         {cat.name}
                       </span>
                     </td>
@@ -454,6 +398,7 @@ export default function CategoryList() {
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>{editItem ? 'Edit Category' : 'New Category'}</DialogTitle>
+            <DialogDescription className="sr-only">Category create and edit form</DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div>
@@ -465,103 +410,15 @@ export default function CategoryList() {
               />
             </div>
             <div>
-              <Label>Description</Label>
+              <Label htmlFor="category-dialog-description">Description</Label>
               <textarea
+                id="category-dialog-description"
+                aria-label="Category description"
                 rows={3}
                 value={form.description}
                 onChange={(e) => setForm({ ...form, description: e.target.value })}
                 className="mt-1 w-full px-3 py-2 rounded-md border border-border bg-surface focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm resize-none"
               />
-            </div>
-            <div>
-              <Label>Logo URL</Label>
-              <Input
-                type="url"
-                placeholder="https://example.com/logo.png"
-                value={form.logo_url}
-                onChange={(e) => {
-                  setForm({ ...form, logo_url: e.target.value });
-                  setLogoPreviewError(false);
-                }}
-                className="mt-1"
-              />
-              {form.logo_url && (
-                <div className="mt-2 flex items-center gap-2">
-                  {!logoPreviewError ? (
-                    <img
-                      src={normalizeLogoUrl(form.logo_url)}
-                      alt="Logo preview"
-                      width={40}
-                      height={40}
-                      className="h-10 w-10 rounded object-cover"
-                      onError={() => setLogoPreviewError(true)}
-                    />
-                  ) : (
-                    <span className="h-10 w-10 rounded bg-surface-alt border border-border inline-flex items-center justify-center text-sm text-muted-foreground font-semibold">
-                      {(form.name || '?').charAt(0).toUpperCase()}
-                    </span>
-                  )}
-                  <span className="text-xs text-muted-foreground">
-                    {logoPreviewError ? 'Logo preview unavailable' : 'Logo preview'}
-                  </span>
-                </div>
-              )}
-            </div>
-            <div>
-              <Label>Color Badge</Label>
-              <div className="flex flex-wrap gap-2 mt-2">
-                {[
-                  '#ef4444',
-                  '#f97316',
-                  '#eab308',
-                  '#22c55e',
-                  '#14b8a6',
-                  '#3b82f6',
-                  '#6366f1',
-                  '#a855f7',
-                  '#ec4899',
-                  '#64748b',
-                ].map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    onClick={() => setForm({ ...form, color: form.color === c ? '' : c })}
-                    className={cn(
-                      'w-7 h-7 rounded-full border-2 transition-transform hover:scale-110 cursor-pointer',
-                      form.color === c
-                        ? 'border-primary-600 dark:border-primary-400 scale-110'
-                        : 'border-transparent',
-                    )}
-                    style={{ backgroundColor: c }}
-                    title={c}
-                    aria-label={`Select color ${c}`}
-                  />
-                ))}
-                <button
-                  type="button"
-                  onClick={() => setForm({ ...form, color: '' })}
-                  className={cn(
-                    'w-7 h-7 rounded-full border-2 border-dashed border-border flex items-center justify-center text-muted-foreground text-xs hover:border-muted-foreground/60 cursor-pointer',
-                    !form.color && 'border-primary-600 dark:border-primary-400',
-                  )}
-                  title="No color"
-                  aria-label="Select color none"
-                >
-                  ✕
-                </button>
-              </div>
-              {form.color && (
-                <p className="text-xs text-muted-foreground mt-1.5">
-                  Preview:{' '}
-                  <span className="inline-flex items-center gap-1">
-                    <span
-                      className="w-2.5 h-2.5 rounded-full"
-                      style={{ backgroundColor: form.color }}
-                    />
-                    {form.name || 'Category'}
-                  </span>
-                </p>
-              )}
             </div>
           </div>
           <DialogFooter>

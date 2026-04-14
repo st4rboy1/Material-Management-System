@@ -12,7 +12,6 @@ import {
   DialogTitle,
   DialogFooter,
 } from '@/components/ui/dialog';
-import { cn } from '@/lib/utils';
 import api from '../../services/api';
 import { usePasswordConfirm } from '../../hooks/usePasswordConfirm';
 
@@ -32,7 +31,6 @@ interface Category {
   id: number;
   name: string;
   description: string;
-  color: string;
   is_active: boolean;
   created_at: string;
   updated_at: string;
@@ -48,7 +46,6 @@ const normalizeCategoryDetails = (raw: Record<string, unknown>): CategoryDetails
   id: Number(raw.id),
   name: String(raw.name || ''),
   description: String(raw.description || ''),
-  color: String(raw.color || ''),
   is_active: Boolean(raw.is_active ?? raw.isActive),
   created_at: String(raw.created_at ?? raw.createdAt ?? ''),
   updated_at: String(raw.updated_at ?? raw.updatedAt ?? ''),
@@ -76,7 +73,7 @@ export default function CategoryDetail() {
   const [category, setCategory] = useState<CategoryDetails | null>(null);
   const [loading, setLoading] = useState(true);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
-  const [editForm, setEditForm] = useState({ name: '', description: '', color: '' });
+  const [editForm, setEditForm] = useState({ name: '', description: '' });
   const [editLoading, setEditLoading] = useState(false);
 
   useEffect(() => {
@@ -100,7 +97,6 @@ export default function CategoryDetail() {
       setEditForm({
         name: category.name,
         description: category.description || '',
-        color: category.color || '',
       });
       setEditDialogOpen(true);
     }
@@ -147,7 +143,6 @@ export default function CategoryDetail() {
     );
   }
 
-  const colorDot = category.color || '#6B7280';
   const statusColor = category.is_active
     ? 'text-success-600 dark:text-success-400'
     : 'text-muted-foreground';
@@ -169,14 +164,7 @@ export default function CategoryDetail() {
               <ArrowLeft size={16} />
             </Button>
             <div>
-              <h1 className="text-2xl font-bold text-foreground flex items-center gap-3">
-                <div
-                  className="w-4 h-4 rounded-full border border-border"
-                  style={{ backgroundColor: colorDot }}
-                  title={`Color: ${category.color}`}
-                />
-                {category.name}
-              </h1>
+              <h1 className="text-2xl font-bold text-foreground">{category.name}</h1>
               <p className="text-sm text-muted-foreground mt-1">Category details & materials</p>
             </div>
           </div>
@@ -257,9 +245,9 @@ export default function CategoryDetail() {
                     </tr>
                   </thead>
                   <tbody>
-                    {category.materials.map((mat) => (
+                    {category.materials.map((mat, matIdx) => (
                       <tr
-                        key={mat.id}
+                        key={`${mat.id}-${mat.warehouse_name}-${matIdx}`}
                         className="border-b border-border hover:bg-muted/30 dark:hover:bg-muted/10 transition-colors cursor-pointer"
                         onClick={() => navigate(`/materials/${mat.id}`)}
                       >
@@ -299,24 +287,6 @@ export default function CategoryDetail() {
           {/* Category info card */}
           <div className="bg-surface dark:bg-surface/50 border border-border rounded-lg p-5">
             <div className="space-y-4">
-              <div>
-                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">
-                  Category Color
-                </p>
-                <div className="flex items-center gap-3">
-                  <div
-                    className="w-12 h-12 rounded-lg border-2 border-border shadow-sm"
-                    style={{ backgroundColor: colorDot }}
-                  />
-                  <div>
-                    <p className="font-mono text-sm text-foreground">{category.color}</p>
-                    <p className="text-xs text-muted-foreground mt-1">Hex color code</p>
-                  </div>
-                </div>
-              </div>
-
-              <hr className="border-border" />
-
               <div>
                 <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">
                   Status
@@ -389,71 +359,15 @@ export default function CategoryDetail() {
               />
             </div>
             <div>
-              <Label>Description</Label>
+              <Label htmlFor="category-description">Description</Label>
               <textarea
+                id="category-description"
+                aria-label="Category description"
                 rows={3}
                 value={editForm.description}
                 onChange={(e) => setEditForm({ ...editForm, description: e.target.value })}
                 className="mt-1 w-full px-3 py-2 rounded-md border border-border bg-surface focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm resize-none"
               />
-            </div>
-            <div>
-              <Label>Color Badge</Label>
-              <div className="flex flex-wrap gap-2 mt-2">
-                {[
-                  '#ef4444',
-                  '#f97316',
-                  '#eab308',
-                  '#22c55e',
-                  '#14b8a6',
-                  '#3b82f6',
-                  '#6366f1',
-                  '#a855f7',
-                  '#ec4899',
-                  '#64748b',
-                ].map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    onClick={() =>
-                      setEditForm({ ...editForm, color: editForm.color === c ? '' : c })
-                    }
-                    className={cn(
-                      'w-7 h-7 rounded-full border-2 transition-transform hover:scale-110 cursor-pointer',
-                      editForm.color === c
-                        ? 'border-primary-600 dark:border-primary-400 scale-110'
-                        : 'border-transparent',
-                    )}
-                    style={{ backgroundColor: c }}
-                    title={c}
-                    aria-label={`Select color ${c}`}
-                  />
-                ))}
-                <button
-                  type="button"
-                  onClick={() => setEditForm({ ...editForm, color: '' })}
-                  className={cn(
-                    'w-7 h-7 rounded-full border-2 border-dashed border-border flex items-center justify-center text-muted-foreground text-xs hover:border-muted-foreground/60 cursor-pointer',
-                    !editForm.color && 'border-primary-600 dark:border-primary-400',
-                  )}
-                  title="No color"
-                  aria-label="Select color none"
-                >
-                  ✕
-                </button>
-              </div>
-              {editForm.color && (
-                <p className="text-xs text-muted-foreground mt-1.5">
-                  Preview:{' '}
-                  <span className="inline-flex items-center gap-1">
-                    <span
-                      className="w-2.5 h-2.5 rounded-full"
-                      style={{ backgroundColor: editForm.color }}
-                    />
-                    {editForm.name || 'Category'}
-                  </span>
-                </p>
-              )}
             </div>
           </div>
           <DialogFooter>
