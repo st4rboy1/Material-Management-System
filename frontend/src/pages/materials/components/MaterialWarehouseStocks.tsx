@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { Trash2, Plus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -34,6 +34,7 @@ export default function MaterialWarehouseStocks({
   const [showAddModal, setShowAddModal] = useState(false);
   const [selectedWarehouse, setSelectedWarehouse] = useState<string>('');
   const [initialQuantity, setInitialQuantity] = useState<string>('0');
+  const addWarehouseSelectId = `add-warehouse-stock-select-${useId().replace(/:/g, '')}`;
 
   const getWarehouseName = (warehouseId: number) => {
     return warehouses.find((w) => w.id === warehouseId)?.name || `Warehouse #${warehouseId}`;
@@ -45,6 +46,17 @@ export default function MaterialWarehouseStocks({
 
   const isWarehouseAlreadyAdded = (warehouseId: number) => {
     return warehouse_stocks.some((stock) => stock.warehouse_id === warehouseId);
+  };
+
+  const isValidDecimalInput = (value: string) => /^(?:\d+(?:\.\d*)?|\.\d*|)$/.test(value);
+
+  const handleThresholdInputChange = (
+    index: number,
+    field: 'minimum_stock' | 'maximum_stock' | 'reorder_point',
+    value: string,
+  ) => {
+    if (!isValidDecimalInput(value)) return;
+    onWarehouseStockChange(index, field, value);
   };
 
   const handleAddWarehouse = () => {
@@ -137,6 +149,9 @@ export default function MaterialWarehouseStocks({
                         min={0}
                         step="0.001"
                         value={stock.quantity}
+                        aria-label={`Quantity for ${getWarehouseName(stock.warehouse_id)}`}
+                        title={`Quantity for ${getWarehouseName(stock.warehouse_id)}`}
+                        placeholder="0"
                         onChange={(e) =>
                           onWarehouseStockChange(idx, 'quantity', parseFloat(e.target.value) || 0)
                         }
@@ -148,32 +163,23 @@ export default function MaterialWarehouseStocks({
                   </td>
                   <td className="px-4 py-2 text-right">
                     <input
-                      type="number"
-                      min={0}
-                      step="0.001"
-                      value={stock.minimum_stock}
+                      type="text"
+                      inputMode="decimal"
+                      value={stock.minimum_stock ?? ''}
                       onChange={(e) =>
-                        onWarehouseStockChange(
-                          idx,
-                          'minimum_stock',
-                          parseFloat(e.target.value) || 0,
-                        )
+                        handleThresholdInputChange(idx, 'minimum_stock', e.target.value)
                       }
                       className={cn(inputClass, 'text-right')}
+                      placeholder="0"
                     />
                   </td>
                   <td className="px-4 py-2 text-right">
                     <input
-                      type="number"
-                      min={0}
-                      step="0.001"
+                      type="text"
+                      inputMode="decimal"
                       value={stock.maximum_stock ?? ''}
                       onChange={(e) =>
-                        onWarehouseStockChange(
-                          idx,
-                          'maximum_stock',
-                          e.target.value ? parseFloat(e.target.value) : null,
-                        )
+                        handleThresholdInputChange(idx, 'maximum_stock', e.target.value)
                       }
                       className={cn(inputClass, 'text-right')}
                       placeholder="Optional"
@@ -181,16 +187,11 @@ export default function MaterialWarehouseStocks({
                   </td>
                   <td className="px-4 py-2 text-right">
                     <input
-                      type="number"
-                      min={0}
-                      step="0.001"
+                      type="text"
+                      inputMode="decimal"
                       value={stock.reorder_point ?? ''}
                       onChange={(e) =>
-                        onWarehouseStockChange(
-                          idx,
-                          'reorder_point',
-                          e.target.value ? parseFloat(e.target.value) : null,
-                        )
+                        handleThresholdInputChange(idx, 'reorder_point', e.target.value)
                       }
                       className={cn(inputClass, 'text-right')}
                       placeholder="Optional"
@@ -246,11 +247,16 @@ export default function MaterialWarehouseStocks({
 
           <div className="space-y-4 py-4">
             <div>
-              <Label className={labelClass}>Warehouse</Label>
+              <Label htmlFor={addWarehouseSelectId} className={labelClass}>
+                Warehouse
+              </Label>
               <select
+                id={addWarehouseSelectId}
                 value={selectedWarehouse}
                 onChange={(e) => setSelectedWarehouse(e.target.value)}
                 className={selectClass}
+                aria-label="Warehouse"
+                title="Warehouse"
               >
                 <option value="">Select a warehouse...</option>
                 {warehouses

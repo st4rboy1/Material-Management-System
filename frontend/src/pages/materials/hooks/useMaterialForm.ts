@@ -49,6 +49,16 @@ export function getUnitPriceStep(unit: string): { step: string; hint: string } {
 export interface WarehouseStock {
   id?: number;
   warehouse_id: number;
+  quantity: number | string;
+  minimum_stock: number | string;
+  maximum_stock: number | string | null;
+  reorder_point: number | string | null;
+  warehouse_location: string;
+}
+
+interface NormalizedWarehouseStock {
+  id?: number;
+  warehouse_id: number;
   quantity: number;
   minimum_stock: number;
   maximum_stock: number | null;
@@ -87,6 +97,28 @@ interface MaterialFormContext {
   focusStockId?: number | null;
   focusWarehouseId?: number | null;
 }
+
+const toNumberOr = (value: number | string | null | undefined, fallback = 0) => {
+  const parsed = Number.parseFloat(String(value));
+  return Number.isFinite(parsed) ? parsed : fallback;
+};
+
+const toNullableNumber = (value: number | string | null | undefined) => {
+  if (value === '' || value === null || value === undefined) return null;
+  const parsed = Number.parseFloat(String(value));
+  return Number.isFinite(parsed) ? parsed : null;
+};
+
+const normalizeWarehouseStocks = (stocks: WarehouseStock[]): NormalizedWarehouseStock[] =>
+  stocks.map((stock) => ({
+    id: stock.id,
+    warehouse_id: stock.warehouse_id,
+    quantity: toNumberOr(stock.quantity, 0),
+    minimum_stock: toNumberOr(stock.minimum_stock, 0),
+    maximum_stock: toNullableNumber(stock.maximum_stock),
+    reorder_point: toNullableNumber(stock.reorder_point),
+    warehouse_location: stock.warehouse_location,
+  }));
 
 export function useMaterialForm(
   id?: number | null,
@@ -268,8 +300,12 @@ export function useMaterialForm(
     if (!(await confirm())) return;
     setLoading(true);
     try {
-      const data: Record<string, unknown> = { ...form };
-      const warehouseStocks = form.warehouse_stocks;
+      const normalizedWarehouseStocks = normalizeWarehouseStocks(form.warehouse_stocks);
+      const data: Record<string, unknown> = {
+        ...form,
+        warehouse_stocks: normalizedWarehouseStocks,
+      };
+      const warehouseStocks = normalizedWarehouseStocks;
       // For edit mode, exclude warehouse_stocks (stock updates via separate endpoint)
       if (isEdit) delete data.warehouse_stocks;
       Object.keys(data).forEach((k) => {
@@ -279,21 +315,15 @@ export function useMaterialForm(
         await api.put(`/materials/${id}`, data);
 
         const stocksToUpdate = warehouseStocks.filter(
-          (stock): stock is WarehouseStock & { id: number } => {
+          (stock): stock is NormalizedWarehouseStock & { id: number } => {
             if (stock.id == null) return false;
 
             const initial = initialWarehouseStocks.current[stock.id];
             if (!initial) return true;
 
-            const minimum = Number(stock.minimum_stock) || 0;
-            const maximum =
-              stock.maximum_stock === null || stock.maximum_stock === undefined
-                ? null
-                : Number(stock.maximum_stock);
-            const reorder =
-              stock.reorder_point === null || stock.reorder_point === undefined
-                ? null
-                : Number(stock.reorder_point);
+            const minimum = toNumberOr(stock.minimum_stock, 0);
+            const maximum = toNullableNumber(stock.maximum_stock);
+            const reorder = toNullableNumber(stock.reorder_point);
 
             return (
               minimum !== initial.minimum_stock ||
@@ -307,15 +337,9 @@ export function useMaterialForm(
           await Promise.all(
             stocksToUpdate.map((stock) =>
               api.patch(`/materials/${id}/stock/${stock.id}`, {
-                minimum_stock: Number(stock.minimum_stock) || 0,
-                maximum_stock:
-                  stock.maximum_stock === null || stock.maximum_stock === undefined
-                    ? null
-                    : Number(stock.maximum_stock),
-                reorder_point:
-                  stock.reorder_point === null || stock.reorder_point === undefined
-                    ? null
-                    : Number(stock.reorder_point),
+                minimum_stock: toNumberOr(stock.minimum_stock, 0),
+                maximum_stock: toNullableNumber(stock.maximum_stock),
+                reorder_point: toNullableNumber(stock.reorder_point),
               }),
             ),
           );
@@ -323,15 +347,9 @@ export function useMaterialForm(
           const nextSnapshot = { ...initialWarehouseStocks.current };
           stocksToUpdate.forEach((stock) => {
             nextSnapshot[stock.id] = {
-              minimum_stock: Number(stock.minimum_stock) || 0,
-              maximum_stock:
-                stock.maximum_stock === null || stock.maximum_stock === undefined
-                  ? null
-                  : Number(stock.maximum_stock),
-              reorder_point:
-                stock.reorder_point === null || stock.reorder_point === undefined
-                  ? null
-                  : Number(stock.reorder_point),
+              minimum_stock: toNumberOr(stock.minimum_stock, 0),
+              maximum_stock: toNullableNumber(stock.maximum_stock),
+              reorder_point: toNullableNumber(stock.reorder_point),
             };
           });
           initialWarehouseStocks.current = nextSnapshot;

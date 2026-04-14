@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -20,6 +20,10 @@ export default function MaterialStockPricing({
   selectClass,
   labelClass,
 }: MaterialStockPricingProps) {
+  const idPrefix = useId().replace(/:/g, '');
+  const unitSelectId = `material-stock-unit-${idPrefix}`;
+  const purchaseUnitSelectId = `material-purchase-unit-${idPrefix}`;
+
   return (
     <>
       {/* Stock & Pricing */}
@@ -27,8 +31,17 @@ export default function MaterialStockPricing({
         <h3 className="text-base font-semibold mb-3">Stock & Pricing</h3>
         <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
           <div>
-            <Label className={labelClass}>Unit</Label>
-            <select value={form.unit} onChange={handleChange('unit')} className={selectClass}>
+            <Label htmlFor={unitSelectId} className={labelClass}>
+              Unit
+            </Label>
+            <select
+              id={unitSelectId}
+              value={form.unit}
+              onChange={handleChange('unit')}
+              className={selectClass}
+              aria-label="Unit"
+              title="Unit"
+            >
               {UNITS.map((u) => (
                 <option key={u} value={u}>
                   {u}
@@ -56,11 +69,16 @@ export default function MaterialStockPricing({
           </h4>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <Label className={labelClass}>Purchase Unit</Label>
+              <Label htmlFor={purchaseUnitSelectId} className={labelClass}>
+                Purchase Unit
+              </Label>
               <select
+                id={purchaseUnitSelectId}
                 value={form.purchase_unit}
                 onChange={handleChange('purchase_unit')}
                 className={selectClass}
+                aria-label="Purchase unit"
+                title="Purchase unit"
               >
                 <option value="">Same as stock unit ({form.unit})</option>
                 {UNITS.filter((u) => u !== form.unit).map((u) => (
