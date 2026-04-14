@@ -1123,6 +1123,8 @@ export default function FloorPlanPage() {
                 id="company"
                 className="w-full h-9 rounded-lg border border-border bg-background px-3 text-sm"
                 value={selectedCompanyId}
+                aria-label="Company"
+                title="Company"
                 onChange={(event) => {
                   setSelectedCompanyId(event.target.value);
                   setSelectedSeatId(null);
@@ -1145,6 +1147,8 @@ export default function FloorPlanPage() {
                 id="floor-plan"
                 className="w-full h-9 rounded-lg border border-border bg-background px-3 text-sm"
                 value={selectedPlanId}
+                aria-label="Floor plan"
+                title="Floor plan"
                 onChange={(event) => {
                   setSelectedPlanId(event.target.value);
                   setSelectedSeatId(null);
@@ -1229,6 +1233,8 @@ export default function FloorPlanPage() {
                 type="file"
                 accept="image/*"
                 className="hidden"
+                aria-label="Upload floor plan background image"
+                title="Upload floor plan background image"
                 onChange={(event) => {
                   const file = event.target.files?.[0];
                   if (file) applyBackgroundImageFile(file);
@@ -1506,6 +1512,8 @@ export default function FloorPlanPage() {
                         id="zone-department"
                         className="w-full h-9 rounded-lg border border-border bg-background px-3 text-sm"
                         value={selectedZone.department_id ?? ''}
+                        aria-label="Zone department"
+                        title="Zone department"
                         onChange={(event) =>
                           updateSelectedZoneField('department_id', event.target.value)
                         }
@@ -1552,6 +1560,8 @@ export default function FloorPlanPage() {
                               id="seat-assignee"
                               className="w-full h-9 rounded-lg border border-border bg-background px-3 text-sm"
                               value={selectedSeat.employee_id ?? ''}
+                              aria-label="Seat assignee"
+                              title="Seat assignee"
                               onChange={(event) =>
                                 updateSelectedSeatField('employee_id', event.target.value)
                               }

@@ -166,12 +166,6 @@ const validators = {
   createCategory: [
     body('name').trim().isLength({ min: 1, max: 100 }).withMessage('Category name required'),
     body('description').optional().trim(),
-    body('color').optional().trim(),
-    body('logo_url')
-      .optional({ checkFalsy: true })
-      .trim()
-      .isURL()
-      .withMessage('Logo URL must be a valid URL'),
     body('parent_id').optional().isInt(),
   ],
 
@@ -179,12 +173,6 @@ const validators = {
     param('id').isInt().withMessage('Valid category ID required'),
     body('name').optional().trim().isLength({ min: 1, max: 100 }),
     body('description').optional().trim(),
-    body('color').optional().trim(),
-    body('logo_url')
-      .optional({ checkFalsy: true })
-      .trim()
-      .isURL()
-      .withMessage('Logo URL must be a valid URL'),
     body('parent_id').optional().isInt(),
     body('is_active').optional().isBoolean(),
   ],

@@ -23,7 +23,6 @@ const mockCategory = (overrides = {}) => ({
   id: 1,
   name: 'Electronics',
   description: 'Electronic components',
-  color: '#FF0000',
   parentId: null,
   isActive: true,
   createdAt: new Date('2025-01-01'),
@@ -198,7 +197,7 @@ describe('category.controller', () => {
       const created = mockCategory();
       prisma.category.create.mockResolvedValue(created);
 
-      const body = { name: 'Electronics', description: 'Electronic components', color: '#FF0000' };
+      const body = { name: 'Electronics', description: 'Electronic components' };
       const { req, res, next } = mockReqResNext(body);
       await controller.create(req, res, next);
 

@@ -26,8 +26,6 @@ exports.getAll = async (req, res, next) => {
       id: c.id,
       name: c.name,
       description: c.description,
-      color: c.color,
-      logo_url: c.logoUrl || null,
       parent_id: c.parentId,
       is_active: c.isActive,
       created_at: c.createdAt,
@@ -55,8 +53,6 @@ exports.getById = async (req, res, next) => {
       id: c.id,
       name: c.name,
       description: c.description,
-      color: c.color,
-      logo_url: c.logoUrl || null,
       parent_id: c.parentId,
       is_active: c.isActive,
       created_at: c.createdAt,
@@ -109,8 +105,6 @@ exports.getMaterials = async (req, res, next) => {
       id: cat.id,
       name: cat.name,
       description: cat.description,
-      color: cat.color,
-      logo_url: cat.logoUrl || null,
       parent_id: cat.parentId,
       is_active: cat.isActive,
       created_at: cat.createdAt,
@@ -128,13 +122,11 @@ exports.getMaterials = async (req, res, next) => {
 // POST /api/categories
 exports.create = async (req, res, next) => {
   try {
-    const { name, description, color, logo_url, parent_id } = req.body;
+    const { name, description, parent_id } = req.body;
     const category = await prisma.category.create({
       data: {
         name,
         description,
-        color: color || null,
-        logoUrl: logo_url || null,
         parentId: parent_id || undefined,
       },
     });
@@ -149,7 +141,7 @@ exports.create = async (req, res, next) => {
 exports.update = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { name, description, color, logo_url, parent_id, is_active } = req.body;
+    const { name, description, parent_id, is_active } = req.body;
 
     const existing = await prisma.category.findUnique({ where: { id: parseInt(id) } });
     if (!existing) return res.status(404).json({ error: 'Category not found.' });
@@ -157,8 +149,6 @@ exports.update = async (req, res, next) => {
     const data = {};
     if (name !== undefined) data.name = name;
     if (description !== undefined) data.description = description;
-    if (color !== undefined) data.color = color;
-    if (logo_url !== undefined) data.logoUrl = logo_url;
     if (parent_id !== undefined) data.parentId = parent_id;
     if (is_active !== undefined) data.isActive = is_active;
 

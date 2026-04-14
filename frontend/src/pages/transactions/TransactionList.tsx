@@ -234,13 +234,21 @@ export default function TransactionList() {
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 items-end">
             <div>
-              <label className="text-xs font-medium text-muted-foreground block mb-2">Type</label>
+              <label
+                htmlFor="transaction-type-filter"
+                className="text-xs font-medium text-muted-foreground block mb-2"
+              >
+                Type
+              </label>
               <select
+                id="transaction-type-filter"
                 value={typeFilter}
                 onChange={(e) => {
                   setTypeFilter(e.target.value);
                   setPagination((p) => ({ ...p, page: 1 }));
                 }}
+                aria-label="Filter transactions by type"
+                title="Filter transactions by type"
                 className="w-full px-3 py-2 rounded-lg border border-border bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
               >
                 <option value="">All Types</option>
@@ -253,15 +261,21 @@ export default function TransactionList() {
             </div>
             {departments.length > 0 && (
               <div>
-                <label className="text-xs font-medium text-muted-foreground block mb-2">
+                <label
+                  htmlFor="transaction-department-filter"
+                  className="text-xs font-medium text-muted-foreground block mb-2"
+                >
                   Department
                 </label>
                 <select
+                  id="transaction-department-filter"
                   value={departmentFilter}
                   onChange={(e) => {
                     setDepartmentFilter(e.target.value);
                     setPagination((p) => ({ ...p, page: 1 }));
                   }}
+                  aria-label="Filter transactions by department"
+                  title="Filter transactions by department"
                   className="w-full px-3 py-2 rounded-lg border border-border bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
                 >
                   <option value="">All Departments</option>
@@ -276,30 +290,42 @@ export default function TransactionList() {
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 items-end">
             <div>
-              <label className="text-xs font-medium text-muted-foreground block mb-2">
+              <label
+                htmlFor="transaction-date-from"
+                className="text-xs font-medium text-muted-foreground block mb-2"
+              >
                 From Date
               </label>
               <input
+                id="transaction-date-from"
                 type="date"
                 value={dateFrom}
                 onChange={(e) => {
                   setDateFrom(e.target.value);
                   setPagination((p) => ({ ...p, page: 1 }));
                 }}
+                aria-label="Filter transactions from date"
+                title="Filter transactions from date"
                 className="w-full px-3 py-2 rounded-lg border border-border bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
               />
             </div>
             <div>
-              <label className="text-xs font-medium text-muted-foreground block mb-2">
+              <label
+                htmlFor="transaction-date-to"
+                className="text-xs font-medium text-muted-foreground block mb-2"
+              >
                 To Date
               </label>
               <input
+                id="transaction-date-to"
                 type="date"
                 value={dateTo}
                 onChange={(e) => {
                   setDateTo(e.target.value);
                   setPagination((p) => ({ ...p, page: 1 }));
                 }}
+                aria-label="Filter transactions to date"
+                title="Filter transactions to date"
                 className="w-full px-3 py-2 rounded-lg border border-border bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
               />
             </div>
@@ -336,6 +362,8 @@ export default function TransactionList() {
                     className="rounded border-border cursor-pointer"
                     checked={selectedIds.size === transactions.length && transactions.length > 0}
                     onChange={toggleAll}
+                    aria-label="Select all transactions"
+                    title="Select all transactions"
                   />
                 </th>
                 <SortableHeader
@@ -404,6 +432,8 @@ export default function TransactionList() {
                         className="rounded border-border cursor-pointer"
                         checked={selectedIds.has(txn.id)}
                         onChange={() => toggleOne(txn.id)}
+                        aria-label={`Select transaction ${txn.reference_number || txn.id}`}
+                        title={`Select transaction ${txn.reference_number || txn.id}`}
                       />
                     </td>
                     <td className="px-4 py-3">

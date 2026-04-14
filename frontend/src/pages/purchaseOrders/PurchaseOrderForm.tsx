@@ -208,12 +208,12 @@ export default function PurchaseOrderForm({ id, onClose, onSaved }: Props) {
                   </p>
                   <p className="text-success-600 dark:text-success-300">
                     Use POs for <span className="font-medium">formal supplier orders</span> that
-                    require approval and tracked receipting. Record the full order, approve it, then
+                    support tracked receipting. Record the full order, optionally approve it, then
                     receive items at delivery.
                   </p>
                   <p className="text-success-600 dark:text-success-300 mt-1">
-                    <span className="font-medium">Important:</span> Once you receive a PO, don't
-                    create a Purchase Transaction for the same items.
+                    <span className="font-medium">Important:</span> Receive the same physical items
+                    only once to avoid double counting inventory.
                   </p>
                 </div>
               </div>

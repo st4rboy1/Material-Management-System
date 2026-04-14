@@ -151,12 +151,17 @@ export default function TransactionForm({
               </div>
 
               <div className="md:col-span-12">
-                <Label className={labelClass}>Notes</Label>
+                <Label htmlFor="transaction-notes" className={labelClass}>
+                  Notes
+                </Label>
                 <textarea
+                  id="transaction-notes"
                   rows={3}
                   value={form.notes}
                   onChange={handleChange('notes')}
                   className={inputClass + ' resize-none'}
+                  aria-label="Transaction notes"
+                  title="Transaction notes"
                 />
               </div>
             </div>

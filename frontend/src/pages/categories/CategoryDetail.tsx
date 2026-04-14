@@ -12,7 +12,6 @@ import {
   DialogTitle,
   DialogFooter,
 } from '@/components/ui/dialog';
-import { cn } from '@/lib/utils';
 import api from '../../services/api';
 import { usePasswordConfirm } from '../../hooks/usePasswordConfirm';
 
@@ -32,7 +31,6 @@ interface Category {
   id: number;
   name: string;
   description: string;
-  color: string;
   is_active: boolean;
   created_at: string;
   updated_at: string;
@@ -44,31 +42,10 @@ interface CategoryDetails extends Category {
   low_stock_count: number;
 }
 
-const COLOR_CLASS_MAP: Record<string, string> = {
-  '#ef4444': 'bg-red-500',
-  '#f97316': 'bg-orange-500',
-  '#eab308': 'bg-yellow-500',
-  '#22c55e': 'bg-green-500',
-  '#14b8a6': 'bg-teal-500',
-  '#3b82f6': 'bg-blue-500',
-  '#6366f1': 'bg-indigo-500',
-  '#a855f7': 'bg-purple-500',
-  '#ec4899': 'bg-pink-500',
-  '#64748b': 'bg-slate-500',
-};
-
-const colorClassName = (value: string | null | undefined, fallback = 'bg-slate-500') => {
-  const normalized = String(value || '')
-    .trim()
-    .toLowerCase();
-  return COLOR_CLASS_MAP[normalized] || fallback;
-};
-
 const normalizeCategoryDetails = (raw: Record<string, unknown>): CategoryDetails => ({
   id: Number(raw.id),
   name: String(raw.name || ''),
   description: String(raw.description || ''),
-  color: String(raw.color || ''),
   is_active: Boolean(raw.is_active ?? raw.isActive),
   created_at: String(raw.created_at ?? raw.createdAt ?? ''),
   updated_at: String(raw.updated_at ?? raw.updatedAt ?? ''),
@@ -96,7 +73,7 @@ export default function CategoryDetail() {
   const [category, setCategory] = useState<CategoryDetails | null>(null);
   const [loading, setLoading] = useState(true);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
-  const [editForm, setEditForm] = useState({ name: '', description: '', color: '' });
+  const [editForm, setEditForm] = useState({ name: '', description: '' });
   const [editLoading, setEditLoading] = useState(false);
 
   useEffect(() => {
@@ -120,7 +97,6 @@ export default function CategoryDetail() {
       setEditForm({
         name: category.name,
         description: category.description || '',
-        color: category.color || '',
       });
       setEditDialogOpen(true);
     }
@@ -166,9 +142,6 @@ export default function CategoryDetail() {
       </div>
     );
   }
-
-  const colorDot = category.color || '#6B7280';
-  const colorDotClass = colorClassName(colorDot);
   const statusColor = category.is_active
     ? 'text-success-600 dark:text-success-400'
     : 'text-muted-foreground';
@@ -190,13 +163,7 @@ export default function CategoryDetail() {
               <ArrowLeft size={16} />
             </Button>
             <div>
-              <h1 className="text-2xl font-bold text-foreground flex items-center gap-3">
-                <div
-                  className={cn('w-4 h-4 rounded-full border border-border', colorDotClass)}
-                  title={`Color: ${category.color}`}
-                />
-                {category.name}
-              </h1>
+              <h1 className="text-2xl font-bold text-foreground">{category.name}</h1>
               <p className="text-sm text-muted-foreground mt-1">Category details & materials</p>
             </div>
           </div>
@@ -321,26 +288,6 @@ export default function CategoryDetail() {
             <div className="space-y-4">
               <div>
                 <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">
-                  Category Color
-                </p>
-                <div className="flex items-center gap-3">
-                  <div
-                    className={cn(
-                      'w-12 h-12 rounded-lg border-2 border-border shadow-sm',
-                      colorDotClass,
-                    )}
-                  />
-                  <div>
-                    <p className="font-mono text-sm text-foreground">{category.color}</p>
-                    <p className="text-xs text-muted-foreground mt-1">Hex color code</p>
-                  </div>
-                </div>
-              </div>
-
-              <hr className="border-border" />
-
-              <div>
-                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">
                   Status
                 </p>
                 <div
@@ -420,63 +367,6 @@ export default function CategoryDetail() {
                 onChange={(e) => setEditForm({ ...editForm, description: e.target.value })}
                 className="mt-1 w-full px-3 py-2 rounded-md border border-border bg-surface focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm resize-none"
               />
-            </div>
-            <div>
-              <Label>Color Badge</Label>
-              <div className="flex flex-wrap gap-2 mt-2">
-                {[
-                  '#ef4444',
-                  '#f97316',
-                  '#eab308',
-                  '#22c55e',
-                  '#14b8a6',
-                  '#3b82f6',
-                  '#6366f1',
-                  '#a855f7',
-                  '#ec4899',
-                  '#64748b',
-                ].map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    onClick={() =>
-                      setEditForm({ ...editForm, color: editForm.color === c ? '' : c })
-                    }
-                    className={cn(
-                      'w-7 h-7 rounded-full border-2 transition-transform hover:scale-110 cursor-pointer',
-                      colorClassName(c),
-                      editForm.color === c
-                        ? 'border-primary-600 dark:border-primary-400 scale-110'
-                        : 'border-transparent',
-                    )}
-                    title={c}
-                    aria-label={`Select color ${c}`}
-                  />
-                ))}
-                <button
-                  type="button"
-                  onClick={() => setEditForm({ ...editForm, color: '' })}
-                  className={cn(
-                    'w-7 h-7 rounded-full border-2 border-dashed border-border flex items-center justify-center text-muted-foreground text-xs hover:border-muted-foreground/60 cursor-pointer',
-                    !editForm.color && 'border-primary-600 dark:border-primary-400',
-                  )}
-                  title="No color"
-                  aria-label="Select color none"
-                >
-                  ✕
-                </button>
-              </div>
-              {editForm.color && (
-                <p className="text-xs text-muted-foreground mt-1.5">
-                  Preview:{' '}
-                  <span className="inline-flex items-center gap-1">
-                    <span
-                      className={cn('w-2.5 h-2.5 rounded-full', colorClassName(editForm.color))}
-                    />
-                    {editForm.name || 'Category'}
-                  </span>
-                </p>
-              )}
             </div>
           </div>
           <DialogFooter>

@@ -81,7 +81,7 @@ Once running, see [TESTING.md](./TESTING.md) for:
 - **Per-location stock threshold editing**: existing materials now support saving warehouse-level `minimum_stock`, `maximum_stock`, and `reorder_point` updates via dedicated stock endpoint.
 - **Location-scoped detail/edit context**: opening a material from a specific warehouse row now carries stock context so detail metrics and threshold edits can be scoped to that selected storage location.
 - **Purchase Order preview theming**: dark-mode preview styling now stays visually consistent while keeping print/PDF output forced to light mode.
-- **Category logo fallback UX**: broken or invalid category logo URLs now gracefully fall back to color/initial markers instead of showing broken image icons.
+- **Category visual simplification**: category logo/color fields were removed from category CRUD to keep taxonomy management focused on name/description hierarchy.
 
 ---
 
@@ -208,25 +208,24 @@ Stock quantity changes occur through two independent workflows: **Purchase Order
 ### When to Use Purchase Orders (POs)
 
 **Use Purchase Orders for:**
-- ✅ **Formal supplier orders** that require approval workflow (create → approve → receive)
+- ✅ **Formal supplier orders** with optional approval workflow (create → approve/reject → receive)
 - ✅ **Tracked receipting** with per-item received quantities and delivery confirmation
 - ✅ **Budget/approval records** when orders need manager sign-off before procurement
 - ✅ **Expected delivery dates** and order history tracking
 
-**Flow:** Create PO → Supplier approves/rejects → Receive items (quantity per line item) → Auto-updates stock  
+**Flow:** Create PO → (Optional) Approve/Reject → Receive items (quantity per line item) → Auto-updates stock  
 **Best for:** Regular, recurring supplier orders with formal governance
 
 ### When to Use Transactions (Inventory Transactions)
 
 **Use Transactions for:**
-- ✅ **Ad-hoc/emergency purchases** that don't require formal PO approval
 - ✅ **Internal transfers** between warehouses
 - ✅ **Stock issues** to departments (tracked for allocation traceability)
-- ✅ **Returns** from suppliers or customers
-- ✅ **Non-supplier receipts** (donated stock, recovered items, manufacturing output)
+- ✅ **Stock returns** from departments back to warehouse inventory
+- ✅ **Corrective stock movements** using issue/return/transfer flows
 
-**Flow:** Select type (purchase/issue/transfer/return) → Material → Quantity → Confirm  
-**Best for:** Quick, flexible inventory updates without approval overhead
+**Flow:** Select type (issue/return/transfer) → Material → Quantity → Confirm  
+**Best for:** Daily operational stock movements outside procurement receipts
 
 ### Purchase Unit Conversion
 
@@ -246,16 +245,15 @@ Materials can be configured with a **purchase unit** and **conversion factor** t
 
 ### Critical Rule: Avoid Double-Counting
 
-⚠️ **Never record the same physical items in both a PO and a Transaction.**
+⚠️ **Never record the same supplier delivery more than once.**
 
 **Examples of incorrect double-entry:**
-- ❌ Create PO for 100 units → Receive PO (+100 units) → Create purchase transaction for same 100 units (+100 units) = 200 recorded, 100 actual
-- ❌ Mark PO as received (+50 units) → Adjust inventory with transaction purchase (+50 units) = double counting
+- ❌ Create PO for 100 units → Receive PO (+100 units) → Apply another stock-in adjustment for the same delivery (+100 units) = 200 recorded, 100 actual
+- ❌ Mark PO as received (+50 units) → Import/apply an additional stock correction for that same 50 units without reversal = double counting
 
 **System Safeguards:**
-- When creating a **purchase transaction**, the system checks for **any open/pending PO** for the same material (pending, approved, or partial_received)
-- If found, you'll see a warning: "Purchase order #XXX is planned for this material. Complete or cancel that PO first to avoid double-counting."
-- This prevents accidental double-entry of the same stock items across both systems
+- Supplier receipts should be finalized through the PO receive flow once for each physical delivery
+- At API level, purchase-type transaction attempts are blocked when open POs exist for the same material to reduce duplicate-entry risk
 - **Stock increases only when PO is marked as Received**, not when approved
 
 ### Decision Tree
@@ -265,8 +263,8 @@ Do you need formal approval before buying?
 ├─ YES → Use Purchase Order
 │  └─ Follow PO workflow: Create → Approve → Receive
 │
-└─ NO → Use Transaction (Purchase or Return type)
-   └─ Quick stock entry for emergency/non-supplier receipts or returns
+└─ NO → Use Transaction (Issue, Return, or Transfer)
+    └─ Daily internal stock movement between warehouses/departments
 ```
 
 ---
