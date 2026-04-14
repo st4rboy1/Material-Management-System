@@ -224,6 +224,7 @@ export default function PurchaseOrderForm({ id, onClose, onSaved }: Props) {
                     <div>
                       <Label className="text-xs">Supplier *</Label>
                       <select
+                        aria-label="Supplier"
                         required
                         value={form.supplier_id}
                         onChange={(e) => setForm({ ...form, supplier_id: e.target.value })}
@@ -240,6 +241,7 @@ export default function PurchaseOrderForm({ id, onClose, onSaved }: Props) {
                     <div>
                       <Label className="text-xs">Warehouse *</Label>
                       <select
+                        aria-label="Warehouse"
                         required
                         value={form.warehouse_id}
                         onChange={(e) => {
@@ -304,6 +306,7 @@ export default function PurchaseOrderForm({ id, onClose, onSaved }: Props) {
                               <tr key={idx} className="border-b border-border/50">
                                 <td className="px-3 py-2">
                                   <select
+                                    aria-label={`Category for item ${idx + 1}`}
                                     value={item.category_id}
                                     onChange={(e) => updateItem(idx, 'category_id', e.target.value)}
                                     className={selectClass}
@@ -318,6 +321,7 @@ export default function PurchaseOrderForm({ id, onClose, onSaved }: Props) {
                                 </td>
                                 <td className="px-3 py-2">
                                   <select
+                                    aria-label={`Material for item ${idx + 1}`}
                                     value={item.material_id}
                                     onChange={(e) => updateItem(idx, 'material_id', e.target.value)}
                                     className={selectClass}
@@ -330,6 +334,11 @@ export default function PurchaseOrderForm({ id, onClose, onSaved }: Props) {
                                             m.category_id === parseInt(item.category_id)) &&
                                           (!form.warehouse_id ||
                                             m.warehouse_id === parseInt(form.warehouse_id)),
+                                      )
+                                      .filter(
+                                        (m, optionIdx, list) =>
+                                          list.findIndex((candidate) => candidate.id === m.id) ===
+                                          optionIdx,
                                       )
                                       .map((m) => (
                                         <option key={`${idx}-${m.id}`} value={m.id}>
@@ -418,6 +427,7 @@ export default function PurchaseOrderForm({ id, onClose, onSaved }: Props) {
                 <div>
                   <Label className="text-xs">Notes</Label>
                   <textarea
+                    aria-label="Notes"
                     rows={2}
                     value={form.notes}
                     onChange={(e) => setForm({ ...form, notes: e.target.value })}
