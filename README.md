@@ -79,6 +79,7 @@ Once running, see [TESTING.md](./TESTING.md) for:
 - **Materials table key stability**: detailed view rows now use stable unique keys to prevent duplicate-key React warnings.
 - **Purchase Order preview theming**: dark-mode preview styling now stays visually consistent while keeping print/PDF output forced to light mode.
 - **Category logo fallback UX**: broken or invalid category logo URLs now gracefully fall back to color/initial markers instead of showing broken image icons.
+- **TypeScript 6 CI compatibility**: frontend lint tooling now uses a TypeScript-6-compatible `typescript-eslint` release, and browser timeout refs use `ReturnType<typeof setTimeout>` to avoid `NodeJS` namespace type errors.
 
 ---
 

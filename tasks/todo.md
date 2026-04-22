@@ -89,3 +89,36 @@
 ## Review (Docker Runtime Dependency Drift Fix)
 
 - Completed. Frontend dev container now self-heals dependency drift and reliably resolves floor-plan canvas imports after dependency changes.
+
+---
+
+## Task Plan (TypeScript 6 CI Merge Fix)
+
+- [x] Inspect failing CI jobs and identify root cause
+- [x] Upgrade frontend TypeScript lint tooling for TypeScript 6 compatibility
+- [x] Fix frontend TypeScript 6 compile error in audit log page
+- [x] Re-run CI-equivalent checks locally
+- [x] Prepare branch for merge by committing lockfile and code updates
+
+## Progress (TypeScript 6 CI Merge Fix)
+
+- Confirmed CI failures were caused by `npm ci` peer-resolution conflicts between `typescript@6.x` and `typescript-eslint@8.57.1`.
+- Upgraded frontend dev dependency `typescript-eslint` to `^8.59.0` (supports TypeScript `<6.1.0`).
+- Updated `frontend/src/pages/AuditLog.tsx` debounce ref typing to browser-safe `ReturnType<typeof setTimeout>` for TypeScript 6.
+- Verified all CI-equivalent pipeline commands pass locally.
+
+## Verification (TypeScript 6 CI Merge Fix)
+
+- PASS: `npm ci`
+- PASS: `npx prettier --check "backend/**/*.js" "frontend/**/*.{ts,tsx}" "*.{json,yml,yaml}"`
+- PASS: `cd backend && npm run lint`
+- PASS: `cd frontend && npm run lint`
+- PASS: `cd frontend && npx tsc --noEmit`
+- PASS: `cd backend && DATABASE_URL=postgresql://ci:ci@localhost:5432/ci npx prisma validate`
+- PASS: `cd backend && npm test`
+- PASS: `cd frontend && npm test`
+- PASS: `cd frontend && npm run build`
+
+## Review (TypeScript 6 CI Merge Fix)
+
+- Completed. This branch now installs cleanly with `npm ci` and passes lint, typecheck, backend tests, frontend tests, and build locally.

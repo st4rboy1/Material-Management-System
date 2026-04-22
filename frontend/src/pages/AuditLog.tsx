@@ -58,7 +58,7 @@ export default function AuditLog() {
   const [total, setTotal] = useState(0);
   const [filters, setFilters] = useState<Filters>({ action: '', entity_type: '', search: '' });
   const [viewLog, setViewLog] = useState<AuditLogEntry | null>(null);
-  const debounceTimer = React.useRef<NodeJS.Timeout | null>(null);
+  const debounceTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const loadLogs = useCallback(async () => {
     setLoading(true);
