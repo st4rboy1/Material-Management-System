@@ -171,6 +171,42 @@ router.put(
 
 /**
  * @swagger
+ * /api/materials/{id}/stock/{stock_id}:
+ *   patch:
+ *     tags: [Materials]
+ *     summary: Update warehouse stock settings (minimum/maximum/reorder/location) for a material (Admin/Manager)
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *       - in: path
+ *         name: stock_id
+ *         required: true
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               minimum_stock: { type: number }
+ *               maximum_stock: { type: number, nullable: true }
+ *               reorder_point: { type: number, nullable: true }
+ *               warehouse_location: { type: string, nullable: true }
+ *     responses:
+ *       200: { description: Stock settings updated }
+ */
+router.patch(
+  '/:id/stock/:stock_id',
+  auth,
+  roleCheck('admin', 'manager'),
+  validators.updateMaterialStock,
+  validate,
+  materialController.updateStock,
+);
+
+/**
+ * @swagger
  * /api/materials/{id}:
  *   patch:
  *     tags: [Materials]

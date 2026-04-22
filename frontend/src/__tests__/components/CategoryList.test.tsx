@@ -51,8 +51,6 @@ const mockCategories = [
     id: 1,
     name: 'Electronics',
     description: 'Electronic components',
-    color: '#3b82f6',
-    logo_url: 'invalid-logo.test/logo.png',
     material_count: 15,
     is_active: true,
   },
@@ -60,7 +58,6 @@ const mockCategories = [
     id: 2,
     name: 'Plumbing',
     description: 'Pipes and fittings',
-    color: '#22c55e',
     material_count: 8,
     is_active: true,
   },
@@ -68,7 +65,6 @@ const mockCategories = [
     id: 3,
     name: 'Safety',
     description: 'Safety equipment',
-    color: '#ef4444',
     material_count: 0,
     is_active: false,
   },
@@ -176,15 +172,12 @@ describe('CategoryList', () => {
     expect(screen.getByText('Pipes and fittings')).toBeInTheDocument();
   });
 
-  it('shows fallback marker when category logo fails to load', async () => {
+  it('shows a generated category marker beside the name', async () => {
     await renderCategoryList();
     await waitFor(() => {
       expect(screen.getByText('Electronics')).toBeInTheDocument();
     });
 
-    const logo = screen.getByAltText('Electronics logo');
-    fireEvent.error(logo);
-
-    expect(screen.getByLabelText('Electronics logo fallback')).toBeInTheDocument();
+    expect(screen.getByLabelText('Electronics category marker')).toBeInTheDocument();
   });
 });

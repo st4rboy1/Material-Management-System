@@ -76,6 +76,7 @@ export default function TransactionMaterialSelect({
           <div className="md:col-span-4">
             <Label className={labelClass}>From Warehouse *</Label>
             <select
+              aria-label="From warehouse"
               required
               value={form.from_warehouse_id}
               onChange={handleChange('from_warehouse_id')}
@@ -108,6 +109,7 @@ export default function TransactionMaterialSelect({
           <div className="md:col-span-6">
             <Label className={labelClass}>Material *</Label>
             <select
+              aria-label="Transfer material"
               required
               disabled={!form.from_warehouse_id}
               value={form.material_id}
@@ -139,6 +141,7 @@ export default function TransactionMaterialSelect({
           <div className="md:col-span-6">
             <Label className={labelClass}>To Warehouse *</Label>
             <select
+              aria-label="To warehouse"
               required
               disabled={!form.material_id}
               value={form.to_warehouse_id}
@@ -172,6 +175,7 @@ export default function TransactionMaterialSelect({
         <div className="md:col-span-6">
           <Label className={labelClass}>Warehouse (to issue from) *</Label>
           <select
+            aria-label="Issue warehouse"
             required
             value={form.from_warehouse_id}
             onChange={handleChange('from_warehouse_id')}
@@ -193,6 +197,7 @@ export default function TransactionMaterialSelect({
           <div className="md:col-span-6">
             <Label className={labelClass}>Material *</Label>
             <select
+              aria-label="Material"
               required
               disabled={form.type === 'issue' && !form.from_warehouse_id}
               value={form.material_id}
@@ -313,6 +318,7 @@ export default function TransactionMaterialSelect({
             <>
               <Label className={labelClass}>Company *</Label>
               <select
+                aria-label="Company"
                 required
                 value={form.company_id}
                 onChange={handleChange('company_id')}
@@ -329,9 +335,12 @@ export default function TransactionMaterialSelect({
               <div className="h-3" />
               <Label className={labelClass}>
                 Department *{' '}
-                <span className="text-muted-foreground font-normal">(required for issues)</span>
+                <span className="text-muted-foreground font-normal">
+                  (required for issue or return)
+                </span>
               </Label>
               <select
+                aria-label="Issue department"
                 required
                 disabled={!form.company_id}
                 value={form.department_id}
@@ -357,6 +366,7 @@ export default function TransactionMaterialSelect({
                   <div className="h-3" />
                   <Label className={labelClass}>Employee (optional)</Label>
                   <select
+                    aria-label="Employee"
                     value={form.employee_id || ''}
                     onChange={handleChange('employee_id')}
                     className={inputClass}
@@ -447,6 +457,7 @@ export default function TransactionMaterialSelect({
               </div>
             ) : (
               <select
+                aria-label="Return department"
                 required
                 value={form.department_id}
                 onChange={handleChange('department_id')}
@@ -477,6 +488,7 @@ export default function TransactionMaterialSelect({
               </span>
             </Label>
             <select
+              aria-label="Return warehouse"
               required
               value={form.to_warehouse_id}
               onChange={handleChange('to_warehouse_id')}

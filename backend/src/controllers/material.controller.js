@@ -61,6 +61,7 @@ exports.getAll = async (req, res, next) => {
       supplier_id,
       low_stock,
       show_archived,
+      grouped,
       sort_by = 'created_at',
       sort_order = 'desc',
     } = req.query;
@@ -109,6 +110,7 @@ exports.getAll = async (req, res, next) => {
         receivingWarehouse: true,
         stock: {
           include: { warehouse: true },
+          orderBy: [{ warehouseId: 'asc' }, { id: 'asc' }],
         },
       },
       orderBy: {
@@ -116,39 +118,67 @@ exports.getAll = async (req, res, next) => {
       },
     });
 
+    const mapMaterialRows = (material) => {
+      const materialData = formatMaterialResponse(material);
+
+      if (material.stock.length === 0) {
+        return [
+          {
+            ...materialData,
+            id: material.id,
+            material_id: material.id,
+            stock_id: null,
+            warehouse_id: null,
+            warehouse_name: null,
+            quantity: null,
+            minimum_stock: null,
+            maximum_stock: null,
+            reorder_point: null,
+            warehouse_location: null,
+            is_low_stock: false,
+          },
+        ];
+      }
+
+      return material.stock.map((stock) => {
+        const stockData = formatStockResponse(stock);
+        return {
+          ...materialData,
+          ...stockData,
+          stock_id: stock.id,
+          id: material.id,
+          material_id: material.id,
+        };
+      });
+    };
+
+    const groupedMode = grouped === 'true';
+
+    // Grouped mode must paginate by material, not by flattened stock rows,
+    // so one material never appears split across pages.
+    if (groupedMode && sort_by !== 'quantity') {
+      let materialRows = allMaterials;
+
+      if (low_stock === 'true') {
+        materialRows = allMaterials.filter(
+          (material) =>
+            Array.isArray(material.stock) &&
+            material.stock.some((stock) => Number(stock.quantity) <= Number(stock.minimumStock)),
+        );
+      }
+
+      const total = materialRows.length;
+      const pagedMaterials = materialRows.slice(skip, skip + limitNum);
+      const pagedRows = pagedMaterials.flatMap(mapMaterialRows);
+
+      return res.json(formatPaginationResponse(pagedRows, total, pageNum, limitNum));
+    }
+
     // Build rows: if material has no stocks, create one row with null warehouse fields
     // If material has stocks, create one row per stock
     let allRows = [];
     for (const material of allMaterials) {
-      if (material.stock.length === 0) {
-        // No stocks: create one row with null warehouse fields
-        const materialData = formatMaterialResponse(material);
-        allRows.push({
-          ...materialData,
-          id: material.id,
-          material_id: material.id,
-          warehouse_id: null,
-          warehouse_name: null,
-          quantity: null,
-          minimum_stock: null,
-          maximum_stock: null,
-          reorder_point: null,
-          warehouse_location: null,
-          is_low_stock: false,
-        });
-      } else {
-        // Has stocks: create one row per stock
-        for (const stock of material.stock) {
-          const materialData = formatMaterialResponse(material);
-          const stockData = formatStockResponse(stock);
-          allRows.push({
-            ...materialData,
-            ...stockData,
-            id: material.id, // Preserve material ID, not stock ID
-            material_id: material.id, // Ensure explicit material_id
-          });
-        }
-      }
+      allRows.push(...mapMaterialRows(material));
     }
 
     // Filter low stock in JS if needed
@@ -405,6 +435,111 @@ exports.update = async (req, res, next) => {
 
     const materialData = formatMaterialResponse(updated);
     res.json({ message: 'Material updated.', material: materialData });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// PATCH /api/materials/:id/stock/:stock_id
+// Updates stock settings for a specific material + warehouse stock record
+exports.updateStock = async (req, res, next) => {
+  try {
+    const materialId = parseInt(req.params.id, 10);
+    const stockId = parseInt(req.params.stock_id, 10);
+
+    if (isNaN(materialId) || isNaN(stockId)) {
+      return res.status(400).json({ error: 'Invalid material or stock ID.' });
+    }
+
+    const existingStock = await prisma.stock.findFirst({
+      where: {
+        id: stockId,
+        materialId,
+      },
+      include: { warehouse: true },
+    });
+
+    if (!existingStock) {
+      return res.status(404).json({ error: 'Stock record not found for this material.' });
+    }
+
+    const data = {};
+    if (req.body.minimum_stock !== undefined) {
+      data.minimumStock = parseFloat(req.body.minimum_stock);
+    }
+    if (req.body.maximum_stock !== undefined) {
+      data.maximumStock =
+        req.body.maximum_stock === null || req.body.maximum_stock === ''
+          ? null
+          : parseFloat(req.body.maximum_stock);
+    }
+    if (req.body.reorder_point !== undefined) {
+      data.reorderPoint =
+        req.body.reorder_point === null || req.body.reorder_point === ''
+          ? null
+          : parseFloat(req.body.reorder_point);
+    }
+    if (req.body.warehouse_location !== undefined) {
+      data.warehouseLocation = req.body.warehouse_location;
+    }
+
+    const nextMinimum =
+      data.minimumStock !== undefined ? data.minimumStock : Number(existingStock.minimumStock);
+    const nextMaximum =
+      data.maximumStock !== undefined
+        ? data.maximumStock
+        : existingStock.maximumStock !== null && existingStock.maximumStock !== undefined
+          ? Number(existingStock.maximumStock)
+          : null;
+    const nextReorder =
+      data.reorderPoint !== undefined
+        ? data.reorderPoint
+        : existingStock.reorderPoint !== null && existingStock.reorderPoint !== undefined
+          ? Number(existingStock.reorderPoint)
+          : null;
+
+    if (nextMaximum !== null && nextMaximum !== undefined && nextMaximum < nextMinimum) {
+      return res.status(400).json({
+        error: 'maximum_stock must be greater than or equal to minimum_stock.',
+      });
+    }
+    if (nextReorder !== null && nextReorder !== undefined && nextReorder < nextMinimum) {
+      return res.status(400).json({
+        error: 'reorder_point must be greater than or equal to minimum_stock.',
+      });
+    }
+    if (
+      nextMaximum !== null &&
+      nextMaximum !== undefined &&
+      nextReorder !== null &&
+      nextReorder !== undefined &&
+      nextReorder > nextMaximum
+    ) {
+      return res.status(400).json({
+        error: 'reorder_point must be less than or equal to maximum_stock.',
+      });
+    }
+
+    const updatedStock = await prisma.stock.update({
+      where: { id: stockId },
+      data,
+      include: { warehouse: true },
+    });
+
+    await auditLog(
+      req.user.id,
+      'UPDATE',
+      'stock',
+      stockId,
+      formatStockResponse(existingStock),
+      formatStockResponse(updatedStock),
+      req,
+    );
+
+    res.json({
+      message: 'Stock settings updated.',
+      stock: formatStockResponse(updatedStock),
+    });
   } catch (err) {
     next(err);
   }

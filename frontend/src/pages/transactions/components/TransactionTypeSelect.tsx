@@ -19,15 +19,22 @@ export default function TransactionTypeSelect({
   labelClass,
   disabled = false,
 }: TransactionTypeSelectProps) {
+  const typeSelectId = React.useId();
+
   return (
     <div className="md:col-span-4">
-      <Label className={labelClass}>Type *</Label>
+      <Label htmlFor={typeSelectId} className={labelClass}>
+        Type *
+      </Label>
       <select
+        id={typeSelectId}
         required
         value={form.type}
         onChange={handleChange('type')}
         className={inputClass}
         disabled={disabled}
+        aria-label="Transaction type"
+        title="Transaction type"
       >
         <option value="">Select type...</option>
         <option value="issue">Issue (Stock Out)</option>
