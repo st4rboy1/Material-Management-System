@@ -3,6 +3,11 @@
   "version": "1.0.0",
   "description": "Full-stack Material Management System with React, Node.js, and PostgreSQL",
   "private": true,
+  "overrides": {
+    "basic-ftp": "^5.3.0",
+    "dompurify": "^3.4.1",
+    "follow-redirects": "^1.16.0"
+  },
   "workspaces": [
     "backend",
     "frontend"

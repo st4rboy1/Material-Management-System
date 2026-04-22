@@ -5,7 +5,9 @@
   "type": "module",
   "overrides": {
     "flatted": "^3.3.3",
-    "picomatch": ">=4.0.4"
+    "picomatch": ">=4.0.4",
+    "dompurify": "^3.4.1",
+    "follow-redirects": "^1.16.0"
   },
   "dependencies": {
     "@radix-ui/react-avatar": "^1.1.11",
