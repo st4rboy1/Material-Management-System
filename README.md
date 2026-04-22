@@ -753,4 +753,8 @@ Configured to scan three package ecosystems weekly:
 
 Minor and patch updates are grouped into a single PR per ecosystem to reduce noise.
 
+### Dependency override policy
+
+For urgent transitive CVE remediation, this repository may pin patched transitive versions with npm `overrides` at the workspace root (and optionally per workspace when needed). This keeps security fixes deterministic in CI (`npm ci`) while avoiding unrelated major-version migrations in the same PR.
+
 ---
