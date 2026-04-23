@@ -55,7 +55,6 @@ const ENTITY_LABELS: Record<string, string> = {
 
 const IMAGE_DATA_PATTERN = /data:image\/[\w.+-]+;base64,[A-Za-z0-9+/=]+/g;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const ARROW_PATTERN = /\s*(?:\u2192|->)\s*/;
 
 function toStartCase(value: string): string {
   return value
