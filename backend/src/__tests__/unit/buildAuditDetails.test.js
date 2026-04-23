@@ -100,12 +100,12 @@ describe('buildAuditDetails', () => {
       expect(result).toBe('No fields changed');
     });
 
-    it('truncates to 3 changes and shows (+N more)', () => {
+    it('shows all changes when more than 3 fields are updated', () => {
       const oldValues = { a: 1, b: 2, c: 3, d: 4 };
       const newValues = { a: 10, b: 20, c: 30, d: 40 };
       const result = buildAuditDetails('UPDATE', 'MATERIAL', oldValues, newValues);
-      expect(result).toContain('(+1 more)');
-      expect(result.split(' | ')).toHaveLength(3);
+      expect(result).not.toContain('more');
+      expect(result.split(' | ')).toHaveLength(4);
     });
 
     it('shows all changes when 3 or fewer', () => {

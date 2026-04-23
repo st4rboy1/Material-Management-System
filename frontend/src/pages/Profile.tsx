@@ -84,6 +84,7 @@ export default function Profile() {
   const [activeTab, setActiveTab] = useState<Tab>('profile');
   const [loading, setLoading] = useState(false);
   const [isEditingProfile, setIsEditingProfile] = useState(false);
+  const [avatarMarkedForRemoval, setAvatarMarkedForRemoval] = useState(false);
   const [profileForm, setProfileForm] = useState({
     first_name: user?.first_name || '',
     last_name: user?.last_name || '',
@@ -97,6 +98,7 @@ export default function Profile() {
 
   // Avatar — read from user object (stored on backend), or use localStorage as fallback for old data
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const avatarBeforeEditRef = useRef<string>('');
   const [avatarUrl, setAvatarUrl] = useState<string>(
     () =>
       user?.avatar_url || (user?.id ? localStorage.getItem(`user_${user.id}_avatar`) || '' : ''),
@@ -146,8 +148,13 @@ export default function Profile() {
         first_name: profileForm.first_name,
         last_name: profileForm.last_name,
         email: profileForm.email,
+        avatar_url: avatarMarkedForRemoval ? null : undefined,
       });
+      if (avatarMarkedForRemoval && user?.id) {
+        localStorage.removeItem(`user_${user.id}_avatar`);
+      }
       enqueueSnackbar('Profile updated successfully', { variant: 'success' });
+      setAvatarMarkedForRemoval(false);
       setIsEditingProfile(false);
     } catch (err: unknown) {
       const e = err as any;
@@ -242,8 +249,19 @@ export default function Profile() {
                 <div className="flex items-center gap-5 mb-8 pb-6 border-b border-border">
                   <div className="relative">
                     <Avatar
-                      className="h-20 w-20 cursor-pointer hover:opacity-80 transition-opacity"
-                      onClick={() => fileInputRef.current?.click()}
+                      className={`h-20 w-20 transition-opacity ${
+                        isEditingProfile
+                          ? 'cursor-pointer hover:opacity-80'
+                          : 'cursor-not-allowed opacity-60'
+                      }`}
+                      style={{
+                        pointerEvents: isEditingProfile ? 'auto' : 'none',
+                      }}
+                      onClick={() => {
+                        if (isEditingProfile) {
+                          fileInputRef.current?.click();
+                        }
+                      }}
                     >
                       {avatarUrl && <AvatarImage src={avatarUrl} alt="avatar" />}
                       <AvatarFallback className="text-2xl font-semibold">{initials}</AvatarFallback>
@@ -252,15 +270,28 @@ export default function Profile() {
                       ref={fileInputRef}
                       type="file"
                       accept="image/*"
+                      aria-label="Upload profile photo"
+                      title="Upload profile photo"
                       className="hidden"
                       onChange={handleAvatarChange}
                     />
                     <Button
                       type="button"
                       size="icon-sm"
-                      onClick={() => fileInputRef.current?.click()}
-                      className="absolute -bottom-1 -right-1 rounded-full border-2 border-background shadow-md"
-                      title="Click to upload profile photo"
+                      onClick={() => {
+                        if (isEditingProfile) {
+                          fileInputRef.current?.click();
+                        }
+                      }}
+                      disabled={!isEditingProfile}
+                      className={`absolute -bottom-1 -right-1 rounded-full border-2 border-background shadow-md ${
+                        !isEditingProfile ? 'pointer-events-none' : ''
+                      }`}
+                      title={
+                        isEditingProfile
+                          ? 'Click to upload profile photo'
+                          : 'Click Edit Profile first to change your photo'
+                      }
                     >
                       <Camera className="size-3.5" />
                     </Button>
@@ -271,22 +302,20 @@ export default function Profile() {
                     </p>
                     <Badge variant={roleBadgeVariant}>{user?.role}</Badge>
                     <p className="text-xs text-muted-foreground mt-1">Member since {memberSince}</p>
-                    {avatarUrl && (
+                    {isEditingProfile && avatarUrl && (
                       <Button
                         type="button"
                         variant="outline"
                         size="sm"
-                        onClick={async () => {
-                          try {
-                            await api.put(`/users/${user?.id}`, { avatar_url: null });
-                            if (user?.id) localStorage.removeItem(`user_${user.id}_avatar`);
-                            setAvatarUrl('');
-                            enqueueSnackbar('Profile photo removed', { variant: 'success' });
-                          } catch (err: unknown) {
-                            const e = err as any;
-                            const msg = e.response?.data?.error || 'Failed to remove photo';
-                            enqueueSnackbar(msg, { variant: 'error' });
+                        onClick={() => {
+                          if (!avatarMarkedForRemoval) {
+                            avatarBeforeEditRef.current = avatarUrl;
                           }
+                          setAvatarMarkedForRemoval(true);
+                          setAvatarUrl('');
+                          enqueueSnackbar('Profile photo will be removed when you save changes', {
+                            variant: 'info',
+                          });
                         }}
                         className="mt-2 text-error-600 border-error-300 dark:border-error-500/50 dark:text-error-400 hover:bg-error-50 dark:hover:bg-error-500/10"
                       >
@@ -350,6 +379,8 @@ export default function Profile() {
                       variant="outline"
                       onClick={() => {
                         setIsEditingProfile(false);
+                        setAvatarMarkedForRemoval(false);
+                        setAvatarUrl(avatarBeforeEditRef.current);
                         setProfileForm({
                           first_name: user?.first_name || '',
                           last_name: user?.last_name || '',

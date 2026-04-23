@@ -83,6 +83,9 @@ Once running, see [TESTING.md](./TESTING.md) for:
 - **Location-scoped detail/edit context**: opening a material from a specific warehouse row now carries stock context so detail metrics and threshold edits can be scoped to that selected storage location.
 - **Purchase Order preview theming**: dark-mode preview styling now stays visually consistent while keeping print/PDF output forced to light mode.
 - **Category visual simplification**: category logo/color fields were removed from category CRUD to keep taxonomy management focused on name/description hierarchy.
+- **Profile edit safeguards**: avatar upload/remove actions are now gated by Edit mode so photo changes don't apply outside explicit profile editing flow.
+- **Notification activity readability**: activity entries now display human-readable entity labels and normalized change details (no raw UUID/base64 noise).
+- **Audit-log detail clarity**: audit update details now keep full field-by-field change lists (no `(+N more)` truncation) for better traceability during reviews.
 
 ---
 

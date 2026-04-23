@@ -64,6 +64,17 @@ interface EmployeeForm {
   notes: string;
 }
 
+interface ApiValidationItem {
+  msg?: string;
+  message?: string;
+}
+
+interface ApiErrorPayload {
+  error?: string;
+  details?: ApiValidationItem[];
+  errors?: ApiValidationItem[];
+}
+
 const defaultForm: EmployeeForm = {
   employee_code: '',
   first_name: '',
@@ -74,6 +85,27 @@ const defaultForm: EmployeeForm = {
   department_id: '',
   notes: '',
 };
+
+function buildFriendlyErrorMessage(
+  payload?: ApiErrorPayload,
+  fallback = 'Operation failed',
+): string {
+  if (!payload) return fallback;
+
+  const detailItems = [...(payload.details || []), ...(payload.errors || [])]
+    .map((item) => item.message || item.msg)
+    .filter((msg): msg is string => Boolean(msg && msg.trim()));
+
+  if (detailItems.length > 0) {
+    return detailItems.join(' | ');
+  }
+
+  if (payload.error === 'Validation Error') {
+    return 'Please check the form fields and try again.';
+  }
+
+  return payload.error || fallback;
+}
 
 export default function EmployeeList() {
   const navigate = useNavigate();
@@ -195,6 +227,13 @@ export default function EmployeeList() {
       return;
     }
 
+    if (form.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
+      enqueueSnackbar('Please enter a valid email address (example: name@company.com)', {
+        variant: 'warning',
+      });
+      return;
+    }
+
     if (!(await confirm())) return;
 
     try {
@@ -208,8 +247,8 @@ export default function EmployeeList() {
       setDialogOpen(false);
       loadEmployees();
     } catch (err: unknown) {
-      const e = err as { response?: { data?: { error?: string } } };
-      enqueueSnackbar(e.response?.data?.error || 'Operation failed', { variant: 'error' });
+      const e = err as { response?: { data?: ApiErrorPayload } };
+      enqueueSnackbar(buildFriendlyErrorMessage(e.response?.data), { variant: 'error' });
     }
   };
 
@@ -223,8 +262,10 @@ export default function EmployeeList() {
       setArchiveTarget(null);
       loadEmployees();
     } catch (err: unknown) {
-      const e = err as { response?: { data?: { error?: string } } };
-      enqueueSnackbar(e.response?.data?.error || 'Archive failed', { variant: 'error' });
+      const e = err as { response?: { data?: ApiErrorPayload } };
+      enqueueSnackbar(buildFriendlyErrorMessage(e.response?.data, 'Archive failed'), {
+        variant: 'error',
+      });
     }
   };
 
@@ -236,8 +277,10 @@ export default function EmployeeList() {
       enqueueSnackbar('Employee restored', { variant: 'success' });
       loadEmployees();
     } catch (err: unknown) {
-      const e = err as { response?: { data?: { error?: string } } };
-      enqueueSnackbar(e.response?.data?.error || 'Restore failed', { variant: 'error' });
+      const e = err as { response?: { data?: ApiErrorPayload } };
+      enqueueSnackbar(buildFriendlyErrorMessage(e.response?.data, 'Restore failed'), {
+        variant: 'error',
+      });
     }
   };
 
@@ -462,6 +505,8 @@ export default function EmployeeList() {
                   onChange={(e) =>
                     setForm({ ...form, company_id: e.target.value, department_id: '' })
                   }
+                  aria-label="Company"
+                  title="Company"
                   className="w-full px-3 py-2 rounded-lg border border-border bg-surface focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm"
                 >
                   <option value="">Select company...</option>
@@ -478,6 +523,8 @@ export default function EmployeeList() {
                   value={form.department_id}
                   onChange={(e) => setForm({ ...form, department_id: e.target.value })}
                   disabled={!form.company_id}
+                  aria-label="Department"
+                  title="Department"
                   className="w-full px-3 py-2 rounded-lg border border-border bg-surface focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm disabled:opacity-50"
                 >
                   <option value="">
@@ -497,6 +544,9 @@ export default function EmployeeList() {
                 rows={3}
                 value={form.notes}
                 onChange={(e) => setForm({ ...form, notes: e.target.value })}
+                aria-label="Notes"
+                title="Notes"
+                placeholder="Optional notes"
                 className={cn(
                   'w-full px-3 py-2 rounded-lg border border-border bg-surface',
                   'focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm resize-none',
