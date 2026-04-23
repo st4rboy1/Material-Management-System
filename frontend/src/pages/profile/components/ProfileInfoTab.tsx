@@ -117,7 +117,7 @@ export default function ProfileInfoTab({
               <Avatar
                 className="h-20 w-20 cursor-pointer hover:opacity-80 transition-opacity"
                 onClick={() => fileInputRef.current?.click()}
-                onKeyDown={(e) => {
+                onKeyDown={(e: React.KeyboardEvent<HTMLElement>) => {
                   if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();
                     fileInputRef.current?.click();
@@ -135,6 +135,8 @@ export default function ProfileInfoTab({
                 type="file"
                 accept="image/*"
                 className="hidden"
+                aria-label="Upload profile photo"
+                title="Upload profile photo"
                 onChange={handleAvatarChange}
               />
               <Button

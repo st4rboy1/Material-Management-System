@@ -1,5 +1,12 @@
 {
   "typescript.tsdk": "node_modules/typescript/lib",
   "typescript.enablePromptUseWorkspaceTsdk": true,
-  "typescript.disableAutomaticTypeAcquisition": true
+  "typescript.disableAutomaticTypeAcquisition": true,
+  "jest.disabledWorkspaceFolders": [],
+  "jest.autoRunTestFile": false,
+  "jest.autoRun": false,
+  "testing.automaticallyOpenPeekView": "never",
+  "files.exclude": {
+    "**/backend/src/__tests__/**": false
+  }
 }

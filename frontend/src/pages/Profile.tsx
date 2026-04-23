@@ -218,7 +218,7 @@ export default function Profile() {
     <div>
       <PageHeader title="My Profile" subtitle="Manage your account information and security" />
 
-      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as Tab)}>
+      <Tabs value={activeTab} onValueChange={(v: string) => setActiveTab(v as Tab)}>
         <TabsList className="mb-6">
           <TabsTrigger value="profile" className="gap-2">
             <User className="size-4" />

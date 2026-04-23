@@ -142,7 +142,7 @@ export default function SupplierForm({ id, onClose, onSaved }: Props) {
   return (
     <Dialog
       open={true}
-      onOpenChange={(open) => {
+      onOpenChange={(open: boolean) => {
         if (!open) onClose();
       }}
     >
@@ -175,10 +175,17 @@ export default function SupplierForm({ id, onClose, onSaved }: Props) {
                   />
                 </div>
                 <div className="md:col-span-3">
-                  <Label className="text-xs text-muted-foreground mb-1">Payment Terms</Label>
+                  <Label
+                    htmlFor="supplier-payment-terms"
+                    className="text-xs text-muted-foreground mb-1"
+                  >
+                    Payment Terms
+                  </Label>
                   <select
+                    id="supplier-payment-terms"
                     value={form.payment_terms}
                     onChange={(e) => setForm({ ...form, payment_terms: e.target.value })}
+                    title="Payment terms"
                     className={selectClass}
                   >
                     <option value="">— Select —</option>
@@ -249,11 +256,15 @@ export default function SupplierForm({ id, onClose, onSaved }: Props) {
                 <StarInput value={form.rating} onChange={(v) => setForm({ ...form, rating: v })} />
               </div>
               <div className="md:col-span-8">
-                <Label className="text-xs text-muted-foreground mb-1">Notes</Label>
+                <Label htmlFor="supplier-notes" className="text-xs text-muted-foreground mb-1">
+                  Notes
+                </Label>
                 <textarea
+                  id="supplier-notes"
                   rows={3}
                   value={form.notes}
                   onChange={handleChange('notes')}
+                  title="Supplier notes"
                   className={cn(selectClass, 'h-auto py-2 resize-none')}
                 />
               </div>
