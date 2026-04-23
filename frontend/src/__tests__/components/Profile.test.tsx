@@ -118,12 +118,12 @@ describe('Profile', () => {
 
   it('shows Edit Profile button when not editing', async () => {
     await renderProfile();
-    expect(screen.getByRole('button', { name: /edit profile/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Edit Profile' })).toBeInTheDocument();
   });
 
   it('enables editing when Edit Profile is clicked', async () => {
     await renderProfile();
-    fireEvent.click(screen.getByRole('button', { name: /edit profile/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Profile' }));
     expect(screen.getByRole('button', { name: /save changes/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /cancel/i })).toBeInTheDocument();
   });
@@ -149,7 +149,7 @@ describe('Profile', () => {
     (api.put as ReturnType<typeof vi.fn>).mockResolvedValueOnce({ data: {} });
     await renderProfile();
 
-    fireEvent.click(screen.getByRole('button', { name: /edit profile/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Profile' }));
     fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
 
     await waitFor(() => {
