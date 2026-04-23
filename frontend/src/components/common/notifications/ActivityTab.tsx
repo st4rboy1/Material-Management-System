@@ -21,6 +21,30 @@ const ENTITY_ROUTES: Record<string, string> = {
   transaction: '/transactions',
 };
 
+const ENTITY_LABELS: Record<string, string> = {
+  user: 'User account',
+  purchase_order: 'Purchase order',
+};
+
+const IMAGE_DATA_PATTERN = /data:image\/[\w.+-]+;base64,[A-Za-z0-9+/=]+/g;
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function toStartCase(value: string) {
+  return value
+    .replace(/[_-]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/\b\w/g, (char) => char.toUpperCase());
+}
+
+function splitChange(rawChange: string): [string, string] | null {
+  const m = rawChange.match(/^(.*?)(?:\u2192|->)(.*)$/);
+  if (!m) return null;
+  const from = m[1].trim() || 'not set';
+  const to = m[2].trim() || 'not set';
+  return [from, to];
+}
+
 const ACTION_COLORS: Record<string, string> = {
   CREATE: 'bg-success-100 text-success-700 dark:bg-success-500/20 dark:text-success-400',
   UPDATE: 'bg-info-100 text-info-700 dark:bg-info-500/20 dark:text-info-400',
@@ -46,7 +70,57 @@ function timeAgo(iso: string) {
 function formatEntityId(id: string | null) {
   if (!id) return '';
   const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(id);
-  return ` #${isUuid ? id.slice(0, 8) + '…' : id}`;
+  return isUuid ? '' : ` #${id}`;
+}
+
+function formatEntityType(entityType: string) {
+  return ENTITY_LABELS[entityType] || toStartCase(entityType);
+}
+
+function formatActivityDetails(details: string | null) {
+  if (!details) return '';
+
+  const normalized = details
+    .replace(IMAGE_DATA_PATTERN, '[image]')
+    .replace(/\[object Object\]/gi, 'record')
+    .replace(/\bavatar[_ ]?url\b/gi, 'Profile photo')
+    .replace(/\bdepartmentId\b/gi, 'Department')
+    .replace(/\bcompanyId\b/gi, 'Company')
+    .replace(/\bNo fields changed\b/i, 'No visible changes');
+
+  const normalizeValue = (value: string) => {
+    const clean = value
+      .trim()
+      .replace(/(?:\[object Object\]|\brecord\b)/gi, 'selected value')
+      .replace(/\(\+(\d+)\s+more\)/gi, 'and $1 more changes');
+    if (!clean) return clean;
+    if (/^\[image\]$/i.test(clean)) return 'image';
+    if (/^undefined$/i.test(clean)) return 'not set';
+    if (/^null$/i.test(clean)) return 'none';
+    if (UUID_PATTERN.test(clean)) return `${clean.slice(0, 8)}...`;
+    return clean;
+  };
+
+  const parts = normalized
+    .split('|')
+    .map((p) => p.trim())
+    .filter(Boolean);
+  const formattedParts = parts.map((part) => {
+    const [rawField, rawChange] = part.split(':').map((v) => v.trim());
+    if (!rawField || !rawChange) return part;
+
+    const pair = splitChange(rawChange);
+    if (!pair) return `${toStartCase(rawField)}: ${normalizeValue(rawChange)}`;
+    const [fromRaw, toRaw] = pair;
+
+    return `${toStartCase(rawField)}: ${normalizeValue(fromRaw)} -> ${normalizeValue(toRaw)}`;
+  });
+
+  if (formattedParts.length > 0) {
+    return formattedParts.join(' | ');
+  }
+
+  return normalized;
 }
 
 interface ActivityTabProps {
@@ -116,12 +190,14 @@ export default function ActivityTab({
                     {entry.action}
                   </span>
                   <span className="text-xs text-muted-foreground">
-                    {entry.entity_type}
+                    {formatEntityType(entry.entity_type)}
                     {formatEntityId(entry.entity_id)}
                   </span>
                 </div>
-                {entry.details && (
-                  <p className="text-xs text-text-primary mt-1 truncate">{entry.details}</p>
+                {formatActivityDetails(entry.details) && (
+                  <p className="text-xs text-text-primary mt-1 whitespace-normal break-words">
+                    {formatActivityDetails(entry.details)}
+                  </p>
                 )}
                 {entry.user_name && (
                   <p className="text-[11px] text-muted-foreground mt-0.5">by {entry.user_name}</p>

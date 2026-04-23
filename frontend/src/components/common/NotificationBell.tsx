@@ -211,7 +211,7 @@ export default function NotificationBell() {
       </PopoverTrigger>
 
       {/* Panel */}
-      <PopoverContent align="end" className="w-96 p-0 flex flex-col overflow-hidden">
+      <PopoverContent align="end" className="w-96 p-0 flex flex-col max-h-96">
         {/* Panel header */}
         <div className="flex items-center justify-between px-4 py-3 border-b border-border shrink-0">
           <span className="text-sm font-semibold">Notifications</span>
@@ -245,8 +245,10 @@ export default function NotificationBell() {
             <button
               key={t}
               onClick={() => setTab(t)}
+              type="button"
               role="tab"
-              aria-selected={tab === t}
+              {...(tab === t && { 'aria-selected': 'true' })}
+              {...(tab !== t && { 'aria-selected': 'false' })}
               className={cn(
                 'flex-1 py-2.5 text-xs font-medium transition-colors',
                 tab === t
@@ -275,39 +277,41 @@ export default function NotificationBell() {
         </div>
 
         {/* Tab body */}
-        <ScrollArea className="max-h-80">
-          {tab === 'alerts' && (
-            <LowStockTab
-              loading={loadingAlerts}
-              error={alertsError}
-              alerts={alerts}
-              onAlertClick={() => {
-                setOpen(false);
-                navigate('/materials');
-              }}
-            />
-          )}
+        <div className="flex-1 overflow-y-auto">
+          <ScrollArea className="h-full">
+            {tab === 'alerts' && (
+              <LowStockTab
+                loading={loadingAlerts}
+                error={alertsError}
+                alerts={alerts}
+                onAlertClick={() => {
+                  setOpen(false);
+                  navigate('/materials');
+                }}
+              />
+            )}
 
-          {tab === 'activity' && (
-            <ActivityTab
-              loading={loadingActivity}
-              error={activityError}
-              activity={activity}
-              readIds={readIds}
-              onEntryClick={handleActivityEntryClick}
-            />
-          )}
+            {tab === 'activity' && (
+              <ActivityTab
+                loading={loadingActivity}
+                error={activityError}
+                activity={activity}
+                readIds={readIds}
+                onEntryClick={handleActivityEntryClick}
+              />
+            )}
 
-          {tab === 'inbox' && (
-            <InboxTab
-              loading={loadingInbox}
-              error={inboxError}
-              notifications={notifications}
-              onNotifClick={handleNotifClick}
-              onDelete={deleteNotif}
-            />
-          )}
-        </ScrollArea>
+            {tab === 'inbox' && (
+              <InboxTab
+                loading={loadingInbox}
+                error={inboxError}
+                notifications={notifications}
+                onNotifClick={handleNotifClick}
+                onDelete={deleteNotif}
+              />
+            )}
+          </ScrollArea>
+        </div>
         {user?.role === 'admin' && (
           <>
             <Separator />

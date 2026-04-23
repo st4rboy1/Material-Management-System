@@ -47,8 +47,7 @@ function buildAuditDetails(action, entityType, oldValues, newValues) {
       if (o !== n) changes.push(`${key}: ${oldValues[key]} → ${newValues[key]}`);
     }
     if (!changes.length) return 'No fields changed';
-    const preview = changes.slice(0, 3).join(' | ');
-    return changes.length > 3 ? `${preview} (+${changes.length - 3} more)` : preview;
+    return changes.join(' | ');
   }
 
   return label || null;

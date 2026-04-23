@@ -49,6 +49,93 @@ interface Filters {
   search: string;
 }
 
+const ENTITY_LABELS: Record<string, string> = {
+  purchase_order: 'Purchase Order',
+};
+
+const IMAGE_DATA_PATTERN = /data:image\/[\w.+-]+;base64,[A-Za-z0-9+/=]+/g;
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const ARROW_PATTERN = /\s*(?:\u2192|->)\s*/;
+
+function toStartCase(value: string): string {
+  return value
+    .replace(/[_-]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/\b\w/g, (char) => char.toUpperCase());
+}
+
+function splitChange(rawChange: string): [string, string] | null {
+  const m = rawChange.match(/^(.*?)(?:\u2192|->)(.*)$/);
+  if (!m) return null;
+  const from = m[1].trim() || 'not set';
+  const to = m[2].trim() || 'not set';
+  return [from, to];
+}
+
+function formatEntityType(entityType: string): string {
+  if (!entityType) return 'Unknown';
+  return ENTITY_LABELS[entityType] || toStartCase(entityType);
+}
+
+function formatEntityId(entityId?: string): string {
+  if (!entityId) return '\u2014';
+  if (UUID_PATTERN.test(entityId)) {
+    return `${entityId.slice(0, 8)}...`;
+  }
+  return entityId;
+}
+
+function normalizeChangeValue(value: string): string {
+  const clean = value
+    .trim()
+    .replace(/(?:\[object Object\]|\brecord\b)/gi, 'selected value')
+    .replace(/\(\+(\d+)\s+more\)/gi, 'and $1 more changes');
+  if (!clean) return clean;
+  if (/^\[image\]$/i.test(clean)) return 'image';
+  if (/^undefined$/i.test(clean)) return 'not set';
+  if (/^null$/i.test(clean)) return 'none';
+  if (UUID_PATTERN.test(clean)) return `${clean.slice(0, 8)}...`;
+  return clean;
+}
+
+function formatAuditDetails(details?: string | null): string {
+  if (!details) return '\u2014';
+
+  const normalized = details
+    .replace(IMAGE_DATA_PATTERN, '[image]')
+    .replace(/\bavatar[_ ]?url\b/gi, 'Profile photo')
+    .replace(/\bdepartmentId\b/gi, 'Department')
+    .replace(/\bcompanyId\b/gi, 'Company')
+    .replace(/\bNo fields changed\b/i, 'No visible changes');
+
+  const parts = normalized
+    .split('|')
+    .map((p) => p.trim())
+    .filter(Boolean);
+  const formattedParts = parts.map((part) => {
+    const [rawField, rawChange] = part.split(':').map((v) => v.trim());
+    if (!rawField || !rawChange) return part;
+
+    const pair = splitChange(rawChange);
+    if (!pair) {
+      return `${toStartCase(rawField)}: ${normalizeChangeValue(rawChange)}`;
+    }
+    const [fromRaw, toRaw] = pair;
+
+    const field = toStartCase(rawField);
+    const from = normalizeChangeValue(fromRaw);
+    const to = normalizeChangeValue(toRaw);
+    return `${field}: ${from} -> ${to}`;
+  });
+
+  if (formattedParts.length > 0) {
+    return formattedParts.join(' | ');
+  }
+
+  return normalized;
+}
+
 export default function AuditLog() {
   const { enqueueSnackbar } = useSnackbar();
   const [logs, setLogs] = useState<AuditLogEntry[]>([]);
@@ -200,16 +287,18 @@ export default function AuditLog() {
                       </Badge>
                     </td>
                     <td className="px-4 py-3">
-                      <Badge variant="outline">{log.entity_type}</Badge>
+                      <Badge variant="outline">{formatEntityType(log.entity_type)}</Badge>
                       {log.entity_id && (
-                        <span className="ml-1 text-xs text-muted-foreground">#{log.entity_id}</span>
+                        <span className="ml-1 text-xs text-muted-foreground">
+                          #{formatEntityId(log.entity_id)}
+                        </span>
                       )}
                     </td>
                     <td
-                      className="px-4 py-3 max-w-[300px] truncate text-xs text-muted-foreground"
-                      title={log.details || ''}
+                      className="px-4 py-3 max-w-[420px] text-xs text-muted-foreground whitespace-normal break-words"
+                      title={formatAuditDetails(log.details)}
                     >
-                      {log.details || '—'}
+                      {formatAuditDetails(log.details)}
                     </td>
                     <td className="px-4 py-3 text-xs text-muted-foreground">
                       {log.ip_address || '\u2014'}
@@ -290,15 +379,15 @@ export default function AuditLog() {
                 </span>
                 <span className="font-medium">Entity Type</span>
                 <span>
-                  <Badge variant="outline">{viewLog.entity_type}</Badge>
+                  <Badge variant="outline">{formatEntityType(viewLog.entity_type)}</Badge>
                 </span>
                 <span className="font-medium">Entity ID</span>
-                <span>{viewLog.entity_id || '\u2014'}</span>
+                <span>{formatEntityId(viewLog.entity_id)}</span>
                 <span className="font-medium">IP Address</span>
                 <span className="text-muted-foreground">{viewLog.ip_address || '\u2014'}</span>
                 <span className="font-medium">Details</span>
                 <span className="text-muted-foreground whitespace-pre-wrap break-all">
-                  {viewLog.details || '\u2014'}
+                  {formatAuditDetails(viewLog.details)}
                 </span>
               </div>
             </div>

@@ -1,5 +1,16 @@
 const prisma = require('../config/prisma');
 const { formatPaginationResponse } = require('../utils/pagination');
+const buildAuditDetails = require('../utils/buildAuditDetails');
+
+function getReadableDetails(entry) {
+  const rebuilt = buildAuditDetails(
+    entry.action,
+    entry.entityType,
+    entry.oldValues,
+    entry.newValues,
+  );
+  return rebuilt || entry.details;
+}
 
 // GET /api/audit
 exports.getAll = async (req, res, next) => {
@@ -47,6 +58,8 @@ exports.getAll = async (req, res, next) => {
           entityType: true,
           entityId: true,
           details: true,
+          oldValues: true,
+          newValues: true,
           ipAddress: true,
           createdAt: true,
           user: { select: { username: true, firstName: true, lastName: true } },
@@ -63,7 +76,7 @@ exports.getAll = async (req, res, next) => {
       action: a.action,
       entity_type: a.entityType,
       entity_id: a.entityId,
-      details: a.details,
+      details: getReadableDetails(a),
       ip_address: a.ipAddress,
       created_at: a.createdAt,
       username: a.user ? a.user.username : null,
@@ -87,6 +100,8 @@ exports.getRecent = async (req, res, next) => {
         entityType: true,
         entityId: true,
         details: true,
+        oldValues: true,
+        newValues: true,
         createdAt: true,
         user: { select: { firstName: true, lastName: true } },
       },
@@ -98,7 +113,7 @@ exports.getRecent = async (req, res, next) => {
       action: a.action,
       entity_type: a.entityType,
       entity_id: a.entityId,
-      details: a.details,
+      details: getReadableDetails(a),
       created_at: a.createdAt,
       user_name: a.user ? a.user.firstName + ' ' + a.user.lastName : null,
     }));
