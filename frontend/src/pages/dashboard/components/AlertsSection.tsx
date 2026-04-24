@@ -1,6 +1,7 @@
 import { AlertTriangle, Bell, Boxes, CheckCircle2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { formatQuantity } from '@/lib/utils';
 
 interface LowStockAlert {
   id: number;
@@ -75,7 +76,7 @@ export default function AlertsSection({
                     <div className="text-xs text-muted-foreground">{item.sku}</div>
                   </td>
                   <td className="px-4 py-2">
-                    {item.quantity} {item.unit}
+                    {formatQuantity(item.quantity)} {item.unit}
                   </td>
                   <td className="px-4 py-2">
                     <Badge variant={parseFloat(item.quantity) === 0 ? 'destructive' : 'warning'}>
@@ -131,9 +132,9 @@ export default function AlertsSection({
                     </div>
                   </td>
                   <td className="px-4 py-2">
-                    {item.quantity} {item.unit}
+                    {formatQuantity(item.quantity)} {item.unit}
                     <div className="text-xs text-muted-foreground">
-                      Reorder: {item.reorder_point}
+                      Reorder: {formatQuantity(item.reorder_point)}
                     </div>
                   </td>
                   <td className="px-4 py-2">
@@ -174,10 +175,11 @@ export default function AlertsSection({
                     <tr key={item.id} className="border-b border-border/50">
                       <td className="px-4 py-2 font-medium">{item.name}</td>
                       <td className="px-4 py-2 text-xs text-muted-foreground">
-                        {item.quantity} / max {item.maximum_stock} {item.unit}
+                        {formatQuantity(item.quantity)} / max {formatQuantity(item.maximum_stock)}{' '}
+                        {item.unit}
                       </td>
                       <td className="px-4 py-2">
-                        <Badge variant="purple">+{item.excess}</Badge>
+                        <Badge variant="purple">+{formatQuantity(item.excess)}</Badge>
                       </td>
                     </tr>
                   ))}

@@ -1,5 +1,6 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { formatQuantity } from '@/lib/utils';
 
 const typeColorVariant: Record<string, 'success' | 'destructive' | 'info' | 'purple'> = {
   purchase: 'success',
@@ -46,7 +47,7 @@ export default function RecentTransactions({ recentTransactions }: RecentTransac
                 <td className="px-4 py-2">
                   <Badge variant={typeColorVariant[txn.type] || 'secondary'}>{txn.type}</Badge>
                 </td>
-                <td className="px-4 py-2">{txn.quantity}</td>
+                <td className="px-4 py-2">{formatQuantity(txn.quantity)}</td>
               </tr>
             ))}
           </tbody>
