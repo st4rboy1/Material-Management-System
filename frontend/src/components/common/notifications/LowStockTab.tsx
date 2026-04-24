@@ -8,6 +8,8 @@ interface LowStockAlert {
   quantity: number;
   minimum_stock: number;
   stock_percentage: number;
+  warehouse_name?: string;
+  warehouse_location?: string;
 }
 
 interface LowStockTabProps {
@@ -48,6 +50,9 @@ export default function LowStockTab({ loading, error, alerts, onAlertClick }: Lo
       {alerts.map((alert) => {
         const pct = Math.min(100, Math.round(alert.stock_percentage));
         const critical = pct <= 25;
+        const locationLabel = [alert.warehouse_name, alert.warehouse_location]
+          .filter((part) => part && String(part).trim())
+          .join(' - ');
         return (
           <button
             type="button"
@@ -59,6 +64,9 @@ export default function LowStockTab({ loading, error, alerts, onAlertClick }: Lo
               <div>
                 <p className="text-sm font-medium leading-tight">{alert.name}</p>
                 <p className="text-xs text-muted-foreground mt-0.5">{alert.sku}</p>
+                {locationLabel && (
+                  <p className="text-xs text-muted-foreground mt-0.5">{locationLabel}</p>
+                )}
               </div>
               <span
                 className={cn(

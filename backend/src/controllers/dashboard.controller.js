@@ -159,7 +159,7 @@ exports.getLowStockAlerts = async (req, res, next) => {
   try {
     const result = await prisma.$queryRaw`
       SELECT s.id, m.id as material_id, m.name, m.sku, s.quantity, s.minimum_stock, m.unit,
-      c.name as category_name, w.name as warehouse_name,
+      c.name as category_name, w.name as warehouse_name, s.warehouse_location,
       ROUND((s.quantity / NULLIF(s.minimum_stock, 0) * 100)::numeric, 1) as stock_percentage
       FROM stock s 
       JOIN materials m ON s.material_id = m.id
@@ -179,6 +179,7 @@ exports.getLowStockAlerts = async (req, res, next) => {
         unit: r.unit,
         category_name: r.category_name,
         warehouse_name: r.warehouse_name,
+        warehouse_location: r.warehouse_location,
         stock_percentage: Number(r.stock_percentage),
       })),
     );
@@ -192,10 +193,14 @@ exports.getReorderAlerts = async (req, res, next) => {
   try {
     const result = await prisma.$queryRaw`
       SELECT s.id, m.id as material_id, m.name, m.sku, s.quantity, s.reorder_point, s.minimum_stock, m.unit,
-      su.name as supplier_name, w.name as warehouse_name,
+      su.name as supplier_name, w.name as warehouse_name, s.warehouse_location,
       ROUND((s.quantity / NULLIF(s.reorder_point, 0) * 100)::numeric, 1) as stock_percentage,
-      (SELECT COUNT(*)::int FROM purchase_orders po
-        WHERE po.supplier_id = m.supplier_id AND po.status IN ('pending', 'approved')) as pending_pos
+      (SELECT COUNT(DISTINCT po.id)::int
+        FROM purchase_orders po
+        JOIN purchase_order_items poi ON poi.purchase_order_id = po.id
+        WHERE poi.material_id = m.id
+          AND po.is_active = true
+          AND po.status IN ('pending', 'approved', 'partial_received')) as pending_pos
       FROM stock s
       JOIN materials m ON s.material_id = m.id
       LEFT JOIN suppliers su ON m.supplier_id = su.id
@@ -216,6 +221,7 @@ exports.getReorderAlerts = async (req, res, next) => {
         unit: r.unit,
         supplier_name: r.supplier_name,
         warehouse_name: r.warehouse_name,
+        warehouse_location: r.warehouse_location,
         stock_percentage: Number(r.stock_percentage),
         pending_pos: Number(r.pending_pos),
       })),
@@ -230,7 +236,7 @@ exports.getOverstockAlerts = async (req, res, next) => {
   try {
     const result = await prisma.$queryRaw`
       SELECT s.id, m.id as material_id, m.name, m.sku, s.quantity, s.maximum_stock, m.unit,
-      w.name as warehouse_name, (s.quantity - s.maximum_stock) as excess
+      w.name as warehouse_name, s.warehouse_location, (s.quantity - s.maximum_stock) as excess
       FROM stock s
       JOIN materials m ON s.material_id = m.id
       LEFT JOIN warehouses w ON s.warehouse_id = w.id
@@ -248,6 +254,7 @@ exports.getOverstockAlerts = async (req, res, next) => {
         maximum_stock: Number(r.maximum_stock),
         unit: r.unit,
         warehouse_name: r.warehouse_name,
+        warehouse_location: r.warehouse_location,
         excess: Number(r.excess),
       })),
     );

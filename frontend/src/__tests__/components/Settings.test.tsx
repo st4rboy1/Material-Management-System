@@ -95,9 +95,9 @@ describe('Settings', () => {
     expect(screen.getByRole('tab', { name: /security/i })).toBeInTheDocument();
   });
 
-  it('renders Preferences tab', async () => {
+  it('does not render Preferences tab', async () => {
     await renderSettings();
-    expect(screen.getByRole('tab', { name: /preferences/i })).toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: /preferences/i })).not.toBeInTheDocument();
   });
 
   it('shows System Information card on General tab', async () => {
@@ -166,17 +166,10 @@ describe('Settings', () => {
     });
   });
 
-  it('shows Display Mode on Preferences tab', async () => {
-    const { user } = await renderSettings();
-    await user.click(screen.getByRole('tab', { name: /preferences/i }));
-
-    expect(await screen.findByText('Display Mode')).toBeInTheDocument();
-  });
-
-  it('shows current theme mode on Preferences tab', async () => {
-    const { user } = await renderSettings();
-    await user.click(screen.getByRole('tab', { name: /preferences/i }));
-
-    expect(await screen.findByText('light Mode')).toBeInTheDocument();
+  it('keeps General and Security tabs only', async () => {
+    await renderSettings();
+    expect(screen.getByRole('tab', { name: /general/i })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /security/i })).toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: /preferences/i })).not.toBeInTheDocument();
   });
 });

@@ -26,9 +26,23 @@ function buildAuditDetails(action, entityType, oldValues, newValues) {
     vals?.code ||
     null;
 
+  if (action === 'LOGIN') return label ? `Login: ${label}` : 'Login';
+
   if (!vals && !label) return null;
 
-  if (action === 'LOGIN') return label ? `Login: ${label}` : null;
+  const normalizedEntityType = String(entityType || '').toLowerCase();
+  const transactionType =
+    vals?.type || vals?.transaction_type || vals?.transactionType || vals?.action || null;
+  const transactionReference =
+    vals?.reference_number || vals?.referenceNumber || vals?.reference || null;
+
+  if (action === 'CREATE' && normalizedEntityType === 'transaction') {
+    const parts = [];
+    if (transactionType) parts.push(`Transaction type: ${transactionType}`);
+    if (transactionReference) parts.push(`Reference: ${transactionReference}`);
+    parts.push('Created transaction');
+    return parts.join(' | ');
+  }
 
   if (action === 'CREATE') return label ? `Created "${label}"` : `New ${entityType} created`;
 

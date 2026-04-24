@@ -9,6 +9,7 @@ interface ActivityEntry {
   details: string | null;
   created_at: string;
   user_name: string | null;
+  user_role?: string | null;
 }
 
 const ENTITY_ROUTES: Record<string, string> = {
@@ -77,7 +78,7 @@ function formatEntityType(entityType: string) {
   return ENTITY_LABELS[entityType] || toStartCase(entityType);
 }
 
-function formatActivityDetails(details: string | null) {
+function formatActivityDetails(entityType: string, details: string | null) {
   if (!details) return '';
 
   const normalized = details
@@ -116,11 +117,35 @@ function formatActivityDetails(details: string | null) {
     return `${toStartCase(rawField)}: ${normalizeValue(fromRaw)} -> ${normalizeValue(toRaw)}`;
   });
 
+  if (entityType === 'transaction') {
+    const prioritized = formattedParts.filter((part) => {
+      const field = part.split(':', 1)[0]?.trim().toLowerCase();
+      return field === 'transaction type' || field === 'reference' || field === 'reference number';
+    });
+    const remainder = formattedParts.filter((part) => {
+      const field = part.split(':', 1)[0]?.trim().toLowerCase();
+      return (
+        !field ||
+        (field !== 'transaction type' && field !== 'reference' && field !== 'reference number')
+      );
+    });
+
+    if (prioritized.length > 0) {
+      return [...prioritized, ...remainder].join(' | ');
+    }
+  }
+
   if (formattedParts.length > 0) {
     return formattedParts.join(' | ');
   }
 
   return normalized;
+}
+
+function formatActor(userName: string | null, userRole: string | null | undefined) {
+  if (!userName) return '';
+  if (!userRole) return `by ${userName}`;
+  return `by ${userName} • ${toStartCase(userRole)}`;
 }
 
 interface ActivityTabProps {
@@ -167,6 +192,8 @@ export default function ActivityTab({
     <>
       {activity.map((entry) => {
         const isUnread = !readIds.has(entry.id);
+        const formattedDetails = formatActivityDetails(entry.entity_type, entry.details);
+        const actorLabel = formatActor(entry.user_name, entry.user_role);
         return (
           <button
             type="button"
@@ -194,13 +221,13 @@ export default function ActivityTab({
                     {formatEntityId(entry.entity_id)}
                   </span>
                 </div>
-                {formatActivityDetails(entry.details) && (
+                {formattedDetails && (
                   <p className="text-xs text-text-primary mt-1 whitespace-normal break-words">
-                    {formatActivityDetails(entry.details)}
+                    {formattedDetails}
                   </p>
                 )}
-                {entry.user_name && (
-                  <p className="text-[11px] text-muted-foreground mt-0.5">by {entry.user_name}</p>
+                {actorLabel && (
+                  <p className="text-[11px] text-muted-foreground mt-0.5">{actorLabel}</p>
                 )}
               </div>
               <div className="flex flex-col items-end gap-1 shrink-0">

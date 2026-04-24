@@ -14,7 +14,12 @@ describe('buildAuditDetails', () => {
 
     it('returns null when no label fields exist', () => {
       const result = buildAuditDetails('LOGIN', 'USER', null, { email: 'test@test.com' });
-      expect(result).toBeNull();
+      expect(result).toBe('Login');
+    });
+
+    it('returns Login when no values are available', () => {
+      const result = buildAuditDetails('LOGIN', 'USER', null, null);
+      expect(result).toBe('Login');
     });
   });
 
@@ -42,6 +47,21 @@ describe('buildAuditDetails', () => {
     it('uses reference_number as label fallback', () => {
       const result = buildAuditDetails('CREATE', 'ORDER', null, { reference_number: 'REF-50' });
       expect(result).toBe('Created "REF-50"');
+    });
+
+    it('includes transaction type and reference context on transaction create', () => {
+      const result = buildAuditDetails('CREATE', 'transaction', null, {
+        type: 'transfer',
+        referenceNumber: 'TXN-123',
+      });
+      expect(result).toBe('Transaction type: transfer | Reference: TXN-123 | Created transaction');
+    });
+
+    it('includes transaction type even when reference is missing', () => {
+      const result = buildAuditDetails('CREATE', 'transaction', null, {
+        type: 'issue',
+      });
+      expect(result).toBe('Transaction type: issue | Created transaction');
     });
 
     it('uses code as label fallback', () => {

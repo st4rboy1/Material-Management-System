@@ -326,12 +326,12 @@ export default function MaterialDetail() {
                     <div
                       className={`h-full transition-all ${
                         stockPercentage < 25
-                          ? 'bg-destructive'
+                          ? 'bg-error-500'
                           : stockPercentage < 50
-                            ? 'bg-warning'
+                            ? 'bg-warning-500'
                             : stockPercentage < 75
-                              ? 'bg-info'
-                              : 'bg-success'
+                              ? 'bg-info-500'
+                              : 'bg-success-500'
                       }`}
                       style={{ width: `${Math.min(stockPercentage, 100)}%` }}
                     />

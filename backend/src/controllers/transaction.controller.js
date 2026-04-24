@@ -397,6 +397,14 @@ exports.create = async (req, res, next) => {
           newQuantity: newSourceQuantity,
           previousQuantity,
           transferQuantity: transferQty,
+          currentStock: {
+            minimumStock: parseFloat(sourceMaterial.minimum_stock || 0),
+            reorderPoint: sourceMaterial.reorder_point
+              ? parseFloat(sourceMaterial.reorder_point)
+              : null,
+            warehouseId: parseInt(from_warehouse_id),
+            warehouseLocation: sourceMaterial.warehouse_location || null,
+          },
         };
       } else {
         // Original logic for non-transfer transactions
@@ -551,7 +559,20 @@ exports.create = async (req, res, next) => {
           );
         }
 
-        return { txn, material, newQuantity, previousQuantity };
+        return {
+          txn,
+          material,
+          newQuantity,
+          previousQuantity,
+          currentStock: stock
+            ? {
+                minimumStock: parseFloat(String(stock.minimumStock || 0)),
+                reorderPoint: stock.reorderPoint ? parseFloat(String(stock.reorderPoint)) : null,
+                warehouseId: targetWarehouseId ? parseInt(String(targetWarehouseId)) : null,
+                warehouseLocation: stock.warehouseLocation || null,
+              }
+            : null,
+        };
       }
     });
 
@@ -564,21 +585,63 @@ exports.create = async (req, res, next) => {
       {
         quantity: result.newQuantity,
         type,
+        referenceNumber: result.txn.referenceNumber,
         ...(type === 'transfer' ? { destination_quantity: result.transferQuantity } : {}),
       },
       req,
     );
 
-    if (
-      result.newQuantity <= parseFloat((result.sourceMaterial || result.material).minimum_stock)
-    ) {
+    const stockThresholds = result.currentStock || null;
+    const minimumStock = stockThresholds ? Number(stockThresholds.minimumStock || 0) : null;
+    const reorderPoint = stockThresholds ? Number(stockThresholds.reorderPoint || 0) : null;
+    const warehouseId = stockThresholds ? Number(stockThresholds.warehouseId || 0) : 0;
+    const warehouseLocation = stockThresholds?.warehouseLocation || null;
+
+    let warehouseName = null;
+    if (warehouseId > 0) {
+      try {
+        const wh = await prisma.warehouse.findUnique({
+          where: { id: warehouseId },
+          select: { name: true },
+        });
+        warehouseName = wh?.name || null;
+      } catch {
+        warehouseName = null;
+      }
+    }
+
+    const cleanWarehouseName = warehouseName && String(warehouseName).trim();
+    const cleanWarehouseLocation = warehouseLocation && String(warehouseLocation).trim();
+    const locationContext = cleanWarehouseName
+      ? cleanWarehouseLocation
+        ? ` at ${cleanWarehouseName} (${cleanWarehouseLocation})`
+        : ` at ${cleanWarehouseName}`
+      : cleanWarehouseLocation
+        ? ` at ${cleanWarehouseLocation}`
+        : '';
+    const isLowStock = minimumStock !== null && result.newQuantity <= minimumStock;
+    const isReorderStock =
+      reorderPoint !== null &&
+      reorderPoint > 0 &&
+      result.newQuantity <= reorderPoint &&
+      (minimumStock === null || result.newQuantity > minimumStock);
+
+    if (isLowStock) {
       const mat = result.sourceMaterial || result.material;
       sendLowStockAlert([{ ...mat, quantity: result.newQuantity }]).catch(console.error);
       notifyAdminsAndManagers({
         title: 'Low Stock Alert',
-        message: `${mat.name} is running low (${result.newQuantity} ${mat.unit} remaining — minimum: ${mat.minimum_stock}).`,
+        message: `${mat.name}${locationContext}: ${result.newQuantity} ${mat.unit} left (min ${minimumStock}).`,
         type: 'warning',
         link: '/materials',
+      }).catch(() => {});
+    } else if (isReorderStock) {
+      const mat = result.sourceMaterial || result.material;
+      notifyAdminsAndManagers({
+        title: 'Reorder Alert',
+        message: `${mat.name}${locationContext}: ${result.newQuantity} ${mat.unit} left (reorder ${reorderPoint}).`,
+        type: 'info',
+        link: '/purchase-orders',
       }).catch(() => {});
     }
 

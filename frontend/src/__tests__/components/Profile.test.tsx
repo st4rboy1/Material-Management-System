@@ -134,10 +134,10 @@ describe('Profile', () => {
     expect(securityTab).toBeInTheDocument();
   });
 
-  it('renders Preferences tab trigger', async () => {
+  it('does not render Preferences tab trigger', async () => {
     await renderProfile();
-    const prefsTab = screen.getByRole('tab', { name: /preferences/i });
-    expect(prefsTab).toBeInTheDocument();
+    const prefsTab = screen.queryByRole('tab', { name: /preferences/i });
+    expect(prefsTab).not.toBeInTheDocument();
   });
 
   it('displays user initials in avatar fallback', async () => {
@@ -164,10 +164,10 @@ describe('Profile', () => {
     });
   });
 
-  it('renders all three tab triggers', async () => {
+  it('renders profile and security tab triggers', async () => {
     await renderProfile();
     expect(screen.getByRole('tab', { name: /profile information/i })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: /security settings/i })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: /preferences/i })).toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: /preferences/i })).not.toBeInTheDocument();
   });
 });

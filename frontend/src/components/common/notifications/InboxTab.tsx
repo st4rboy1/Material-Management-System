@@ -105,7 +105,9 @@ export default function InboxTab({
                 <X className="size-3" />
               </Button>
             </div>
-            <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">{n.message}</p>
+            <p className="text-xs text-muted-foreground mt-0.5 whitespace-normal break-words">
+              {n.message}
+            </p>
             <p className="text-[11px] text-muted-foreground mt-1">{timeAgo(n.created_at)}</p>
           </div>
           {!n.is_read && <span className="mt-1.5 shrink-0 w-2 h-2 rounded-full bg-primary-500" />}

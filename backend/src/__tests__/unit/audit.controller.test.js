@@ -26,7 +26,7 @@ const mockAuditLog = (overrides = {}) => ({
   details: { name: 'Widget' },
   ipAddress: '127.0.0.1',
   createdAt: new Date('2025-06-01'),
-  user: { username: 'jdoe', firstName: 'John', lastName: 'Doe' },
+  user: { username: 'jdoe', firstName: 'John', lastName: 'Doe', role: { name: 'admin' } },
   ...overrides,
 });
 
@@ -58,6 +58,7 @@ describe('audit.controller', () => {
               entity_id: '42',
               username: 'jdoe',
               user_name: 'John Doe',
+              user_role: 'admin',
             }),
           ]),
           pagination: expect.objectContaining({ total: 1, page: 1 }),
@@ -165,6 +166,7 @@ describe('audit.controller', () => {
             action: 'CREATE',
             entity_type: 'material',
             user_name: 'John Doe',
+            user_role: 'admin',
           }),
         ]),
       );
