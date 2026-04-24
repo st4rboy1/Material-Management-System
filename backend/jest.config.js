@@ -2,6 +2,7 @@
 module.exports = {
   testEnvironment: 'node',
   testMatch: ['**/src/__tests__/**/*.test.js'],
+  testPathIgnorePatterns: ['/node_modules/', '/dist/'],
   setupFilesAfterEnv: ['./src/__tests__/setup.js'],
   collectCoverageFrom: [
     'src/**/*.js',
@@ -13,4 +14,7 @@ module.exports = {
   coverageDirectory: 'coverage',
   verbose: true,
   testTimeout: 10000,
+  maxWorkers: '50%',
+  forceExit: true,
+  detectOpenHandles: false,
 };

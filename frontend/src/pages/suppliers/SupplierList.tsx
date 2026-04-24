@@ -243,6 +243,8 @@ export default function SupplierList() {
                   <input
                     type="checkbox"
                     className="rounded border-border cursor-pointer"
+                    aria-label="Select all suppliers"
+                    title="Select all suppliers"
                     checked={selectedIds.size === suppliers.length && suppliers.length > 0}
                     onChange={toggleAll}
                   />
@@ -290,6 +292,8 @@ export default function SupplierList() {
                       <input
                         type="checkbox"
                         className="rounded border-border cursor-pointer"
+                        aria-label={`Select supplier ${s.name}`}
+                        title={`Select supplier ${s.name}`}
                         checked={selectedIds.has(s.id)}
                         onChange={() => toggleOne(s.id)}
                       />
