@@ -1,5 +1,5 @@
 import React from 'react';
-import { cn } from '@/lib/utils';
+import { cn, formatQuantity } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type {
@@ -123,7 +123,7 @@ export default function TransactionMaterialSelect({
               </option>
               {availableMaterials.map((m) => (
                 <option key={m.id} value={m.id}>
-                  {m.name} ({m.sku}) — Stock: {m.quantity} {m.unit}
+                  {m.name} ({m.sku}) — Stock: {formatQuantity(m.quantity)} {m.unit}
                   {m.is_low_stock ? ' (low stock)' : ''}
                 </option>
               ))}
@@ -132,7 +132,7 @@ export default function TransactionMaterialSelect({
               <p className="text-xs mt-2 p-2 bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/30 rounded text-blue-700 dark:text-blue-300">
                 Available:{' '}
                 <span className="font-semibold">
-                  {fromWarehouseStock} {selectedMaterial?.unit || 'units'}
+                  {formatQuantity(fromWarehouseStock)} {selectedMaterial?.unit || 'units'}
                 </span>
               </p>
             )}
@@ -163,7 +163,7 @@ export default function TransactionMaterialSelect({
               <p className="text-xs mt-2 p-2 bg-green-50 dark:bg-green-500/10 border border-green-200 dark:border-green-500/30 rounded text-green-700 dark:text-green-300">
                 Current stock:{' '}
                 <span className="font-semibold">
-                  {toWarehouseStock} {selectedMaterial?.unit || 'units'}
+                  {formatQuantity(toWarehouseStock)} {selectedMaterial?.unit || 'units'}
                 </span>
               </p>
             )}
@@ -217,8 +217,8 @@ export default function TransactionMaterialSelect({
               {form.type === 'return' && form.department_id && issuedMaterials.length > 0
                 ? issuedMaterials.map((m) => (
                     <option key={m.id} value={m.id}>
-                      {m.name} ({m.sku}) — Issued: {m.issued_quantity} {m.unit} | Available:{' '}
-                      {m.available_to_return} {m.unit}
+                      {m.name} ({m.sku}) — Issued: {formatQuantity(m.issued_quantity)} {m.unit} |
+                      Available: {formatQuantity(m.available_to_return)} {m.unit}
                     </option>
                   ))
                 : form.type === 'return' && form.department_id && issuedMaterials.length === 0
@@ -229,7 +229,7 @@ export default function TransactionMaterialSelect({
                     ]
                   : availableMaterials.map((m) => (
                       <option key={m.id} value={m.id}>
-                        {m.name} ({m.sku}) — Stock: {m.quantity} {m.unit}
+                        {m.name} ({m.sku}) — Stock: {formatQuantity(m.quantity)} {m.unit}
                         {m.is_low_stock ? ' (low stock)' : ''}
                       </option>
                     ))}
@@ -248,9 +248,9 @@ export default function TransactionMaterialSelect({
                   return (
                     <div className="text-xs mt-2 p-2 bg-error-50 dark:bg-error-500/10 border border-error-200 dark:border-error-500/30 rounded text-error-700 dark:text-error-300">
                       <span className="font-semibold">Data issue:</span> More was returned (
-                      {selectedIssued?.returned_quantity}) than issued (
-                      {selectedIssued?.issued_quantity}). Cannot return this material. Please
-                      contact your administrator.
+                      {formatQuantity(selectedIssued?.returned_quantity)}) than issued (
+                      {formatQuantity(selectedIssued?.issued_quantity)}). Cannot return this
+                      material. Please contact your administrator.
                     </div>
                   );
                 }
@@ -265,7 +265,7 @@ export default function TransactionMaterialSelect({
                   >
                     {availableQty > 0 ? 'Available to return:' : 'Limited return availability:'}{' '}
                     <span className="font-semibold">
-                      {availableQty} {selectedMaterial?.unit}
+                      {formatQuantity(availableQty)} {selectedMaterial?.unit}
                     </span>
                   </p>
                 );
@@ -421,7 +421,7 @@ export default function TransactionMaterialSelect({
                             <td className="px-2 py-1">{m.name}</td>
                             <td className="px-2 py-1">{m.sku}</td>
                             <td className="px-2 py-1 text-right font-semibold text-blue-700 dark:text-blue-300">
-                              {m.quantity_held} {m.unit}
+                              {formatQuantity(m.quantity_held)} {m.unit}
                             </td>
                           </tr>
                         ))}
@@ -550,13 +550,13 @@ export default function TransactionMaterialSelect({
                           )}
                         </td>
                         <td className="py-2 px-2 text-center font-medium">
-                          {m.issued_quantity} {m.unit}
+                          {formatQuantity(m.issued_quantity)} {m.unit}
                         </td>
                         <td className="py-2 px-2 text-center text-warning-600 dark:text-warning-400">
-                          {m.returned_quantity} {m.unit}
+                          {formatQuantity(m.returned_quantity)} {m.unit}
                         </td>
                         <td className="py-2 px-2 text-center font-semibold text-success-600 dark:text-success-400">
-                          {m.available_to_return} {m.unit}
+                          {formatQuantity(m.available_to_return)} {m.unit}
                         </td>
                       </tr>
                     ))}

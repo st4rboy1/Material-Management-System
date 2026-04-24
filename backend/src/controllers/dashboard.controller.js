@@ -15,7 +15,17 @@ exports.getStats = async (req, res, next) => {
         }),
         prisma.supplier.count({ where: { isActive: true } }),
         prisma.transaction.count({ where: { createdAt: { gte: thirtyDaysAgo } } }),
-        prisma.purchaseOrder.count({ where: { status: 'pending' } }),
+        prisma.purchaseOrderItem.count({
+          where: {
+            materialId: { not: null },
+            purchaseOrder: {
+              isActive: true,
+              status: {
+                in: ['pending', 'approved', 'partial_received'],
+              },
+            },
+          },
+        }),
         prisma.warehouse.count({ where: { isActive: true } }),
       ]);
 

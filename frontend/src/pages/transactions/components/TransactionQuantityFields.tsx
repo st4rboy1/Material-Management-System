@@ -1,5 +1,5 @@
 import React from 'react';
-import { cn } from '@/lib/utils';
+import { cn, formatQuantity } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { TransactionFormState, IssuedMaterial, Material } from '../hooks/useTransactionForm';
@@ -66,8 +66,8 @@ export default function TransactionQuantityFields({
               className={`text-xs mt-1 font-medium ${exceedsMax ? 'text-error-600' : 'text-success-600'}`}
             >
               {exceedsMax
-                ? `Exceeds stock: max ${maxQty} ${selectedMaterial?.unit}`
-                : `Max available: ${maxQty} ${selectedMaterial?.unit}`}
+                ? `Exceeds stock: max ${formatQuantity(maxQty)} ${selectedMaterial?.unit}`
+                : `Max available: ${formatQuantity(maxQty)} ${selectedMaterial?.unit}`}
             </p>
           );
         })()}
@@ -84,8 +84,8 @@ export default function TransactionQuantityFields({
               className={`text-xs mt-1 font-medium ${exceedsMax ? 'text-error-600' : 'text-success-600'}`}
             >
               {exceedsMax
-                ? `Exceeds available: max ${maxQty} ${selectedMat.unit}`
-                : `Max available: ${maxQty} ${selectedMat.unit}`}
+                ? `Exceeds available: max ${formatQuantity(maxQty)} ${selectedMat.unit}`
+                : `Max available: ${formatQuantity(maxQty)} ${selectedMat.unit}`}
             </p>
           );
         })()}

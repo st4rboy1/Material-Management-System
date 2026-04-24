@@ -43,7 +43,7 @@ const mockStats = {
   overstock_count: 2,
   total_suppliers: 12,
   recent_transactions: 45,
-  pending_purchase_orders: 8,
+  pending_purchase_orders: 11,
   total_warehouses: 4,
   total_inventory_value: 1234567.89,
 };
@@ -142,6 +142,7 @@ describe('Dashboard', () => {
     });
     expect(screen.getByText('Suppliers')).toBeInTheDocument();
     expect(screen.getByText('Pending POs')).toBeInTheDocument();
+    expect(screen.getByText('11')).toBeInTheDocument();
     // "Low Stock" appears in both stat card and status summary, so check it exists
     expect(screen.getAllByText('Low Stock').length).toBeGreaterThan(0);
   });
