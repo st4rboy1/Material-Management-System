@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { SnackbarProvider } from 'notistack';
 
@@ -49,27 +49,24 @@ function setupApiMock(data = mockLogs, total = 2) {
 }
 
 async function renderAuditLog() {
-  let result!: ReturnType<typeof render>;
-  await act(async () => {
-    result = render(
-      <MemoryRouter>
-        <SnackbarProvider>
-          <AuditLog />
-        </SnackbarProvider>
-      </MemoryRouter>,
-    );
+  const result = render(
+    <MemoryRouter>
+      <SnackbarProvider>
+        <AuditLog />
+      </SnackbarProvider>
+    </MemoryRouter>,
+  );
+
+  await waitFor(() => {
+    expect(api.get).toHaveBeenCalledWith('/audit', expect.any(Object));
   });
+
   return result;
 }
 
 describe('AuditLog', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-  });
-
-  afterEach(() => {
-    vi.useRealTimers();
   });
 
   it('renders page header', async () => {
@@ -81,7 +78,6 @@ describe('AuditLog', () => {
   it('shows table headers', async () => {
     setupApiMock();
     await renderAuditLog();
-    await vi.advanceTimersByTimeAsync(500);
     await waitFor(() => {
       expect(screen.getByText('Timestamp')).toBeInTheDocument();
     });
@@ -94,7 +90,6 @@ describe('AuditLog', () => {
   it('displays audit log entries after loading', async () => {
     setupApiMock();
     await renderAuditLog();
-    await vi.advanceTimersByTimeAsync(500);
     await waitFor(() => {
       expect(screen.getByText('John Doe')).toBeInTheDocument();
     });
@@ -107,7 +102,6 @@ describe('AuditLog', () => {
   it('shows "No audit logs found" when data is empty', async () => {
     setupApiMock([], 0);
     await renderAuditLog();
-    await vi.advanceTimersByTimeAsync(500);
     await waitFor(() => {
       expect(screen.getByText('No audit logs found')).toBeInTheDocument();
     });
@@ -129,14 +123,9 @@ describe('AuditLog', () => {
   it('calls api.get with search params on filter change', async () => {
     setupApiMock();
     await renderAuditLog();
-    await vi.advanceTimersByTimeAsync(500);
 
     const searchInput = screen.getByPlaceholderText('Search by user or details...');
-    await act(async () => {
-      fireEvent.change(searchInput, { target: { value: 'John' } });
-    });
-
-    await vi.advanceTimersByTimeAsync(500);
+    fireEvent.change(searchInput, { target: { value: 'John' } });
 
     await waitFor(() => {
       expect(api.get).toHaveBeenCalledWith(
@@ -151,7 +140,6 @@ describe('AuditLog', () => {
   it('displays entity type and entity id', async () => {
     setupApiMock();
     await renderAuditLog();
-    await vi.advanceTimersByTimeAsync(500);
     await waitFor(() => {
       expect(screen.getByText('material')).toBeInTheDocument();
     });

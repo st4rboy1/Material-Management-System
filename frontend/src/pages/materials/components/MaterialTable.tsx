@@ -110,6 +110,12 @@ export default function MaterialTable({
                   <input
                     type="checkbox"
                     className="rounded border-border cursor-pointer"
+                    aria-label={
+                      viewMode === 'grouped' ? 'Select all material groups' : 'Select all materials'
+                    }
+                    title={
+                      viewMode === 'grouped' ? 'Select all material groups' : 'Select all materials'
+                    }
                     checked={
                       selectedIds.size ===
                         (viewMode === 'grouped' ? groupedMaterials.length : materials.length) &&
@@ -154,6 +160,8 @@ export default function MaterialTable({
                         <input
                           type="checkbox"
                           className="rounded border-border cursor-pointer"
+                          aria-label={`Select all locations for ${group.name}`}
+                          title={`Select all locations for ${group.name}`}
                           checked={group.locations.every((loc) => selectedIds.has(loc.id))}
                           onChange={() => {
                             const allSelected = group.locations.every((loc) =>
@@ -380,6 +388,8 @@ export default function MaterialTable({
                       <input
                         type="checkbox"
                         className="rounded border-border cursor-pointer"
+                        aria-label={`Select material ${m.name}`}
+                        title={`Select material ${m.name}`}
                         checked={selectedIds.has(m.id)}
                         onChange={() => onToggleOne(m.id)}
                       />
