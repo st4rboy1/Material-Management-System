@@ -3,6 +3,10 @@ module.exports = {
   testEnvironment: 'node',
   testMatch: ['**/src/__tests__/**/*.test.js'],
   testPathIgnorePatterns: ['/node_modules/', '/dist/'],
+  transformIgnorePatterns: [],
+  moduleNameMapper: {
+    '^exceljs$': '<rootDir>/src/__tests__/__mocks__/exceljs.js',
+  },
   setupFilesAfterEnv: ['./src/__tests__/setup.js'],
   collectCoverageFrom: [
     'src/**/*.js',

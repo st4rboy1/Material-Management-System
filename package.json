@@ -31,6 +31,9 @@
       "prettier --write"
     ]
   },
+  "overrides": {
+    "uuid": "^14.0.0"
+  },
   "devDependencies": {
     "@playwright/test": "^1.58.2",
     "concurrently": "^9.2.1",
