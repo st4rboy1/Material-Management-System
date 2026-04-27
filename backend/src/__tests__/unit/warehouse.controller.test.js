@@ -473,19 +473,20 @@ describe('warehouse.controller', () => {
     });
 
     it('returns 400 when warehouse has active materials', async () => {
-      prisma.material.count.mockResolvedValue(5);
+      prisma.stock.count.mockResolvedValue(5);
 
       const { req, res, next } = mockReqResNext({}, { id: '1' });
       await controller.archive(req, res, next);
 
       expect(res.status).toHaveBeenCalledWith(400);
       expect(res.json).toHaveBeenCalledWith({
-        error: 'Cannot archive warehouse with active materials.',
+        error:
+          'This warehouse has 5 active material locations. Please move or archive them before archiving the warehouse.',
       });
     });
 
     it('returns 404 when warehouse not found', async () => {
-      prisma.material.count.mockResolvedValue(0);
+      prisma.stock.count.mockResolvedValue(0);
       prisma.warehouse.updateMany.mockResolvedValue({ count: 0 });
 
       const { req, res, next } = mockReqResNext({}, { id: '999' });
@@ -497,7 +498,7 @@ describe('warehouse.controller', () => {
 
     it('passes errors to next()', async () => {
       const err = new Error('DB failure');
-      prisma.material.count.mockRejectedValue(err);
+      prisma.stock.count.mockRejectedValue(err);
 
       const { req, res, next } = mockReqResNext({}, { id: '1' });
       await controller.archive(req, res, next);

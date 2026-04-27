@@ -39,6 +39,7 @@ const formatStockResponse = (stock) => {
     maximum_stock: stock.maximumStock ? Number(stock.maximumStock) : null,
     reorder_point: stock.reorderPoint ? Number(stock.reorderPoint) : null,
     warehouse_location: stock.warehouseLocation,
+    is_active: stock.isActive,
     created_at: stock.createdAt,
     updated_at: stock.updatedAt,
     warehouse_name: stock.warehouse?.name,
@@ -86,9 +87,9 @@ exports.getAll = async (req, res, next) => {
 
     // Build Material filter
     let materialWhere = {};
-    if (show_archived === 'true') {
-      materialWhere.isActive = false;
-    } else {
+    // When showing archived, fetch all materials (don't filter by isActive)
+    // because active materials might have archived stock locations
+    if (show_archived !== 'true') {
       materialWhere.isActive = true;
     }
     if (search) {
@@ -109,6 +110,7 @@ exports.getAll = async (req, res, next) => {
         supplier: true,
         receivingWarehouse: true,
         stock: {
+          where: show_archived === 'true' ? undefined : { isActive: true },
           include: { warehouse: true },
           orderBy: [{ warehouseId: 'asc' }, { id: 'asc' }],
         },
@@ -135,6 +137,7 @@ exports.getAll = async (req, res, next) => {
             maximum_stock: null,
             reorder_point: null,
             warehouse_location: null,
+            is_active: material.isActive,
             is_low_stock: false,
           },
         ];
@@ -148,6 +151,8 @@ exports.getAll = async (req, res, next) => {
           stock_id: stock.id,
           id: material.id,
           material_id: material.id,
+          // Use stock's isActive for row-level filtering (archived locations)
+          is_active: stock.isActive,
         };
       });
     };
@@ -160,7 +165,7 @@ exports.getAll = async (req, res, next) => {
       let materialRows = allMaterials;
 
       if (low_stock === 'true') {
-        materialRows = allMaterials.filter(
+        materialRows = materialRows.filter(
           (material) =>
             Array.isArray(material.stock) &&
             material.stock.some((stock) => Number(stock.quantity) <= Number(stock.minimumStock)),
@@ -171,7 +176,12 @@ exports.getAll = async (req, res, next) => {
       const pagedMaterials = materialRows.slice(skip, skip + limitNum);
       const pagedRows = pagedMaterials.flatMap(mapMaterialRows);
 
-      return res.json(formatPaginationResponse(pagedRows, total, pageNum, limitNum));
+      // Filter by is_active at row level (stock.isActive takes precedence)
+      const filteredPagedRows = pagedRows.filter((row) =>
+        show_archived === 'true' ? row.is_active === false : row.is_active !== false,
+      );
+
+      return res.json(formatPaginationResponse(filteredPagedRows, total, pageNum, limitNum));
     }
 
     // Build rows: if material has no stocks, create one row with null warehouse fields
@@ -183,8 +193,11 @@ exports.getAll = async (req, res, next) => {
 
     // Filter low stock in JS if needed
     let filteredRows = allRows;
+    filteredRows = filteredRows.filter((row) =>
+      show_archived === 'true' ? row.is_active === false : row.is_active !== false,
+    );
     if (low_stock === 'true') {
-      filteredRows = allRows.filter(
+      filteredRows = filteredRows.filter(
         (row) =>
           row.is_low_stock === true ||
           (row.quantity !== null && Number(row.quantity) <= Number(row.minimum_stock)),
@@ -554,9 +567,52 @@ exports.archive = async (req, res, next) => {
       return res.status(400).json({ error: 'Invalid material ID. Must be a number.' });
     }
 
+    const requestedStockId = req.query.stock_id ? parseInt(req.query.stock_id, 10) : null;
+    const requestedWarehouseId = req.query.warehouse_id
+      ? parseInt(req.query.warehouse_id, 10)
+      : null;
+
+    if (requestedStockId || requestedWarehouseId) {
+      const stock = requestedStockId
+        ? await prisma.stock.findUnique({ where: { id: requestedStockId } })
+        : await prisma.stock.findFirst({
+            where: {
+              materialId: parsedId,
+              warehouseId: requestedWarehouseId,
+            },
+          });
+
+      if (!stock || stock.materialId !== parsedId) {
+        return res.status(404).json({ error: 'Stock location not found.' });
+      }
+
+      await prisma.stock.update({
+        where: { id: stock.id },
+        data: { isActive: false },
+      });
+
+      const remainingActiveStocks = await prisma.stock.count({
+        where: { materialId: parsedId, isActive: true },
+      });
+
+      if (remainingActiveStocks === 0) {
+        await prisma.material.update({
+          where: { id: parsedId },
+          data: { isActive: false },
+        });
+      }
+
+      await auditLog(req.user.id, 'ARCHIVE', 'stock', String(stock.id), null, null, req);
+      return res.json({ message: 'Location archived.' });
+    }
+
     try {
       await prisma.material.update({
         where: { id: parsedId },
+        data: { isActive: false },
+      });
+      await prisma.stock.updateMany({
+        where: { materialId: parsedId },
         data: { isActive: false },
       });
     } catch (err) {
@@ -582,11 +638,49 @@ exports.restore = async (req, res, next) => {
       return res.status(400).json({ error: 'Invalid material ID. Must be a number.' });
     }
 
+    const requestedStockId = req.query.stock_id ? parseInt(req.query.stock_id, 10) : null;
+    const requestedWarehouseId = req.query.warehouse_id
+      ? parseInt(req.query.warehouse_id, 10)
+      : null;
+
+    if (requestedStockId || requestedWarehouseId) {
+      const stock = requestedStockId
+        ? await prisma.stock.findUnique({ where: { id: requestedStockId } })
+        : await prisma.stock.findFirst({
+            where: {
+              materialId: parsedId,
+              warehouseId: requestedWarehouseId,
+            },
+          });
+
+      if (!stock || stock.materialId !== parsedId) {
+        return res.status(404).json({ error: 'Stock location not found.' });
+      }
+
+      await prisma.stock.update({
+        where: { id: stock.id },
+        data: { isActive: true },
+      });
+
+      await prisma.material.update({
+        where: { id: parsedId },
+        data: { isActive: true },
+      });
+
+      await auditLog(req.user.id, 'RESTORE', 'stock', String(stock.id), null, null, req);
+      return res.json({ message: 'Location restored.' });
+    }
+
     const material = await prisma.material.findUnique({ where: { id: parsedId } });
     if (!material) return res.status(404).json({ error: 'Material not found.' });
 
     const updated = await prisma.material.update({
       where: { id: parsedId },
+      data: { isActive: true },
+    });
+
+    await prisma.stock.updateMany({
+      where: { materialId: parsedId },
       data: { isActive: true },
     });
 
@@ -604,6 +698,7 @@ exports.getLowStock = async (req, res, next) => {
     const lowStockRecords = await prisma.stock.findMany({
       where: {
         material: { isActive: true },
+        isActive: true,
       },
       include: {
         material: {

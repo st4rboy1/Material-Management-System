@@ -97,7 +97,6 @@ export default function MaterialDetail() {
   };
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchMaterial();
   }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
 

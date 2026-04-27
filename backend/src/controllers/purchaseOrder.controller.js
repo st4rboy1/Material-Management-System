@@ -429,9 +429,10 @@ exports.receive = async (req, res, next) => {
 
         // Guard: cannot receive more than what was ordered
         if (thisReceiveQty > remaining + 0.0001) {
+          const fmt = (n) => (n % 1 === 0 ? String(n) : n.toFixed(3));
           throw {
             status: 400,
-            message: `Cannot receive more than the remaining ordered quantity for item ${item.id}. Ordered: ${orderedQty}, already received: ${alreadyReceived}, remaining: ${remaining.toFixed(3)}, attempted: ${thisReceiveQty.toFixed(3)}.`,
+            message: `Cannot receive more than the remaining ordered quantity for item ${item.id}. Ordered: ${fmt(orderedQty)}, already received: ${fmt(alreadyReceived)}, remaining: ${fmt(remaining)}, attempted: ${fmt(thisReceiveQty)}.`,
           };
         }
 
@@ -444,19 +445,49 @@ exports.receive = async (req, res, next) => {
         const newCumulativeReceived = alreadyReceived + thisReceiveQty;
         if (newCumulativeReceived < orderedQty - 0.0001) allFullyReceived = false;
 
-        // Apply conversion: PO qty is in purchase units, stock is tracked in base units
-        const convFactor = item.conversionFactor ? parseFloat(item.conversionFactor) : 1;
-        const baseUnitQty = thisReceiveQty * convFactor;
-
         // Lock material row
         const mats =
           await tx.$queryRaw`SELECT * FROM materials WHERE id = ${item.materialId} FOR UPDATE`;
         if (mats.length === 0) continue;
         const mat = mats[0];
-        const prevQty = parseFloat(mat.quantity);
+
+        const targetWarehouseId = po.warehouse_id
+          ? parseInt(String(po.warehouse_id), 10)
+          : parseInt(String(mat.receiving_warehouse_id ?? mat.receivingWarehouseId ?? ''), 10);
+
+        if (!targetWarehouseId) {
+          throw {
+            status: 400,
+            message:
+              'Purchase order does not have a receiving warehouse configured, so stock cannot be updated.',
+          };
+        }
+
+        // Apply conversion: PO qty is in purchase units, stock is tracked in base units
+        const convFactor = item.conversionFactor ? parseFloat(item.conversionFactor) : 1;
+        const baseUnitQty = thisReceiveQty * convFactor;
+
+        const stockRows = await tx.$queryRaw`
+          SELECT * FROM stock
+          WHERE material_id = ${item.materialId} AND warehouse_id = ${targetWarehouseId}
+          FOR UPDATE
+        `;
+
+        const stock =
+          stockRows.length > 0
+            ? stockRows[0]
+            : await tx.stock.create({
+                data: {
+                  materialId: item.materialId,
+                  warehouseId: targetWarehouseId,
+                  quantity: 0,
+                },
+              });
+
+        const prevQty = parseFloat(String(stock.quantity || 0));
         const newQty = prevQty + baseUnitQty;
 
-        await tx.material.update({ where: { id: item.materialId }, data: { quantity: newQty } });
+        await tx.stock.update({ where: { id: stock.id }, data: { quantity: newQty } });
         // Accumulate received quantity (not overwrite)
         await tx.purchaseOrderItem.update({
           where: { id: item.id },
@@ -478,7 +509,7 @@ exports.receive = async (req, res, next) => {
             unitPrice: parseFloat(item.unitPrice),
             totalPrice: baseUnitQty * parseFloat(item.unitPrice),
             referenceNumber: po.order_number,
-            toWarehouseId: po.warehouse_id ? parseInt(po.warehouse_id) : undefined,
+            toWarehouseId: targetWarehouseId,
             notes: notesText,
             performedBy: req.user.id,
           },

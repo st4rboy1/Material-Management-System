@@ -73,8 +73,14 @@ interface MaterialTableProps {
   onSetSelectedIds: (ids: Set<number | string>) => void;
   onNavigate: (path: string) => void;
   onEdit: (id: number, context?: { stockId?: number | null; warehouseId?: number | null }) => void;
-  onDelete: (id: number) => void;
-  onRestore: (id: number) => void;
+  onDelete: (
+    id: number,
+    context?: { stockId?: number | null; warehouseId?: number | null },
+  ) => void;
+  onRestore: (
+    id: number,
+    context?: { stockId?: number | null; warehouseId?: number | null },
+  ) => void;
   onPageChange: (page: number) => void;
 }
 
@@ -143,234 +149,239 @@ export default function MaterialTable({
               {/* Grouped View */}
               {!loading &&
                 viewMode === 'grouped' &&
-                groupedMaterials.map((group) => (
-                  <Fragment
-                    key={`${group.sku}-${group.locations
-                      .map((loc) => loc.stock_id ?? loc.warehouse_id ?? `${loc.id}`)
-                      .join('_')}`}
-                  >
-                    <tr
-                      className={cn(
-                        'border-b border-border/50 hover:bg-surface-alt/50',
-                        group.locations.every((loc) => selectedIds.has(loc.id)) &&
-                          'bg-primary-50/50 dark:bg-primary-500/5',
-                      )}
-                    >
-                      <td className="px-3 py-3">
-                        <input
-                          type="checkbox"
-                          className="rounded border-border cursor-pointer"
-                          aria-label={`Select all locations for ${group.name}`}
-                          title={`Select all locations for ${group.name}`}
-                          checked={group.locations.every((loc) => selectedIds.has(loc.id))}
-                          onChange={() => {
-                            const allSelected = group.locations.every((loc) =>
-                              selectedIds.has(loc.id),
-                            );
-                            const newSet = new Set(selectedIds);
-                            group.locations.forEach((loc) => {
-                              if (allSelected) newSet.delete(loc.id);
-                              else newSet.add(loc.id);
-                            });
-                            onSetSelectedIds(newSet);
-                          }}
-                        />
-                      </td>
-                      <td className="px-4 py-3">
-                        <div
-                          className={cn(
-                            'flex items-center gap-2',
-                            !group.locations[0]?.is_active && 'opacity-60',
-                          )}
-                        >
-                          <button
-                            onClick={() => onToggleGroupExpanded(group.sku)}
-                            className="text-muted-foreground hover:text-foreground"
-                          >
-                            {expandedGroups.has(group.sku) ? (
-                              <FolderOpen className="h-4 w-4" />
-                            ) : (
-                              <Folder className="h-4 w-4" />
-                            )}
-                          </button>
-                          <span
-                            className={cn(
-                              'font-medium',
-                              !group.locations[0]?.is_active && 'line-through',
-                            )}
-                          >
-                            {group.name}
-                          </span>
-                          {!group.locations[0]?.is_active && (
-                            <Badge variant="secondary">(Archived)</Badge>
-                          )}
-                          {group.is_low_stock && (
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <span
-                                  className="inline-flex ml-1 cursor-help"
-                                  aria-label="Low stock warning"
-                                >
-                                  <AlertTriangle className="h-4 w-4 text-warning-500" />
-                                </span>
-                              </TooltipTrigger>
-                              <TooltipContent>
-                                Low stock: one or more locations are at or below minimum stock.
-                              </TooltipContent>
-                            </Tooltip>
-                          )}
-                        </div>
-                        <div className="text-xs text-muted-foreground mt-1">
-                          {group.locations.length} location{group.locations.length !== 1 ? 's' : ''}
-                        </div>
-                      </td>
-                      <td className="px-4 py-3 text-muted-foreground">{group.sku}</td>
-                      <td className="px-4 py-3">{group.category_name || '—'}</td>
-                      <td className="px-4 py-3">
-                        <div className="text-sm">
-                          {group.locations
-                            .slice(0, 2)
-                            .map((loc) => loc.warehouse_name)
-                            .join(', ')}
-                          {group.locations.length > 2 && (
-                            <span className="text-muted-foreground">
-                              {' '}
-                              +{group.locations.length - 2} more
-                            </span>
-                          )}
-                        </div>
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <span className="font-medium">
-                          {group.total_quantity} {group.unit}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <span className="font-medium">₱{group.total_value.toFixed(2)}</span>
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <div className="flex items-center justify-end gap-1">
-                          <Button
-                            variant="ghost"
-                            size="icon-sm"
-                            onClick={() => onToggleGroupExpanded(group.sku)}
-                            title="Expand"
-                            aria-label="Expand/Collapse"
-                          >
-                            {expandedGroups.has(group.sku) ? (
-                              <ChevronDown className="h-4 w-4" />
-                            ) : (
-                              <ChevronRight className="h-4 w-4" />
-                            )}
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon-sm"
-                            onClick={() => onEdit(group.locations[0].id)}
-                            title="Quick Edit"
-                            aria-label="Edit"
-                          >
-                            <SquarePen className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      </td>
-                    </tr>
+                groupedMaterials.map((group) => {
+                  const groupArchived = group.locations.every((loc) => loc.is_active === false);
 
-                    {/* Expanded warehouse details */}
-                    {expandedGroups.has(group.sku) &&
-                      group.locations.map((location, idx) => (
-                        <tr
-                          key={`${group.sku}-${location.stock_id ?? location.warehouse_id ?? `${location.id}-${idx}`}`}
-                          className="bg-surface-alt/30 border-b border-border/30"
-                        >
-                          <td className="px-3 py-2"></td>
-                          <td className="px-4 py-2 pl-12">
-                            <div className="text-sm text-muted-foreground inline-flex items-center gap-1.5">
-                              <MapPin className="h-3.5 w-3.5" /> {location.warehouse_name}
-                            </div>
-                          </td>
-                          <td className="px-4 py-2 text-sm text-muted-foreground">
-                            {location.sku}
-                          </td>
-                          <td className="px-4 py-2 text-sm text-muted-foreground">
-                            {location.category_name}
-                          </td>
-                          <td className="px-4 py-2 text-sm">{location.warehouse_name}</td>
-                          <td className="px-4 py-2 text-right text-sm">
-                            {location.quantity} {location.unit}
-                          </td>
-                          <td className="px-4 py-2 text-right text-sm">
-                            ₱
-                            {(
-                              parseFloat(String(location.quantity)) *
-                              parseFloat(String(location.unit_price))
-                            ).toFixed(2)}
-                          </td>
-                          <td className="px-4 py-2 text-right">
-                            <div className="flex items-center justify-end gap-1">
-                              <Button
-                                variant="ghost"
-                                size="icon-sm"
-                                onClick={() => {
-                                  const path =
-                                    location.stock_id != null
-                                      ? `/materials/${location.id}?stock_id=${location.stock_id}`
-                                      : location.warehouse_id != null
-                                        ? `/materials/${location.id}?warehouse_id=${location.warehouse_id}`
-                                        : `/materials/${location.id}`;
-                                  onNavigate(path);
-                                }}
-                                title="View"
-                                aria-label="View details"
-                              >
-                                <Eye className="h-3.5 w-3.5" />
-                              </Button>
-                              {showArchived && !location.is_active && (
+                  return (
+                    <Fragment
+                      key={`${group.sku}-${group.locations
+                        .map((loc) => loc.stock_id ?? loc.warehouse_id ?? `${loc.id}`)
+                        .join('_')}`}
+                    >
+                      <tr
+                        className={cn(
+                          'border-b border-border/50 hover:bg-surface-alt/50',
+                          group.locations.every((loc) => selectedIds.has(loc.id)) &&
+                            'bg-primary-50/50 dark:bg-primary-500/5',
+                        )}
+                      >
+                        <td className="px-3 py-3">
+                          <input
+                            type="checkbox"
+                            className="rounded border-border cursor-pointer"
+                            aria-label={`Select all locations for ${group.name}`}
+                            title={`Select all locations for ${group.name}`}
+                            checked={group.locations.every((loc) => selectedIds.has(loc.id))}
+                            onChange={() => {
+                              const allSelected = group.locations.every((loc) =>
+                                selectedIds.has(loc.id),
+                              );
+                              const newSet = new Set(selectedIds);
+                              group.locations.forEach((loc) => {
+                                if (allSelected) newSet.delete(loc.id);
+                                else newSet.add(loc.id);
+                              });
+                              onSetSelectedIds(newSet);
+                            }}
+                          />
+                        </td>
+                        <td className="px-4 py-3">
+                          <div
+                            className={cn('flex items-center gap-2', groupArchived && 'opacity-60')}
+                          >
+                            <button
+                              onClick={() => onToggleGroupExpanded(group.sku)}
+                              className="text-muted-foreground hover:text-foreground"
+                            >
+                              {expandedGroups.has(group.sku) ? (
+                                <FolderOpen className="h-4 w-4" />
+                              ) : (
+                                <Folder className="h-4 w-4" />
+                              )}
+                            </button>
+                            <span className={cn('font-medium', groupArchived && 'line-through')}>
+                              {group.name}
+                            </span>
+                            {groupArchived && <Badge variant="secondary">(Archived)</Badge>}
+                            {group.is_low_stock && (
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <span
+                                    className="inline-flex ml-1 cursor-help"
+                                    aria-label="Low stock warning"
+                                  >
+                                    <AlertTriangle className="h-4 w-4 text-warning-500" />
+                                  </span>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                  Low stock: one or more locations are at or below minimum stock.
+                                </TooltipContent>
+                              </Tooltip>
+                            )}
+                          </div>
+                          <div className="text-xs text-muted-foreground mt-1">
+                            {group.locations.length} location
+                            {group.locations.length !== 1 ? 's' : ''}
+                          </div>
+                        </td>
+                        <td className="px-4 py-3 text-muted-foreground">{group.sku}</td>
+                        <td className="px-4 py-3">{group.category_name || '—'}</td>
+                        <td className="px-4 py-3">
+                          <div className="text-sm">
+                            {group.locations
+                              .slice(0, 2)
+                              .map((loc) => loc.warehouse_name)
+                              .join(', ')}
+                            {group.locations.length > 2 && (
+                              <span className="text-muted-foreground">
+                                {' '}
+                                +{group.locations.length - 2} more
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          <span className="font-medium">
+                            {group.total_quantity} {group.unit}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          <span className="font-medium">₱{group.total_value.toFixed(2)}</span>
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          <div className="flex items-center justify-end gap-1">
+                            <Button
+                              variant="ghost"
+                              size="icon-sm"
+                              onClick={() => onToggleGroupExpanded(group.sku)}
+                              title="Expand"
+                              aria-label="Expand/Collapse"
+                            >
+                              {expandedGroups.has(group.sku) ? (
+                                <ChevronDown className="h-4 w-4" />
+                              ) : (
+                                <ChevronRight className="h-4 w-4" />
+                              )}
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon-sm"
+                              onClick={() => onEdit(group.locations[0].id)}
+                              title="Quick Edit"
+                              aria-label="Edit"
+                            >
+                              <SquarePen className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        </td>
+                      </tr>
+
+                      {/* Expanded warehouse details */}
+                      {expandedGroups.has(group.sku) &&
+                        group.locations.map((location, idx) => (
+                          <tr
+                            key={`${group.sku}-${location.stock_id ?? location.warehouse_id ?? `${location.id}-${idx}`}`}
+                            className="bg-surface-alt/30 border-b border-border/30"
+                          >
+                            <td className="px-3 py-2"></td>
+                            <td className="px-4 py-2 pl-12">
+                              <div className="text-sm text-muted-foreground inline-flex items-center gap-1.5">
+                                <MapPin className="h-3.5 w-3.5" /> {location.warehouse_name}
+                              </div>
+                            </td>
+                            <td className="px-4 py-2 text-sm text-muted-foreground">
+                              {location.sku}
+                            </td>
+                            <td className="px-4 py-2 text-sm text-muted-foreground">
+                              {location.category_name}
+                            </td>
+                            <td className="px-4 py-2 text-sm">{location.warehouse_name}</td>
+                            <td className="px-4 py-2 text-right text-sm">
+                              {location.quantity} {location.unit}
+                            </td>
+                            <td className="px-4 py-2 text-right text-sm">
+                              ₱
+                              {(
+                                parseFloat(String(location.quantity)) *
+                                parseFloat(String(location.unit_price))
+                              ).toFixed(2)}
+                            </td>
+                            <td className="px-4 py-2 text-right">
+                              <div className="flex items-center justify-end gap-1">
                                 <Button
                                   variant="ghost"
                                   size="icon-sm"
-                                  className="text-success-500"
-                                  onClick={() => onRestore(location.id)}
-                                  title="Restore"
-                                  aria-label="Restore"
+                                  onClick={() => {
+                                    const path =
+                                      location.stock_id != null
+                                        ? `/materials/${location.id}?stock_id=${location.stock_id}`
+                                        : location.warehouse_id != null
+                                          ? `/materials/${location.id}?warehouse_id=${location.warehouse_id}`
+                                          : `/materials/${location.id}`;
+                                    onNavigate(path);
+                                  }}
+                                  title="View"
+                                  aria-label="View details"
                                 >
-                                  <CheckCircle className="h-3.5 w-3.5" />
+                                  <Eye className="h-3.5 w-3.5" />
                                 </Button>
-                              )}
-                              {hasRole('admin', 'manager') && (
-                                <>
+                                {showArchived && !location.is_active && (
                                   <Button
                                     variant="ghost"
                                     size="icon-sm"
+                                    className="text-success-500"
                                     onClick={() =>
-                                      onEdit(location.id, {
+                                      onRestore(location.id, {
                                         stockId: location.stock_id,
                                         warehouseId: location.warehouse_id,
                                       })
                                     }
-                                    title="Edit"
-                                    aria-label="Edit"
+                                    title="Restore"
+                                    aria-label="Restore"
                                   >
-                                    <SquarePen className="h-3.5 w-3.5" />
+                                    <CheckCircle className="h-3.5 w-3.5" />
                                   </Button>
-                                  <Button
-                                    variant="ghost"
-                                    size="icon-sm"
-                                    className="text-error-500"
-                                    onClick={() => onDelete(location.id)}
-                                    title="Archive"
-                                    aria-label="Delete"
-                                  >
-                                    <Trash2 className="h-3.5 w-3.5" />
-                                  </Button>
-                                </>
-                              )}
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
-                  </Fragment>
-                ))}
+                                )}
+                                {hasRole('admin', 'manager') && (
+                                  <>
+                                    <Button
+                                      variant="ghost"
+                                      size="icon-sm"
+                                      onClick={() =>
+                                        onEdit(location.id, {
+                                          stockId: location.stock_id,
+                                          warehouseId: location.warehouse_id,
+                                        })
+                                      }
+                                      title="Edit"
+                                      aria-label="Edit"
+                                    >
+                                      <SquarePen className="h-3.5 w-3.5" />
+                                    </Button>
+                                    <Button
+                                      variant="ghost"
+                                      size="icon-sm"
+                                      className="text-error-500"
+                                      onClick={() =>
+                                        onDelete(location.id, {
+                                          stockId: location.stock_id,
+                                          warehouseId: location.warehouse_id,
+                                        })
+                                      }
+                                      title="Archive"
+                                      aria-label="Delete"
+                                    >
+                                      <Trash2 className="h-3.5 w-3.5" />
+                                    </Button>
+                                  </>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                    </Fragment>
+                  );
+                })}
 
               {/* Detailed View */}
               {!loading &&
@@ -450,7 +461,12 @@ export default function MaterialTable({
                             variant="ghost"
                             size="icon-sm"
                             className="text-success-500"
-                            onClick={() => onRestore(m.id)}
+                            onClick={() =>
+                              onRestore(m.id, {
+                                stockId: m.stock_id,
+                                warehouseId: m.warehouse_id,
+                              })
+                            }
                             title="Restore"
                             aria-label="Restore"
                           >
@@ -477,7 +493,12 @@ export default function MaterialTable({
                               variant="ghost"
                               size="icon-sm"
                               className="text-error-500"
-                              onClick={() => onDelete(m.id)}
+                              onClick={() =>
+                                onDelete(m.id, {
+                                  stockId: m.stock_id,
+                                  warehouseId: m.warehouse_id,
+                                })
+                              }
                               title="Archive"
                               aria-label="Delete"
                             >

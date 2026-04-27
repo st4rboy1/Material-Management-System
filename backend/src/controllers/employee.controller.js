@@ -586,6 +586,16 @@ exports.archive = async (req, res, next) => {
     const existing = await prisma.employee.findUnique({ where: { id } });
     if (!existing) return res.status(404).json({ error: 'Employee not found.' });
 
+    // Check for transaction history
+    const txnCount = await prisma.transaction.count({
+      where: { employeeId: id },
+    });
+    if (txnCount > 0) {
+      return res.status(400).json({
+        error: `This employee has ${txnCount} transaction${txnCount > 1 ? 's' : ''} in the system. Employees with transaction history cannot be archived to preserve audit integrity.`,
+      });
+    }
+
     const updated = await prisma.employee.update({ where: { id }, data: { isActive: false } });
     await auditLog(req.user.id, 'ARCHIVE', 'employee', id, existing, updated, req);
     res.json({ message: 'Employee archived.' });

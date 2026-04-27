@@ -4,6 +4,7 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogDescription,
   DialogFooter,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -57,6 +58,9 @@ export default function ReceiveDialog({
           <DialogTitle>
             {status === 'partial' ? 'Record Remaining Delivery' : 'Confirm Received Items'}
           </DialogTitle>
+          <DialogDescription>
+            Review the remaining quantities to receive for this purchase order.
+          </DialogDescription>
         </DialogHeader>
         <div className="flex items-start gap-2 p-3 rounded-lg bg-info-50 dark:bg-info-500/10 border border-info-200 dark:border-info-500/30 text-xs text-info-700 dark:text-info-300">
           <span className="shrink-0 font-semibold">Info</span>

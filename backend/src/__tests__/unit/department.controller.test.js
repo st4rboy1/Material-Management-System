@@ -451,7 +451,7 @@ describe('department.controller', () => {
       expect(res.status).toHaveBeenCalledWith(400);
       expect(res.json).toHaveBeenCalledWith(
         expect.objectContaining({
-          error: expect.stringContaining('3 linked transaction(s)'),
+          error: expect.stringContaining('3 transactions in the system'),
         }),
       );
     });

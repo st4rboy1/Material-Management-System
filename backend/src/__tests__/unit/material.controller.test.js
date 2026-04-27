@@ -51,6 +51,7 @@ const mockStock = (overrides = {}) => ({
   maximumStock: 500,
   reorderPoint: 20,
   warehouseLocation: 'A1',
+  isActive: true,
   createdAt: new Date('2025-01-01'),
   updatedAt: new Date('2025-01-01'),
   material: mockMaterial(),
@@ -220,7 +221,7 @@ describe('material.controller', () => {
 
       expect(prisma.material.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: expect.objectContaining({ isActive: false }),
+          where: {},
         }),
       );
     });
@@ -568,12 +569,32 @@ describe('material.controller', () => {
   describe('archive', () => {
     it('soft-archives a material', async () => {
       prisma.material.update.mockResolvedValue({ id: 1, isActive: false });
+      prisma.stock.updateMany.mockResolvedValue({ count: 2 });
 
       const { req, res, next } = mockReqResNext({}, { id: '1' });
       await controller.archive(req, res, next);
 
       expect(res.json).toHaveBeenCalledWith({ message: 'Material archived.' });
       expect(auditLog).toHaveBeenCalledWith('user-1', 'ARCHIVE', 'material', '1', null, null, req);
+    });
+
+    it('archives a single stock location when stock_id is provided', async () => {
+      prisma.stock.findUnique.mockResolvedValue(mockStock({ id: 11, materialId: 1 }));
+      prisma.stock.update.mockResolvedValue(mockStock({ id: 11, materialId: 1, isActive: false }));
+      prisma.stock.count.mockResolvedValue(1);
+
+      const { req, res, next } = mockReqResNext({}, { id: '1' }, { stock_id: '11' });
+      await controller.archive(req, res, next);
+
+      expect(prisma.stock.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 11 },
+          data: { isActive: false },
+        }),
+      );
+      expect(prisma.material.update).not.toHaveBeenCalled();
+      expect(res.json).toHaveBeenCalledWith({ message: 'Location archived.' });
+      expect(auditLog).toHaveBeenCalledWith('user-1', 'ARCHIVE', 'stock', '11', null, null, req);
     });
 
     it('returns 404 when material not found', async () => {
@@ -606,6 +627,7 @@ describe('material.controller', () => {
       const restored = mockMaterial({ isActive: true });
       prisma.material.findUnique.mockResolvedValue(existing);
       prisma.material.update.mockResolvedValue(restored);
+      prisma.stock.updateMany.mockResolvedValue({ count: 2 });
 
       const { req, res, next } = mockReqResNext({}, { id: '1' });
       await controller.restore(req, res, next);
@@ -620,6 +642,26 @@ describe('material.controller', () => {
         restored,
         req,
       );
+    });
+
+    it('restores a single stock location when stock_id is provided', async () => {
+      prisma.stock.findUnique.mockResolvedValue(
+        mockStock({ id: 11, materialId: 1, isActive: false }),
+      );
+      prisma.stock.update.mockResolvedValue(mockStock({ id: 11, materialId: 1, isActive: true }));
+      prisma.material.update.mockResolvedValue(mockMaterial({ isActive: true }));
+
+      const { req, res, next } = mockReqResNext({}, { id: '1' }, { stock_id: '11' });
+      await controller.restore(req, res, next);
+
+      expect(prisma.stock.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 11 },
+          data: { isActive: true },
+        }),
+      );
+      expect(res.json).toHaveBeenCalledWith({ message: 'Location restored.' });
+      expect(auditLog).toHaveBeenCalledWith('user-1', 'RESTORE', 'stock', '11', null, null, req);
     });
 
     it('returns 404 when material not found', async () => {
