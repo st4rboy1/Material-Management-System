@@ -21,6 +21,8 @@ interface LowStockAlert {
   quantity: number;
   minimum_stock: number;
   stock_percentage: number;
+  warehouse_name?: string;
+  warehouse_location?: string;
 }
 
 interface DbNotification {

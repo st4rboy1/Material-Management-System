@@ -2,14 +2,12 @@ import { useEffect, useState } from 'react';
 import {
   Settings as SettingsIcon,
   ShieldCheck,
-  Sparkles,
   Info,
   KeyRound,
   Clock,
   Globe,
   Database,
 } from 'lucide-react';
-import { cn } from '@/lib/utils';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -18,13 +16,11 @@ import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { useSnackbar } from 'notistack';
-import { useThemeContext } from '../../context/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../services/api';
 import PageHeader from '../../components/common/PageHeader';
 
 export default function Settings() {
-  const { mode } = useThemeContext();
   const { user } = useAuth();
   const { enqueueSnackbar } = useSnackbar();
   const isAdmin = user?.role === 'admin';
@@ -105,10 +101,6 @@ export default function Settings() {
           <TabsTrigger value="security" className="gap-2">
             <ShieldCheck className="size-4" />
             Security
-          </TabsTrigger>
-          <TabsTrigger value="preferences" className="gap-2">
-            <Sparkles className="size-4" />
-            Preferences
           </TabsTrigger>
         </TabsList>
 
@@ -408,44 +400,6 @@ export default function Settings() {
                     </tbody>
                   </table>
                 </div>
-              </CardContent>
-            </Card>
-          </div>
-        </TabsContent>
-
-        {/* ── Preferences Tab ── */}
-        <TabsContent value="preferences">
-          <div className="max-w-2xl space-y-6">
-            {/* Display Mode */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base">Display Mode</CardTitle>
-                <p className="text-xs text-muted-foreground">
-                  Toggle between light and dark mode using the sun/moon button in the top navigation
-                  bar.
-                </p>
-              </CardHeader>
-              <CardContent>
-                <div
-                  className={cn(
-                    'flex items-center gap-3 px-4 py-3 rounded-lg border',
-                    mode === 'dark'
-                      ? 'border-primary-300 bg-primary-50 dark:border-primary-500/40 dark:bg-primary-500/10'
-                      : 'border-border bg-surface-alt',
-                  )}
-                >
-                  <span className="text-lg" aria-hidden="true">
-                    {mode === 'dark' ? '🌙' : '☀️'}
-                  </span>
-                  <div>
-                    <p className="text-sm font-medium capitalize">{mode} Mode</p>
-                    <p className="text-xs text-muted-foreground">Currently active display mode</p>
-                  </div>
-                </div>
-                <p className="text-xs text-muted-foreground mt-4">
-                  This app uses a single brand theme with shadcn tokens for consistent professional
-                  UI across pages.
-                </p>
               </CardContent>
             </Card>
           </div>

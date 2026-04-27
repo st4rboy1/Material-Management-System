@@ -10,6 +10,7 @@ import {
   Clock,
   Link,
 } from 'lucide-react';
+import { formatQuantity } from '@/lib/utils';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { Card } from '@/components/ui/card';
@@ -128,8 +129,7 @@ export default function MaterialDetail() {
     ? Number(searchParams.get('warehouse_id'))
     : null;
 
-  const formatQty = (value: number) =>
-    new Intl.NumberFormat('en-PH', { maximumFractionDigits: 2 }).format(value);
+  const formatQty = (value: number) => formatQuantity(value);
 
   const stockRows = Array.isArray(material.stocks) ? material.stocks : [];
   const focusedStock =
@@ -326,12 +326,12 @@ export default function MaterialDetail() {
                     <div
                       className={`h-full transition-all ${
                         stockPercentage < 25
-                          ? 'bg-destructive'
+                          ? 'bg-error-500'
                           : stockPercentage < 50
-                            ? 'bg-warning'
+                            ? 'bg-warning-500'
                             : stockPercentage < 75
-                              ? 'bg-info'
-                              : 'bg-success'
+                              ? 'bg-info-500'
+                              : 'bg-success-500'
                       }`}
                       style={{ width: `${Math.min(stockPercentage, 100)}%` }}
                     />

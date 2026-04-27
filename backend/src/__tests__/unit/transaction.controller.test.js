@@ -213,6 +213,19 @@ describe('transaction.controller', () => {
       expect(res.json).toHaveBeenCalledWith(
         expect.objectContaining({ message: 'Transaction created.' }),
       );
+      expect(auditLog).toHaveBeenCalledWith(
+        'user-1',
+        'CREATE',
+        'transaction',
+        'txn-uuid-1',
+        { quantity: 0 },
+        expect.objectContaining({
+          quantity: 20,
+          type: 'purchase',
+          referenceNumber: 'REF-001',
+        }),
+        expect.any(Object),
+      );
     });
 
     it('creates an issue transaction (deducts stock)', async () => {

@@ -42,7 +42,7 @@ describe('dashboard.controller', () => {
         ]);
       prisma.supplier.count.mockResolvedValue(10);
       prisma.transaction.count.mockResolvedValue(25);
-      prisma.purchaseOrder.count.mockResolvedValue(3);
+      prisma.purchaseOrderItem.count.mockResolvedValue(6);
       prisma.warehouse.count.mockResolvedValue(2);
 
       const { req, res, next } = mockReqResNext();
@@ -56,7 +56,7 @@ describe('dashboard.controller', () => {
           overstock_count: 1, // quantity(200) > maximumStock(100)
           total_suppliers: 10,
           recent_transactions: 25,
-          pending_purchase_orders: 3,
+          pending_purchase_orders: 6,
           total_warehouses: 2,
           total_inventory_value: 110, // 10*5 + 20*3
         }),
@@ -70,7 +70,7 @@ describe('dashboard.controller', () => {
       prisma.material.findMany.mockRejectedValue(err);
       prisma.supplier.count.mockRejectedValue(err);
       prisma.transaction.count.mockRejectedValue(err);
-      prisma.purchaseOrder.count.mockRejectedValue(err);
+      prisma.purchaseOrderItem.count.mockRejectedValue(err);
       prisma.warehouse.count.mockRejectedValue(err);
 
       const { req, res, next } = mockReqResNext();

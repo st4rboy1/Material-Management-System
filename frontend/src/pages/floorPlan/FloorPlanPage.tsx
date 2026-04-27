@@ -35,6 +35,7 @@ import FloorPlanCanvasEditor, {
   type CanvasSeat,
   type CanvasZone,
 } from '@/pages/floorPlan/components/FloorPlanCanvasEditor';
+import { formatQuantity } from '@/lib/utils';
 
 interface CompanyOption {
   id: number;
@@ -1637,7 +1638,7 @@ export default function FloorPlanPage() {
                                   {item.material_name}
                                 </p>
                                 <p className="text-xs text-muted-foreground">
-                                  {item.net_quantity} held
+                                  {formatQuantity(item.net_quantity)} held
                                 </p>
                               </div>
                               <p className="text-xs text-muted-foreground">{item.material_sku}</p>

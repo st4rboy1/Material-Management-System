@@ -9,7 +9,7 @@ import PageHeader from '../../components/common/PageHeader';
 import TableSkeleton from '../../components/common/TableSkeleton';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import TransactionForm from './TransactionForm';
-import { cn } from '@/lib/utils';
+import { cn, formatQuantity } from '@/lib/utils';
 import { usePasswordConfirm } from '../../hooks/usePasswordConfirm';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -501,9 +501,11 @@ export default function TransactionList() {
                         <span className="text-muted-foreground text-xs">—</span>
                       )}
                     </td>
-                    <td className="px-4 py-3 text-right">{txn.quantity}</td>
-                    <td className="px-4 py-3 text-right">{txn.previous_quantity}</td>
-                    <td className="px-4 py-3 text-right">{txn.new_quantity}</td>
+                    <td className="px-4 py-3 text-right">{formatQuantity(txn.quantity)}</td>
+                    <td className="px-4 py-3 text-right">
+                      {formatQuantity(txn.previous_quantity)}
+                    </td>
+                    <td className="px-4 py-3 text-right">{formatQuantity(txn.new_quantity)}</td>
                     <td className="px-4 py-3 text-right">
                       ₱{parseFloat(String(txn.total_price || 0)).toFixed(2)}
                     </td>

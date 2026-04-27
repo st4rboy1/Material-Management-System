@@ -62,7 +62,14 @@ exports.getAll = async (req, res, next) => {
           newValues: true,
           ipAddress: true,
           createdAt: true,
-          user: { select: { username: true, firstName: true, lastName: true } },
+          user: {
+            select: {
+              username: true,
+              firstName: true,
+              lastName: true,
+              role: { select: { name: true } },
+            },
+          },
         },
         orderBy: { createdAt: 'desc' },
         skip,
@@ -81,6 +88,7 @@ exports.getAll = async (req, res, next) => {
       created_at: a.createdAt,
       username: a.user ? a.user.username : null,
       user_name: a.user ? a.user.firstName + ' ' + a.user.lastName : null,
+      user_role: a.user?.role?.name || null,
     }));
 
     res.json(formatPaginationResponse(rows, total, pg, lim));
@@ -103,7 +111,13 @@ exports.getRecent = async (req, res, next) => {
         oldValues: true,
         newValues: true,
         createdAt: true,
-        user: { select: { firstName: true, lastName: true } },
+        user: {
+          select: {
+            firstName: true,
+            lastName: true,
+            role: { select: { name: true } },
+          },
+        },
       },
       orderBy: { createdAt: 'desc' },
       take: limit,
@@ -116,6 +130,7 @@ exports.getRecent = async (req, res, next) => {
       details: getReadableDetails(a),
       created_at: a.createdAt,
       user_name: a.user ? a.user.firstName + ' ' + a.user.lastName : null,
+      user_role: a.user?.role?.name || null,
     }));
     res.json(rows);
   } catch (err) {
