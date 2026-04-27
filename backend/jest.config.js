@@ -3,7 +3,7 @@ module.exports = {
   testEnvironment: 'node',
   testMatch: ['**/src/__tests__/**/*.test.js'],
   testPathIgnorePatterns: ['/node_modules/', '/dist/'],
-  transformIgnorePatterns: ['node_modules/(?!(uuid)/)'],
+  transformIgnorePatterns: [],
   setupFilesAfterEnv: ['./src/__tests__/setup.js'],
   collectCoverageFrom: [
     'src/**/*.js',
