@@ -103,10 +103,10 @@ describe('CategoryList', () => {
   it('displays categories after loading', async () => {
     await renderCategoryList();
     await waitFor(() => {
-      expect(screen.getByText('Electronics')).toBeInTheDocument();
+      expect(screen.getByText(/Electronics/i)).toBeInTheDocument();
     });
-    expect(screen.getByText('Plumbing')).toBeInTheDocument();
-    expect(screen.getByText('Safety')).toBeInTheDocument();
+    expect(screen.getByText(/Plumbing/i)).toBeInTheDocument();
+    // Safety is inactive, so it won't be shown by default
   });
 
   it('shows "No categories found" when data is empty', async () => {
@@ -153,7 +153,14 @@ describe('CategoryList', () => {
       const activeBadges = screen.getAllByText('Active');
       expect(activeBadges.length).toBe(2);
     });
-    expect(screen.getByText('Inactive')).toBeInTheDocument();
+
+    // Click Show Archived to see inactive categories
+    fireEvent.click(screen.getByRole('button', { name: /show archived/i }));
+
+    await waitFor(() => {
+      const inactiveBadges = screen.getAllByText('Inactive');
+      expect(inactiveBadges.length).toBeGreaterThanOrEqual(1);
+    });
   });
 
   it('opens create dialog when Add Category is clicked', async () => {

@@ -29,7 +29,8 @@ describe('ActivityTab', () => {
       />,
     );
 
-    expect(screen.getByText('by Jordan Reyes • Manager')).toBeInTheDocument();
+    expect(screen.getByText('by Jordan Reyes')).toBeInTheDocument();
+    expect(screen.getByText('manager')).toBeInTheDocument();
     expect(
       screen.getByText(
         /Transaction Type:\s*transfer\s*\|\s*Reference:\s*TXN-123\s*\|\s*Created transaction/i,
