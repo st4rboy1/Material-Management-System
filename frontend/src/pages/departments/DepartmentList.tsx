@@ -250,6 +250,7 @@ export default function DepartmentList() {
             <Label htmlFor="department-company-filter">Company</Label>
             <select
               id="department-company-filter"
+              aria-label="Filter by company"
               value={companyFilter}
               onChange={(e) => setCompanyFilter(e.target.value)}
               className="w-full h-10 px-3 rounded-md border border-input bg-background text-sm"
@@ -296,6 +297,7 @@ export default function DepartmentList() {
               <th className="w-10 px-3 py-3">
                 <input
                   type="checkbox"
+                  aria-label="Select all departments"
                   className="rounded border-border cursor-pointer"
                   checked={selectedIds.size === filtered.length && filtered.length > 0}
                   onChange={toggleAll}
@@ -355,6 +357,7 @@ export default function DepartmentList() {
                   <td className="px-3 py-3">
                     <input
                       type="checkbox"
+                      aria-label={`Select ${dept.name}`}
                       className="rounded border-border cursor-pointer"
                       checked={selectedIds.has(dept.id)}
                       onChange={() => toggleOne(dept.id)}
@@ -475,8 +478,10 @@ export default function DepartmentList() {
               </p>
             </div>
             <div>
-              <Label>Company *</Label>
+              <Label htmlFor="dept-company">Company *</Label>
               <select
+                id="dept-company"
+                aria-label="Select company"
                 value={form.company_id}
                 onChange={(e) => setForm({ ...form, company_id: e.target.value })}
                 className="w-full px-3 py-2 rounded-lg border border-border bg-surface focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm"
@@ -490,8 +495,10 @@ export default function DepartmentList() {
               </select>
             </div>
             <div>
-              <Label>Description</Label>
+              <Label htmlFor="dept-description">Description</Label>
               <textarea
+                id="dept-description"
+                aria-label="Department description"
                 rows={3}
                 value={form.description}
                 onChange={(e) => setForm({ ...form, description: e.target.value })}
@@ -534,7 +541,7 @@ export default function DepartmentList() {
       <ConfirmDialog
         open={!!deleteId}
         title="Archive Department"
-        message="Are you sure? Departments with linked transactions cannot be archived. They will be archived instead."
+        message="Are you sure? Departments with linked transactions cannot be deleted. They will be archived instead."
         onConfirm={handleArchive}
         onCancel={() => setDeleteId(null)}
       />

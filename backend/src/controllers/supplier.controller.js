@@ -256,14 +256,29 @@ exports.update = async (req, res, next) => {
 exports.archive = async (req, res, next) => {
   try {
     const { id } = req.params;
+    const parsedId = parseInt(id);
+
     const matCount = await prisma.material.count({
-      where: { supplierId: parseInt(id), isActive: true },
+      where: { supplierId: parsedId, isActive: true },
     });
-    if (matCount > 0)
-      return res.status(400).json({ error: 'Cannot archive supplier with active materials.' });
+    if (matCount > 0) {
+      return res.status(400).json({
+        error: `This supplier has ${matCount} active material${matCount > 1 ? 's' : ''}. Please reassign or archive them before archiving the supplier.`,
+      });
+    }
+
+    // Check for purchase order history
+    const poCount = await prisma.purchaseOrder.count({
+      where: { supplierId: parsedId },
+    });
+    if (poCount > 0) {
+      return res.status(400).json({
+        error: `This supplier has ${poCount} purchase order${poCount > 1 ? 's' : ''} in the system. Suppliers with purchase order history cannot be archived to preserve audit integrity.`,
+      });
+    }
 
     const result = await prisma.supplier.updateMany({
-      where: { id: parseInt(id) },
+      where: { id: parsedId },
       data: { isActive: false },
     });
     if (result.count === 0) return res.status(404).json({ error: 'Supplier not found.' });

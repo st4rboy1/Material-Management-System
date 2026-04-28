@@ -345,7 +345,8 @@ describe('supplier.controller', () => {
 
       expect(res.status).toHaveBeenCalledWith(400);
       expect(res.json).toHaveBeenCalledWith({
-        error: 'Cannot archive supplier with active materials.',
+        error:
+          'This supplier has 5 active materials. Please reassign or archive them before archiving the supplier.',
       });
     });
 

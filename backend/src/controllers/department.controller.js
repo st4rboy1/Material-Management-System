@@ -292,7 +292,7 @@ exports.archive = async (req, res, next) => {
 
     if (txnCount > 0) {
       return res.status(400).json({
-        error: `Cannot archive department with ${txnCount} linked transaction(s). Archive it instead.`,
+        error: `This department has ${txnCount} transaction${txnCount > 1 ? 's' : ''} in the system. Departments with transaction history cannot be archived to preserve audit integrity.`,
       });
     }
 

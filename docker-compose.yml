@@ -51,7 +51,8 @@ services:
       NOTIFICATION_EMAIL: ${NOTIFICATION_EMAIL:-}
     ports:
       - '${API_PORT:-5000}:5000'
-    command: nodemon -L src/server.js
+    # Run the workspace script so Prisma sync logic is applied even without an image rebuild.
+    entrypoint: ['/bin/sh', '/app/docker-dev-entrypoint.sh']
     volumes:
       # Dev mount: sync full backend workspace for config + code changes.
       - ./backend:/app

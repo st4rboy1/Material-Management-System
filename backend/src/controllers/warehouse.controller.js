@@ -355,18 +355,23 @@ exports.archive = async (req, res, next) => {
   try {
     const { id } = req.params;
     const parsedId = parseInt(id);
-    const matCount = await prisma.material.count({
+
+    // Check for active stock records in this warehouse
+    const activeStockCount = await prisma.stock.count({
       where: { warehouseId: parsedId, isActive: true },
     });
-    if (matCount > 0)
-      return res.status(400).json({ error: 'Cannot archive warehouse with active materials.' });
+    if (activeStockCount > 0) {
+      return res.status(400).json({
+        error: `This warehouse has ${activeStockCount} active material location${activeStockCount > 1 ? 's' : ''}. Please move or archive them before archiving the warehouse.`,
+      });
+    }
 
     const activeSubwarehouseCount = await prisma.warehouse.count({
       where: { parentWarehouseId: parsedId, isActive: true },
     });
     if (activeSubwarehouseCount > 0) {
       return res.status(400).json({
-        error: 'Cannot archive warehouse with active sub-warehouses.',
+        error: `This warehouse has ${activeSubwarehouseCount} active sub-warehouse${activeSubwarehouseCount > 1 ? 's' : ''}. Please archive them first before archiving this warehouse.`,
       });
     }
 

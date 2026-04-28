@@ -86,6 +86,7 @@ Once running, see [TESTING.md](./TESTING.md) for:
 - **Profile edit safeguards**: avatar upload/remove actions are now gated by Edit mode so photo changes don't apply outside explicit profile editing flow.
 - **Notification activity readability**: activity entries now display human-readable entity labels and normalized change details (no raw UUID/base64 noise).
 - **Audit-log detail clarity**: audit update details now keep full field-by-field change lists (no `(+N more)` truncation) for better traceability during reviews.
+- **Docker backend startup hardening**: backend dev container now starts through the workspace entrypoint script, auto-detects dependency/Prisma schema drift, and runs `npm install` + Prisma sync before boot to prevent missing-module and stale-client crash loops.
 
 ---
 

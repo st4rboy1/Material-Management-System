@@ -49,6 +49,11 @@ interface MaterialGroup {
   expanded?: boolean;
 }
 
+interface ArchiveContext {
+  stockId?: number | null;
+  warehouseId?: number | null;
+}
+
 export default function MaterialList() {
   const [materials, setMaterials] = useState<Material[]>([]);
   const [groupedMaterials, setGroupedMaterials] = useState<MaterialGroup[]>([]);
@@ -63,9 +68,12 @@ export default function MaterialList() {
   const [sortBy, setSortBy] = useState('created_at');
   const [sortOrder, setSortOrder] = useState('desc');
   const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
-  const [deleteId, setDeleteId] = useState<number | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<{ id: number; context?: ArchiveContext } | null>(
+    null,
+  );
   const [selectedIds, setSelectedIds] = useState<Set<number | string>>(new Set());
   const [bulkDeleteConfirm, setBulkDeleteConfirm] = useState(false);
+  const [bulkRestoreConfirm, setBulkRestoreConfirm] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
   const [formEditId, setFormEditId] = useState<number | null>(null);
   const [formFocusStockId, setFormFocusStockId] = useState<number | null>(null);
@@ -150,25 +158,35 @@ export default function MaterialList() {
   }, []);
 
   const handleArchive = async () => {
-    if (!deleteId) return;
+    if (!deleteTarget) return;
     if (!(await confirm())) return;
     try {
-      await api.patch(`/materials/${deleteId}`);
-      enqueueSnackbar('Material archived', { variant: 'success' });
+      const params = deleteTarget.context?.stockId
+        ? { stock_id: deleteTarget.context.stockId }
+        : deleteTarget.context?.warehouseId
+          ? { warehouse_id: deleteTarget.context.warehouseId }
+          : undefined;
+      await api.patch(`/materials/${deleteTarget.id}`, undefined, params ? { params } : undefined);
+      enqueueSnackbar(params ? 'Location archived' : 'Material archived', { variant: 'success' });
       fetchMaterials();
     } catch (err: any) {
       const errorMsg = err?.response?.data?.error || err?.message || 'Archive failed';
       enqueueSnackbar(errorMsg, { variant: 'error' });
     } finally {
-      setDeleteId(null);
+      setDeleteTarget(null);
     }
   };
 
-  const handleRestore = async (id: number) => {
+  const handleRestore = async (id: number, context?: ArchiveContext) => {
     if (!(await confirm())) return;
     try {
-      await api.put(`/materials/${id}/restore`);
-      enqueueSnackbar('Material restored', { variant: 'success' });
+      const params = context?.stockId
+        ? { stock_id: context.stockId }
+        : context?.warehouseId
+          ? { warehouse_id: context.warehouseId }
+          : undefined;
+      await api.put(`/materials/${id}/restore`, undefined, params ? { params } : undefined);
+      enqueueSnackbar(params ? 'Location restored' : 'Material restored', { variant: 'success' });
       fetchMaterials();
     } catch (err: unknown) {
       const e = err as any;
@@ -224,6 +242,19 @@ export default function MaterialList() {
     else enqueueSnackbar(`${ids.length} materials archived`, { variant: 'success' });
     setSelectedIds(new Set());
     setBulkDeleteConfirm(false);
+    fetchMaterials();
+  };
+
+  const handleBulkRestore = async () => {
+    if (!(await confirm())) return;
+    const ids = [...selectedIds];
+    const results = await Promise.allSettled(ids.map((id) => api.put(`/materials/${id}/restore`)));
+    const failed = results.filter((r) => r.status === 'rejected').length;
+    if (failed)
+      enqueueSnackbar(`${ids.length - failed} restored, ${failed} failed`, { variant: 'warning' });
+    else enqueueSnackbar(`${ids.length} materials restored`, { variant: 'success' });
+    setSelectedIds(new Set());
+    setBulkRestoreConfirm(false);
     fetchMaterials();
   };
 
@@ -307,7 +338,9 @@ export default function MaterialList() {
       <MaterialActions
         selectedCount={selectedIds.size}
         hasRole={hasRole}
+        showArchived={showArchived}
         onBulkArchive={() => setBulkDeleteConfirm(true)}
+        onBulkRestore={() => setBulkRestoreConfirm(true)}
         onClearSelection={() => setSelectedIds(new Set())}
       />
 
@@ -333,17 +366,21 @@ export default function MaterialList() {
           setFormFocusWarehouseId(context?.warehouseId ?? null);
           setFormOpen(true);
         }}
-        onDelete={(id) => setDeleteId(id)}
+        onDelete={(id, context) => setDeleteTarget({ id, context })}
         onRestore={handleRestore}
         onPageChange={(page) => setPagination((p) => ({ ...p, page }))}
       />
 
       <ConfirmDialog
-        open={!!deleteId}
-        title="Archive Material"
-        message="Archive this material? It can be restored later."
+        open={!!deleteTarget}
+        title={deleteTarget?.context ? 'Archive Location' : 'Archive Material'}
+        message={
+          deleteTarget?.context
+            ? 'Archive this warehouse location? Only this location will be archived.'
+            : 'Archive this material? It can be restored later.'
+        }
         onConfirm={handleArchive}
-        onCancel={() => setDeleteId(null)}
+        onCancel={() => setDeleteTarget(null)}
       />
       <ConfirmDialog
         open={bulkDeleteConfirm}
@@ -351,6 +388,13 @@ export default function MaterialList() {
         message={`Archive ${selectedIds.size} selected materials? They can be restored later.`}
         onConfirm={handleBulkArchive}
         onCancel={() => setBulkDeleteConfirm(false)}
+      />
+      <ConfirmDialog
+        open={bulkRestoreConfirm}
+        title={`Restore ${selectedIds.size} Materials`}
+        message={`Restore ${selectedIds.size} selected materials?`}
+        onConfirm={handleBulkRestore}
+        onCancel={() => setBulkRestoreConfirm(false)}
       />
 
       {/* Form Modal */}
