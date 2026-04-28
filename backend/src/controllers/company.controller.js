@@ -252,23 +252,25 @@ exports.archive = async (req, res, next) => {
     const existing = await prisma.company.findUnique({ where: { id } });
     if (!existing) return res.status(404).json({ error: 'Company not found.' });
 
-    // Check for active departments
+    // Check for active departments and employees
     const activeDeptCount = await prisma.department.count({
       where: { companyId: id, isActive: true },
     });
-    if (activeDeptCount > 0) {
-      return res.status(400).json({
-        error: `This company has ${activeDeptCount} active department${activeDeptCount > 1 ? 's' : ''}. Please archive them before archiving the company.`,
-      });
-    }
-
-    // Check for active employees
     const activeEmpCount = await prisma.employee.count({
       where: { companyId: id, isActive: true },
     });
-    if (activeEmpCount > 0) {
+
+    // If either has active records, build comprehensive error message
+    if (activeDeptCount > 0 || activeEmpCount > 0) {
+      const errors = [];
+      if (activeDeptCount > 0) {
+        errors.push(`${activeDeptCount} active department${activeDeptCount > 1 ? 's' : ''}`);
+      }
+      if (activeEmpCount > 0) {
+        errors.push(`${activeEmpCount} active employee${activeEmpCount > 1 ? 's' : ''}`);
+      }
       return res.status(400).json({
-        error: `This company has ${activeEmpCount} active employee${activeEmpCount > 1 ? 's' : ''}. Please archive them before archiving the company.`,
+        error: `This company has ${errors.join(' and ')}. Please archive them before archiving the company.`,
       });
     }
 

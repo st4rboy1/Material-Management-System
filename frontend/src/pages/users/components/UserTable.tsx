@@ -75,6 +75,7 @@ export default function UserTable({
             <th className="w-10 px-3 py-3">
               <input
                 type="checkbox"
+                title="Select all users"
                 className="rounded border-border cursor-pointer"
                 checked={
                   selectedIds.size === users.filter((u) => canManageUser(u)).length &&
@@ -123,6 +124,7 @@ export default function UserTable({
                 <td className="px-3 py-3">
                   <input
                     type="checkbox"
+                    title="Select user"
                     className="rounded border-border cursor-pointer disabled:opacity-30"
                     checked={selectedIds.has(String(user.id))}
                     disabled={!canManageUser(user)}

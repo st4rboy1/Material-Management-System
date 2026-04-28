@@ -160,6 +160,14 @@ export default function EmployeeList() {
 
   const filtered = useMemo(() => {
     let rows = employees;
+
+    // Filter by active/archived status
+    if (!showArchived) {
+      rows = rows.filter((e) => e.is_active !== false);
+    } else {
+      rows = rows.filter((e) => e.is_active === false);
+    }
+
     if (search) {
       const q = search.toLowerCase();
       rows = rows.filter(
@@ -179,7 +187,7 @@ export default function EmployeeList() {
       const cmp = typeof aVal === 'number' ? aVal - bVal : String(aVal).localeCompare(String(bVal));
       return sortDir === 'asc' ? cmp : -cmp;
     });
-  }, [employees, search, sortBy, sortDir]);
+  }, [employees, search, sortBy, sortDir, showArchived]);
 
   const filteredDepartments = useMemo(() => {
     if (!form.company_id) return departments;

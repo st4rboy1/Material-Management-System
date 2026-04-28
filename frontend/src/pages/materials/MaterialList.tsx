@@ -101,32 +101,48 @@ export default function MaterialList() {
       const materialData = res.data.data;
       setMaterials(materialData);
 
-      // Group materials by SKU for the grouped view
-      const grouped: MaterialGroup[] = Object.values(
-        materialData.reduce((acc: Record<string, MaterialGroup>, material: Material) => {
-          const key = String(material.material_id ?? material.id ?? material.sku);
-          if (!acc[key]) {
-            acc[key] = {
-              sku: material.sku,
-              name: material.name,
-              category_name: material.category_name,
-              supplier_name: material.supplier_name,
-              unit: material.unit,
-              unit_price: material.unit_price,
-              total_quantity: 0,
-              total_value: 0,
-              locations: [],
-              is_low_stock: false,
-            };
-          }
-          acc[key].locations.push(material);
-          acc[key].total_quantity += parseFloat(String(material.quantity));
-          acc[key].total_value +=
-            parseFloat(String(material.quantity)) * parseFloat(String(material.unit_price));
-          if (material.is_low_stock) acc[key].is_low_stock = true;
-          return acc;
-        }, {}),
-      );
+      // Group materials by SKU/ID for the grouped view, preserving sort order
+      const groupMap = new Map<string, MaterialGroup>();
+      const groupOrder: string[] = []; // Track insertion order
+
+      materialData.forEach((material: Material) => {
+        const key = String(material.material_id ?? material.id ?? material.sku);
+
+        if (!groupMap.has(key)) {
+          groupOrder.push(key);
+          groupMap.set(key, {
+            sku: material.sku,
+            name: material.name,
+            category_name: material.category_name,
+            supplier_name: material.supplier_name,
+            unit: material.unit,
+            unit_price: material.unit_price,
+            total_quantity: 0,
+            total_value: 0,
+            locations: [],
+            is_low_stock: false,
+          });
+        }
+
+        const group = groupMap.get(key)!;
+        group.locations.push(material);
+        group.total_quantity += parseFloat(String(material.quantity));
+        group.total_value +=
+          parseFloat(String(material.quantity)) * parseFloat(String(material.unit_price));
+        if (material.is_low_stock) group.is_low_stock = true;
+      });
+
+      // Convert to array in insertion order (preserves backend sort)
+      let grouped = groupOrder.map((key) => groupMap.get(key)!);
+
+      // In grouped mode, apply client-side sorting for total_value if requested
+      if (viewMode === 'grouped' && sortBy === 'total_value') {
+        grouped = grouped.sort((a, b) => {
+          const diff = a.total_value - b.total_value;
+          return sortOrder === 'asc' ? diff : -diff;
+        });
+      }
+
       setGroupedMaterials(grouped);
       setPagination((p) => ({ ...p, total: res.data.pagination.total }));
     } catch {

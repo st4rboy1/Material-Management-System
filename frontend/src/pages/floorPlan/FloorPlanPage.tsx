@@ -16,7 +16,6 @@ import {
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import ConfirmDialog from '@/components/common/ConfirmDialog';
 import {
   Dialog,
   DialogContent,
@@ -187,6 +186,7 @@ export default function FloorPlanPage() {
 
   const [plans, setPlans] = useState<FloorPlanSummary[]>([]);
   const [selectedPlanId, setSelectedPlanId] = useState<string>('');
+  const [showArchivedPlans, setShowArchivedPlans] = useState(false);
 
   const [departments, setDepartments] = useState<DepartmentOption[]>([]);
   const [employees, setEmployees] = useState<EmployeeOption[]>([]);
@@ -215,8 +215,8 @@ export default function FloorPlanPage() {
   const [renamingPlan, setRenamingPlan] = useState(false);
   const [renameDialogOpen, setRenameDialogOpen] = useState(false);
   const [renameDraft, setRenameDraft] = useState('');
-  const [deletingPlan, setDeletingPlan] = useState(false);
-  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [archivingPlan, setArchivingPlan] = useState(false);
+  const [restoringPlan, setRestoringPlan] = useState(false);
   const [testingBgImage, setTestingBgImage] = useState(false);
   const [bgImageTestState, setBgImageTestState] = useState<'idle' | 'success' | 'error'>('idle');
   const [bgImageTestMessage, setBgImageTestMessage] = useState<string | null>(null);
@@ -371,6 +371,7 @@ export default function FloorPlanPage() {
             params: {
               company_id: Number.parseInt(selectedCompanyId, 10),
               limit: 100,
+              show_archived_only: showArchivedPlans ? 'true' : 'false',
             },
           }),
           api.get('/departments', {
@@ -411,7 +412,7 @@ export default function FloorPlanPage() {
     };
 
     loadDependencies();
-  }, [enqueueSnackbar, selectedCompanyId, selectedPlanId]);
+  }, [enqueueSnackbar, selectedCompanyId, selectedPlanId, showArchivedPlans]);
 
   useEffect(() => {
     if (!selectedPlanId) return;
@@ -419,7 +420,6 @@ export default function FloorPlanPage() {
   }, [loadPlanDetails, selectedPlanId]);
 
   useEffect(() => {
-    setDeleteDialogOpen(false);
     setRenameDialogOpen(false);
     setRenameDraft('');
   }, [selectedCompanyId, selectedPlanId]);
@@ -566,6 +566,15 @@ export default function FloorPlanPage() {
   const removeSelectedZone = () => {
     if (!isEditMode || selectedZoneId === null) return;
 
+    // Prevent deleting zones that have seats
+    if (selectedZone && selectedZone.seats.length > 0) {
+      enqueueSnackbar(
+        `Cannot delete zone "${selectedZone.label}" because it contains ${selectedZone.seats.length} seat(s). Remove all seats first.`,
+        { variant: 'warning' },
+      );
+      return;
+    }
+
     setEditorZones((prev) => prev.filter((zone) => zone.id !== selectedZoneId));
     setSelectedZoneId(null);
     setSelectedSeatId(null);
@@ -573,6 +582,15 @@ export default function FloorPlanPage() {
 
   const removeSelectedSeat = () => {
     if (!isEditMode || selectedZoneId === null || selectedSeatId === null) return;
+
+    // Prevent deleting occupied seats
+    if (selectedSeat?.employee_id) {
+      enqueueSnackbar(
+        `Cannot delete seat "${selectedSeat.label}" because it is occupied by ${selectedSeat.employee_name}. Unassign the employee first.`,
+        { variant: 'warning' },
+      );
+      return;
+    }
 
     updateZoneInEditor(selectedZoneId, (zone) => ({
       ...zone,
@@ -705,13 +723,12 @@ export default function FloorPlanPage() {
     }
   };
 
-  const deleteSelectedFloorPlan = async () => {
-    if (!canDeletePlan || !selectedPlanId || !selectedCompanyId || deletingPlan) return;
+  const archiveSelectedFloorPlan = async () => {
+    if (!canDeletePlan || !selectedPlanId || !selectedCompanyId || archivingPlan) return;
 
-    setDeletingPlan(true);
+    setArchivingPlan(true);
     try {
       await api.delete(`/floor-plans/${selectedPlanId}`);
-      setDeleteDialogOpen(false);
 
       const refreshedPlansRes = await api.get('/floor-plans', {
         params: {
@@ -737,20 +754,46 @@ export default function FloorPlanPage() {
         await loadPlanDetails(nextPlanId);
       }
 
-      enqueueSnackbar('Floor plan deleted successfully', { variant: 'success' });
+      enqueueSnackbar('Floor plan archived successfully', { variant: 'success' });
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { error?: string } } };
-      enqueueSnackbar(axiosErr.response?.data?.error || 'Failed to delete floor plan', {
+      enqueueSnackbar(axiosErr.response?.data?.error || 'Failed to archive floor plan', {
         variant: 'error',
       });
     } finally {
-      setDeletingPlan(false);
+      setArchivingPlan(false);
     }
   };
 
-  const openDeleteFloorPlanDialog = () => {
-    if (!canDeletePlan || !selectedPlanId || !selectedCompanyId || deletingPlan) return;
-    setDeleteDialogOpen(true);
+  const restoreSelectedFloorPlan = async () => {
+    if (!canDeletePlan || !selectedPlanId || !selectedCompanyId || restoringPlan) return;
+
+    setRestoringPlan(true);
+    try {
+      await api.put(`/floor-plans/${selectedPlanId}/restore`);
+
+      const refreshedPlansRes = await api.get('/floor-plans', {
+        params: {
+          company_id: Number.parseInt(selectedCompanyId, 10),
+          limit: 100,
+          show_archived_only: 'false',
+        },
+      });
+
+      const refreshedPlans = readList<FloorPlanSummary>(refreshedPlansRes.data);
+      setPlans(refreshedPlans);
+      setSelectedPlanId(selectedPlanId);
+      await loadPlanDetails(selectedPlanId);
+
+      enqueueSnackbar('Floor plan restored successfully', { variant: 'success' });
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { error?: string } } };
+      enqueueSnackbar(axiosErr.response?.data?.error || 'Failed to restore floor plan', {
+        variant: 'error',
+      });
+    } finally {
+      setRestoringPlan(false);
+    }
   };
 
   const createFloorPlan = async () => {
@@ -1160,15 +1203,44 @@ export default function FloorPlanPage() {
               >
                 {!selectedCompanyId && <option value="">Select company first</option>}
                 {selectedCompanyId && plans.length === 0 && (
-                  <option value="">No floor plan found</option>
-                )}
-                {plans.map((plan) => (
-                  <option key={plan.id} value={plan.id}>
-                    {plan.name} - Floor {plan.floor}
+                  <option value="">
+                    {showArchivedPlans ? 'No archived floor plans' : 'No floor plans found'}
                   </option>
-                ))}
+                )}
+                {plans.map((plan) => {
+                  const displayName = plan.name.includes('[archived-') ? plan.name : plan.name;
+                  return (
+                    <option key={plan.id} value={plan.id}>
+                      {displayName} - Floor {plan.floor}
+                    </option>
+                  );
+                })}
               </select>
             </div>
+
+            {selectedCompanyId && (
+              <div className="flex items-end gap-2 pb-0.5">
+                <div className="flex items-center gap-2">
+                  <input
+                    id="show-archived"
+                    type="checkbox"
+                    title="Show archived floor plans"
+                    checked={showArchivedPlans}
+                    onChange={(event) => {
+                      setShowArchivedPlans(event.target.checked);
+                      setSelectedPlanId('');
+                      setSelectedSeatId(null);
+                      setSelectedZoneId(null);
+                      setIsEditMode(false);
+                    }}
+                    className="rounded border-border"
+                  />
+                  <Label htmlFor="show-archived" className="text-xs cursor-pointer">
+                    Show archived
+                  </Label>
+                </div>
+              </div>
+            )}
 
             {isEditMode && (
               <>
@@ -1324,15 +1396,29 @@ export default function FloorPlanPage() {
                   {renamingPlan ? 'Renaming...' : 'Rename Floor Plan'}
                 </Button>
                 {canDeletePlan && (
-                  <Button
-                    size="sm"
-                    variant="destructive"
-                    onClick={openDeleteFloorPlanDialog}
-                    disabled={!selectedPlanId || deletingPlan}
-                  >
-                    <Trash2 className="size-4" />
-                    {deletingPlan ? 'Deleting...' : 'Delete Floor Plan'}
-                  </Button>
+                  <>
+                    {selectedPlanSummary?.is_active ? (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={archiveSelectedFloorPlan}
+                        disabled={!selectedPlanId || archivingPlan}
+                      >
+                        <Trash2 className="size-4" />
+                        {archivingPlan ? 'Archiving...' : 'Archive Floor Plan'}
+                      </Button>
+                    ) : (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={restoreSelectedFloorPlan}
+                        disabled={!selectedPlanId || restoringPlan}
+                      >
+                        <Trash2 className="size-4" />
+                        {restoringPlan ? 'Restoring...' : 'Restore Floor Plan'}
+                      </Button>
+                    )}
+                  </>
                 )}
                 {selectedPlanId && planDetails && planDetails.zones.length === 0 && (
                   <Button size="sm" variant="secondary" onClick={createStarterLayout}>
@@ -1455,7 +1541,9 @@ export default function FloorPlanPage() {
 
             {!planLoading && planDetails && (
               <p className="text-xs text-muted-foreground">
-                Tip: Use mouse wheel to zoom. Left-click and drag empty canvas space to move around.
+                💡 <strong>Navigation:</strong> Wheel to zoom · Left-click drag empty space to pan ·
+                <strong>Edit:</strong> Drag zones to move · Use 8-directional handles to resize ·
+                Works with non-rectangular layouts
               </p>
             )}
 
@@ -1537,6 +1625,34 @@ export default function FloorPlanPage() {
                         onChange={(event) => updateSelectedZoneField('color', event.target.value)}
                         className="h-10 p-1"
                       />
+                    </div>
+
+                    <div className="border-t border-border pt-3 mt-3">
+                      <p className="text-xs font-semibold text-muted-foreground mb-3">
+                        Zone Dimensions & Position
+                      </p>
+                      <div className="grid grid-cols-2 gap-2 text-xs">
+                        <div className="rounded border border-border bg-card/60 px-2 py-2">
+                          <p className="text-muted-foreground">X Position</p>
+                          <p className="font-semibold">{selectedZone.x}px</p>
+                        </div>
+                        <div className="rounded border border-border bg-card/60 px-2 py-2">
+                          <p className="text-muted-foreground">Y Position</p>
+                          <p className="font-semibold">{selectedZone.y}px</p>
+                        </div>
+                        <div className="rounded border border-border bg-card/60 px-2 py-2">
+                          <p className="text-muted-foreground">Width</p>
+                          <p className="font-semibold">{selectedZone.width}px</p>
+                        </div>
+                        <div className="rounded border border-border bg-card/60 px-2 py-2">
+                          <p className="text-muted-foreground">Height</p>
+                          <p className="font-semibold">{selectedZone.height}px</p>
+                        </div>
+                      </div>
+                      <p className="text-xs text-muted-foreground mt-2">
+                        📌 Tip: Drag zones and use edge handles to resize. Hold Shift while dragging
+                        for finer control.
+                      </p>
                     </div>
 
                     {selectedSeat && (
@@ -1753,21 +1869,6 @@ export default function FloorPlanPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
-      <ConfirmDialog
-        open={deleteDialogOpen}
-        title={`Delete ${selectedPlanLabel}?`}
-        message="This will archive the floor plan and remove it from active view."
-        onCancel={() => {
-          if (deletingPlan) return;
-          setDeleteDialogOpen(false);
-        }}
-        onConfirm={() => {
-          void deleteSelectedFloorPlan();
-        }}
-        confirmText={deletingPlan ? 'Deleting...' : 'Delete Floor Plan'}
-        confirmColor="error"
-      />
 
       {transactionOpen && (
         <TransactionForm

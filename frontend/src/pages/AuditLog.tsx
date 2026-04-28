@@ -32,11 +32,18 @@ const actionBadgeVariant: Record<
   REJECT: 'destructive',
 };
 
+const roleBadgeVariant: Record<string, 'destructive' | 'warning' | 'default'> = {
+  admin: 'destructive',
+  manager: 'warning',
+  staff: 'default',
+};
+
 interface AuditLogEntry {
   id: number;
   created_at: string;
   user_name?: string;
   user_email?: string;
+  user_role?: string | null;
   action: string;
   entity_type: string;
   entity_id?: string;
@@ -277,8 +284,20 @@ export default function AuditLog() {
                     <td className="px-4 py-3 text-xs whitespace-nowrap">
                       {formatDateTime(log.created_at, undefined, undefined, '—')}
                     </td>
-                    <td className="px-4 py-3 font-medium">
-                      {log.user_name || log.user_email || '\u2014'}
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-medium">
+                          {log.user_name || log.user_email || '—'}
+                        </span>
+                        {log.user_role && (
+                          <Badge
+                            variant={roleBadgeVariant[log.user_role] || 'default'}
+                            className="text-[10px] px-1.5 py-0.5"
+                          >
+                            {log.user_role}
+                          </Badge>
+                        )}
+                      </div>
                     </td>
                     <td className="px-4 py-3">
                       <Badge variant={actionBadgeVariant[log.action] || 'secondary'}>
@@ -369,7 +388,17 @@ export default function AuditLog() {
                 <span className="font-medium">Timestamp</span>
                 <span>{formatDateTime(viewLog.created_at, undefined, undefined, '—')}</span>
                 <span className="font-medium">User</span>
-                <span>{viewLog.user_name || viewLog.user_email || '\u2014'}</span>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span>{viewLog.user_name || viewLog.user_email || '—'}</span>
+                  {viewLog.user_role && (
+                    <Badge
+                      variant={roleBadgeVariant[viewLog.user_role] || 'default'}
+                      className="text-[10px] px-1.5 py-0.5"
+                    >
+                      {viewLog.user_role}
+                    </Badge>
+                  )}
+                </div>
                 <span className="font-medium">Action</span>
                 <span>
                   <Badge variant={actionBadgeVariant[viewLog.action] || 'secondary'}>

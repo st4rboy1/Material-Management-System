@@ -211,6 +211,7 @@ export default function PurchaseOrderList() {
       <Card className="p-4 mb-4">
         <div className="flex flex-wrap items-center gap-3">
           <select
+            title="Filter by purchase order status"
             value={statusFilter}
             onChange={(e) => {
               setStatusFilter(e.target.value);
@@ -227,6 +228,7 @@ export default function PurchaseOrderList() {
             <option value="cancelled">Cancelled</option>
           </select>
           <select
+            title="Filter by supplier"
             value={supplierFilter}
             onChange={(e) => {
               setSupplierFilter(e.target.value);
@@ -342,6 +344,7 @@ export default function PurchaseOrderList() {
                       {po.status === 'pending' && hasRole('admin') && (
                         <input
                           type="checkbox"
+                          title="Select purchase order"
                           className="rounded border-border cursor-pointer"
                           checked={selectedIds.has(po.id)}
                           onChange={() => toggleOne(po.id, po.status)}

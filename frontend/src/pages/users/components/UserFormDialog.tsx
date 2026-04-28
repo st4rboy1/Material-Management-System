@@ -160,6 +160,7 @@ export default function UserFormDialog({
             <div className="col-span-2">
               <Label className="text-xs mb-1">Company</Label>
               <select
+                title="Select a company"
                 value={form.company_id}
                 onChange={(e) =>
                   onFormChange({ ...form, company_id: e.target.value, department_id: '' })
@@ -177,6 +178,7 @@ export default function UserFormDialog({
             <div className="col-span-2">
               <Label className="text-xs mb-1">Department</Label>
               <select
+                title="Select a department"
                 value={form.department_id}
                 onChange={(e) => onFormChange({ ...form, department_id: e.target.value })}
                 className="w-full px-3 py-2 rounded-lg border border-border bg-surface focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm"
@@ -257,6 +259,7 @@ export default function UserFormDialog({
               <Label className="text-xs mb-1">Role *</Label>
               <select
                 required
+                title="Select a role"
                 value={form.role_id}
                 onChange={(e) => onFormChange({ ...form, role_id: e.target.value })}
                 className="w-full px-3 py-2 rounded-lg border border-border bg-surface focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm"

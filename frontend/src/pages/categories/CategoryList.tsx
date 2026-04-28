@@ -87,6 +87,14 @@ export default function CategoryList() {
 
   const filtered = useMemo(() => {
     let result = categories;
+
+    // Filter by active/archived status
+    if (!showArchived) {
+      result = result.filter((c) => c.is_active !== false);
+    } else {
+      result = result.filter((c) => c.is_active === false);
+    }
+
     if (search) {
       const q = search.toLowerCase();
       result = result.filter(
@@ -101,7 +109,7 @@ export default function CategoryList() {
       const cmp = typeof aVal === 'number' ? aVal - bVal : String(aVal).localeCompare(String(bVal));
       return sortDir === 'asc' ? cmp : -cmp;
     });
-  }, [categories, search, sortBy, sortDir]);
+  }, [categories, search, sortBy, sortDir, showArchived]);
 
   const openDialog = (item: Category | null = null) => {
     setEditItem(item);

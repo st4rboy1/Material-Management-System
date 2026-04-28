@@ -1,4 +1,5 @@
 import { Bell } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 
 interface ActivityEntry {
@@ -56,6 +57,12 @@ const ACTION_COLORS: Record<string, string> = {
   RECEIVE: 'bg-info-100 text-info-700 dark:bg-info-500/20 dark:text-info-400',
   LOGIN: 'bg-primary-100 text-primary-700 dark:bg-primary-500/20 dark:text-primary-400',
   DEACTIVATE: 'bg-warning-100 text-warning-700 dark:bg-warning-500/20 dark:text-warning-400',
+};
+
+const roleBadgeVariant: Record<string, 'destructive' | 'warning' | 'default'> = {
+  admin: 'destructive',
+  manager: 'warning',
+  staff: 'default',
 };
 
 function timeAgo(iso: string) {
@@ -142,10 +149,12 @@ function formatActivityDetails(entityType: string, details: string | null) {
   return normalized;
 }
 
-function formatActor(userName: string | null, userRole: string | null | undefined) {
-  if (!userName) return '';
-  if (!userRole) return `by ${userName}`;
-  return `by ${userName} • ${toStartCase(userRole)}`;
+function getActorName(userName: string | null) {
+  return userName || '';
+}
+
+function getActorRole(userRole: string | null | undefined) {
+  return userRole || null;
 }
 
 interface ActivityTabProps {
@@ -193,7 +202,6 @@ export default function ActivityTab({
       {activity.map((entry) => {
         const isUnread = !readIds.has(entry.id);
         const formattedDetails = formatActivityDetails(entry.entity_type, entry.details);
-        const actorLabel = formatActor(entry.user_name, entry.user_role);
         return (
           <button
             type="button"
@@ -226,8 +234,18 @@ export default function ActivityTab({
                     {formattedDetails}
                   </p>
                 )}
-                {actorLabel && (
-                  <p className="text-[11px] text-muted-foreground mt-0.5">{actorLabel}</p>
+                {getActorName(entry.user_name) && (
+                  <div className="flex items-center gap-2 text-[11px] text-muted-foreground mt-0.5 flex-wrap">
+                    <span>by {getActorName(entry.user_name)}</span>
+                    {getActorRole(entry.user_role) && (
+                      <Badge
+                        variant={roleBadgeVariant[getActorRole(entry.user_role) || ''] || 'default'}
+                        className="text-[9px] px-1.5 py-0"
+                      >
+                        {getActorRole(entry.user_role)}
+                      </Badge>
+                    )}
+                  </div>
                 )}
               </div>
               <div className="flex flex-col items-end gap-1 shrink-0">

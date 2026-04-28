@@ -264,6 +264,7 @@ export default function UserList() {
             />
           </div>
           <select
+            title="Filter by role"
             value={roleFilter}
             onChange={(e) => {
               setRoleFilter(e.target.value);
@@ -277,6 +278,7 @@ export default function UserList() {
             <option value="staff">Staff</option>
           </select>
           <select
+            title="Filter by status"
             value={statusFilter}
             onChange={(e) => {
               setStatusFilter(e.target.value);
@@ -329,6 +331,7 @@ export default function UserList() {
               <th className="w-10 px-3 py-3">
                 <input
                   type="checkbox"
+                  title="Select all users"
                   className="rounded border-border cursor-pointer"
                   checked={
                     selectedIds.size === users.filter((u) => canManageUser(u)).length &&
@@ -377,6 +380,7 @@ export default function UserList() {
                   <td className="px-3 py-3">
                     <input
                       type="checkbox"
+                      title="Select user"
                       className="rounded border-border cursor-pointer disabled:opacity-30"
                       checked={selectedIds.has(String(user.id))}
                       disabled={!canManageUser(user)}
@@ -603,6 +607,7 @@ export default function UserList() {
               <Label className="text-xs mb-1">Role *</Label>
               <select
                 required
+                title="Select a role"
                 value={form.role_id}
                 onChange={(e) => setForm({ ...form, role_id: e.target.value })}
                 className="w-full px-3 py-2 rounded-lg border border-border bg-surface focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm"

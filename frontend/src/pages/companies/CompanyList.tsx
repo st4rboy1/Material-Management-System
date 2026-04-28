@@ -78,6 +78,14 @@ export default function CompanyList() {
 
   const filtered = useMemo(() => {
     let result = companies;
+
+    // Filter by active/archived status
+    if (!showArchived) {
+      result = result.filter((c) => c.is_active !== false);
+    } else {
+      result = result.filter((c) => c.is_active === false);
+    }
+
     if (search) {
       const q = search.toLowerCase();
       result = result.filter(
@@ -94,7 +102,7 @@ export default function CompanyList() {
       const cmp = typeof aVal === 'number' ? aVal - bVal : String(aVal).localeCompare(String(bVal));
       return sortDir === 'asc' ? cmp : -cmp;
     });
-  }, [companies, search, sortBy, sortDir]);
+  }, [companies, search, sortBy, sortDir, showArchived]);
 
   const handleSort = (field: string) => {
     if (sortBy === field) {
@@ -327,6 +335,7 @@ export default function CompanyList() {
               <Label>Description</Label>
               <textarea
                 rows={3}
+                title="Company description"
                 value={form.description}
                 onChange={(e) => setForm({ ...form, description: e.target.value })}
                 className={cn(
