@@ -19,7 +19,7 @@ fi
 
 if [ "$CURRENT_HASH" != "$SAVED_HASH" ] || [ ! -d "/app/node_modules/react-konva" ] || [ ! -d "/app/node_modules/konva" ]; then
   echo "[frontend-dev-entrypoint] Dependency drift detected, running npm ci..."
-  npm ci --force
+  npm ci --workspace=frontend --force --ignore-scripts
   mkdir -p /app/node_modules
   echo "$CURRENT_HASH" > "$LOCK_HASH_FILE"
 fi
