@@ -165,6 +165,16 @@ export default function SupplierList() {
     fetchSuppliers();
   };
 
+  const handleClearFilters = () => {
+    setSearch('');
+    setShowArchived(false);
+    setSortBy('name');
+    setSortDir('asc');
+    setPagination((p) => ({ ...p, page: 1 }));
+  };
+
+  const hasActiveFilters = search || showArchived || sortBy !== 'name' || sortDir !== 'asc';
+
   const totalPages = Math.ceil(pagination.total / pagination.limit);
 
   return (
@@ -213,6 +223,17 @@ export default function SupplierList() {
           >
             Show Archived
           </Button>
+          {hasActiveFilters && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={handleClearFilters}
+              className="ml-auto text-xs"
+              aria-label="Clear all filters"
+            >
+              Clear Filters
+            </Button>
+          )}
         </div>
       </Card>
 

@@ -196,6 +196,15 @@ export default function CategoryList() {
     fetchCategories();
   };
 
+  const handleClearFilters = () => {
+    setSearch('');
+    setShowArchived(false);
+    setSortBy('name');
+    setSortDir('asc');
+  };
+
+  const hasActiveFilters = search || showArchived || sortBy !== 'name' || sortDir !== 'asc';
+
   return (
     <div>
       <PageHeader
@@ -228,6 +237,17 @@ export default function CategoryList() {
           >
             Show Archived
           </Button>
+          {hasActiveFilters && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={handleClearFilters}
+              className="ml-auto text-xs"
+              aria-label="Clear all filters"
+            >
+              Clear Filters
+            </Button>
+          )}
         </div>
       </Card>
 

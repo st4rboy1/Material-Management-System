@@ -782,6 +782,7 @@ export default function FloorPlanPage() {
 
       const refreshedPlans = readList<FloorPlanSummary>(refreshedPlansRes.data);
       setPlans(refreshedPlans);
+      setShowArchivedPlans(false);
       setSelectedPlanId(selectedPlanId);
       await loadPlanDetails(selectedPlanId);
 

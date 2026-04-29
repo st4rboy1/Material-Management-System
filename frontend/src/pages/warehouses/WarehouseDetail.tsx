@@ -315,7 +315,7 @@ export default function WarehouseDetail() {
   return (
     <div className="min-h-screen bg-background dark:bg-background">
       {/* Header */}
-      <div className="sticky top-0 z-40 border-b border-border bg-surface dark:bg-surface/95 backdrop-blur-sm">
+      <div className="sticky top-0 z-50 border-b border-border bg-surface/80 dark:bg-surface/80 backdrop-blur-md shadow-sm">
         <div className="px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-4">
             <Button
@@ -416,6 +416,11 @@ export default function WarehouseDetail() {
                           : 'bg-success-600'
                     }`}
                     style={{ width: `${Math.min(capacityPercent || 0, 100)}%` }}
+                    role="progressbar"
+                    aria-valuenow={Math.round(capacityPercent || 0)}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-label={`Warehouse capacity utilization: ${capacityPercent?.toFixed(1) || 0}%`}
                   />
                 </div>
               </div>
@@ -660,6 +665,7 @@ export default function WarehouseDetail() {
                       country: parent.country || 'Philippines',
                     });
                   }}
+                  aria-label="Select parent building"
                   className="mt-1 w-full px-3 py-2 rounded-md border border-border bg-surface"
                 >
                   <option value="">No parent (Building)</option>

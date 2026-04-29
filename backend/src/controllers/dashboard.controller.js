@@ -15,15 +15,10 @@ exports.getStats = async (req, res, next) => {
         }),
         prisma.supplier.count({ where: { isActive: true } }),
         prisma.transaction.count({ where: { createdAt: { gte: thirtyDaysAgo } } }),
-        prisma.purchaseOrderItem.count({
+        prisma.purchaseOrder.count({
           where: {
-            materialId: { not: null },
-            purchaseOrder: {
-              isActive: true,
-              status: {
-                in: ['pending', 'approved', 'partial_received'],
-              },
-            },
+            isActive: true,
+            status: 'pending',
           },
         }),
         prisma.warehouse.count({ where: { isActive: true } }),
@@ -119,36 +114,27 @@ exports.getStockByCategory = async (req, res, next) => {
 // GET /api/dashboard/recent-transactions
 exports.getRecentTransactions = async (req, res, next) => {
   try {
-    const transactions = await prisma.transaction.findMany({
-      include: {
-        material: { select: { name: true, sku: true } },
-        performer: { select: { firstName: true, lastName: true } },
-      },
-      orderBy: { createdAt: 'desc' },
-      take: 10,
-    });
+    const result = await prisma.$queryRaw`
+      SELECT t.id, t.material_id, t.type, t.quantity, m.name as material_name, m.sku,
+      COALESCE(u.first_name || ' ' || u.last_name, 'System') as performed_by_name
+      FROM transactions t
+      LEFT JOIN materials m ON t.material_id = m.id
+      LEFT JOIN users u ON t.performed_by = u.id
+      ORDER BY t.created_at DESC
+      LIMIT 10
+    `;
 
-    const rows = transactions.map((t) => ({
-      id: t.id,
-      material_id: t.materialId,
-      type: t.type,
-      quantity: t.quantity,
-      previous_quantity: t.previousQuantity,
-      new_quantity: t.newQuantity,
-      unit_price: t.unitPrice,
-      total_price: t.totalPrice,
-      reference_number: t.referenceNumber,
-      from_warehouse_id: t.fromWarehouseId,
-      to_warehouse_id: t.toWarehouseId,
-      notes: t.notes,
-      performed_by: t.performedBy,
-      created_at: t.createdAt,
-      material_name: t.material ? t.material.name : null,
-      sku: t.material ? t.material.sku : null,
-      performed_by_name: t.performer ? t.performer.firstName + ' ' + t.performer.lastName : null,
-    }));
-
-    res.json(rows);
+    res.json(
+      result.map((r) => ({
+        id: r.id,
+        material_id: r.material_id,
+        material_name: r.material_name,
+        sku: r.sku,
+        type: r.type,
+        quantity: Number(r.quantity),
+        performed_by_name: r.performed_by_name,
+      })),
+    );
   } catch (err) {
     next(err);
   }

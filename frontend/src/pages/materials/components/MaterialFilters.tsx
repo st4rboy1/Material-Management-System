@@ -20,6 +20,7 @@ interface MaterialFiltersProps {
   showArchived: boolean;
   onShowArchivedChange: () => void;
   onExport: (fmt: string) => void;
+  onClearFilters: () => void;
 }
 
 export default function MaterialFilters({
@@ -39,7 +40,16 @@ export default function MaterialFilters({
   showArchived,
   onShowArchivedChange,
   onExport,
+  onClearFilters,
 }: MaterialFiltersProps) {
+  // Check if any filters are active (including sort changes)
+  const hasActiveFilters =
+    search ||
+    categoryFilter ||
+    lowStockFilter ||
+    showArchived ||
+    sortBy !== 'created_at' ||
+    sortOrder !== 'desc';
   return (
     <Card className="p-4 mb-4">
       <div className="flex flex-wrap items-center gap-3">
@@ -58,6 +68,7 @@ export default function MaterialFilters({
         <select
           value={categoryFilter}
           onChange={(e) => onCategoryFilterChange(e.target.value)}
+          aria-label="Filter by category"
           className="h-9 px-3 py-2 rounded-md border border-border bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
         >
           <option value="">All Categories</option>
@@ -80,6 +91,7 @@ export default function MaterialFilters({
         <select
           value={sortBy}
           onChange={(e) => onSortByChange(e.target.value)}
+          aria-label="Sort by"
           className="h-9 px-3 py-2 rounded-md border border-border bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
         >
           <option value="created_at">Date Added</option>
@@ -98,6 +110,7 @@ export default function MaterialFilters({
         <select
           value={sortOrder}
           onChange={(e) => onSortOrderChange(e.target.value)}
+          aria-label="Sort order"
           className="h-9 px-3 py-2 rounded-md border border-border bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
         >
           <option value="desc">↓ Desc</option>
@@ -119,6 +132,17 @@ export default function MaterialFilters({
         >
           <Download className="h-4 w-4" />
         </Button>
+        {hasActiveFilters && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={onClearFilters}
+            className="ml-auto text-xs"
+            aria-label="Clear all filters"
+          >
+            Clear Filters
+          </Button>
+        )}
       </div>
     </Card>
   );

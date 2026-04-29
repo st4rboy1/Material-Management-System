@@ -42,7 +42,7 @@ describe('dashboard.controller', () => {
         ]);
       prisma.supplier.count.mockResolvedValue(10);
       prisma.transaction.count.mockResolvedValue(25);
-      prisma.purchaseOrderItem.count.mockResolvedValue(6);
+      prisma.purchaseOrder.count.mockResolvedValue(6);
       prisma.warehouse.count.mockResolvedValue(2);
 
       const { req, res, next } = mockReqResNext();
@@ -70,7 +70,7 @@ describe('dashboard.controller', () => {
       prisma.material.findMany.mockRejectedValue(err);
       prisma.supplier.count.mockRejectedValue(err);
       prisma.transaction.count.mockRejectedValue(err);
-      prisma.purchaseOrderItem.count.mockRejectedValue(err);
+      prisma.purchaseOrder.count.mockRejectedValue(err);
       prisma.warehouse.count.mockRejectedValue(err);
 
       const { req, res, next } = mockReqResNext();
@@ -162,24 +162,15 @@ describe('dashboard.controller', () => {
   // ---------------------------------------------------------------------------
   describe('getRecentTransactions', () => {
     it('returns mapped recent transactions', async () => {
-      prisma.transaction.findMany.mockResolvedValue([
+      prisma.$queryRaw.mockResolvedValue([
         {
           id: 1,
-          materialId: 10,
+          material_id: 10,
           type: 'issue',
-          quantity: 5,
-          previousQuantity: 100,
-          newQuantity: 95,
-          unitPrice: 9.99,
-          totalPrice: 49.95,
-          referenceNumber: 'REF-001',
-          fromWarehouseId: 1,
-          toWarehouseId: null,
-          notes: 'Test',
-          performedBy: 'user-1',
-          createdAt: new Date('2025-06-01'),
-          material: { name: 'Widget', sku: 'SKU-001' },
-          performer: { firstName: 'John', lastName: 'Doe' },
+          quantity: BigInt(5),
+          material_name: 'Widget',
+          sku: 'SKU-001',
+          performed_by_name: 'John Doe',
         },
       ]);
 
@@ -191,6 +182,7 @@ describe('dashboard.controller', () => {
           expect.objectContaining({
             id: 1,
             type: 'issue',
+            quantity: 5,
             material_name: 'Widget',
             sku: 'SKU-001',
             performed_by_name: 'John Doe',
@@ -200,24 +192,15 @@ describe('dashboard.controller', () => {
     });
 
     it('handles null material and performer', async () => {
-      prisma.transaction.findMany.mockResolvedValue([
+      prisma.$queryRaw.mockResolvedValue([
         {
           id: 2,
-          materialId: null,
+          material_id: null,
           type: 'issue',
-          quantity: 1,
-          previousQuantity: null,
-          newQuantity: null,
-          unitPrice: null,
-          totalPrice: null,
-          referenceNumber: null,
-          fromWarehouseId: null,
-          toWarehouseId: null,
-          notes: null,
-          performedBy: null,
-          createdAt: new Date(),
-          material: null,
-          performer: null,
+          quantity: BigInt(1),
+          material_name: null,
+          sku: null,
+          performed_by_name: 'System',
         },
       ]);
 
@@ -227,12 +210,12 @@ describe('dashboard.controller', () => {
       const row = res.json.mock.calls[0][0][0];
       expect(row.material_name).toBeNull();
       expect(row.sku).toBeNull();
-      expect(row.performed_by_name).toBeNull();
+      expect(row.performed_by_name).toBe('System');
     });
 
     it('calls next(err) on DB error', async () => {
       const err = new Error('DB failure');
-      prisma.transaction.findMany.mockRejectedValue(err);
+      prisma.$queryRaw.mockRejectedValue(err);
 
       const { req, res, next } = mockReqResNext();
       await controller.getRecentTransactions(req, res, next);

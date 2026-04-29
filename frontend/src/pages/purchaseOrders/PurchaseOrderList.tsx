@@ -187,6 +187,18 @@ export default function PurchaseOrderList() {
     fetchOrders();
   };
 
+  const handleClearFilters = () => {
+    setStatusFilter('');
+    setSupplierFilter('');
+    setShowArchived(false);
+    setSortBy('created_at');
+    setSortDir('desc');
+    setPagination((p) => ({ ...p, page: 1 }));
+  };
+
+  const hasActiveFilters =
+    statusFilter || supplierFilter || showArchived || sortBy !== 'created_at' || sortDir !== 'desc';
+
   const totalPages = Math.ceil(pagination.total / pagination.limit);
 
   return (
@@ -253,6 +265,17 @@ export default function PurchaseOrderList() {
           >
             Show Archived
           </Button>
+          {hasActiveFilters && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={handleClearFilters}
+              className="ml-auto text-xs"
+              aria-label="Clear all filters"
+            >
+              Clear Filters
+            </Button>
+          )}
         </div>
       </Card>
 
