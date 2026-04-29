@@ -85,8 +85,15 @@ export default function MaterialFilters({
           <option value="created_at">Date Added</option>
           <option value="name">Name</option>
           <option value="sku">SKU</option>
-          <option value="quantity">Quantity</option>
-          <option value="unit_price">Price</option>
+          <option value="quantity" disabled={viewMode === 'grouped'}>
+            Quantity {viewMode === 'grouped' ? '(detailed only)' : ''}
+          </option>
+          <option value="unit_price" disabled={viewMode === 'grouped'}>
+            Price {viewMode === 'grouped' ? '(detailed only)' : ''}
+          </option>
+          <option value="total_value" disabled={viewMode === 'detailed'}>
+            Total Value {viewMode === 'detailed' ? '(grouped only)' : ''}
+          </option>
         </select>
         <select
           value={sortOrder}

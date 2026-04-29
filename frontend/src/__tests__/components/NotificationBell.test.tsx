@@ -71,7 +71,8 @@ describe('NotificationBell', () => {
     fireEvent.click(screen.getByRole('tab', { name: /activity/i }));
 
     await waitFor(() => {
-      expect(screen.getByText('by Jordan Reyes • Manager')).toBeInTheDocument();
+      expect(screen.getByText('by Jordan Reyes')).toBeInTheDocument();
+      expect(screen.getByText('manager')).toBeInTheDocument();
     });
 
     fireEvent.click(screen.getByRole('button', { name: /create/i }));

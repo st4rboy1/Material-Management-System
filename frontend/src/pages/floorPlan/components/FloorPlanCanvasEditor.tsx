@@ -504,7 +504,16 @@ export default function FloorPlanCanvasEditor({
               rotateEnabled={false}
               flipEnabled={false}
               ignoreStroke
-              enabledAnchors={['top-left', 'top-right', 'bottom-left', 'bottom-right']}
+              enabledAnchors={[
+                'top-left',
+                'top-center',
+                'top-right',
+                'middle-left',
+                'middle-right',
+                'bottom-left',
+                'bottom-center',
+                'bottom-right',
+              ]}
               boundBoxFunc={(_, newBox) => {
                 if (newBox.width < MIN_ZONE_WIDTH || newBox.height < MIN_ZONE_HEIGHT) {
                   return _;

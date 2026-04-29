@@ -19,6 +19,12 @@ const buildArchivedPlanName = (name, id) => {
   return `${base}${suffix}`;
 };
 
+const extractOriginalPlanName = (archivedName) => {
+  // Remove the [archived-id-timestamp] suffix
+  const match = archivedName.match(/^(.+?)\s*\[archived-\d+-\d+\]$/);
+  return match ? match[1].trim() : archivedName;
+};
+
 const mapSeat = (seat, hasLowStock = false) => ({
   id: seat.id,
   zone_id: seat.zoneId,
@@ -262,7 +268,7 @@ exports.getAll = async (req, res, next) => {
       limit = 20,
       search,
       company_id,
-      include_inactive,
+      show_archived_only,
       sort_by = 'created_at',
       sort_order = 'desc',
     } = req.query;
@@ -272,9 +278,11 @@ exports.getAll = async (req, res, next) => {
     const skip = (pg - 1) * lim;
 
     const where = {};
-    if (include_inactive !== 'true') where.isActive = true;
     if (company_id) where.companyId = toNumber(company_id, 0);
     if (search) where.name = { contains: String(search), mode: 'insensitive' };
+
+    // Filter by active/archived status: show only active by default, or only archived if show_archived_only=true
+    where.isActive = show_archived_only === 'true' ? false : true;
 
     const sortMap = {
       created_at: 'createdAt',
@@ -699,6 +707,54 @@ exports.archive = async (req, res, next) => {
     );
 
     res.json({ message: 'Floor plan archived.' });
+  } catch (err) {
+    next(err);
+  }
+};
+
+exports.restore = async (req, res, next) => {
+  try {
+    const id = toNumber(req.params.id, 0);
+    const existing = await prisma.floorPlan.findUnique({ where: { id } });
+    if (!existing) return res.status(404).json({ error: 'Floor plan not found.' });
+    if (existing.isActive) return res.status(400).json({ error: 'Floor plan is already active.' });
+
+    // Extract the original name from the archived name
+    const restoredName = extractOriginalPlanName(existing.name);
+
+    // Check if a plan with the original name already exists
+    const conflict = await prisma.floorPlan.findFirst({
+      where: {
+        companyId: existing.companyId,
+        name: restoredName,
+        isActive: true,
+      },
+    });
+
+    // If there's a conflict, append a suffix
+    let finalName = restoredName;
+    if (conflict) {
+      const suffix = ` (restored-${Date.now().toString().slice(-6)})`;
+      const maxBaseLength = Math.max(1, 150 - suffix.length);
+      finalName = `${restoredName.slice(0, maxBaseLength)}${suffix}`;
+    }
+
+    await prisma.floorPlan.update({
+      where: { id },
+      data: { isActive: true, name: finalName },
+    });
+
+    await auditLog(
+      req.user.id,
+      'RESTORE',
+      'floor_plan',
+      String(id),
+      existing,
+      { is_active: true, name: finalName },
+      req,
+    );
+
+    res.json({ message: 'Floor plan restored.' });
   } catch (err) {
     next(err);
   }

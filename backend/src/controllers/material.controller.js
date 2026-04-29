@@ -71,8 +71,14 @@ exports.getAll = async (req, res, next) => {
     const skip = (pageNum - 1) * limitNum;
     const direction = sort_order === 'asc' ? 'asc' : 'desc';
 
+    // In grouped mode, quantity sorting is not allowed because quantity is a stock-level field.
+    // If user tries to sort by quantity in grouped mode, default to created_at.
+    const groupedMode = grouped === 'true';
+    const effectiveSortBy = groupedMode && sort_by === 'quantity' ? 'created_at' : sort_by;
+
     // Map API sort fields to Prisma Material model fields.
-    // Quantity is stock-row-level and must be sorted after rows are flattened.
+    // Quantity is stock-row-level and must be sorted after rows are flattened (detailed mode only).
+    // DO NOT include 'quantity' here - it will be handled separately in JavaScript.
     const materialSortFieldMap = {
       created_at: 'createdAt',
       createdAt: 'createdAt',
@@ -83,7 +89,7 @@ exports.getAll = async (req, res, next) => {
       unit_price: 'unitPrice',
       unitPrice: 'unitPrice',
     };
-    const materialOrderField = materialSortFieldMap[sort_by] || 'createdAt';
+    const materialOrderField = materialSortFieldMap[effectiveSortBy] || 'createdAt';
 
     // Build Material filter
     let materialWhere = {};
@@ -157,11 +163,9 @@ exports.getAll = async (req, res, next) => {
       });
     };
 
-    const groupedMode = grouped === 'true';
-
     // Grouped mode must paginate by material, not by flattened stock rows,
     // so one material never appears split across pages.
-    if (groupedMode && sort_by !== 'quantity') {
+    if (groupedMode && effectiveSortBy !== 'quantity') {
       let materialRows = allMaterials;
 
       if (low_stock === 'true') {
@@ -204,7 +208,8 @@ exports.getAll = async (req, res, next) => {
       );
     }
 
-    if (sort_by === 'quantity') {
+    // Quantity sorting only works in detailed mode
+    if (!groupedMode && sort_by === 'quantity') {
       filteredRows = [...filteredRows].sort((a, b) => {
         const aQty = a.quantity === null || a.quantity === undefined ? null : Number(a.quantity);
         const bQty = b.quantity === null || b.quantity === undefined ? null : Number(b.quantity);

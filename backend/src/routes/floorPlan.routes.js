@@ -37,6 +37,15 @@ router.put(
   floorPlanController.updateLayout,
 );
 
+router.put(
+  '/:id/restore',
+  auth,
+  roleCheck('admin'),
+  validators.floorPlanIdParam,
+  validate,
+  floorPlanController.restore,
+);
+
 router.delete(
   '/:id',
   auth,

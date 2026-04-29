@@ -510,6 +510,7 @@ export default function DepartmentList() {
                 <input
                   type="checkbox"
                   id="dept-active"
+                  title="Department is active"
                   checked={
                     (form as DeptForm & { is_active?: boolean }).is_active ?? editItem.is_active
                   }
