@@ -8,7 +8,8 @@ COPY frontend/package.json ./frontend/
 
 # Install all dependencies (including devDependencies)
 # --force: skip platform checks for optional deps (glibc vs musl)
-RUN npm ci --workspace=frontend --force
+# --ignore-scripts: skip husky prepare script in Docker
+RUN npm ci --workspace=frontend --force --ignore-scripts
 
 # Entrypoint keeps /app/node_modules in sync with package-lock.json
 # even when docker compose reuses the named node_modules volume.
