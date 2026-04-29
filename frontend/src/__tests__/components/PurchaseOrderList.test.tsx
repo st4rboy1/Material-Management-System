@@ -143,8 +143,8 @@ describe('PurchaseOrderList', () => {
     setupApiMocks();
     await renderPurchaseOrderList();
     await waitFor(() => {
-      expect(screen.getByText('pending')).toBeInTheDocument();
-      expect(screen.getByText('approved')).toBeInTheDocument();
+      expect(screen.getAllByText('Pending').length).toBeGreaterThanOrEqual(1);
+      expect(screen.getAllByText('Approved').length).toBeGreaterThanOrEqual(1);
     });
   });
 
