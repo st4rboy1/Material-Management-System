@@ -576,16 +576,21 @@ exports.cancel = async (req, res, next) => {
 
     const po = await prisma.purchaseOrder.findUnique({ where: { id } });
     if (!po) return res.status(404).json({ error: 'Purchase order not found.' });
-    if (po.status !== 'pending')
+    if (!['pending', 'partial'].includes(po.status))
       return res
         .status(400)
-        .json({ error: 'Only pending orders can be cancelled. Current status: ' + po.status });
+        .json({
+          error:
+            'Only pending or partially-received orders can be cancelled. Current status: ' +
+            po.status,
+        });
 
     const existingNotes = po.notes ? po.notes + ' | ' : '';
+    const newStatus = po.status === 'partial' ? 'cancelled_partial' : 'cancelled';
     await prisma.purchaseOrder.update({
       where: { id },
       data: {
-        status: 'cancelled',
+        status: newStatus,
         notes: existingNotes + 'Cancelled: ' + (reason || 'No reason provided'),
       },
     });
@@ -609,7 +614,12 @@ exports.cancel = async (req, res, next) => {
       }).catch(() => {});
     }
 
-    res.json({ message: 'Purchase order cancelled.' });
+    res.json({
+      message:
+        po.status === 'partial'
+          ? 'Purchase order cancelled. Note: Some items were already received and stock has been updated.'
+          : 'Purchase order cancelled.',
+    });
   } catch (err) {
     next(err);
   }

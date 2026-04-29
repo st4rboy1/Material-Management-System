@@ -17,6 +17,11 @@ import { formatDate } from '../../../lib/date';
 const formatCurrency = (value: number) =>
   new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' }).format(value);
 
+const formatStatusLabel = (status: string): string => {
+  if (status === 'cancelled_partial') return 'CANCELLED (PARTIAL)';
+  return status.toUpperCase();
+};
+
 const statusVariant: Record<
   string,
   'secondary' | 'warning' | 'info' | 'success' | 'destructive' | 'purple'
@@ -27,6 +32,7 @@ const statusVariant: Record<
   received: 'info',
   partial: 'purple',
   cancelled: 'secondary',
+  cancelled_partial: 'secondary',
 };
 
 const statusColor: Record<string, { bg: string; text: string; border: string; icon: string }> = {
@@ -61,6 +67,12 @@ const statusColor: Record<string, { bg: string; text: string; border: string; ic
     icon: 'text-destructive-600 dark:text-destructive-400',
   },
   cancelled: {
+    bg: 'bg-muted',
+    text: 'text-muted-foreground',
+    border: 'border-border',
+    icon: 'text-muted-foreground',
+  },
+  cancelled_partial: {
     bg: 'bg-muted',
     text: 'text-muted-foreground',
     border: 'border-border',
@@ -158,7 +170,7 @@ export default function OrderHeader({
             variant={statusVariant[order.status] || 'secondary'}
             className="h-fit text-sm px-3 py-1"
           >
-            {order.status.toUpperCase()}
+            {formatStatusLabel(order.status)}
           </Badge>
           <div className="flex gap-2 print:hidden flex-wrap justify-end">
             {onPreview && (

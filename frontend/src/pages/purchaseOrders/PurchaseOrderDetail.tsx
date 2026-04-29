@@ -13,6 +13,7 @@ import OrderHeader from './components/OrderHeader';
 import OrderItems from './components/OrderItems';
 import OrderActions from './components/OrderActions';
 import ReceiveDialog from './components/ReceiveDialog';
+import CancelDialog from './components/CancelDialog';
 
 interface OrderItem {
   id: number;
@@ -59,6 +60,7 @@ export default function PurchaseOrderDetail() {
     'approve' | 'reject' | 'receive' | 'cancel' | null
   >(null);
   const [receiveQtys, setReceiveQtys] = useState<Record<number, string>>({});
+  const [cancelReason, setCancelReason] = useState('');
   const [materialStocks, setMaterialStocks] = useState<Record<number, number>>({});
 
   const fetchOrder = () => {
@@ -75,7 +77,7 @@ export default function PurchaseOrderDetail() {
   };
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+     
     fetchOrder();
   }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -97,7 +99,7 @@ export default function PurchaseOrderDetail() {
         const remaining = Math.max(0, item.quantity - alreadyReceived);
         initial[item.id] = String(remaining);
       });
-      // eslint-disable-next-line react-hooks/set-state-in-effect
+       
       setReceiveQtys(initial);
       api
         .get('/materials', { params: { limit: 500 } })
@@ -139,10 +141,11 @@ export default function PurchaseOrderDetail() {
           { variant: newStatus === 'partial' ? 'info' : 'success' },
         );
       } else if (actionDialog === 'cancel') {
-        await api.put(`/purchase-orders/${id}/cancel`, { reason: 'Cancelled by manager' });
+        await api.put(`/purchase-orders/${id}/cancel`, { reason: cancelReason || undefined });
         enqueueSnackbar('Order cancelled', { variant: 'info' });
       }
       setActionDialog(null);
+      setCancelReason('');
       fetchOrder();
     } catch (err: unknown) {
       const e = err as any;
@@ -217,33 +220,42 @@ export default function PurchaseOrderDetail() {
 
       {/* Approve / Reject / Cancel confirm dialogs */}
       <ConfirmDialog
-        open={!!actionDialog && actionDialog !== 'receive'}
+        open={!!actionDialog && actionDialog !== 'receive' && actionDialog !== 'cancel'}
         title={
           actionDialog === 'approve'
             ? 'Approve Order'
             : actionDialog === 'reject'
               ? 'Reject Order'
-              : 'Cancel Order'
+              : 'Confirm Action'
         }
         message={
           actionDialog === 'approve'
             ? 'Order will be marked as approved. Stock will be updated when items are received. Continue?'
             : actionDialog === 'reject'
               ? 'Are you sure you want to reject this order?'
-              : 'Are you sure you want to cancel this order?'
+              : 'Are you sure?'
         }
         confirmText={
-          actionDialog === 'approve'
-            ? 'Approve'
-            : actionDialog === 'reject'
-              ? 'Reject'
-              : 'Cancel Order'
+          actionDialog === 'approve' ? 'Approve' : actionDialog === 'reject' ? 'Reject' : 'Confirm'
         }
         confirmColor={
           actionDialog === 'approve' ? 'success' : actionDialog === 'reject' ? 'error' : 'warning'
         }
         onConfirm={handleAction}
         onCancel={() => setActionDialog(null)}
+      />
+
+      {/* Cancel dialog with reason field */}
+      <CancelDialog
+        open={actionDialog === 'cancel'}
+        onConfirm={handleAction}
+        onCancel={() => {
+          setActionDialog(null);
+          setCancelReason('');
+        }}
+        reason={cancelReason}
+        onReasonChange={setCancelReason}
+        isPartial={order?.status === 'partial'}
       />
 
       {/* Per-item receive dialog */}

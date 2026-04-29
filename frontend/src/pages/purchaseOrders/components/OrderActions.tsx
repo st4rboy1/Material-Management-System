@@ -41,10 +41,17 @@ export default function OrderActions({
         </div>
       )}
       {(status === 'approved' || status === 'partial') && hasRole('admin', 'manager') && (
-        <Button className="bg-info-500 hover:bg-info-700 text-white" onClick={onReceive}>
-          <Truck className="size-4 mr-2" />{' '}
-          {status === 'partial' ? 'Record Remaining Delivery' : 'Mark as Received'}
-        </Button>
+        <div className="flex flex-wrap gap-3">
+          <Button className="bg-info-500 hover:bg-info-700 text-white" onClick={onReceive}>
+            <Truck className="size-4 mr-2" />{' '}
+            {status === 'partial' ? 'Record Remaining Delivery' : 'Mark as Received'}
+          </Button>
+          {status === 'partial' && (
+            <Button variant="outline" onClick={onCancel}>
+              <Ban className="size-4 mr-2" /> Cancel Order
+            </Button>
+          )}
+        </div>
       )}
     </div>
   );

@@ -243,7 +243,7 @@ exports.create = async (req, res, next) => {
             },
             purchaseOrder: {
               status: {
-                in: ['pending', 'approved', 'partial_received'], // ALL open statuses
+                in: ['pending', 'approved', 'partial'], // ALL open statuses
               },
             },
           },

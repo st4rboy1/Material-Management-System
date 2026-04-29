@@ -26,6 +26,12 @@ const statusVariant: Record<
   received: 'info',
   partial: 'purple',
   cancelled: 'secondary',
+  cancelled_partial: 'secondary',
+};
+
+const formatStatusLabel = (status: string): string => {
+  if (status === 'cancelled_partial') return 'Cancelled (Partial)';
+  return status.charAt(0).toUpperCase() + status.slice(1);
 };
 
 interface PurchaseOrder {
@@ -389,7 +395,9 @@ export default function PurchaseOrderList() {
                       }).format(parseFloat(po.total_amount))}
                     </td>
                     <td className="px-4 py-3">
-                      <Badge variant={statusVariant[po.status] || 'secondary'}>{po.status}</Badge>
+                      <Badge variant={statusVariant[po.status] || 'secondary'}>
+                        {formatStatusLabel(po.status)}
+                      </Badge>
                     </td>
                     <td className="px-4 py-3">{po.created_by_name}</td>
                     <td className="px-4 py-3">
