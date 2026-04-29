@@ -290,6 +290,15 @@ export default function WarehouseList() {
     loadWarehouses();
   };
 
+  const handleClearFilters = () => {
+    setSearch('');
+    setShowArchived(false);
+    setSortBy('name');
+    setSortDir('asc');
+  };
+
+  const hasActiveFilters = search || showArchived || sortBy !== 'name' || sortDir !== 'asc';
+
   const canEdit = hasRole('admin', 'manager');
   const selectClass =
     'w-full px-3 py-2 rounded-lg border border-border bg-surface focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm';
@@ -329,6 +338,17 @@ export default function WarehouseList() {
           >
             Show Archived
           </Button>
+          {hasActiveFilters && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={handleClearFilters}
+              className="ml-auto text-xs"
+              aria-label="Clear all filters"
+            >
+              Clear Filters
+            </Button>
+          )}
         </div>
       </Card>
 
@@ -359,6 +379,7 @@ export default function WarehouseList() {
                   className="rounded border-border cursor-pointer"
                   checked={selectedIds.size === filtered.length && filtered.length > 0}
                   onChange={toggleAll}
+                  aria-label="Select all warehouses"
                 />
               </th>
               <SortableHeader
@@ -407,6 +428,7 @@ export default function WarehouseList() {
                         className="rounded border-border cursor-pointer"
                         checked={selectedIds.has(wh.id)}
                         onChange={() => toggleOne(wh.id)}
+                        aria-label={`Select warehouse: ${wh.name}`}
                       />
                     </td>
                     <td className="px-4 py-3">
@@ -537,6 +559,7 @@ export default function WarehouseList() {
                             className="rounded border-border cursor-pointer"
                             checked={selectedIds.has(child.id)}
                             onChange={() => toggleOne(child.id)}
+                            aria-label={`Select warehouse: ${child.name}`}
                           />
                         </td>
                         <td className="px-4 py-3">
@@ -670,6 +693,7 @@ export default function WarehouseList() {
                   }
                   setForm((prev) => applyParentLocation(nextParentId, prev));
                 }}
+                aria-label="Select parent building"
                 className={selectClass}
               >
                 <option value="">No parent (Building)</option>

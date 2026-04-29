@@ -274,6 +274,16 @@ export default function MaterialList() {
     fetchMaterials();
   };
 
+  const handleClearFilters = () => {
+    setSearch('');
+    setCategoryFilter('');
+    setLowStockFilter(false);
+    setShowArchived(false);
+    setSortBy('created_at');
+    setSortOrder('desc');
+    setPagination((p) => ({ ...p, page: 1 }));
+  };
+
   const handleExport = async (fmt: string) => {
     try {
       const res = await api.get(`/export/materials/${fmt}`, { responseType: 'blob' });
@@ -349,6 +359,7 @@ export default function MaterialList() {
           setPagination((p) => ({ ...p, page: 1 }));
         }}
         onExport={handleExport}
+        onClearFilters={handleClearFilters}
       />
 
       <MaterialActions

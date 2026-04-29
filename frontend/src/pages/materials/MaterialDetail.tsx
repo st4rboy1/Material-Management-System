@@ -323,12 +323,7 @@ export default function MaterialDetail() {
                   </div>
                   <div className="w-full h-3 bg-surface-alt rounded-full overflow-hidden border border-border">
                     <div
-                      style={
-                        {
-                          '--stock-width': `${Math.min(stockPercentage, 100)}%`,
-                        } as React.CSSProperties
-                      }
-                      className={`h-full transition-all w-[var(--stock-width)] ${
+                      className={`h-full transition-all ${
                         stockPercentage < 25
                           ? 'bg-error-500'
                           : stockPercentage < 50
