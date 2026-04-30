@@ -232,7 +232,12 @@ describe('Material routes', () => {
   describe('Create material and immediately fetch by ID', () => {
     it('should allow fetching material immediately after creation', async () => {
       // Setup: new material with isActive: true
-      const newMaterial = mockMaterial({ id: 44, isActive: true });
+      const newMaterial = mockMaterial({
+        id: 44,
+        name: 'New Material',
+        sku: 'SKU-044',
+        isActive: true,
+      });
       const newStocks = [mockStock({ id: 101, materialId: 44, warehouseId: 1 })];
 
       // Mock warehouse lookup for receiving_warehouse_id
@@ -262,6 +267,7 @@ describe('Material routes', () => {
       expect(createRes.body.material.id).toBe(44);
 
       // Step 2: Now fetch it by ID (should succeed, not 404)
+      // Update the fetched material to include stocks
       const fetchedMaterial = mockMaterial({
         id: 44,
         name: 'New Material',
