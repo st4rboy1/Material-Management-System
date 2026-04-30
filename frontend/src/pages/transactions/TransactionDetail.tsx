@@ -15,7 +15,6 @@ const typeBadgeVariant: Record<string, 'success' | 'destructive' | 'info' | 'pur
     issue: 'destructive',
     return: 'info',
     transfer: 'purple',
-    adjustment: 'warning',
   };
 
 const typeActionMap: Record<string, string> = {
@@ -23,7 +22,6 @@ const typeActionMap: Record<string, string> = {
   issue: 'Stock Issued',
   return: 'Stock Returned',
   transfer: 'Stock Transferred',
-  adjustment: 'Stock Adjusted',
 };
 
 interface Transaction {
@@ -70,7 +68,7 @@ export default function TransactionDetail() {
 
   useEffect(() => {
     if (!id) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+     
     setLoading(true);
     api
       .get(`/transactions/${id}`)

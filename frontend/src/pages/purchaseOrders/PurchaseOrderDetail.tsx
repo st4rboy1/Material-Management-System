@@ -77,7 +77,6 @@ export default function PurchaseOrderDetail() {
   };
 
   useEffect(() => {
-     
     fetchOrder();
   }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -99,7 +98,7 @@ export default function PurchaseOrderDetail() {
         const remaining = Math.max(0, item.quantity - alreadyReceived);
         initial[item.id] = String(remaining);
       });
-       
+
       setReceiveQtys(initial);
       api
         .get('/materials', { params: { limit: 500 } })
@@ -169,7 +168,9 @@ export default function PurchaseOrderDetail() {
     const previewWindow = window.open(previewUrl, '_blank', 'noopener,noreferrer');
 
     if (!previewWindow) {
-      navigate(previewUrl);
+      enqueueSnackbar('Preview blocked - please allow pop-ups for this site', {
+        variant: 'warning',
+      });
     }
   };
 
