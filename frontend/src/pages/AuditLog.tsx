@@ -25,11 +25,18 @@ const actionBadgeVariant: Record<
   UPDATE: 'info',
   DELETE: 'destructive',
   LOGIN: 'purple',
-  LOGOUT: 'secondary',
-  ARCHIVE: 'warning',
-  RESTORE: 'success',
+  REGISTER: 'success',
+  CHANGE_PASSWORD: 'info',
+  UPDATE_PASSWORD_POLICY: 'warning',
+  DEACTIVATE: 'destructive',
   APPROVE: 'default',
   REJECT: 'destructive',
+  RECEIVE: 'success',
+  CANCEL: 'destructive',
+  ARCHIVE: 'warning',
+  RESTORE: 'success',
+  ASSIGN: 'info',
+  UPDATE_LAYOUT: 'info',
 };
 
 const roleBadgeVariant: Record<string, 'destructive' | 'warning' | 'default'> = {
@@ -219,11 +226,18 @@ export default function AuditLog() {
                   'UPDATE',
                   'DELETE',
                   'LOGIN',
-                  'LOGOUT',
+                  'REGISTER',
+                  'CHANGE_PASSWORD',
+                  'UPDATE_PASSWORD_POLICY',
+                  'DEACTIVATE',
                   'APPROVE',
                   'REJECT',
+                  'RECEIVE',
+                  'CANCEL',
                   'ARCHIVE',
                   'RESTORE',
+                  'ASSIGN',
+                  'UPDATE_LAYOUT',
                 ].map((a) => (
                   <option key={a} value={a}>
                     {a}

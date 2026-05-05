@@ -313,11 +313,7 @@ export function useTransactionForm(
         .then((res) => {
           console.log('Issued materials loaded:', res.data);
           setIssuedMaterials(res.data);
-          if (!res.data || res.data.length === 0) {
-            setIssuedMaterialsError(
-              'No transactions found. Check the department has issue/return transactions.',
-            );
-          }
+          // Empty result is not an error - department simply has no issued materials yet
         })
         .catch((err) => {
           console.error('Failed to load issued materials:', err);
@@ -419,7 +415,7 @@ export function useTransactionForm(
         return;
       }
       // Validate quantity doesn't exceed available
-      if (selectedIssued && selectedIssued.available_to_return > 0) {
+      if (selectedIssued && selectedIssued.available_to_return >= 0) {
         const returnQty = parseFloat(form.quantity);
         if (returnQty > selectedIssued.available_to_return) {
           enqueueSnackbar(

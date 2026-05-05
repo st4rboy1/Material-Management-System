@@ -26,6 +26,12 @@ const statusVariant: Record<
   received: 'info',
   partial: 'purple',
   cancelled: 'secondary',
+  cancelled_partial: 'secondary',
+};
+
+const formatStatusLabel = (status: string): string => {
+  if (status === 'cancelled_partial') return 'Cancelled (Partial)';
+  return status.charAt(0).toUpperCase() + status.slice(1);
 };
 
 interface PurchaseOrder {
@@ -221,61 +227,85 @@ export default function PurchaseOrderList() {
       />
 
       <Card className="p-4 mb-4">
-        <div className="flex flex-wrap items-center gap-3">
-          <select
-            title="Filter by purchase order status"
-            value={statusFilter}
-            onChange={(e) => {
-              setStatusFilter(e.target.value);
-              setPagination((p) => ({ ...p, page: 1 }));
-            }}
-            className="px-3 py-2 rounded-lg border border-border bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
-          >
-            <option value="">All Statuses</option>
-            <option value="pending">Pending</option>
-            <option value="approved">Approved</option>
-            <option value="rejected">Rejected</option>
-            <option value="received">Received</option>
-            <option value="partial">Partial</option>
-            <option value="cancelled">Cancelled</option>
-          </select>
-          <select
-            title="Filter by supplier"
-            value={supplierFilter}
-            onChange={(e) => {
-              setSupplierFilter(e.target.value);
-              setPagination((p) => ({ ...p, page: 1 }));
-            }}
-            className="px-3 py-2 rounded-lg border border-border bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
-          >
-            <option value="">All Suppliers</option>
-            {suppliers.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
-          <Button
-            variant={showArchived ? 'secondary' : 'outline'}
-            size="sm"
-            onClick={() => {
-              setShowArchived(!showArchived);
-              setPagination((p) => ({ ...p, page: 1 }));
-            }}
-          >
-            Show Archived
-          </Button>
-          {hasActiveFilters && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={handleClearFilters}
-              className="ml-auto text-xs"
-              aria-label="Clear all filters"
-            >
-              Clear Filters
-            </Button>
-          )}
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 items-end">
+            <div>
+              <label
+                htmlFor="po-status-filter"
+                className="text-xs font-medium text-muted-foreground block mb-2"
+              >
+                Status
+              </label>
+              <select
+                id="po-status-filter"
+                title="Filter by purchase order status"
+                value={statusFilter}
+                onChange={(e) => {
+                  setStatusFilter(e.target.value);
+                  setPagination((p) => ({ ...p, page: 1 }));
+                }}
+                aria-label="Filter by status"
+                className="w-full px-3 py-2 rounded-lg border border-border bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
+              >
+                <option value="">All Statuses</option>
+                <option value="pending">Pending</option>
+                <option value="approved">Approved</option>
+                <option value="rejected">Rejected</option>
+                <option value="received">Received</option>
+                <option value="partial">Partial</option>
+                <option value="cancelled">Cancelled</option>
+                <option value="cancelled_partial">Cancelled (Partial)</option>
+              </select>
+            </div>
+            <div>
+              <label
+                htmlFor="po-supplier-filter"
+                className="text-xs font-medium text-muted-foreground block mb-2"
+              >
+                Supplier
+              </label>
+              <select
+                id="po-supplier-filter"
+                title="Filter by supplier"
+                value={supplierFilter}
+                onChange={(e) => {
+                  setSupplierFilter(e.target.value);
+                  setPagination((p) => ({ ...p, page: 1 }));
+                }}
+                aria-label="Filter by supplier"
+                className="w-full px-3 py-2 rounded-lg border border-border bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
+              >
+                <option value="">All Suppliers</option>
+                {suppliers.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="flex gap-2">
+              <Button
+                variant={showArchived ? 'secondary' : 'outline'}
+                size="sm"
+                onClick={() => {
+                  setShowArchived(!showArchived);
+                  setPagination((p) => ({ ...p, page: 1 }));
+                }}
+              >
+                {showArchived ? 'Showing Archived' : 'Show Archived'}
+              </Button>
+              {hasActiveFilters && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleClearFilters}
+                  aria-label="Clear all filters"
+                >
+                  Clear
+                </Button>
+              )}
+            </div>
+          </div>
         </div>
       </Card>
 
@@ -389,7 +419,9 @@ export default function PurchaseOrderList() {
                       }).format(parseFloat(po.total_amount))}
                     </td>
                     <td className="px-4 py-3">
-                      <Badge variant={statusVariant[po.status] || 'secondary'}>{po.status}</Badge>
+                      <Badge variant={statusVariant[po.status] || 'secondary'}>
+                        {formatStatusLabel(po.status)}
+                      </Badge>
                     </td>
                     <td className="px-4 py-3">{po.created_by_name}</td>
                     <td className="px-4 py-3">

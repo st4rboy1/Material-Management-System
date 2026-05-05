@@ -23,7 +23,6 @@ const typeBadgeVariant: Record<string, 'success' | 'destructive' | 'info' | 'pur
     issue: 'destructive',
     return: 'info',
     transfer: 'purple',
-    adjustment: 'warning',
   };
 
 interface Transaction {
@@ -256,7 +255,6 @@ export default function TransactionList() {
                 <option value="issue">Issue</option>
                 <option value="return">Return</option>
                 <option value="transfer">Transfer</option>
-                <option value="adjustment">Adjustment</option>
               </select>
             </div>
             {departments.length > 0 && (
