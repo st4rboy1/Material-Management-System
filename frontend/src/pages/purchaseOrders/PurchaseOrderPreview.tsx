@@ -71,17 +71,17 @@ export default function PurchaseOrderPreview() {
   }, []);
 
   const handleClosePreview = () => {
-    if (window.opener) {
+    // Try to close if opened as popup
+    try {
       window.close();
-      return;
+    } catch {
+      // If close fails (e.g., opened as regular tab), navigate back
+      if (id) {
+        navigate(`/purchase-orders/${id}`);
+        return;
+      }
+      navigate('/purchase-orders');
     }
-
-    if (id) {
-      navigate(`/purchase-orders/${id}`);
-      return;
-    }
-
-    navigate('/purchase-orders');
   };
 
   const handlePrint = () => triggerPrint();
@@ -108,6 +108,22 @@ export default function PurchaseOrderPreview() {
 
   return (
     <div className="min-h-screen px-4 py-6 md:px-6 md:py-8">
+      {/* Print Instructions */}
+      <div className="mb-6 p-4 bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/30 rounded-lg print:hidden">
+        <p className="text-sm text-blue-800 dark:text-blue-300">
+          <strong>Tip:</strong> Use the Print button in the header to print this purchase order, or
+          press{' '}
+          <kbd className="bg-white dark:bg-gray-800 px-2 py-1 rounded border border-gray-300 dark:border-gray-600 text-xs font-mono ml-1 mr-1">
+            Ctrl+P
+          </kbd>
+          /
+          <kbd className="bg-white dark:bg-gray-800 px-2 py-1 rounded border border-gray-300 dark:border-gray-600 text-xs font-mono ml-1">
+            ⌘+P
+          </kbd>
+          .
+        </p>
+      </div>
+
       <div id="print-area" className="space-y-6">
         <OrderHeader
           order={order}

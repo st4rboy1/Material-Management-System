@@ -68,7 +68,7 @@ export default function TransactionDetail() {
 
   useEffect(() => {
     if (!id) return;
-     
+
     setLoading(true);
     api
       .get(`/transactions/${id}`)

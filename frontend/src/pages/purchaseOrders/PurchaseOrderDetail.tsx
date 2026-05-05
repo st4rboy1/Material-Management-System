@@ -165,13 +165,14 @@ export default function PurchaseOrderDetail() {
   const handlePrint = () => triggerPrint();
   const handlePreview = () => {
     const previewUrl = `/purchase-orders/${order.id}/preview`;
-    const previewWindow = window.open(previewUrl, '_blank', 'noopener,noreferrer');
-
-    if (!previewWindow) {
-      enqueueSnackbar('Preview blocked - please allow pop-ups for this site', {
-        variant: 'warning',
-      });
-    }
+    // Open in new tab without popup restrictions
+    const link = document.createElement('a');
+    link.href = previewUrl;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
   };
 
   const handleExportPDF = async () => {

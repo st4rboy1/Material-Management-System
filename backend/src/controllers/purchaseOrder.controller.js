@@ -577,13 +577,11 @@ exports.cancel = async (req, res, next) => {
     const po = await prisma.purchaseOrder.findUnique({ where: { id } });
     if (!po) return res.status(404).json({ error: 'Purchase order not found.' });
     if (!['pending', 'partial'].includes(po.status))
-      return res
-        .status(400)
-        .json({
-          error:
-            'Only pending or partially-received orders can be cancelled. Current status: ' +
-            po.status,
-        });
+      return res.status(400).json({
+        error:
+          'Only pending or partially-received orders can be cancelled. Current status: ' +
+          po.status,
+      });
 
     const existingNotes = po.notes ? po.notes + ' | ' : '';
     const newStatus = po.status === 'partial' ? 'cancelled_partial' : 'cancelled';

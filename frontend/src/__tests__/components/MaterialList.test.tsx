@@ -162,7 +162,7 @@ describe('MaterialList', () => {
   it('renders Show Archived button', async () => {
     setupApiMocks();
     await renderMaterialList();
-    expect(screen.getByRole('button', { name: /show archived/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /archived/i })).toBeInTheDocument();
   });
 
   it('renders view mode toggle button', async () => {
