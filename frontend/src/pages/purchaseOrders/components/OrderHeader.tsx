@@ -83,8 +83,8 @@ const statusColor: Record<string, { bg: string; text: string; border: string; ic
 interface OrderItem {
   id: number;
   material_id: number;
-  material_name: string;
-  material_sku: string;
+  material_name: string | null;
+  material_sku: string | null;
   quantity: number;
   unit_price: string;
   total_price: string;

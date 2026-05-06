@@ -11,6 +11,8 @@ const resolveChromiumExecutablePath = () => {
     process.env.PUPPETEER_EXECUTABLE_PATH,
     '/usr/bin/chromium-browser',
     '/usr/bin/chromium',
+    '/usr/bin/google-chrome',
+    '/usr/bin/google-chrome-stable',
   ];
 
   for (const candidate of candidates) {
