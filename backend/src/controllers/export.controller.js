@@ -90,6 +90,328 @@ const mapPurchaseOrderForExport = (po) => {
   };
 };
 
+const buildPurchaseOrderPreviewHtml = (order, token = '') => {
+  const rows = order.items
+    .map(
+      (item, index) => `
+        <tr>
+          <td>${index + 1}</td>
+          <td>
+            <div class="strong">${escapeHtml(toText(item.material_name))}</div>
+            <div class="muted">${escapeHtml(toText(item.material_sku))}</div>
+          </td>
+          <td class="right">${escapeHtml(toText(item.material_unit))}</td>
+          <td class="right">${item.quantity}</td>
+          <td class="right">${item.received_quantity}</td>
+          <td class="right">${formatCurrency(item.unit_price)}</td>
+          <td class="right">${formatCurrency(item.total_price)}</td>
+        </tr>
+      `,
+    )
+    .join('');
+
+  const generatedAt = formatDate(new Date());
+  const orderId = order.id;
+
+  return `<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>${escapeHtml(order.order_number)} Preview</title>
+    <style>
+      @page {
+        size: A4;
+        margin: 12mm;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html, body {
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        font-family: "Segoe UI", Arial, sans-serif;
+        color: #0f172a;
+        background: #f8fafc;
+      }
+
+      .toolbar {
+        position: sticky;
+        top: 0;
+        background: #fff;
+        border-bottom: 2px solid #0f172a;
+        padding: 12px 16px;
+        display: flex;
+        gap: 8px;
+        z-index: 100;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+      }
+
+      .toolbar button,
+      .toolbar a {
+        padding: 8px 16px;
+        border: 1px solid #0f172a;
+        background: #0f172a;
+        color: #fff;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 14px;
+        font-weight: 600;
+        transition: background 0.2s;
+        text-decoration: none;
+        display: inline-block;
+      }
+
+      .toolbar button:hover,
+      .toolbar a:hover {
+        background: #1e293b;
+      }
+
+      .pdf-form {
+        display: inline;
+        margin: 0;
+      }
+
+      .pdf-form button {
+        margin: 0;
+      }
+
+      .container {
+        max-width: 900px;
+        margin: 20px auto;
+        background: #fff;
+        padding: 24px;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+      }
+
+      .document {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      .header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        border-bottom: 2px solid #0f172a;
+        padding-bottom: 10px;
+      }
+
+      .title {
+        font-size: 24px;
+        margin: 0;
+      }
+
+      .subtitle {
+        margin: 4px 0 0;
+        color: #475569;
+        font-size: 12px;
+      }
+
+      .status {
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        padding: 6px 10px;
+        border: 1px solid #0f172a;
+        background: #0f172a;
+        color: #fff;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+
+      .card {
+        border: 1px solid #0f172a;
+        padding: 8px;
+      }
+
+      .label {
+        margin: 0;
+        color: #64748b;
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+      }
+
+      .value {
+        margin: 6px 0 0;
+        font-weight: 600;
+        font-size: 13px;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 11px;
+      }
+
+      th,
+      td {
+        border: 1px solid #0f172a;
+        padding: 6px;
+        vertical-align: top;
+      }
+
+      th {
+        background: #e2e8f0;
+        text-align: left;
+        font-size: 10px;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+      }
+
+      .strong {
+        font-weight: 600;
+      }
+
+      .muted {
+        color: #64748b;
+        font-size: 10px;
+      }
+
+      .right {
+        text-align: right;
+      }
+
+      .totals {
+        display: flex;
+        justify-content: flex-end;
+      }
+
+      .totals table {
+        width: 44%;
+      }
+
+      .totals td {
+        font-size: 12px;
+      }
+
+      .notes {
+        border: 1px solid #0f172a;
+        padding: 8px;
+      }
+
+      .footer {
+        border-top: 1px solid #0f172a;
+        padding-top: 8px;
+        color: #64748b;
+        font-size: 10px;
+        display: flex;
+        justify-content: space-between;
+      }
+
+      @media print {
+        .toolbar {
+          display: none;
+        }
+        .container {
+          max-width: 100%;
+          margin: 0;
+          padding: 0;
+          box-shadow: none;
+        }
+        body {
+          background: #fff;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="toolbar">
+      <button type="button" class="print-btn" title="Press Ctrl+P to print">🖨️ Print (Ctrl+P)</button>
+      <form method="GET" action="/api/export/purchase-orders/${orderId}/pdf" class="pdf-form">
+        <input type="hidden" name="token" value="${token}" />
+        <button type="submit" class="download-btn">⬇️ Download PDF</button>
+      </form>
+    </div>
+    <div class="container">
+      <main class="document">
+        <header class="header">
+          <div>
+            <h1 class="title">${escapeHtml(order.order_number)}</h1>
+            <p class="subtitle">Purchase Order • Created ${formatDate(order.created_at)}</p>
+          </div>
+          <div class="status">${escapeHtml(toText(order.status).toUpperCase())}</div>
+        </header>
+
+        <section class="grid">
+          <article class="card">
+            <p class="label">Supplier</p>
+            <p class="value">${escapeHtml(toText(order.supplier_name))}</p>
+          </article>
+          <article class="card">
+            <p class="label">Destination Warehouse</p>
+            <p class="value">${escapeHtml(toText(order.warehouse_name))}</p>
+          </article>
+          <article class="card">
+            <p class="label">Created By</p>
+            <p class="value">${escapeHtml(toText(order.created_by_name))}</p>
+          </article>
+          <article class="card">
+            <p class="label">Expected Delivery</p>
+            <p class="value">${escapeHtml(formatDate(order.expected_delivery))}</p>
+          </article>
+        </section>
+
+        <section>
+          <table>
+            <thead>
+              <tr>
+                <th style="width: 36px">#</th>
+                <th>Material</th>
+                <th style="width: 72px" class="right">Unit</th>
+                <th style="width: 72px" class="right">Qty</th>
+                <th style="width: 92px" class="right">Received</th>
+                <th style="width: 112px" class="right">Unit Price</th>
+                <th style="width: 112px" class="right">Line Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rows || '<tr><td colspan="7" class="muted">No line items.</td></tr>'}
+            </tbody>
+          </table>
+        </section>
+
+        <section class="totals">
+          <table>
+            <tbody>
+              <tr>
+                <td class="strong">Total Items</td>
+                <td class="right">${order.item_count}</td>
+              </tr>
+              <tr>
+                <td class="strong">Total Amount</td>
+                <td class="right strong">${formatCurrency(order.total_amount)}</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section class="notes">
+          <p class="label">Notes</p>
+          <p class="value">${escapeHtml(toText(order.notes))}</p>
+        </section>
+
+        <footer class="footer">
+          <span>Generated ${generatedAt}</span>
+          <span>Material Management System</span>
+        </footer>
+      </main>
+    </div>
+  </body>
+</html>`;
+};
+
 const buildPurchaseOrderHtml = (order) => {
   const rows = order.items
     .map(
@@ -166,6 +488,8 @@ const buildPurchaseOrderHtml = (order) => {
         letter-spacing: 0.08em;
         padding: 6px 10px;
         border: 1px solid #0f172a;
+        background: #0f172a;
+        color: #fff;
       }
 
       .grid {
@@ -175,7 +499,7 @@ const buildPurchaseOrderHtml = (order) => {
       }
 
       .card {
-        border: 1px solid #d4d4d8;
+        border: 1px solid #0f172a;
         padding: 8px;
       }
 
@@ -201,13 +525,13 @@ const buildPurchaseOrderHtml = (order) => {
 
       th,
       td {
-        border: 1px solid #d4d4d8;
+        border: 1px solid #0f172a;
         padding: 6px;
         vertical-align: top;
       }
 
       th {
-        background: #f1f5f9;
+        background: #e2e8f0;
         text-align: left;
         font-size: 10px;
         text-transform: uppercase;
@@ -241,12 +565,12 @@ const buildPurchaseOrderHtml = (order) => {
       }
 
       .notes {
-        border: 1px solid #d4d4d8;
+        border: 1px solid #0f172a;
         padding: 8px;
       }
 
       .footer {
-        border-top: 1px solid #d4d4d8;
+        border-top: 1px solid #0f172a;
         padding-top: 8px;
         color: #64748b;
         font-size: 10px;
@@ -470,6 +794,40 @@ exports.purchaseOrderPdf = async (req, res, next) => {
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
     res.setHeader('Content-Length', pdfBuffer.length);
     res.send(pdfBuffer);
+  } catch (err) {
+    next(err);
+  }
+};
+
+// GET /api/export/purchase-orders/:id/preview
+exports.purchaseOrderPreview = async (req, res, next) => {
+  try {
+    const po = await prisma.purchaseOrder.findUnique({
+      where: { id: req.params.id },
+      include: {
+        supplier: { select: { name: true } },
+        warehouse: { select: { name: true } },
+        creator: { select: { firstName: true, lastName: true } },
+        approver: { select: { firstName: true, lastName: true } },
+        items: {
+          include: {
+            material: { select: { name: true, sku: true, unit: true } },
+          },
+          orderBy: { id: 'asc' },
+        },
+      },
+    });
+
+    if (!po) {
+      return res.status(404).json({ error: 'Purchase order not found.' });
+    }
+
+    const order = mapPurchaseOrderForExport(po);
+    const token = req.query.token || '';
+    const html = buildPurchaseOrderPreviewHtml(order, token);
+
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.send(html);
   } catch (err) {
     next(err);
   }
