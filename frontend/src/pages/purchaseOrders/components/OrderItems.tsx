@@ -5,8 +5,8 @@ import { cn } from '@/lib/utils';
 interface OrderItem {
   id: number;
   material_id: number;
-  material_name: string;
-  material_sku: string;
+  material_name: string | null;
+  material_sku: string | null;
   quantity: number;
   unit_price: string;
   total_price: string;
@@ -53,8 +53,8 @@ export default function OrderItems({ items }: OrderItemsProps) {
                   )}
                 >
                   <td className="px-4 py-3">
-                    <div className="font-medium">{item.material_name}</div>
-                    <div className="text-xs text-muted-foreground">{item.material_sku}</div>
+                    <div className="font-medium">{item.material_name || '—'}</div>
+                    <div className="text-xs text-muted-foreground">{item.material_sku || '—'}</div>
                   </td>
                   <td className="px-4 py-3 text-muted-foreground text-xs">{item.material_sku}</td>
                   <td className="px-4 py-3 text-right font-medium">{item.quantity}</td>

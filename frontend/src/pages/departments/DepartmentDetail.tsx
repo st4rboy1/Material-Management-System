@@ -329,9 +329,9 @@ export default function DepartmentDetail() {
                     </tr>
                   </thead>
                   <tbody>
-                    {department.issued_materials.map((mat) => (
+                    {department.issued_materials.map((mat, index) => (
                       <tr
-                        key={mat.material_id}
+                        key={mat.material_id ?? `unassigned-${index}`}
                         className="border-b border-border hover:bg-muted/30 dark:hover:bg-muted/10 transition-colors cursor-pointer"
                         onClick={() => navigate(`/materials/${mat.material_id}`)}
                       >

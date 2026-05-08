@@ -64,6 +64,7 @@ export default function PurchaseOrderForm({ id, onClose, onSaved }: Props) {
   const [warehouses, setWarehouses] = useState<LookupItem[]>([]);
   const [materials, setMaterials] = useState<Material[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
+  const [materialWarehouseMap, setMaterialWarehouseMap] = useState<Record<number, Set<number>>>({});
   const [form, setForm] = useState<OrderFormState>({
     supplier_id: '',
     warehouse_id: '',
@@ -78,13 +79,29 @@ export default function PurchaseOrderForm({ id, onClose, onSaved }: Props) {
     Promise.all([
       api.get('/suppliers'),
       api.get('/warehouses'),
-      api.get('/materials', { params: { limit: 1000 } }),
+      api.get('/materials', { params: { limit: 1000, grouped: 'true' } }),
       api.get('/categories'),
     ]).then(([supRes, whRes, matRes, catRes]) => {
       setSuppliers(supRes.data.data || supRes.data);
       setWarehouses(whRes.data);
-      setMaterials(matRes.data.data || []);
+      const matData = matRes.data.data || matRes.data || [];
+      setMaterials(matData);
       setCategories(catRes.data.data || catRes.data || []);
+
+      // Build map of material_id -> Set of warehouse_ids with stock
+      // Note: matData is flattened (one row per stock), so we deduplicate by material_id
+      const warehouseMap: Record<number, Set<number>> = {};
+      matData.forEach((row: any) => {
+        const matId = row.material_id || row.id;
+        const whId = row.warehouse_id;
+        if (whId !== null && whId !== undefined) {
+          if (!warehouseMap[matId]) {
+            warehouseMap[matId] = new Set();
+          }
+          warehouseMap[matId].add(whId);
+        }
+      });
+      setMaterialWarehouseMap(warehouseMap);
     });
   }, []);
 
@@ -333,7 +350,9 @@ export default function PurchaseOrderForm({ id, onClose, onSaved }: Props) {
                                           (!item.category_id ||
                                             m.category_id === parseInt(item.category_id)) &&
                                           (!form.warehouse_id ||
-                                            m.warehouse_id === parseInt(form.warehouse_id)),
+                                            materialWarehouseMap[m.id]?.has(
+                                              parseInt(form.warehouse_id),
+                                            )),
                                       )
                                       .filter(
                                         (m, optionIdx, list) =>

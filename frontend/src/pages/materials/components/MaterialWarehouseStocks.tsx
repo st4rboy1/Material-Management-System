@@ -94,19 +94,16 @@ export default function MaterialWarehouseStocks({
     <div>
       <div className="flex items-center justify-between mb-3">
         <h3 className="text-base font-semibold">Warehouse Stock Distribution</h3>
-        {!isEdit && (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => setShowAddModal(true)}
-            disabled={isEdit}
-            className="flex gap-1"
-          >
-            <Plus size={16} />
-            Add Warehouse Stock
-          </Button>
-        )}
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => setShowAddModal(true)}
+          className="flex gap-1"
+        >
+          <Plus size={16} />
+          Add Warehouse Stock
+        </Button>
       </div>
 
       {isEdit && warehouse_stocks.length > 0 && (

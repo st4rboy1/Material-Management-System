@@ -18,8 +18,8 @@ import CancelDialog from './components/CancelDialog';
 interface OrderItem {
   id: number;
   material_id: number;
-  material_name: string;
-  material_sku: string;
+  material_name: string | null;
+  material_sku: string | null;
   quantity: number;
   unit_price: string;
   total_price: string;
@@ -164,7 +164,15 @@ export default function PurchaseOrderDetail() {
 
   const handlePrint = () => triggerPrint();
   const handlePreview = () => {
-    const previewUrl = `/purchase-orders/${order.id}/preview`;
+    // Get the base API URL from environment, removing /api suffix to get backend origin
+    const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+    const backendOrigin = apiUrl.replace('/api', '');
+
+    // Get JWT token from localStorage to pass as query parameter
+    const token = localStorage.getItem('mms_token');
+    const tokenParam = token ? `?token=${encodeURIComponent(token)}` : '';
+    const previewUrl = `${backendOrigin}/api/export/purchase-orders/${order.id}/preview${tokenParam}`;
+
     // Open in new tab without popup restrictions
     const link = document.createElement('a');
     link.href = previewUrl;
