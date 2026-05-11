@@ -2,13 +2,14 @@ FROM node:20-alpine
 
 WORKDIR /app
 
-# Copy dependency manifests for initial layer install
-# In a monorepo with npm workspaces, the lock file is at the root
-COPY package-lock.json ./
-COPY frontend/package.json ./
+# Copy workspace root configuration and lock file
+COPY package.json package-lock.json ./
+
+# Copy frontend workspace manifest
+COPY frontend/package.json ./frontend/
 
 # Install all dependencies (including devDependencies)
-# --force: skip platform checks for optional deps (glibc vs musl)
+# npm ci requires the full lock file and all package.json files to be present
 RUN npm ci --force
 
 # Entrypoint keeps /app/node_modules in sync with package-lock.json
