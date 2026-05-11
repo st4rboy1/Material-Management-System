@@ -1,4 +1,3 @@
-const { Prisma } = require('@prisma/client');
 const { notFound, errorHandler } = require('../../middleware/errorHandler');
 
 // Helper to create mock req/res/next
@@ -51,10 +50,10 @@ describe('errorHandler middleware', () => {
 
   it('handles Prisma P2002 unique constraint violation with 409', () => {
     const { req, res, next } = mockReqResNext();
-    const err = new Prisma.PrismaClientKnownRequestError('Unique constraint failed', {
+    const err = {
       code: 'P2002',
-      clientVersion: '5.0.0',
-    });
+      message: 'Unique constraint failed',
+    };
 
     errorHandler(err, req, res, next);
 
@@ -67,10 +66,10 @@ describe('errorHandler middleware', () => {
 
   it('handles Prisma P2003 foreign key constraint violation with 400', () => {
     const { req, res, next } = mockReqResNext();
-    const err = new Prisma.PrismaClientKnownRequestError('Foreign key constraint failed', {
+    const err = {
       code: 'P2003',
-      clientVersion: '5.0.0',
-    });
+      message: 'Foreign key constraint failed',
+    };
 
     errorHandler(err, req, res, next);
 
@@ -83,10 +82,10 @@ describe('errorHandler middleware', () => {
 
   it('handles Prisma P2025 record not found with 404', () => {
     const { req, res, next } = mockReqResNext();
-    const err = new Prisma.PrismaClientKnownRequestError('Record not found', {
+    const err = {
       code: 'P2025',
-      clientVersion: '5.0.0',
-    });
+      message: 'Record not found',
+    };
 
     errorHandler(err, req, res, next);
 
