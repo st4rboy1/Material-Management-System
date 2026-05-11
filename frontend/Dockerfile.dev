@@ -3,7 +3,9 @@ FROM node:20-alpine
 WORKDIR /app
 
 # Copy dependency manifests for initial layer install
-COPY frontend/package.json frontend/package-lock.json ./
+# In a monorepo with npm workspaces, the lock file is at the root
+COPY package-lock.json ./
+COPY frontend/package.json ./
 
 # Install all dependencies (including devDependencies)
 # --force: skip platform checks for optional deps (glibc vs musl)
