@@ -23,7 +23,7 @@
     "dotenv": "^16.4.5",
     "exceljs": "^4.4.0",
     "express": "^4.21.0",
-    "express-rate-limit": "^8.3.2",
+    "express-rate-limit": "^8.5.1",
     "express-validator": "^7.2.0",
     "helmet": "^8.1.0",
     "hpp": "^0.2.3",
@@ -33,12 +33,7 @@
     "puppeteer": "^24.6.0",
     "qrcode": "^1.5.4",
     "swagger-jsdoc": "^6.2.8",
-    "swagger-ui-express": "^5.0.1",
-    "uuid": "^14.0.0"
-  },
-  "overrides": {
-    "basic-ftp": "^5.3.0",
-    "uuid": "^14.0.0"
+    "swagger-ui-express": "^5.0.1"
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",

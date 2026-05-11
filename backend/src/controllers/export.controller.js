@@ -5,6 +5,7 @@ const fs = require('fs');
 const puppeteer = require('puppeteer');
 
 const PDF_RENDER_TIMEOUT_MS = Number(process.env.PDF_RENDER_TIMEOUT_MS || 30000);
+const PDF_BROWSER_LAUNCH_TIMEOUT_MS = Number(process.env.PDF_BROWSER_LAUNCH_TIMEOUT_MS || 60000);
 
 const resolveChromiumExecutablePath = () => {
   const candidates = [
@@ -660,7 +661,16 @@ const createPdfBufferFromHtml = async (html) => {
   const executablePath = resolveChromiumExecutablePath();
   const launchOptions = {
     headless: true,
-    args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage'],
+    timeout: PDF_BROWSER_LAUNCH_TIMEOUT_MS,
+    pipe: true,
+    args: [
+      '--no-sandbox',
+      '--disable-setuid-sandbox',
+      '--disable-dev-shm-usage',
+      '--disable-gpu',
+      '--no-zygote',
+      '--single-process',
+    ],
   };
 
   if (executablePath) {
