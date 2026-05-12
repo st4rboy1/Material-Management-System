@@ -66,8 +66,13 @@ exports.getAll = async (req, res, next) => {
       sort_by = 'created_at',
       sort_order = 'desc',
     } = req.query;
-    const pageNum = parseInt(page, 10) || 1;
-    const limitNum = parseInt(limit, 10) || 20;
+
+    // SECURITY: Validate pagination limit (prevent DoS)
+    const MAX_LIMIT = 500;
+    const pageNum = Math.max(1, parseInt(page, 10) || 1);
+    let limitNum = Math.min(parseInt(limit, 10) || 20, MAX_LIMIT);
+    if (limitNum < 1) limitNum = 20;
+
     const skip = (pageNum - 1) * limitNum;
     const direction = sort_order === 'asc' ? 'asc' : 'desc';
 
