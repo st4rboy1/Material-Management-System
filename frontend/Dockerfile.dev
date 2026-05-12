@@ -2,15 +2,15 @@ FROM node:20-alpine
 
 WORKDIR /app
 
-# Copy workspace root configuration and lock file
-COPY package.json package-lock.json ./
+# Copy root package files (for monorepo setup during build)
+COPY package.json package-lock.json /root/
 
-# Copy frontend workspace manifest
-COPY frontend/package.json ./frontend/
+# Copy frontend workspace manifest for building
+COPY frontend/package.json ./
 
-# Install all dependencies (including devDependencies)
-# npm ci requires the full lock file and all package.json files to be present
-RUN npm ci --force
+# Install only frontend dependencies
+# Since volume mount will override /app, we use root lock file from image build
+RUN npm install --force
 
 # Entrypoint keeps /app/node_modules in sync with package-lock.json
 # even when docker compose reuses the named node_modules volume.
