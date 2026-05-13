@@ -69,6 +69,7 @@ export default function SupplierList() {
   const [sortBy, setSortBy] = useState('name');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
   const [deleteId, setDeleteId] = useState<number | null>(null);
+  const [restoreId, setRestoreId] = useState<number | null>(null);
   const [showArchived, setShowArchived] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   const [bulkDeleteConfirm, setBulkDeleteConfirm] = useState(false);
@@ -126,11 +127,17 @@ export default function SupplierList() {
     }
   };
 
-  const handleRestore = async (id: number) => {
+  const handleRestore = (id: number) => {
+    setRestoreId(id);
+  };
+
+  const confirmRestore = async () => {
+    if (!restoreId) return;
     if (!(await confirm())) return;
     try {
-      await api.put(`/suppliers/${id}/restore`);
+      await api.put(`/suppliers/${restoreId}/restore`);
       enqueueSnackbar('Supplier restored', { variant: 'success' });
+      setRestoreId(null);
       fetchSuppliers();
     } catch (err: unknown) {
       const e = err as any;

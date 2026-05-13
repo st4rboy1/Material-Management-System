@@ -63,6 +63,7 @@ export default function DepartmentList() {
     description: '',
   });
   const [deleteId, setDeleteId] = useState<number | null>(null);
+  const [restoreId, setRestoreId] = useState<number | null>(null);
   const [showArchived, setShowArchived] = useState(false);
   const [search, setSearch] = useState('');
   const [companyFilter, setCompanyFilter] = useState('');
@@ -180,10 +181,16 @@ export default function DepartmentList() {
   };
 
   const handleRestore = async (id: number) => {
+    setRestoreId(id);
+  };
+
+  const confirmRestore = async () => {
+    if (!restoreId) return;
     if (!(await confirm())) return;
     try {
-      await api.put(`/departments/${id}/restore`);
+      await api.put(`/departments/${restoreId}/restore`);
       enqueueSnackbar('Department restored', { variant: 'success' });
+      setRestoreId(null);
       fetchDepartments();
     } catch (err: unknown) {
       const e = err as { response?: { data?: { error?: string } } };
@@ -545,6 +552,15 @@ export default function DepartmentList() {
         message="Are you sure? Departments with linked transactions cannot be deleted. They will be archived instead."
         onConfirm={handleArchive}
         onCancel={() => setDeleteId(null)}
+      />
+      <ConfirmDialog
+        open={!!restoreId}
+        title="Restore Department"
+        message="Are you sure you want to restore this department?"
+        onConfirm={confirmRestore}
+        onCancel={() => setRestoreId(null)}
+        confirmText="Restore"
+        confirmColor="success"
       />
       <ConfirmDialog
         open={bulkDeleteConfirm}

@@ -237,7 +237,12 @@ async function seed() {
       { name: 'Logistics', code: 'LOGIS', description: 'Shipping, receiving, and distribution' },
     ];
     for (const d of departmentData) {
-      await prisma.department.upsert({ where: { code: d.code }, update: {}, create: d });
+      const existing = await prisma.department.findFirst({
+        where: { code: d.code, companyId: null },
+      });
+      if (!existing) {
+        await prisma.department.create({ data: d });
+      }
     }
 
     // ===== Suppliers =====

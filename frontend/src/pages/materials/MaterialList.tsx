@@ -71,6 +71,10 @@ export default function MaterialList() {
   const [deleteTarget, setDeleteTarget] = useState<{ id: number; context?: ArchiveContext } | null>(
     null,
   );
+  const [restoreTarget, setRestoreTarget] = useState<{
+    id: number;
+    context?: ArchiveContext;
+  } | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<number | string>>(new Set());
   const [bulkDeleteConfirm, setBulkDeleteConfirm] = useState(false);
   const [bulkRestoreConfirm, setBulkRestoreConfirm] = useState(false);
@@ -193,16 +197,26 @@ export default function MaterialList() {
     }
   };
 
-  const handleRestore = async (id: number, context?: ArchiveContext) => {
+  const handleRestore = (id: number, context?: ArchiveContext) => {
+    setRestoreTarget({ id, context });
+  };
+
+  const confirmRestore = async () => {
+    if (!restoreTarget) return;
     if (!(await confirm())) return;
     try {
-      const params = context?.stockId
-        ? { stock_id: context.stockId }
-        : context?.warehouseId
-          ? { warehouse_id: context.warehouseId }
+      const params = restoreTarget.context?.stockId
+        ? { stock_id: restoreTarget.context.stockId }
+        : restoreTarget.context?.warehouseId
+          ? { warehouse_id: restoreTarget.context.warehouseId }
           : undefined;
-      await api.put(`/materials/${id}/restore`, undefined, params ? { params } : undefined);
+      await api.put(
+        `/materials/${restoreTarget.id}/restore`,
+        undefined,
+        params ? { params } : undefined,
+      );
       enqueueSnackbar(params ? 'Location restored' : 'Material restored', { variant: 'success' });
+      setRestoreTarget(null);
       fetchMaterials();
     } catch (err: unknown) {
       const e = err as any;
@@ -408,6 +422,19 @@ export default function MaterialList() {
         }
         onConfirm={handleArchive}
         onCancel={() => setDeleteTarget(null)}
+      />
+      <ConfirmDialog
+        open={!!restoreTarget}
+        title={restoreTarget?.context ? 'Restore Location' : 'Restore Material'}
+        message={
+          restoreTarget?.context
+            ? 'Are you sure you want to restore this warehouse location?'
+            : 'Are you sure you want to restore this material?'
+        }
+        onConfirm={confirmRestore}
+        onCancel={() => setRestoreTarget(null)}
+        confirmText="Restore"
+        confirmColor="success"
       />
       <ConfirmDialog
         open={bulkDeleteConfirm}

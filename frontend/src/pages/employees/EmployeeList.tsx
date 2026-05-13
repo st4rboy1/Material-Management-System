@@ -120,6 +120,7 @@ export default function EmployeeList() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Employee | null>(null);
   const [archiveTarget, setArchiveTarget] = useState<Employee | null>(null);
+  const [restoreId, setRestoreId] = useState<number | null>(null);
   const [showArchived, setShowArchived] = useState(false);
   const [search, setSearch] = useState('');
   const [sortBy, setSortBy] = useState('first_name');
@@ -277,12 +278,18 @@ export default function EmployeeList() {
     }
   };
 
-  const handleRestore = async (id: number) => {
+  const handleRestore = (id: number) => {
+    setRestoreId(id);
+  };
+
+  const confirmRestore = async () => {
+    if (!restoreId) return;
     if (!(await confirm())) return;
 
     try {
-      await api.put(`/employees/${id}/restore`);
+      await api.put(`/employees/${restoreId}/restore`);
       enqueueSnackbar('Employee restored', { variant: 'success' });
+      setRestoreId(null);
       loadEmployees();
     } catch (err: unknown) {
       const e = err as { response?: { data?: ApiErrorPayload } };
@@ -577,6 +584,15 @@ export default function EmployeeList() {
         message={`Archive "${archiveTarget?.first_name || ''} ${archiveTarget?.last_name || ''}"?`}
         onConfirm={handleArchive}
         onCancel={() => setArchiveTarget(null)}
+      />
+      <ConfirmDialog
+        open={!!restoreId}
+        title="Restore Employee"
+        message="Are you sure you want to restore this employee?"
+        onConfirm={confirmRestore}
+        onCancel={() => setRestoreId(null)}
+        confirmText="Restore"
+        confirmColor="success"
       />
 
       <PasswordConfirmGate />

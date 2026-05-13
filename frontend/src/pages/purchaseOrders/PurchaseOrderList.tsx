@@ -79,6 +79,7 @@ export default function PurchaseOrderList() {
   const [sortBy, setSortBy] = useState('created_at');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [restoreId, setRestoreId] = useState<string | null>(null);
   const [showArchived, setShowArchived] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [bulkDeleteConfirm, setBulkDeleteConfirm] = useState(false);
@@ -151,11 +152,17 @@ export default function PurchaseOrderList() {
     }
   };
 
-  const handleRestore = async (id: string) => {
+  const handleRestore = (id: string) => {
+    setRestoreId(id);
+  };
+
+  const confirmRestore = async () => {
+    if (!restoreId) return;
     if (!(await confirm())) return;
     try {
-      await api.put(`/purchase-orders/${id}/restore`);
+      await api.put(`/purchase-orders/${restoreId}/restore`);
       enqueueSnackbar('Purchase order restored', { variant: 'success' });
+      setRestoreId(null);
       fetchOrders();
     } catch (err: unknown) {
       const e = err as any;
@@ -544,6 +551,15 @@ export default function PurchaseOrderList() {
         message={`Archive ${selectedIds.size} selected pending orders? This action can be undone by restoring from archive.`}
         onConfirm={handleBulkArchive}
         onCancel={() => setBulkDeleteConfirm(false)}
+      />
+      <ConfirmDialog
+        open={!!restoreId}
+        title="Restore Purchase Order"
+        message="Are you sure you want to restore this purchase order?"
+        onConfirm={confirmRestore}
+        onCancel={() => setRestoreId(null)}
+        confirmText="Restore"
+        confirmColor="success"
       />
 
       <PasswordConfirmGate />

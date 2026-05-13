@@ -49,6 +49,7 @@ export default function CategoryList() {
     description: '',
   });
   const [deleteId, setDeleteId] = useState<number | null>(null);
+  const [restoreId, setRestoreId] = useState<number | null>(null);
   const [showArchived, setShowArchived] = useState(false);
   const [search, setSearch] = useState('');
   const [sortBy, setSortBy] = useState('name');
@@ -157,11 +158,17 @@ export default function CategoryList() {
     }
   };
 
-  const handleRestore = async (id: number) => {
+  const handleRestore = (id: number) => {
+    setRestoreId(id);
+  };
+
+  const confirmRestore = async () => {
+    if (!restoreId) return;
     if (!(await confirm())) return;
     try {
-      await api.put(`/categories/${id}/restore`);
+      await api.put(`/categories/${restoreId}/restore`);
       enqueueSnackbar('Category restored', { variant: 'success' });
+      setRestoreId(null);
       fetchCategories();
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { error?: string } } };
@@ -473,6 +480,15 @@ export default function CategoryList() {
         message={`Archive ${selectedIds.size} selected categories? Categories with active materials cannot be archived.`}
         onConfirm={handleBulkArchive}
         onCancel={() => setBulkDeleteConfirm(false)}
+      />
+      <ConfirmDialog
+        open={!!restoreId}
+        title="Restore Category"
+        message="Are you sure you want to restore this category?"
+        onConfirm={confirmRestore}
+        onCancel={() => setRestoreId(null)}
+        confirmText="Restore"
+        confirmColor="success"
       />
 
       <PasswordConfirmGate />
