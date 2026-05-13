@@ -50,7 +50,6 @@ export default function CompanyList() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Company | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Company | null>(null);
-  const [restoreId, setRestoreId] = useState<number | null>(null);
   const [showArchived, setShowArchived] = useState(false);
   const [search, setSearch] = useState('');
   const [sortBy, setSortBy] = useState('name');
@@ -160,17 +159,11 @@ export default function CompanyList() {
     }
   };
 
-  const handleRestore = (id: number) => {
-    setRestoreId(id);
-  };
-
-  const confirmRestore = async () => {
-    if (!restoreId) return;
+  const handleRestore = async (id: number) => {
     if (!(await confirm())) return;
     try {
-      await api.put(`/companies/${restoreId}/restore`);
+      await api.put(`/companies/${id}/restore`);
       enqueueSnackbar('Company restored', { variant: 'success' });
-      setRestoreId(null);
       loadCompanies();
     } catch (err: unknown) {
       const e = err as { response?: { data?: { error?: string } } };

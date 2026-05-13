@@ -251,17 +251,11 @@ export default function WarehouseList() {
     }
   };
 
-  const handleRestore = (id: number) => {
-    setRestoreId(id);
-  };
-
-  const confirmRestore = async () => {
-    if (!restoreId) return;
+  const handleRestore = async (id: number) => {
     if (!(await confirm())) return;
     try {
-      await api.put(`/warehouses/${restoreId}/restore`);
+      await api.put(`/warehouses/${id}/restore`);
       enqueueSnackbar('Warehouse restored', { variant: 'success' });
-      setRestoreId(null);
       loadWarehouses();
     } catch (err: unknown) {
       const e = err as any;
