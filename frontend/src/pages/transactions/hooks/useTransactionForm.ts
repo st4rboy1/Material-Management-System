@@ -385,6 +385,10 @@ export function useTransactionForm(
       enqueueSnackbar('Company is required when issuing materials', { variant: 'warning' });
       return;
     }
+    if (form.type === 'return' && !form.company_id) {
+      enqueueSnackbar('Company is required when returning materials', { variant: 'warning' });
+      return;
+    }
     if (form.type === 'return' && !form.department_id) {
       enqueueSnackbar('Department is required when returning materials', { variant: 'warning' });
       return;
@@ -441,6 +445,7 @@ export function useTransactionForm(
         };
         if (form.from_warehouse_id) payload.from_warehouse_id = parseInt(form.from_warehouse_id);
         if (form.to_warehouse_id) payload.to_warehouse_id = parseInt(form.to_warehouse_id);
+        if (form.company_id) payload.company_id = parseInt(form.company_id);
         if (form.department_id) payload.department_id = parseInt(form.department_id);
         if (form.employee_id) payload.employee_id = parseInt(form.employee_id);
         if (form.reference_number) payload.reference_number = form.reference_number;

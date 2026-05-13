@@ -362,6 +362,16 @@ export default function CompanyList() {
         onCancel={() => setDeleteTarget(null)}
       />
 
+      <ConfirmDialog
+        open={!!restoreId}
+        title="Restore Company"
+        message="Are you sure you want to restore this company?"
+        onConfirm={confirmRestore}
+        onCancel={() => setRestoreId(null)}
+        confirmText="Restore"
+        confirmColor="success"
+      />
+
       <PasswordConfirmGate />
     </div>
   );

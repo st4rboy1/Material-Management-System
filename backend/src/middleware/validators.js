@@ -356,6 +356,7 @@ const validators = {
       .isIn(['issue', 'return', 'purchase', 'transfer'])
       .withMessage('Valid transaction type required'),
     body('quantity').isFloat({ gt: 0 }).withMessage('Quantity must be greater than 0'),
+    body('company_id').optional({ nullable: true }).isInt(),
     body('department_id').optional({ nullable: true }).isInt(),
     body('employee_id').optional({ nullable: true }).isInt(),
     body('notes').optional().trim(),
