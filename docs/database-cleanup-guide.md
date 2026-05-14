@@ -203,11 +203,14 @@ Once the backend is running, use the REST API to create resources:
 
 ```bash
 # Example: Create a company
-# Replace YOUR_JWT_TOKEN with actual token from login
+# First, obtain a JWT token from the login endpoint
+# Then use it in the Authorization header (replace placeholder with actual token)
 curl -X POST http://localhost:5000/api/companies \
-  -H "Authorization: Bearer <YOUR_JWT_TOKEN>" \
   -H "Content-Type: application/json" \
+  -H "Authorization: Bearer [JWT_TOKEN_FROM_LOGIN]" \
   -d '{"name": "Your Company", "code": "YC001"}'
+
+# Note: [JWT_TOKEN_FROM_LOGIN] is a placeholder - get it from POST /api/auth/login
 ```
 
 ### Option 3: Direct SQL
