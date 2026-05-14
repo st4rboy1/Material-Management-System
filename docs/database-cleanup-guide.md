@@ -203,8 +203,9 @@ Once the backend is running, use the REST API to create resources:
 
 ```bash
 # Example: Create a company
+# Replace YOUR_JWT_TOKEN with actual token from login
 curl -X POST http://localhost:5000/api/companies \
-  -H "Authorization: Bearer [JWT_TOKEN_FROM_LOGIN]" \
+  -H "Authorization: Bearer <YOUR_JWT_TOKEN>" \
   -H "Content-Type: application/json" \
   -d '{"name": "Your Company", "code": "YC001"}'
 ```
