@@ -3,12 +3,12 @@ const prisma = require('../config/prisma');
 
 /**
  * Sample Real Data Import Script
- * 
+ *
  * This is a TEMPLATE showing how to structure a real data import.
  * Copy this file and customize it with your actual company data.
- * 
+ *
  * Usage: node src/database/seedReal.js
- * 
+ *
  * Before running:
  * 1. Clean the database: npm run clean:database
  * 2. Customize the data below with your real information
@@ -49,7 +49,7 @@ async function seedReal() {
       //   description: 'Another company description',
       // },
     ];
-    
+
     const companyMap = {};
     for (const c of companies) {
       const company = await prisma.company.create({ data: c });
@@ -62,7 +62,7 @@ async function seedReal() {
     console.log('Step 3: Creating users...');
     const hash = await bcrypt.hash('SecurePassword123!', 12);
     const adminCompany = Object.values(companyMap)[0]; // First company
-    
+
     const users = [
       {
         username: 'admin.real',
@@ -84,7 +84,7 @@ async function seedReal() {
       },
       // Add more users as needed
     ];
-    
+
     const userMap = {};
     for (const u of users) {
       const user = await prisma.user.create({ data: u });
@@ -110,7 +110,7 @@ async function seedReal() {
       },
       // Add more departments as needed
     ];
-    
+
     const departmentMap = {};
     for (const d of departments) {
       const dept = await prisma.department.create({ data: d });
@@ -135,7 +135,7 @@ async function seedReal() {
       },
       // Add more warehouses as needed
     ];
-    
+
     const warehouseMap = {};
     for (const w of warehouses) {
       const warehouse = await prisma.warehouse.create({ data: w });
@@ -157,7 +157,7 @@ async function seedReal() {
       },
       // Add more categories as needed
     ];
-    
+
     const categoryMap = {};
     for (const c of categories) {
       const category = await prisma.category.create({ data: c });
@@ -182,7 +182,7 @@ async function seedReal() {
       },
       // Add more suppliers as needed
     ];
-    
+
     const supplierMap = {};
     for (const s of suppliers) {
       const supplier = await prisma.supplier.create({ data: s });
@@ -208,7 +208,7 @@ async function seedReal() {
       },
       // Add more materials as needed
     ];
-    
+
     const materialMap = {};
     for (const m of materials) {
       const material = await prisma.material.create({
@@ -258,7 +258,6 @@ async function seedReal() {
     console.log('   2. Start the backend: npm run dev');
     console.log('   3. Log in with the created user credentials');
     console.log('   4. Begin managing real materials and inventory');
-
   } catch (error) {
     console.error('❌ Error during import:', error.message);
     console.error('Stack:', error.stack);

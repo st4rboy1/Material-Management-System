@@ -444,8 +444,7 @@ export default function TransactionMaterialSelect({
         <div className="md:col-span-12 grid grid-cols-1 md:grid-cols-4 gap-4">
           <div>
             <Label className={labelClass}>
-              Company *{' '}
-              <span className="text-muted-foreground font-normal">(which company)</span>
+              Company * <span className="text-muted-foreground font-normal">(which company)</span>
             </Label>
             <select
               aria-label="Return company"
@@ -503,8 +502,7 @@ export default function TransactionMaterialSelect({
 
           <div>
             <Label className={labelClass}>
-              Employee{' '}
-              <span className="text-muted-foreground font-normal">(who is returning)</span>
+              Employee <span className="text-muted-foreground font-normal">(who is returning)</span>
             </Label>
             <select
               aria-label="Return employee"

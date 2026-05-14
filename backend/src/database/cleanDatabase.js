@@ -2,12 +2,12 @@ const prisma = require('../config/prisma');
 
 /**
  * Clean Database Script
- * 
+ *
  * This script removes all dummy data from the database while preserving the schema.
  * It respects foreign key constraints by deleting in the correct order.
- * 
+ *
  * Run with: npm run clean:database
- * 
+ *
  * Tables cleared (in dependency order):
  * - Notifications
  * - AuditLogs
@@ -170,7 +170,6 @@ async function cleanDatabase() {
     console.log('🔧 The database schema is preserved. You can now run:\n');
     console.log('   npm run seed          # to re-seed with dummy data');
     console.log('   or import your own real data\n');
-
   } catch (error) {
     console.error('❌ Error during cleanup:', error.message);
     if (error.code) {
