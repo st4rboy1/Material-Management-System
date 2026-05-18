@@ -1,17 +1,27 @@
-# Database Cleanup Guide
+# Database Management Guide
 
 ## Overview
 
-The Material Management System now includes a database cleanup script that removes all dummy/test data while preserving the database schema. This allows you to:
+The Material Management System includes tools for comprehensive database management, including cleanup and real data import. This guide covers:
 
-- Remove all seeded dummy data
-- Keep the database structure intact
-- Import your own real data
-- Reset to a clean state for production use
+- Removing all seeded dummy data
+- Importing your real business data using the seedReal.js template
+- Keeping the database structure intact
+- Resetting to a clean state for production use
+- Alternative import methods (API and direct SQL)
 
 ## Available Commands
 
 ### Clean Database (Remove All Dummy Data)
+
+#### Using Docker (Recommended - When Containers Are Running)
+
+```bash
+# From any directory, runs the cleanup inside the running backend container
+docker exec mms-backend-api npm run clean:database
+```
+
+#### Using Local Node (Requires DATABASE_URL Environment Variable)
 
 ```bash
 # From the backend directory
@@ -22,12 +32,34 @@ npm run clean:database
 npm run backend:exec -- npm run clean:database
 ```
 
+**Note:** The Docker approach is recommended because the `DATABASE_URL` environment variable is automatically configured in the container. Running locally requires the environment variable to be set in your shell.
+
 ### Re-seed with Dummy Data (After Cleanup)
 
 ```bash
+# Using Docker (Recommended)
+docker exec mms-backend-api npm run seed
+
+# Or locally
 cd backend
 npm run seed
 ```
+
+### Import Real Data (Using Template)
+
+```bash
+# Using Docker (Recommended)
+docker exec mms-backend-api npm run seed:real
+
+# Or locally
+cd backend
+npm run seed:real
+```
+
+**Important:** Before running this command:
+1. Clean your database first: `docker exec mms-backend-api npm run clean:database`
+2. Customize `backend/src/database/seedReal.js` with your actual data
+3. See the "Real Data Import" section below for detailed instructions
 
 ## What Gets Deleted
 
@@ -65,9 +97,8 @@ The following system-critical data is **preserved**:
 ### Scenario 1: Clean Database for Production Data Import
 
 ```bash
-# 1. Clean the database
-cd backend
-npm run clean:database
+# 1. Clean the database (using Docker)
+docker exec mms-backend-api npm run clean:database
 
 # 2. Verify cleanup succeeded
 npx prisma studio  # Opens visual database browser at http://localhost:5555
@@ -81,23 +112,22 @@ npx prisma studio  # Opens visual database browser at http://localhost:5555
 ### Scenario 2: Reset Development Environment
 
 ```bash
-# 1. Clean everything
-cd backend
-npm run clean:database
+# 1. Clean everything (using Docker)
+docker exec mms-backend-api npm run clean:database
 
 # 2. Re-seed with fresh dummy data
-npm run seed
+docker exec mms-backend-api npm run seed
 
 # 3. Continue development
+cd backend
 npm run dev
 ```
 
 ### Scenario 3: Quick Reset During Testing
 
 ```bash
-# Combine operations
-cd backend
-npm run clean:database && npm run seed
+# Combine operations (using Docker)
+docker exec mms-backend-api npm run clean:database && docker exec mms-backend-api npm run seed
 ```
 
 ## Safety Features
@@ -157,68 +187,118 @@ npm run clean:database && npm run seed
    or import your own real data
 ```
 
-## Importing Real Data
+## Real Data Import
 
-After cleanup, you can import data in several ways:
+The system includes a **seedReal.js template** (`backend/src/database/seedReal.js`) for importing your real data. This is the recommended approach.
 
-### Option 1: Custom Seed Script
+### Using seedReal.js Template (Recommended)
 
-Create `backend/src/database/seedReal.js` based on the cleanup script structure:
+The template provides a structured way to import all your business data in the correct dependency order.
+
+#### Step 1: Customize the Template
+
+Edit `backend/src/database/seedReal.js` and replace the sample data with your actual information:
 
 ```javascript
-const prisma = require('../config/prisma');
+// Example: Update your company data
+const companies = [
+  {
+    name: 'Acme Manufacturing Inc',
+    code: 'ACME-001',
+    description: 'Your actual company description',
+  },
+  // Add all your companies here
+];
 
-async function seedReal() {
-  try {
-    console.log('📥 Importing real data...');
-    
-    // Create your companies
-    const company = await prisma.company.create({
-      data: { name: 'Your Company', code: 'YC001' }
-    });
-    
-    // Create users, departments, etc.
-    // ...
-    
-    console.log('✅ Real data imported successfully!');
-  } catch (error) {
-    console.error('❌ Import failed:', error.message);
-    process.exit(1);
-  } finally {
-    await prisma.$disconnect();
-  }
-}
+// Example: Update users
+const users = [
+  {
+    username: 'john.doe',
+    email: 'john.doe@acmemanufacturing.com',
+    passwordHash: hash,  // Will be hashed automatically
+    firstName: 'John',
+    lastName: 'Doe',
+    roleId: managerRole.id,
+    companyId: adminCompany.id,
+  },
+  // Add all your users here
+];
 
-seedReal();
+// Continue with departments, warehouses, suppliers, materials, etc.
 ```
 
-Then run:
+#### Step 2: Prepare Your Data
+
+The template creates data in this order (respecting database relationships):
+1. **Roles** - System defaults (created automatically)
+2. **Companies** - Your business entities
+3. **Users** - System users with login credentials
+4. **Departments** - Organizational divisions
+5. **Warehouses** - Physical inventory locations
+6. **Categories** - Material classification
+7. **Suppliers** - Vendor information
+8. **Materials** - Products with pricing
+9. **Stock Levels** - Initial inventory quantities
+
+#### Step 3: Run the Import
+
 ```bash
-node src/database/seedReal.js
+# Using Docker (Recommended)
+docker exec mms-backend-api npm run seed:real
+
+# Or locally (after cleaning)
+cd backend
+npm run seed:real
 ```
 
-### Option 2: API-Based Import
+#### Step 4: Verify the Import
 
-Once the backend is running, use the REST API to create resources:
+```bash
+# Open Prisma Studio to view imported data
+npm run db:studio
+
+# Visit http://localhost:5555 and browse your tables
+```
+
+### Alternative: API-Based Import
+
+Once the backend is running, use REST API endpoints to create resources:
 
 ```bash
 # Example: Create a company
-# First, obtain a JWT token from the login endpoint
-# Then use it in the Authorization header (replace placeholder with actual token)
+# First, login to get a JWT token
+TOKEN=$(curl -X POST http://localhost:5000/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"username":"admin.real","password":"SecurePassword123!"}' \
+  | jq -r '.token')
+
+# Create a company using the token
 curl -X POST http://localhost:5000/api/companies \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer [JWT_TOKEN_FROM_LOGIN]" \
-  -d '{"name": "Your Company", "code": "YC001"}'
-
-# Note: [JWT_TOKEN_FROM_LOGIN] is a placeholder - get it from POST /api/auth/login
+  -H "Authorization: Bearer $TOKEN" \
+  -d '{
+    "name": "Your Company Name",
+    "code": "YC001",
+    "description": "Company description"
+  }'
 ```
 
-### Option 3: Direct SQL
+### Alternative: Direct SQL Import
 
-Connect to PostgreSQL directly:
+Connect to PostgreSQL and import from SQL:
 
 ```bash
-psql $DATABASE_URL < import_data.sql
+# Connect to the running container
+docker exec -it mms-postgres-db psql -U postgres -d material_management
+
+# Then run your SQL import commands
+\i import_data.sql
+```
+
+Or directly from the command line:
+
+```bash
+docker exec mms-postgres-db psql -U postgres -d material_management < import_data.sql
 ```
 
 ## Troubleshooting

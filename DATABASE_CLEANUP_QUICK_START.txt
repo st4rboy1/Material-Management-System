@@ -24,7 +24,7 @@
      └─ CLEANUP_SCRIPT_README.md ★ START HERE
      └─ VISUAL_CLEANUP_GUIDE.md
      └─ DUMMY_DATA_REMOVAL_GUIDE.md
-     └─ docs/database-cleanup-guide.md
+     └─ docs/database-management-guide.md
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
@@ -94,7 +94,7 @@
     $ cat DUMMY_DATA_REMOVAL_GUIDE.md
 
   Technical details:
-    $ cat docs/database-cleanup-guide.md
+    $ cat docs/database-management-guide.md
 
   Step-by-step checklist:
     $ cat IMPLEMENTATION_CHECKLIST.md
