@@ -441,7 +441,27 @@ export default function TransactionMaterialSelect({
       )}
 
       {form.type === 'return' && (
-        <div className="md:col-span-12 grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="md:col-span-12 grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div>
+            <Label className={labelClass}>
+              Company * <span className="text-muted-foreground font-normal">(which company)</span>
+            </Label>
+            <select
+              aria-label="Return company"
+              required
+              value={form.company_id}
+              onChange={handleChange('company_id')}
+              className={inputClass}
+            >
+              <option value="">Select company...</option>
+              {companies.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name} ({c.code})
+                </option>
+              ))}
+            </select>
+          </div>
+
           <div>
             <Label className={labelClass}>
               Department *{' '}
@@ -478,6 +498,25 @@ export default function TransactionMaterialSelect({
                 No departments have received issued materials yet.
               </p>
             )}
+          </div>
+
+          <div>
+            <Label className={labelClass}>
+              Employee <span className="text-muted-foreground font-normal">(who is returning)</span>
+            </Label>
+            <select
+              aria-label="Return employee"
+              value={form.employee_id}
+              onChange={handleChange('employee_id')}
+              className={inputClass}
+            >
+              <option value="">Select employee (optional)...</option>
+              {employees.map((e) => (
+                <option key={e.id} value={e.id}>
+                  {e.first_name} {e.last_name} ({e.employee_code})
+                </option>
+              ))}
+            </select>
           </div>
 
           <div>

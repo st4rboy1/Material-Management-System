@@ -204,10 +204,12 @@ exports.create = async (req, res, next) => {
       to_warehouse_id,
       department_id,
       employee_id,
+      company_id,
     } = req.body;
 
     const parsedDepartmentId = department_id ? parseInt(department_id) : null;
     const parsedEmployeeId = employee_id ? parseInt(employee_id) : null;
+    const parsedCompanyId = company_id ? parseInt(company_id) : null;
 
     if (parsedEmployeeId && !parsedDepartmentId) {
       return res
@@ -385,6 +387,7 @@ exports.create = async (req, res, next) => {
             toWarehouseId: parseInt(to_warehouse_id),
             departmentId: parsedDepartmentId || undefined,
             employeeId: parsedEmployeeId || undefined,
+            companyId: parsedCompanyId || undefined,
             notes,
             performedBy: req.user.id,
           },
@@ -535,6 +538,7 @@ exports.create = async (req, res, next) => {
             toWarehouseId: to_warehouse_id ? parseInt(to_warehouse_id) : undefined,
             departmentId: parsedDepartmentId || undefined,
             employeeId: parsedEmployeeId || undefined,
+            companyId: parsedCompanyId || undefined,
             notes,
             performedBy: req.user.id,
           },

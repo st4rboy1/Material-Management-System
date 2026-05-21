@@ -69,10 +69,11 @@ model Company {
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
-  departments Department[]
-  users       User[]
-  employees   Employee[]
-  floorPlans  FloorPlan[]
+  departments  Department[]
+  users        User[]
+  employees    Employee[]
+  transactions Transaction[]
+  floorPlans   FloorPlan[]
 
   @@index([code], map: "idx_companies_code")
   @@map("companies")
@@ -227,6 +228,7 @@ model Transaction {
   referenceNumber  String?  @map("reference_number") @db.VarChar(100)
   fromWarehouseId  Int?     @map("from_warehouse_id")
   toWarehouseId    Int?     @map("to_warehouse_id")
+  companyId        Int?     @map("company_id")
   departmentId     Int?     @map("department_id")
   employeeId       Int?     @map("employee_id")
   notes            String?
@@ -234,6 +236,7 @@ model Transaction {
   createdAt        DateTime @default(now()) @map("created_at")
 
   material      Material?   @relation(fields: [materialId], references: [id], onDelete: SetNull)
+  company       Company?    @relation(fields: [companyId], references: [id], onDelete: SetNull)
   fromWarehouse Warehouse?  @relation("TransactionFromWarehouse", fields: [fromWarehouseId], references: [id], onDelete: SetNull)
   toWarehouse   Warehouse?  @relation("TransactionToWarehouse", fields: [toWarehouseId], references: [id], onDelete: SetNull)
   performer     User?       @relation("TransactionPerformer", fields: [performedBy], references: [id], onDelete: SetNull)
@@ -245,6 +248,7 @@ model Transaction {
   @@index([createdAt], map: "idx_transactions_date")
   @@index([type, createdAt], map: "idx_transactions_type_date")
   @@index([performedBy], map: "idx_transactions_performed_by")
+  @@index([companyId], map: "idx_transactions_company")
   @@index([departmentId], map: "idx_transactions_department")
   @@index([employeeId], map: "idx_transactions_employee")
   @@map("transactions")
@@ -325,8 +329,8 @@ model AuditLog {
 // ==================== DEPARTMENTS ====================
 model Department {
   id          Int      @id @default(autoincrement())
-  name        String   @unique @db.VarChar(100)
-  code        String   @unique @db.VarChar(50)
+  name        String   @db.VarChar(100)
+  code        String   @db.VarChar(50)
   companyId   Int?     @map("company_id")
   description String?
   isActive    Boolean  @default(true) @map("is_active")
@@ -339,6 +343,7 @@ model Department {
   employeeRecords Employee[]
   floorZones   FloorZone[]
 
+  @@unique([code, companyId], map: "idx_departments_code_company")
   @@index([code], map: "idx_departments_code")
   @@index([companyId], map: "idx_departments_company")
   @@map("departments")
@@ -347,7 +352,7 @@ model Department {
 // ==================== EMPLOYEES ====================
 model Employee {
   id           Int      @id @default(autoincrement())
-  employeeCode String   @unique @map("employee_code") @db.VarChar(50)
+  employeeCode String   @map("employee_code") @db.VarChar(50)
   firstName    String   @map("first_name") @db.VarChar(100)
   lastName     String   @map("last_name") @db.VarChar(100)
   email        String?  @db.VarChar(255)
@@ -364,6 +369,7 @@ model Employee {
   transactions Transaction[] @relation("TransactionRecipientEmployee")
   floorSeats  FloorSeat[]
 
+  @@unique([employeeCode, companyId], map: "idx_employees_code_company")
   @@index([companyId], map: "idx_employees_company")
   @@index([departmentId], map: "idx_employees_department")
   @@map("employees")

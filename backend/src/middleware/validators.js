@@ -1,5 +1,6 @@
 const { body, param, query } = require('express-validator');
 const { validatePasswordAgainstPolicy } = require('../config/passwordPolicy');
+const prisma = require('../config/prisma');
 
 const passwordPolicyValidator = (fieldName = 'password') =>
   body(fieldName).custom((value) => {
@@ -68,7 +69,10 @@ const validators = {
     body('unit_price').optional().isFloat({ min: 0 }).withMessage('Price must be >= 0'),
     body('category_id').optional().isInt().withMessage('Valid category ID required'),
     body('supplier_id').optional().isInt().withMessage('Valid supplier ID required'),
-    body('receiving_warehouse_id').isInt().withMessage('Valid receiving warehouse ID required'),
+    body('receiving_warehouse_id')
+      .optional()
+      .isInt()
+      .withMessage('Valid receiving warehouse ID required'),
     body('purchase_unit').optional({ checkFalsy: true }).trim().isLength({ max: 50 }),
     body('conversion_factor')
       .optional({ checkFalsy: true })
@@ -199,7 +203,23 @@ const validators = {
   // Department validators
   createDepartment: [
     body('name').trim().isLength({ min: 1, max: 100 }).withMessage('Department name required'),
-    body('code').trim().isLength({ min: 1, max: 50 }).withMessage('Department code required'),
+    body('code')
+      .trim()
+      .isLength({ min: 1, max: 50 })
+      .withMessage('Department code required')
+      .custom(async (value, { req }) => {
+        const { company_id } = req.body;
+        if (!company_id) return true;
+        const existing = await prisma.department.findFirst({
+          where: { code: value.toUpperCase(), companyId: parseInt(company_id) },
+        });
+        if (existing) {
+          throw new Error(
+            `Department code "${value.toUpperCase()}" already exists for this company`,
+          );
+        }
+        return true;
+      }),
     body('company_id').isInt().withMessage('Company ID required'),
     body('description').optional().trim(),
   ],
@@ -207,7 +227,39 @@ const validators = {
   updateDepartment: [
     param('id').isInt().withMessage('Valid department ID required'),
     body('name').optional().trim().isLength({ min: 1, max: 100 }),
-    body('code').optional().trim().isLength({ min: 1, max: 50 }),
+    body('code')
+      .optional()
+      .trim()
+      .isLength({ min: 1, max: 50 })
+      .custom(async (value, { req }) => {
+        const { id } = req.params;
+        const { company_id } = req.body;
+        const departmentId = parseInt(id);
+
+        // Get the current department to find its company if not provided
+        const current = await prisma.department.findUnique({
+          where: { id: departmentId },
+          select: { companyId: true },
+        });
+        if (!current) return true;
+
+        const targetCompanyId = company_id !== undefined ? parseInt(company_id) : current.companyId;
+
+        // Check if another department with same code exists in target company
+        const existing = await prisma.department.findFirst({
+          where: {
+            code: value.toUpperCase(),
+            companyId: targetCompanyId,
+            NOT: { id: departmentId }, // Exclude current department
+          },
+        });
+        if (existing) {
+          throw new Error(
+            `Department code "${value.toUpperCase()}" already exists for this company`,
+          );
+        }
+        return true;
+      }),
     body('company_id').optional({ nullable: true }).isInt(),
     body('description').optional().trim(),
     body('is_active').optional().isBoolean(),
@@ -233,7 +285,18 @@ const validators = {
     body('employee_code')
       .trim()
       .isLength({ min: 2, max: 50 })
-      .withMessage('Employee code must be 2-50 characters'),
+      .withMessage('Employee code must be 2-50 characters')
+      .custom(async (value, { req }) => {
+        const { company_id } = req.body;
+        if (!company_id) return true;
+        const existing = await prisma.employee.findFirst({
+          where: { employeeCode: value.toUpperCase(), companyId: parseInt(company_id) },
+        });
+        if (existing) {
+          throw new Error(`Employee code "${value.toUpperCase()}" already exists for this company`);
+        }
+        return true;
+      }),
     body('first_name').trim().isLength({ min: 1, max: 100 }).withMessage('First name required'),
     body('last_name').trim().isLength({ min: 1, max: 100 }).withMessage('Last name required'),
     body('company_id').isInt().withMessage('Valid company ID required'),
@@ -245,7 +308,37 @@ const validators = {
 
   updateEmployee: [
     param('id').isInt().withMessage('Valid employee ID required'),
-    body('employee_code').optional().trim().isLength({ min: 2, max: 50 }),
+    body('employee_code')
+      .optional()
+      .trim()
+      .isLength({ min: 2, max: 50 })
+      .custom(async (value, { req }) => {
+        const { id } = req.params;
+        const { company_id } = req.body;
+        const employeeId = parseInt(id);
+
+        // Get the current employee to find its company if not provided
+        const current = await prisma.employee.findUnique({
+          where: { id: employeeId },
+          select: { companyId: true },
+        });
+        if (!current) return true;
+
+        const targetCompanyId = company_id !== undefined ? parseInt(company_id) : current.companyId;
+
+        // Check if another employee with same code exists in target company
+        const existing = await prisma.employee.findFirst({
+          where: {
+            employeeCode: value.toUpperCase(),
+            companyId: targetCompanyId,
+            NOT: { id: employeeId }, // Exclude current employee
+          },
+        });
+        if (existing) {
+          throw new Error(`Employee code "${value.toUpperCase()}" already exists for this company`);
+        }
+        return true;
+      }),
     body('first_name').optional().trim().isLength({ min: 1, max: 100 }),
     body('last_name').optional().trim().isLength({ min: 1, max: 100 }),
     body('company_id').optional().isInt(),
@@ -263,6 +356,7 @@ const validators = {
       .isIn(['issue', 'return', 'purchase', 'transfer'])
       .withMessage('Valid transaction type required'),
     body('quantity').isFloat({ gt: 0 }).withMessage('Quantity must be greater than 0'),
+    body('company_id').optional({ nullable: true }).isInt(),
     body('department_id').optional({ nullable: true }).isInt(),
     body('employee_id').optional({ nullable: true }).isInt(),
     body('notes').optional().trim(),
