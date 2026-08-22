@@ -454,8 +454,9 @@ npm run seed           # Re-seed sample data
 
 ### Deployment
 
-- Recommended production setup: Frontend on Vercel, Backend on Railway (or Render), and managed PostgreSQL.
-- Full step-by-step instructions: [Deployment Guide](./docs/deployment-guide.md)
+**As deployed:** this system runs on the company's own internal Linux server, brought up with Docker Compose (`docker-compose.yml`: PostgreSQL, Express API, and the Vite frontend on a shared bridge network, with health checks and `restart: unless-stopped`).
+
+**As documented:** [Deployment Guide](./docs/deployment-guide.md) works through a split cloud setup instead, with the frontend on Vercel, the backend on Railway or Render, and managed PostgreSQL. That is a researched recommendation for anyone deploying this elsewhere, not the path this instance took.
 
 ---
 
@@ -504,15 +505,19 @@ npm run seed           # Re-seed sample data
 
 ## Testing
 
-The project has comprehensive automated testing across all layers:
+**733 automated test cases across 63 test files**, across four layers:
 
-| Layer | Framework | Location | Tests |
-|-------|-----------|----------|-------|
-| Backend unit | Jest 29 + jest-mock-extended | `backend/src/__tests__/unit/` | ~55 tests |
-| Backend integration | Jest 29 + Supertest | `backend/src/__tests__/integration/` | ~37 tests |
-| Frontend components | Vitest 4 + React Testing Library | `frontend/src/__tests__/components/` | 14 tests |
-| E2E | Playwright | `e2e/` | 3 spec files |
-| Load | k6 | `k6/` | 3 scripts |
+| Layer | Framework | Location | Test cases | Files |
+|-------|-----------|----------|-----------|-------|
+| Backend unit | Jest 29 + jest-mock-extended | `backend/src/__tests__/unit/` | 369 | 20 |
+| Backend integration | Jest 29 + Supertest | `backend/src/__tests__/integration/` | 91 | 9 |
+| Frontend components | Vitest 4 + React Testing Library | `frontend/src/__tests__/components/` | 260 | 31 |
+| E2E | Playwright | `e2e/` | 13 | 3 |
+| **Total** | | | **733** | **63** |
+
+Load testing is separate: 3 k6 scripts in `k6/` (auth, materials, purchase orders).
+
+Counts are of `it(` / `test(` declarations and exclude `describe` blocks and hooks.
 
 **E2E setup (once, when network available):**
 ```bash
